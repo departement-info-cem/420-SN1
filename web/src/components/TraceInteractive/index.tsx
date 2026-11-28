@@ -1,0 +1,2084 @@
+import React, { JSX, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
+import clsx from "clsx";
+import Markdown from "markdown-to-jsx";
+import { Highlight } from "prism-react-renderer";
+import { usePrismTheme } from "@docusaurus/theme-common";
+import { translate } from "@docusaurus/Translate";
+import IconCopy from "@theme/Icon/Copy";
+import IconSuccess from "@theme/Icon/Success";
+import type { TraceExercice } from "./types";
+import {
+  analyserPile,
+  colonnesDe,
+  colonnesSaisies,
+  corriger,
+  ecrireSauvegarde,
+  fonctionsDuCode,
+  formaterPoints,
+  ligneAttendue,
+  lignesUtiles,
+  ligneVide,
+  lireSauvegarde,
+  nettoyerCode,
+  normContexte,
+  normLigne,
+  normValeur,
+  nouvelId,
+  porteeVide,
+  sauvegardeNeuve,
+  penalitesDe,
+  valeurAttendue,
+  valeurSaisie,
+  type Colonne,
+  type ColonneUnifiee,
+  type Correction,
+  type EtatCellule,
+  type LigneAttendue,
+  type LigneSaisie,
+  type Paire,
+  type PorteeSaisie,
+  type Sauvegarde,
+} from "./correction";
+import styles from "./styles.module.css";
+
+/**
+ * Trace d'exécution interactive.
+ *
+ * 1. L'étudiant·e remplit le tableau de trace (# ligne, contexte, variables par portée, affichage).
+ * 2. Il ou elle valide : score sur 2 (1 point pour la colonne « # ligne », 1 point réparti sur le reste),
+ *    rappels ciblés selon les erreurs commises.
+ * 3. Il ou elle « lance » le code : l'exécution avance pas à pas, la ligne exécutée est surlignée et le
+ *    tableau est corrigé au fur et à mesure (sa réponse versus la bonne réponse), avec la pile d'appels,
+ *    la console et une explication de chaque étape.
+ *
+ * Usage (MDX) :
+ *   import TraceInteractive from "@site/src/components/TraceInteractive";
+ *   import { traceAvecFonction } from "@site/src/data/traces/r03";
+ *   <TraceInteractive trace={traceAvecFonction} />
+ */
+export default function TraceInteractive({ trace }: { trace: TraceExercice }): JSX.Element {
+  const code = useMemo(() => nettoyerCode(trace.code), [trace]);
+  const [sauvegarde, setSauvegarde] = useState<Sauvegarde | null>(null);
+  const [pleinEcran, setPleinEcran] = useState(false);
+
+  // Le stockage du navigateur n'est accessible qu'après le rendu côté client.
+  useEffect(() => setSauvegarde(lireSauvegarde(trace)), [trace]);
+
+  const mettreAJour = (modif: (s: Sauvegarde) => Sauvegarde) =>
+    setSauvegarde((courante) => {
+      if (!courante) return courante;
+      const suivante = modif(courante);
+      ecrireSauvegarde(trace, suivante);
+      return suivante;
+    });
+
+  // Plein écran : Échap pour quitter, la page derrière ne défile plus.
+  useEffect(() => {
+    if (!pleinEcran) return;
+    const avant = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const touche = (e: KeyboardEvent) => e.key === "Escape" && setPleinEcran(false);
+    window.addEventListener("keydown", touche);
+    return () => {
+      document.body.style.overflow = avant;
+      window.removeEventListener("keydown", touche);
+    };
+  }, [pleinEcran]);
+
+  const correction = useMemo(
+    () => (sauvegarde?.corrigee ? corriger(trace, sauvegarde.portees, lignesUtiles(sauvegarde.lignes)) : null),
+    [trace, sauvegarde?.corrigee, sauvegarde?.lignes, sauvegarde?.portees],
+  );
+
+  const valider = () =>
+    mettreAJour((s) => {
+      const c = corriger(trace, s.portees, lignesUtiles(s.lignes));
+      const entree = {
+        date: Date.now(),
+        total: c.total,
+        pointsLigne: c.pointsLigne,
+        pointsReste: c.pointsReste,
+        indices: s.indices.length,
+      };
+      return { ...s, corrigee: true, historique: [...s.historique, entree].slice(-30) };
+    });
+
+  const recommencer = () =>
+    mettreAJour((s) => ({ ...sauvegardeNeuve(s.historique), recopier: s.recopier }));
+
+  return (
+    <section
+      className={clsx(styles.conteneur, pleinEcran && styles.pleinEcran)}
+      aria-label={`Trace d'exécution interactive : ${trace.titre}`}
+    >
+      <Entete
+        trace={trace}
+        sauvegarde={sauvegarde}
+        pleinEcran={pleinEcran}
+        onPleinEcran={() => setPleinEcran((p) => !p)}
+      />
+      {!sauvegarde ? (
+        <p className={styles.note}>Chargement de la trace…</p>
+      ) : correction ? (
+        <VueCorrection
+          trace={trace}
+          code={code}
+          sauvegarde={sauvegarde}
+          correction={correction}
+          onModifier={() => mettreAJour((s) => ({ ...s, corrigee: false }))}
+          onRecommencer={recommencer}
+          pleinEcran={pleinEcran}
+          onPleinEcran={() => setPleinEcran(true)}
+        />
+      ) : (
+        <Edition
+          trace={trace}
+          code={code}
+          sauvegarde={sauvegarde}
+          mettreAJour={mettreAJour}
+          onValider={valider}
+          onEffacer={recommencer}
+        />
+      )}
+    </section>
+  );
+}
+
+/* ═══════════════════════════════════ Utilitaires ═══════════════════════════════════ */
+
+function mouvementReduit(): boolean {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
+/** Fait monter un nombre de 0 jusqu'à `cible` (animation de score). */
+function useCompteur(cible: number, duree = 1100): number {
+  const [valeur, setValeur] = useState(0);
+  useEffect(() => {
+    if (mouvementReduit()) {
+      setValeur(cible);
+      return;
+    }
+    let raf = 0;
+    const debut = performance.now();
+    const pas = (t: number) => {
+      const p = Math.min(1, (t - debut) / duree);
+      setValeur(cible * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) raf = requestAnimationFrame(pas);
+    };
+    raf = requestAnimationFrame(pas);
+    return () => cancelAnimationFrame(raf);
+  }, [cible, duree]);
+  return valeur;
+}
+
+/** Hauteur des onglets collants du site (en plus de la barre de navigation), pour placer la barre de commandes. */
+function useDecalageCollant(): number {
+  const [hauteur, setHauteur] = useState(0);
+  useEffect(() => {
+    const mesurer = () => {
+      const onglets = document.querySelector<HTMLElement>(".tabs-collants");
+      setHauteur(onglets && getComputedStyle(onglets).position === "sticky" ? onglets.getBoundingClientRect().height : 0);
+    };
+    mesurer();
+    window.addEventListener("resize", mesurer);
+    return () => window.removeEventListener("resize", mesurer);
+  }, []);
+  return hauteur;
+}
+
+const md = (texte: string) => <Markdown options={{ forceInline: true }}>{texte}</Markdown>;
+
+/** Type d'une ligne acceptée sans pénalité (non notée dans la solution). */
+function typeDefinition(lignesCode: string[], numero: string): "def" | "import" {
+  const texte = lignesCode[Number(normLigne(numero)) - 1] ?? "";
+  return /^\s*(import|from)\s/.test(texte) ? "import" : "def";
+}
+
+const nomPortee = (nom: string) => (nom === "globale" ? "Globale" : nom);
+
+function niveau(total: number): { emoji: string; titre: string } {
+  if (total >= 2) return { emoji: "🏆", titre: "Trace parfaite!" };
+  if (total >= 1.8) return { emoji: "🌟", titre: "Excellent!" };
+  if (total >= 1.4) return { emoji: "🔥", titre: "Presque là!" };
+  if (total >= 0.8) return { emoji: "💪", titre: "En progression" };
+  return { emoji: "🌱", titre: "C'est un début" };
+}
+
+/* ═══════════════════════════════════ En-tête ═══════════════════════════════════ */
+
+function Entete({
+  trace,
+  sauvegarde,
+  pleinEcran,
+  onPleinEcran,
+}: {
+  trace: TraceExercice;
+  sauvegarde: Sauvegarde | null;
+  pleinEcran: boolean;
+  onPleinEcran: () => void;
+}): JSX.Element {
+  const historique = sauvegarde?.historique ?? [];
+  const record = historique.length ? Math.max(...historique.map((h) => h.total)) : null;
+  return (
+    <header className={styles.hero}>
+      <div className={styles.heroIcone} aria-hidden>
+        🕵️
+      </div>
+      <div className={styles.heroTexte}>
+        <div className={styles.surtitre}>Trace d'exécution interactive</div>
+        <h3 className={styles.heroTitre}>{trace.titre}</h3>
+        {historique.length > 0 && (
+          <div className={styles.stats}>
+            {record !== null && (
+              <span className={clsx(styles.stat, styles.statRecord)}>
+                🏅 Record : {formaterPoints(record)} / 2
+              </span>
+            )}
+            <span className={styles.stat}>
+              📈 {historique.length} tentative{historique.length > 1 ? "s" : ""}
+            </span>
+          </div>
+        )}
+        {trace.notions?.length ? (
+          <ul className={styles.notions} aria-label="Notions visées">
+            {trace.notions.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <button
+        type="button"
+        className={styles.boutonPleinEcran}
+        onClick={onPleinEcran}
+        title={pleinEcran ? "Quitter le plein écran (Échap)" : "Plein écran : le code et le tableau côte à côte"}
+        aria-pressed={pleinEcran}
+      >
+        {pleinEcran ? "✕" : "⛶"}
+        <span className={styles.srOnly}>{pleinEcran ? "Quitter le plein écran" : "Plein écran"}</span>
+      </button>
+    </header>
+  );
+}
+
+/* ═══════════════════════════════════ Code ═══════════════════════════════════ */
+
+function PanneauCode({
+  code,
+  ligneCourante,
+  lignePrecedente,
+  ligneSurvol,
+  ligneErreur,
+  comptes,
+  onClic,
+}: {
+  code: string;
+  ligneCourante?: number | null;
+  lignePrecedente?: number | null;
+  ligneSurvol?: number | null;
+  ligneErreur?: number | null;
+  comptes?: Map<number, number>;
+  onClic?: (ligne: number) => void;
+}): JSX.Element {
+  const theme = usePrismTheme();
+  return (
+    <div className={styles.code}>
+      <div className={styles.fenetreBarre}>
+        <span className={styles.fenetrePoints} aria-hidden>
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className={styles.fenetreTitre}>programme.py</span>
+        {onClic && <span className={styles.codeAstuce}>👆 Cliquez sur une ligne pour l'ajouter à la trace</span>}
+      </div>
+      <div className={styles.codeCorps}>
+      <BoutonCopier code={code} />
+      <Highlight theme={theme} code={code} language="python">
+        {({ className, style, tokens, getLineProps, getTokenProps }) => (
+          <pre className={clsx(className, styles.codePre)} style={{ ...style, backgroundColor: "transparent" }}>
+            {tokens.map((line, i) => {
+              const n = i + 1;
+              const texte = line.map((t) => t.content).join("");
+              const cliquable = !!onClic && texte.trim() !== "" && !texte.trim().startsWith("#");
+              const props = getLineProps({ line });
+              const compte = comptes?.get(n);
+              return (
+                <div
+                  key={i}
+                  {...props}
+                  className={clsx(
+                    props.className,
+                    styles.codeLigne,
+                    cliquable && styles.codeCliquable,
+                    n === ligneSurvol && styles.codeSurvol,
+                    n === lignePrecedente && styles.codePrecedente,
+                    n === ligneCourante && styles.codeCourante,
+                    n === ligneErreur && styles.codeErreur,
+                  )}
+                  onClick={cliquable ? () => onClic!(n) : undefined}
+                  title={cliquable ? `Ajouter la ligne ${n} à la trace` : undefined}
+                  aria-current={n === ligneCourante ? "step" : undefined}
+                >
+                  <span className={styles.gouttiere}>
+                    <span className={styles.fleche} aria-hidden>
+                      {n === ligneCourante || n === ligneErreur ? "➜" : ""}
+                    </span>
+                    {n}
+                  </span>
+                  <span className={styles.codeTexte}>
+                    {line.map((token, key) => (
+                      <span key={key} {...getTokenProps({ token })} />
+                    ))}
+                    {texte === "" && " "}
+                  </span>
+                  {compte ? (
+                    <span className={styles.compte} title={`Ligne utilisée ${compte} fois dans votre trace`}>
+                      ×{compte}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </pre>
+        )}
+      </Highlight>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Bouton « Copier » du code, comme sur les blocs de code du site (mêmes icônes, mêmes libellés traduits) :
+ * il apparaît au survol du code et permet, par exemple, de tester le programme dans PyCharm.
+ */
+function BoutonCopier({ code }: { code: string }): JSX.Element {
+  const [copie, setCopie] = useState(false);
+  const minuterie = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(minuterie.current), []);
+  const copier = async () => {
+    // L'API du presse-papiers n'existe qu'en contexte sécurisé (HTTPS, localhost) et peut être refusée
+    // par le navigateur : on se rabat alors sur l'ancienne méthode (copy-text-to-clipboard).
+    let reussi = false;
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(code);
+        reussi = true;
+      }
+    } catch {
+      /* refusé : méthode de secours ci-dessous */
+    }
+    if (!reussi) reussi = (await import("copy-text-to-clipboard")).default(code);
+    if (!reussi) return;
+    setCopie(true);
+    window.clearTimeout(minuterie.current);
+    minuterie.current = window.setTimeout(() => setCopie(false), 1000);
+  };
+  const libelle = copie
+    ? translate({ id: "theme.CodeBlock.copied", message: "Copied", description: "The copied button label on code blocks" })
+    : translate({
+        id: "theme.CodeBlock.copyButtonAriaLabel",
+        message: "Copy code to clipboard",
+        description: "The ARIA label for copy code blocks button",
+      });
+  return (
+    <button
+      type="button"
+      className={clsx("clean-btn", styles.boutonCopier, copie && styles.boutonCopierCopie)}
+      onClick={copier}
+      aria-label={libelle}
+      title={translate({ id: "theme.CodeBlock.copy", message: "Copy", description: "The copy button label on code blocks" })}
+    >
+      <span className={styles.copierIcones} aria-hidden="true">
+        <IconCopy className={styles.copierIcone} />
+        <IconSuccess className={styles.copierSucces} />
+      </span>
+    </button>
+  );
+}
+
+/* ═══════════════════════════════════ Édition ═══════════════════════════════════ */
+
+function Edition({
+  trace,
+  code,
+  sauvegarde,
+  mettreAJour,
+  onValider,
+  onEffacer,
+}: {
+  trace: TraceExercice;
+  code: string;
+  sauvegarde: Sauvegarde;
+  mettreAJour: (modif: (s: Sauvegarde) => Sauvegarde) => void;
+  onValider: () => void;
+  onEffacer: () => void;
+}): JSX.Element {
+  const portees = sauvegarde.portees;
+  const colonnes = useMemo(() => colonnesSaisies(portees), [portees]);
+  const n = colonnes.length;
+  const derniere = n + 2; // indice de la colonne « affichage »
+  const lignes = sauvegarde.lignes;
+  const [active, setActive] = useState(0);
+  const [survol, setSurvol] = useState<number | null>(null);
+  const [confirmation, setConfirmation] = useState<null | "valider" | "effacer">(null);
+  const tableau = useRef<HTMLTableElement>(null);
+  // Suggestions tirées du code seulement (les fonctions définies), pour ne rien dévoiler de la solution.
+  const suggestions = useMemo(() => ["globale", ...fonctionsDuCode(code)], [code]);
+
+  // Les modifications qui créent une case à atteindre sont appliquées avec flushSync : la case existe
+  // donc déjà au moment du focus, même si l'étudiant·e tape très vite.
+  const focus = (r: number, c: number, sansDefilement = false) =>
+    tableau.current
+      ?.querySelector<HTMLInputElement>(`[data-r="${r}"][data-c="${c}"]`)
+      ?.focus({ preventScroll: sansDefilement });
+  const focusEntete = (id: string) => tableau.current?.querySelector<HTMLInputElement>(`[data-entete="${id}"]`)?.focus();
+
+  const modifierLignes = (f: (l: LigneSaisie[]) => LigneSaisie[]) => mettreAJour((s) => ({ ...s, lignes: f(s.lignes) }));
+
+  /* ─── Colonnes (portées et variables) ─── */
+
+  const modifierPortees = (f: (p: PorteeSaisie[]) => PorteeSaisie[]) => mettreAJour((s) => ({ ...s, portees: f(s.portees) }));
+
+  const renommerPortee = (id: string, nom: string) =>
+    modifierPortees((ps) => ps.map((p) => (p.id === id ? { ...p, nom } : p)));
+
+  const renommerVariable = (pid: string, vid: string, nom: string) =>
+    modifierPortees((ps) =>
+      ps.map((p) => (p.id === pid ? { ...p, variables: p.variables.map((v) => (v.id === vid ? { ...v, nom } : v)) } : p)),
+    );
+
+  const ajouterVariable = (pid: string, apres?: string) => {
+    const v = { id: nouvelId(), nom: "" };
+    flushSync(() =>
+      modifierPortees((ps) =>
+      ps.map((p) => {
+        if (p.id !== pid) return p;
+        const i = apres ? p.variables.findIndex((x) => x.id === apres) + 1 : p.variables.length;
+        return { ...p, variables: [...p.variables.slice(0, i), v, ...p.variables.slice(i)] };
+      }),
+      ),
+    );
+    focusEntete(v.id);
+  };
+
+  const ajouterPortee = () => {
+    const p = porteeVide();
+    flushSync(() => modifierPortees((ps) => [...ps, p]));
+    focusEntete(p.id);
+  };
+
+  const contientValeurs = (ids: string[]) => lignes.some((l) => ids.some((id) => (l.valeurs[id] ?? "").trim()));
+
+  /** Retire des colonnes et les valeurs qui y étaient écrites (après confirmation s'il y en a). */
+  const retirerColonnes = (ids: string[], message: string, f: (p: PorteeSaisie[]) => PorteeSaisie[]) => {
+    if (contientValeurs(ids) && !window.confirm(message)) return;
+    mettreAJour((s) => ({
+      ...s,
+      portees: f(s.portees),
+      lignes: s.lignes.map((l) => {
+        const valeurs = { ...l.valeurs };
+        ids.forEach((id) => delete valeurs[id]);
+        return { ...l, valeurs };
+      }),
+    }));
+  };
+
+  const supprimerVariable = (p: PorteeSaisie, vid: string) => {
+    const nom = p.variables.find((v) => v.id === vid)?.nom || "sans nom";
+    retirerColonnes([vid], `Supprimer la colonne « ${nom} » et les valeurs qu'elle contient?`, (ps) =>
+      ps.map((x) => (x.id === p.id ? { ...x, variables: x.variables.filter((v) => v.id !== vid) } : x)),
+    );
+  };
+
+  const supprimerPortee = (p: PorteeSaisie) =>
+    retirerColonnes(
+      p.variables.map((v) => v.id),
+      `Supprimer la portée « ${p.nom || "sans nom"} », ses colonnes et leurs valeurs?`,
+      (ps) => ps.filter((x) => x.id !== p.id),
+    );
+
+  const toucheEntete = (e: React.KeyboardEvent<HTMLInputElement>, p: PorteeSaisie, vid?: string) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    if (!vid) focusEntete(p.variables[0].id);
+    // Entrée sur un nom de variable : nouvelle colonne juste après (ou, si le nom est vide, retour au tableau).
+    else if (p.variables.find((v) => v.id === vid)?.nom.trim()) ajouterVariable(p.id, vid);
+    else focus(0, 2 + colonnes.findIndex((c) => c.id === vid));
+  };
+
+  /* ─── Lignes ─── */
+
+  const nouvelle = (precedente?: LigneSaisie): LigneSaisie =>
+    sauvegarde.recopier && precedente
+      ? { ...ligneVide(), contexte: precedente.contexte, valeurs: { ...precedente.valeurs } }
+      : ligneVide();
+
+  const inserer = (index: number, ligne?: LigneSaisie) =>
+    flushSync(() => modifierLignes((l) => [...l.slice(0, index), ligne ?? nouvelle(l[index - 1]), ...l.slice(index)]));
+
+  const supprimer = (index: number) => {
+    modifierLignes((l) => (l.length === 1 ? [ligneVide()] : l.filter((_, i) => i !== index)));
+    setActive((a) => Math.max(0, Math.min(a, lignes.length - 2)));
+  };
+
+  const changer = (r: number, c: number, v: string) =>
+    modifierLignes((l) =>
+      l.map((x, i) => {
+        if (i !== r) return x;
+        if (c === 0) return { ...x, ligne: v };
+        if (c === 1) return { ...x, contexte: v };
+        if (c === derniere) return { ...x, affichage: v };
+        return { ...x, valeurs: { ...x.valeurs, [colonnes[c - 2].id]: v } };
+      }),
+    );
+
+  /** Clic sur une ligne du code : remplit « # ligne » de la ligne active, ou en ajoute une nouvelle. */
+  const clicCode = (numero: number) => {
+    const r = Math.min(active, lignes.length - 1);
+    if (!lignes[r].ligne.trim()) {
+      changer(r, 0, String(numero));
+      focus(r, 1, true);
+    } else {
+      inserer(r + 1, { ...nouvelle(lignes[r]), ligne: String(numero) });
+      setActive(r + 1);
+      focus(r + 1, 1, true);
+    }
+  };
+
+  /** Recopie le contexte et les variables de la ligne du dessus. */
+  const recopierDessus = (r: number) =>
+    r > 0 &&
+    modifierLignes((l) =>
+      l.map((x, i) => (i === r ? { ...x, contexte: l[r - 1].contexte, valeurs: { ...l[r - 1].valeurs } } : x)),
+    );
+
+  const touche = (e: React.KeyboardEvent<HTMLInputElement>, r: number, c: number) => {
+    if (e.key === "Enter" && e.shiftKey) {
+      e.preventDefault();
+      if (r > 0) focus(r - 1, c);
+    } else if (e.key === "Enter" || e.key === "ArrowDown") {
+      e.preventDefault();
+      if (r === lignes.length - 1) {
+        if (e.key === "ArrowDown") return;
+        inserer(r + 1);
+      }
+      focus(r + 1, c);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (r > 0) focus(r - 1, c);
+    }
+  };
+
+  const comptes = useMemo(() => {
+    const m = new Map<number, number>();
+    lignes.forEach((l) => {
+      const k = Number(normLigne(l.ligne));
+      if (k) m.set(k, (m.get(k) ?? 0) + 1);
+    });
+    return m;
+  }, [lignes]);
+
+  const ligneMiseEnValeur = Number(normLigne(lignes[survol ?? active]?.ligne ?? "")) || null;
+  const contextes = [...new Set([...suggestions, ...portees.map((p) => p.nom.trim()).filter(Boolean)])];
+  /** Choix de noms pour une portée : on retire ceux qu'une AUTRE portée utilise déjà. */
+  const suggestionsPortee = (p: PorteeSaisie) =>
+    suggestions.filter(
+      (nom) => !portees.some((q) => q.id !== p.id && q.nom.trim() && normContexte(q.nom) === normContexte(nom)),
+    );
+
+  const colonnesSansNom = colonnes.filter((c) => !c.variable.trim() && contientValeurs([c.id])).length;
+  const porteesSansNom = portees.filter((p) => !p.nom.trim()).length;
+
+  const demanderValidation = () => {
+    const utiles = lignesUtiles(lignes);
+    if (!utiles.length || utiles.some((l) => !normLigne(l.ligne)) || colonnesSansNom || porteesSansNom) setConfirmation("valider");
+    else onValider();
+  };
+
+  const indice = (cle: string) =>
+    mettreAJour((s) => (s.indices.includes(cle) ? s : { ...s, indices: [...s.indices, cle] }));
+  const sortieAttendue = trace.etapes
+    .map((e) => e.affichage)
+    .filter((a) => a)
+    .join("\n");
+  const nbColonnesAttendues = trace.portees.reduce((t, p) => t + p.variables.length, 0);
+
+  const problemes = [
+    !lignesUtiles(lignes).length && "Votre tableau est vide.",
+    lignesUtiles(lignes).some((l) => !normLigne(l.ligne)) && "Certaines lignes n'ont pas de numéro de ligne.",
+    porteesSansNom > 0 && "Certaines portées n'ont pas de nom.",
+    colonnesSansNom > 0 && "Certaines colonnes contiennent des valeurs mais n'ont pas de nom de variable.",
+  ].filter(Boolean);
+
+  return (
+    <div className={styles.apparition}>
+      <details className={styles.regles}>
+        <summary>📋 Comment remplir le tableau</summary>
+        <ul>
+          <li>
+            <strong>Construisez vos colonnes</strong> : écrivez le nom de chaque <strong>portée</strong> (
+            <code>globale</code> ou le nom d'une fonction) et, en dessous, <strong>une colonne par variable</strong>{" "}
+            (paramètres compris). Ajoutez une colonne avec <span className={styles.exempleBouton}>＋</span> (ou{" "}
+            <kbd>Entrée</kbd> dans un nom de variable) et une portée avec{" "}
+            <span className={styles.exempleBouton}>＋ Portée</span>.
+          </li>
+          <li>
+            <strong>Une ligne du tableau par ligne exécutée</strong>, dans l'ordre du débogueur. Astuce : cliquez sur
+            une ligne du code pour l'ajouter à la trace.
+          </li>
+          <li>
+            <strong>Contexte</strong> : <code>globale</code>, ou le nom de la fonction en cours d'exécution.
+          </li>
+          <li>
+            <strong>Variables</strong> : leur valeur <em>après</em> l'exécution de la ligne. Recopiez les valeurs qui
+            n'ont pas changé (la case « Recopier » le fait pour vous à chaque nouvelle ligne).
+          </li>
+          <li>
+            <strong>Laissez vide</strong> une variable qui n'existe pas encore ou qui n'est pas accessible : la case
+            apparaît <span className={styles.exempleBarre}>barrée</span>, comme sur la feuille de trace.
+          </li>
+          <li>
+            Pour une chaîne, les guillemets sont facultatifs. <code>4</code> et <code>4.0</code> sont acceptés tous
+            les deux.
+          </li>
+          <li>
+            <strong>Affichage</strong> : exactement ce qui apparaît dans la console, sans guillemets.
+          </li>
+          <li>
+            <strong>Barème sur 2 points</strong>
+            <ul>
+              <li>
+                <em># ligne</em> (1 point) :{" "}
+                {penalitesDe(trace).oubliee === penalitesDe(trace).enTrop
+                  ? `−${formaterPoints(penalitesDe(trace).oubliee)} par ligne oubliée ou en trop`
+                  : `−${formaterPoints(penalitesDe(trace).oubliee)} par ligne oubliée, −${formaterPoints(penalitesDe(trace).enTrop)} par ligne en trop`}
+                , −{formaterPoints(penalitesDe(trace).malPlacee)} par ligne au mauvais endroit.
+              </li>
+              <li>
+                <em>Le reste</em> (1 point) : on corrige ce qui <strong>change</strong> sur chaque ligne et vos colonnes.
+                <br />
+                Une valeur mal recopiée coûte, mais une erreur n'est jamais comptée deux fois.
+              </li>
+            </ul>
+          </li>
+          <li>Vos réponses sont sauvegardées automatiquement dans ce navigateur.</li>
+        </ul>
+      </details>
+
+      <div className={styles.dispositionEdition}>
+        <div className={styles.zoneCode}>
+          <PanneauCode code={code} ligneSurvol={ligneMiseEnValeur} comptes={comptes} onClic={clicCode} />
+          <details className={styles.coupDePouce}>
+            <summary>💡 Coup de pouce</summary>
+            <p className={styles.note}>Chaque indice consulté est noté dans votre résultat.</p>
+            <div className={styles.indices}>
+              {sauvegarde.indices.includes("colonnes") ? (
+                <p>
+                  Le tableau compte <strong>{nbColonnesAttendues} colonnes de variables</strong> en tout.
+                </p>
+              ) : (
+                <button type="button" className={styles.boutonIndice} onClick={() => indice("colonnes")}>
+                  Combien de colonnes de variables?
+                </button>
+              )}
+              {sauvegarde.indices.includes("lignes") ? (
+                <p>
+                  La trace complète compte <strong>{trace.etapes.length} lignes</strong>.
+                </p>
+              ) : (
+                <button type="button" className={styles.boutonIndice} onClick={() => indice("lignes")}>
+                  Combien de lignes compte la trace?
+                </button>
+              )}
+              {sauvegarde.indices.includes("sortie") ? (
+                <div>
+                  <p>Le programme affiche :</p>
+                  <pre className={styles.consoleMini}>{sortieAttendue || "(rien)"}</pre>
+                </div>
+              ) : (
+                <button type="button" className={styles.boutonIndice} onClick={() => indice("sortie")}>
+                  Qu'affiche le programme au complet?
+                </button>
+              )}
+            </div>
+          </details>
+        </div>
+
+        <div className={styles.zoneTableau}>
+          <div className={styles.defilementTableau}>
+            <table ref={tableau} className={clsx(styles.tableau, styles.tableauEdition)}>
+              <thead>
+                <tr>
+                  <th rowSpan={3} className={styles.colIndex} aria-label="Numéro de la ligne du tableau" />
+                  <th rowSpan={3} className={styles.colLigne}>
+                    # ligne
+                  </th>
+                  <th rowSpan={3} className={styles.colContexte}>
+                    contexte
+                  </th>
+                  <th colSpan={n} className={styles.enteteGroupe}>
+                    <span className={styles.enteteGroupeContenu}>
+                      Portées et variables
+                      <button
+                        type="button"
+                        className={styles.boutonPortee}
+                        onClick={ajouterPortee}
+                        title="Ajouter une portée (une fonction)"
+                      >
+                        ＋ Portée
+                      </button>
+                    </span>
+                  </th>
+                  <th rowSpan={3} className={styles.colAffichage}>
+                    affichage
+                  </th>
+                  <th rowSpan={3} className={styles.colActions} aria-label="Actions" />
+                </tr>
+                <tr>
+                  {portees.map((p) => (
+                    <th key={p.id} colSpan={p.variables.length} className={clsx(styles.entetePortee, styles.debutPortee)}>
+                      <span className={styles.enteteModifiable}>
+                        <ChampSuggestions
+                          valeur={p.nom}
+                          options={suggestionsPortee(p)}
+                          onChange={(v) => renommerPortee(p.id, v)}
+                          onKeyDown={(e) => toucheEntete(e, p)}
+                          proprietes={{
+                            "data-entete": p.id,
+                            placeholder: "portée",
+                            "aria-label": "Nom de la portée",
+                            className: styles.saisieEntete,
+                            style: { width: `calc(${Math.max(6, p.nom.length) + 2}ch + 1rem)` },
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className={styles.boutonEntete}
+                          onClick={() => ajouterVariable(p.id)}
+                          title={`Ajouter une variable (colonne) à la portée ${p.nom || "sans nom"}`}
+                          aria-label={`Ajouter une variable à la portée ${p.nom || "sans nom"}`}
+                        >
+                          ＋
+                        </button>
+                        {portees.length > 1 && (
+                          <button
+                            type="button"
+                            className={clsx(styles.boutonEntete, styles.boutonSupprimer)}
+                            onClick={() => supprimerPortee(p)}
+                            title="Supprimer cette portée"
+                            aria-label={`Supprimer la portée ${p.nom || "sans nom"}`}
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+                <tr>
+                  {portees.flatMap((p) =>
+                    p.variables.map((v, i) => (
+                      <th key={v.id} className={clsx(styles.enteteVariable, i === 0 && styles.debutPortee)}>
+                        <span className={styles.enteteModifiable}>
+                          <input
+                            data-entete={v.id}
+                            value={v.nom}
+                            onChange={(e) => renommerVariable(p.id, v.id, e.target.value)}
+                            onKeyDown={(e) => toucheEntete(e, p, v.id)}
+                            placeholder="var"
+                            aria-label={`Nom de la variable (portée ${p.nom || "sans nom"})`}
+                            spellCheck={false}
+                            autoComplete="off"
+                            className={styles.saisieEntete}
+                            style={{ width: `calc(${Math.max(3, v.nom.length) + 1}ch + 1rem)` }}
+                          />
+                          {p.variables.length > 1 && (
+                            <button
+                              type="button"
+                              className={clsx(styles.boutonEntete, styles.boutonSupprimer, styles.boutonDiscret)}
+                              onClick={() => supprimerVariable(p, v.id)}
+                              title="Supprimer cette colonne"
+                              aria-label={`Supprimer la colonne ${v.nom || "sans nom"}`}
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </span>
+                      </th>
+                    )),
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {lignes.map((l, r) => {
+                  const prec = lignes[r - 1];
+                  const cellule = (c: number, valeur: string, etiquette: string, extra?: string) => (
+                    <input
+                      data-r={r}
+                      data-c={c}
+                      value={valeur}
+                      onChange={(e) => changer(r, c, e.target.value)}
+                      onKeyDown={(e) => touche(e, r, c)}
+                      onFocus={() => setActive(r)}
+                      aria-label={`Ligne ${r + 1} du tableau, ${etiquette}`}
+                      placeholder=" "
+                      spellCheck={false}
+                      autoComplete="off"
+                      className={extra}
+                    />
+                  );
+                  return (
+                    <tr
+                      key={r}
+                      className={clsx(r === active && styles.ligneActive)}
+                      onMouseEnter={() => setSurvol(r)}
+                      onMouseLeave={() => setSurvol(null)}
+                    >
+                      <td className={styles.colIndex}>{r + 1}</td>
+                      <td className={styles.colLigne}>
+                        <input
+                          data-r={r}
+                          data-c={0}
+                          value={l.ligne}
+                          onChange={(e) => changer(r, 0, e.target.value.replace(/[^\d]/g, ""))}
+                          onKeyDown={(e) => touche(e, r, 0)}
+                          onFocus={() => setActive(r)}
+                          aria-label={`Ligne ${r + 1} du tableau, numéro de la ligne exécutée`}
+                          inputMode="numeric"
+                          autoComplete="off"
+                          className={styles.saisieLigne}
+                        />
+                      </td>
+                      <td className={styles.colContexte}>
+                        <ChampSuggestions
+                          valeur={l.contexte}
+                          options={contextes}
+                          onChange={(v) => changer(r, 1, v)}
+                          onKeyDown={(e) => touche(e, r, 1)}
+                          proprietes={{
+                            "data-r": r,
+                            "data-c": 1,
+                            onFocus: () => setActive(r),
+                            "aria-label": `Ligne ${r + 1} du tableau, contexte`,
+                          }}
+                        />
+                      </td>
+                      {colonnes.map((c, k) => {
+                        const v = l.valeurs[c.id] ?? "";
+                        const change =
+                          normValeur(v) !== "" && (!prec || normValeur(v) !== normValeur(prec.valeurs[c.id] ?? ""));
+                        return (
+                          <td key={c.id} className={clsx(styles.colVariable, c.debutPortee && styles.debutPortee)}>
+                            {cellule(
+                              k + 2,
+                              v,
+                              `variable ${c.variable || "sans nom"} (portée ${c.portee || "sans nom"})`,
+                              clsx(styles.saisieVariable, change && styles.valeurChangee),
+                            )}
+                          </td>
+                        );
+                      })}
+                      <td className={styles.colAffichage}>{cellule(derniere, l.affichage, "affichage", styles.saisieAffichage)}</td>
+                      <td className={styles.colActions}>
+                        <button
+                          type="button"
+                          className={styles.boutonLigne}
+                          onClick={() => recopierDessus(r)}
+                          disabled={r === 0}
+                          title="Recopier le contexte et les variables de la ligne du dessus"
+                          aria-label={`Recopier la ligne ${r} dans la ligne ${r + 1}`}
+                        >
+                          ⇣
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.boutonLigne}
+                          onClick={() => inserer(r)}
+                          title="Insérer une ligne au-dessus"
+                          aria-label={`Insérer une ligne au-dessus de la ligne ${r + 1}`}
+                        >
+                          ⤒
+                        </button>
+                        <button
+                          type="button"
+                          className={clsx(styles.boutonLigne, styles.boutonSupprimer)}
+                          onClick={() => supprimer(r)}
+                          title="Supprimer cette ligne"
+                          aria-label={`Supprimer la ligne ${r + 1}`}
+                        >
+                          ✕
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <div className={styles.outilsTableau}>
+            <button
+              type="button"
+              className={styles.boutonAjouter}
+              onClick={() => {
+                inserer(lignes.length);
+                setActive(lignes.length);
+                focus(lignes.length, 0);
+              }}
+            >
+              ＋ Ajouter une ligne
+            </button>
+            <label className={styles.interrupteur}>
+              <input
+                type="checkbox"
+                checked={sauvegarde.recopier}
+                onChange={(e) => mettreAJour((s) => ({ ...s, recopier: e.target.checked }))}
+              />
+              <span aria-hidden className={styles.interrupteurPiste} />
+              Recopier la ligne précédente
+            </label>
+            <span className={styles.raccourcis}>
+              <kbd>Entrée</kbd> ligne suivante · <kbd>↑</kbd> <kbd>↓</kbd> naviguer            </span>
+          </div>
+        </div>
+      </div>
+
+      {confirmation && (
+        <div className={clsx(styles.confirmation, confirmation === "effacer" && styles.confirmationDanger)} role="alertdialog">
+          <span className={styles.confirmationIcone} aria-hidden>
+            {confirmation === "effacer" ? "🗑️" : "🤔"}
+          </span>
+          <p>
+            {confirmation === "effacer"
+              ? "Effacer tout le tableau (colonnes et lignes)? Cette action est irréversible."
+              : `${problemes.join(" ")} Valider quand même?`}
+          </p>
+          <div className={styles.actionsConfirmation}>
+            <button type="button" className="button button--secondary button--sm" onClick={() => setConfirmation(null)}>
+              Annuler
+            </button>
+            <button
+              type="button"
+              className={clsx("button button--sm", confirmation === "effacer" ? "button--danger" : "button--primary")}
+              onClick={() => {
+                setConfirmation(null);
+                if (confirmation === "effacer") {
+                  onEffacer();
+                  setActive(0);
+                } else onValider();
+              }}
+            >
+              {confirmation === "effacer" ? "Effacer" : "Valider"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className={styles.piedEdition}>
+        <button type="button" className={styles.lienDiscret} onClick={() => setConfirmation("effacer")}>
+          🗑️ Effacer le tableau
+        </button>
+        <span className={styles.note}>
+          {n} colonne{n > 1 ? "s" : ""} de variables · {lignesUtiles(lignes).length} ligne
+          {lignesUtiles(lignes).length > 1 ? "s" : ""} remplie{lignesUtiles(lignes).length > 1 ? "s" : ""} · sauvegarde
+          automatique
+        </span>
+        <button type="button" className={clsx("button button--primary button--lg", styles.cta)} onClick={demanderValidation}>
+          ✅ Valider ma trace
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Champ texte avec une liste de choix maison. Contrairement à <datalist>, qui ne montre que les
+ * choix correspondant au texte déjà présent, la liste affiche TOUS les choix quand on l'ouvre
+ * (clic ou Alt+↓) et ne filtre que pendant la frappe. ↑ ↓ pour choisir, Entrée pour valider, Échap pour fermer.
+ */
+function ChampSuggestions({
+  valeur,
+  options,
+  onChange,
+  onKeyDown,
+  proprietes,
+}: {
+  valeur: string;
+  options: string[];
+  onChange: (v: string) => void;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  proprietes: React.InputHTMLAttributes<HTMLInputElement> & { [cle: `data-${string}`]: string | number };
+}): JSX.Element {
+  const [ouvert, setOuvert] = useState(false);
+  const [filtrer, setFiltrer] = useState(false);
+  const [surligne, setSurligne] = useState(-1);
+  const [position, setPosition] = useState<React.CSSProperties>({});
+  const champ = useRef<HTMLInputElement>(null);
+  const idListe = useId();
+  const texte = valeur.trim().toLowerCase();
+  const liste = filtrer && texte ? options.filter((o) => o.toLowerCase().includes(texte)) : options;
+
+  /** Position fixe : la liste n'est pas coupée par le défilement horizontal du tableau. */
+  const placer = () => {
+    const r = champ.current?.getBoundingClientRect();
+    if (!r) return false;
+    if (r.bottom < 0 || r.top > window.innerHeight) return false;
+    setPosition({ top: r.bottom + 4, left: Math.max(4, r.left), minWidth: Math.max(r.width, 160) });
+    return true;
+  };
+  const ouvrir = (avecFiltre: boolean) => {
+    placer();
+    setFiltrer(avecFiltre);
+    setSurligne(Math.max(0, options.indexOf(valeur.trim())));
+    setOuvert(true);
+  };
+  const choisir = (o: string) => {
+    onChange(o);
+    setOuvert(false);
+    setFiltrer(false);
+  };
+
+  // Si la page ou le tableau défile, la liste suit la case (elle se ferme si la case sort de l'écran).
+  useEffect(() => {
+    if (!ouvert) return;
+    const suivre = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.(`.${styles.listeSuggestions}`)) return;
+      if (!placer()) setOuvert(false);
+    };
+    window.addEventListener("scroll", suivre, true);
+    window.addEventListener("resize", suivre);
+    return () => {
+      window.removeEventListener("scroll", suivre, true);
+      window.removeEventListener("resize", suivre);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ouvert]);
+
+  return (
+    <span className={styles.champSuggestions}>
+      <input
+        {...proprietes}
+        ref={champ}
+        value={valeur}
+        role="combobox"
+        aria-expanded={ouvert}
+        aria-controls={idListe}
+        aria-autocomplete="list"
+        spellCheck={false}
+        autoComplete="off"
+        onChange={(e) => {
+          onChange(e.target.value);
+          if (!ouvert) ouvrir(true);
+          setFiltrer(true);
+          setSurligne(0);
+        }}
+        onClick={() => (ouvert ? setOuvert(false) : ouvrir(false))}
+        onBlur={() => setOuvert(false)}
+        onKeyDown={(e) => {
+          if (ouvert && liste.length) {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const pas = e.key === "ArrowDown" ? 1 : -1;
+              setSurligne((i) => (i + pas + liste.length) % liste.length);
+              return;
+            }
+            if (e.key === "Enter" && surligne >= 0 && surligne < liste.length) {
+              e.preventDefault();
+              choisir(liste[surligne]);
+              return;
+            }
+          }
+          if (ouvert && e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            setOuvert(false);
+            return;
+          }
+          if (e.altKey && e.key === "ArrowDown") {
+            e.preventDefault();
+            ouvrir(false);
+            return;
+          }
+          if (ouvert && e.key === "Tab") setOuvert(false);
+          onKeyDown?.(e);
+        }}
+      />
+      <button
+        type="button"
+        tabIndex={-1}
+        className={styles.boutonSuggestions}
+        aria-label="Afficher les choix"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          champ.current?.focus();
+          if (ouvert) setOuvert(false);
+          else ouvrir(false);
+        }}
+      >
+        ▾
+      </button>
+      {ouvert &&
+        liste.length > 0 &&
+        // Portail dans <body> : le conteneur (requête de conteneur) serait sinon la référence de « position: fixed ».
+        createPortal(
+        <ul id={idListe} role="listbox" className={styles.listeSuggestions} style={position}>
+          {liste.map((o, i) => (
+            <li
+              key={o}
+              role="option"
+              aria-selected={i === surligne}
+              className={clsx(i === surligne && styles.suggestionSurlignee, o === valeur.trim() && styles.suggestionChoisie)}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                choisir(o);
+              }}
+              onMouseEnter={() => setSurligne(i)}
+            >
+              {o}
+            </li>
+          ))}
+        </ul>,
+          document.body,
+        )}
+    </span>
+  );
+}
+
+/** En-tête du tableau corrigé : colonnes oubliées et en trop signalées. */
+function EnteteCorrection({ colonnes, trace }: { colonnes: ColonneUnifiee[]; trace: TraceExercice }): JSX.Element {
+  // Groupes de colonnes consécutives d'une même portée.
+  const groupes: { portee: string; taille: number; inconnue: boolean }[] = [];
+  colonnes.forEach((c) => {
+    if (c.debutPortee || !groupes.length) {
+      groupes.push({ portee: c.portee, taille: 0, inconnue: !trace.portees.some((p) => p.nom === c.portee) });
+    }
+    groupes[groupes.length - 1].taille++;
+  });
+  return (
+    <thead>
+      <tr>
+        <th rowSpan={3} className={styles.colIndex} aria-label="Numéro de la ligne du tableau" />
+        <th rowSpan={3} className={styles.colLigne}>
+          # ligne
+        </th>
+        <th rowSpan={3} className={styles.colContexte}>
+          contexte
+        </th>
+        <th colSpan={Math.max(1, colonnes.length)} className={styles.enteteGroupe}>
+          Portées et variables
+        </th>
+        <th rowSpan={3} className={styles.colAffichage}>
+          affichage
+        </th>
+      </tr>
+      <tr>
+        {groupes.map((g, i) => (
+          <th
+            key={i}
+            colSpan={g.taille}
+            className={clsx(styles.entetePortee, styles.debutPortee, g.inconnue && styles.enteteEnTrop)}
+            title={g.inconnue ? "Cette portée n'existe pas dans l'exécution" : undefined}
+          >
+            {g.inconnue ? <s>{g.portee}</s> : nomPortee(g.portee)}
+          </th>
+        ))}
+        {!colonnes.length && <th />}
+      </tr>
+      <tr>
+        {colonnes.map((c, i) => (
+          <th
+            key={i}
+            className={clsx(
+              styles.enteteVariable,
+              c.debutPortee && styles.debutPortee,
+              c.saisie === null && styles.enteteOubliee,
+              c.attendu === null && styles.enteteEnTrop,
+            )}
+            title={
+              c.saisie === null
+                ? "Colonne oubliée dans votre tableau"
+                : c.attendu === null
+                  ? "Colonne en trop : cette variable n'existe pas dans cette portée"
+                  : undefined
+            }
+          >
+            {c.attendu === null ? <s>{c.variable || "?"}</s> : c.variable}
+            {c.saisie === null && <span className={styles.etiquetteColonne}>oubliée</span>}
+            {c.attendu === null && <span className={styles.etiquetteColonne}>en trop</span>}
+          </th>
+        ))}
+        {!colonnes.length && <th />}
+      </tr>
+    </thead>
+  );
+}
+
+/* ═══════════════════════════════════ Correction ═══════════════════════════════════ */
+
+function VueCorrection({
+  trace,
+  code,
+  sauvegarde,
+  correction,
+  onModifier,
+  onRecommencer,
+  pleinEcran,
+  onPleinEcran,
+}: {
+  trace: TraceExercice;
+  code: string;
+  sauvegarde: Sauvegarde;
+  correction: Correction;
+  onModifier: () => void;
+  onRecommencer: () => void;
+  pleinEcran: boolean;
+  onPleinEcran: () => void;
+}): JSX.Element {
+  const saisies = useMemo(() => lignesUtiles(sauvegarde.lignes), [sauvegarde.lignes]);
+  const lecteur = useRef<HTMLDivElement>(null);
+  const [declencheur, setDeclencheur] = useState(0);
+  const lancer = () => {
+    // Sur un grand écran, le plein écran montre le code, les explications et le tableau en même temps.
+    const passerPleinEcran = !pleinEcran && window.innerWidth >= 1100;
+    if (passerPleinEcran) onPleinEcran();
+    setDeclencheur((d) => d + 1);
+  };
+  // Après le rendu (et le passage éventuel en plein écran), on amène le lecteur en haut de l'écran.
+  useEffect(() => {
+    if (!declencheur) return;
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() =>
+        lecteur.current?.scrollIntoView({ behavior: mouvementReduit() || pleinEcran ? "auto" : "smooth", block: "start" }),
+      );
+    });
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [declencheur]);
+  return (
+    <div className={styles.apparition}>
+      <Bilan
+        correction={correction}
+        sauvegarde={sauvegarde}
+        nbEtapes={trace.etapes.length}
+        onLancer={lancer}
+        onModifier={onModifier}
+        onRecommencer={onRecommencer}
+      />
+      <div ref={lecteur} className={styles.ancreLecteur}>
+        <Lecteur
+          trace={trace}
+          code={code}
+          saisies={saisies}
+          correction={correction}
+          declencheur={declencheur}
+        />
+      </div>
+    </div>
+  );
+}
+
+function Bilan({
+  correction,
+  sauvegarde,
+  nbEtapes,
+  onLancer,
+  onModifier,
+  onRecommencer,
+}: {
+  correction: Correction;
+  sauvegarde: Sauvegarde;
+  nbEtapes: number;
+  onLancer: () => void;
+  onModifier: () => void;
+  onRecommencer: () => void;
+}): JSX.Element {
+  const [confirmer, setConfirmer] = useState(false);
+  const total = useCompteur(correction.total);
+  const { emoji, titre } = niveau(correction.total);
+  const parfait = correction.total >= 2 - 1e-9;
+  const historique = sauvegarde.historique;
+  const precedente = historique.length >= 2 ? historique[historique.length - 2] : null;
+  const ecart = precedente ? correction.total - precedente.total : 0;
+  const pct = (total / 2) * 100;
+  const rayon = 52;
+  const circonference = 2 * Math.PI * rayon;
+  const pen = correction.penalites;
+  const nbReportees = correction.paires.reduce((t, p) => t + p.cellules.filter((e) => e === "reportee").length, 0);
+  const pluriel = (n: number, mot: string) => `${n} ligne${n > 1 ? "s" : ""} ${mot}${n > 1 ? "s" : ""}`;
+  const erreursLignes = [
+    correction.nbOubliees && `${pluriel(correction.nbOubliees, "oubliée")} (−${formaterPoints(correction.nbOubliees * pen.oubliee)})`,
+    correction.nbEnTrop && `${correction.nbEnTrop} ligne${correction.nbEnTrop > 1 ? "s" : ""} en trop (−${formaterPoints(correction.nbEnTrop * pen.enTrop)})`,
+    correction.nbMalPlacees &&
+      `${pluriel(correction.nbMalPlacees, "mal placée")} (−${formaterPoints(correction.nbMalPlacees * pen.malPlacee)})`,
+  ].filter(Boolean);
+  const detailLignes =
+    (erreursLignes.length ? erreursLignes.join(" · ") : "Toutes les lignes sont au bon endroit") +
+    (correction.nbDef ? ` · ${pluriel(correction.nbDef, "def ou import acceptée")}` : "");
+
+  return (
+    <div className={clsx(styles.bilan, parfait ? styles.bilanReussi : styles.bilanARevoir)}>
+      {parfait && !mouvementReduit() && (
+        <div className={styles.confettis} aria-hidden>
+          {Array.from({ length: 28 }, (_, i) => (
+            <span key={i} style={{ "--i": i } as React.CSSProperties} />
+          ))}
+        </div>
+      )}
+      <div className={styles.bilanHaut}>
+        <div className={styles.anneau} role="img" aria-label={`Score : ${formaterPoints(correction.total)} sur 2`}>
+          <svg viewBox="0 0 120 120">
+            <circle className={styles.anneauFond} cx="60" cy="60" r={rayon} />
+            <circle
+              className={styles.anneauValeur}
+              cx="60"
+              cy="60"
+              r={rayon}
+              strokeDasharray={circonference}
+              strokeDashoffset={circonference * (1 - pct / 100)}
+            />
+          </svg>
+          <div className={styles.anneauTexte}>
+            <strong>{formaterPoints(total)}</strong>
+            <span>/ 2</span>
+          </div>
+        </div>
+        <div className={styles.bilanTexte}>
+          <div className={styles.niveau}>
+            <span className={styles.niveauEmoji} aria-hidden>
+              {emoji}
+            </span>
+            {titre}
+          </div>
+          {precedente && Math.abs(ecart) > 1e-9 && (
+            <span className={clsx(styles.ecart, ecart > 0 ? styles.ecartPositif : styles.ecartNegatif)}>
+              {ecart > 0 ? "▲ +" : "▼ "}
+              {formaterPoints(ecart)} depuis la tentative précédente
+            </span>
+          )}
+          <div className={styles.barres}>
+            <BarrePoints
+              titre="# ligne"
+              points={correction.pointsLigne}
+              detail={detailLignes}
+              aide={`Barème : 1 point, moins ${formaterPoints(pen.oubliee)} par ligne oubliée, ${formaterPoints(pen.enTrop)} par ligne en trop et ${formaterPoints(pen.malPlacee)} par ligne mal placée (minimum 0). Les lignes def et import sont acceptées.`}
+            />
+            <BarrePoints
+              titre="Contexte, variables et affichage"
+              points={correction.pointsReste}
+              detail={`${correction.nbCellulesOk} information${correction.nbCellulesOk > 1 ? "s" : ""} exacte${correction.nbCellulesOk > 1 ? "s" : ""} sur ${correction.nbCellules} (${Math.round(correction.proportionReste * 100)} %)${
+                nbReportees ? ` · ${nbReportees} erreur${nbReportees > 1 ? "s" : ""} reportée${nbReportees > 1 ? "s" : ""} non recomptée${nbReportees > 1 ? "s" : ""}` : ""
+              }`}
+              aide={
+                correction.seuil > 0
+                  ? `Seules les informations nouvelles (valeur créée ou modifiée, variable qui disparaît, contexte qui change, affichage) rapportent des points; une valeur mal recopiée en fait perdre. Barème : ${Math.round(correction.seuil * 100)} % ou moins = 0 point, 100 % = 1 point (proportionnel entre les deux).`
+                  : undefined
+              }
+            />
+          </div>
+          <ul className={styles.puces} aria-label="Résultat par colonne">
+            {correction.categories.map((c) => (
+              <li
+                key={c.nom}
+                className={clsx(styles.puce, c.ok === c.total ? styles.puceOk : c.ok / c.total >= 0.7 ? styles.puceMoyen : styles.puceKo)}
+              >
+                {c.ok === c.total ? "✓" : "✗"} {c.nom} · {c.ok}/{c.total}
+              </li>
+            ))}
+            {sauvegarde.indices.length > 0 && (
+              <li className={clsx(styles.puce, styles.puceIndice)}>
+                💡 {sauvegarde.indices.length} indice{sauvegarde.indices.length > 1 ? "s" : ""}
+              </li>
+            )}
+          </ul>
+        </div>
+      </div>
+
+      {correction.diagnostics.length > 0 && (
+        <div className={styles.diagnostics}>
+          <h4 className={styles.titreSection}>🔎 Ce qu'il faut revoir</h4>
+          <ul>
+            {correction.diagnostics.map((d) => (
+              <li key={d.titre}>
+                <span className={styles.diagnosticIcone} aria-hidden>
+                  {d.icone}
+                </span>
+                <div>
+                  <strong>{d.titre}</strong>
+                  <p>{md(d.texte)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {parfait && (
+        <p className={styles.messageParfait}>
+          Toutes les {nbEtapes} lignes sont exactes : vous faites le travail du débogueur dans votre tête. Lancez
+          quand même l'exécution pour revoir chaque étape!
+        </p>
+      )}
+
+      {historique.length > 1 && (
+        <div className={styles.historique} aria-label="Historique des tentatives">
+          <span className={styles.note}>Vos tentatives :</span>
+          {historique.slice(-8).map((h, i, liste) => (
+            <span key={h.date} className={clsx(styles.jeton, i === liste.length - 1 && styles.jetonDernier)}>
+              {formaterPoints(h.total)}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className={styles.actionsBilan}>
+        <button type="button" className={clsx("button button--primary button--lg", styles.cta, styles.ctaLancer)} onClick={onLancer}>
+          ▶ Lancer le code pas à pas
+        </button>
+        <button type="button" className="button button--secondary button--lg" onClick={onModifier}>
+          ✏️ Modifier ma trace
+        </button>
+        {confirmer ? (
+          <span className={styles.confirmationEnLigne}>
+            Tout effacer?
+            <button type="button" className="button button--danger button--sm" onClick={onRecommencer}>
+              Oui, recommencer
+            </button>
+            <button type="button" className="button button--secondary button--sm" onClick={() => setConfirmer(false)}>
+              Non
+            </button>
+          </span>
+        ) : (
+          <button type="button" className={styles.lienDiscret} onClick={() => setConfirmer(true)}>
+            🔄 Recommencer à zéro
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BarrePoints({
+  titre,
+  points,
+  detail,
+  aide,
+}: {
+  titre: string;
+  points: number;
+  detail: string;
+  aide?: string;
+}): JSX.Element {
+  return (
+    <div className={styles.barrePoints}>
+      <div className={styles.barrePointsEntete}>
+        <span>{titre}</span>
+        <strong>{formaterPoints(points)} / 1</strong>
+      </div>
+      <div className={styles.jauge}>
+        <span style={{ width: `${points * 100}%` }} className={points >= 1 - 1e-9 ? styles.jaugePleine : undefined} />
+      </div>
+      <div className={styles.note}>{detail}</div>
+      {aide && <div className={clsx(styles.note, styles.aideBareme)}>{aide}</div>}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════ Exécution pas à pas ═══════════════════════════════════ */
+
+const VITESSES = [
+  { nom: "Lent", icone: "🐢", ms: 3200 },
+  { nom: "Normal", icone: "🚶", ms: 1900 },
+  { nom: "Rapide", icone: "🐇", ms: 900 },
+];
+
+type Verdict = "parfaite" | "erreurs" | "manquante" | "entrop" | "deplacee" | "acceptee";
+
+function verdictDe(p: Paire): Verdict {
+  if (p.def) return "acceptee";
+  if (p.deplacee) return "deplacee";
+  if (p.saisie === null) return "manquante";
+  if (p.attendu === null) return "entrop";
+  return p.ligneOk && p.cellules.every((c) => c !== "ko" && c !== "reportee") ? "parfaite" : "erreurs";
+}
+
+function Lecteur({
+  trace,
+  code,
+  saisies,
+  correction,
+  declencheur,
+}: {
+  trace: TraceExercice;
+  code: string;
+  saisies: LigneSaisie[];
+  correction: Correction;
+  declencheur: number;
+}): JSX.Element {
+  const lignesCode = useMemo(() => code.split("\n"), [code]);
+  /** Colonnes de la solution (explications); le tableau utilise les colonnes unifiées de la correction. */
+  const colonnes = useMemo(() => colonnesDe(trace), [trace]);
+  const paires = correction.paires;
+  const total = paires.length;
+  const infos = useMemo(() => analyserPile(trace.etapes), [trace]);
+  const attendues = useMemo(() => trace.etapes.map((e) => ligneAttendue(trace, e)), [trace]);
+  // Dès la validation, le tableau est entièrement corrigé (aperçu); « Lancer » rejoue l'exécution pas à pas.
+  const [etape, setEtape] = useState(total - 1);
+  const [apercu, setApercu] = useState(true);
+  const [lecture, setLecture] = useState(false);
+  const [vitesse, setVitesse] = useState(1); // « Normal » par défaut
+  const [solutionSeule, setSolutionSeule] = useState(false);
+  const zoneConsole = useRef<HTMLDivElement>(null);
+  const tableau = useRef<HTMLDivElement>(null);
+  const decalage = useDecalageCollant();
+
+  // « Lancer le code » depuis le bilan : on repart du début.
+  useEffect(() => {
+    if (!declencheur) return;
+    setApercu(false);
+    setEtape(-1);
+    setLecture(true);
+  }, [declencheur]);
+
+  useEffect(() => {
+    if (!lecture) return;
+    if (etape >= total - 1) {
+      setLecture(false);
+      return;
+    }
+    const t = setTimeout(() => setEtape((e) => e + 1), etape === -1 ? 700 : VITESSES[vitesse].ms);
+    return () => clearTimeout(t);
+  }, [lecture, etape, vitesse, total]);
+
+  // La ligne courante du tableau et la console restent visibles.
+  useEffect(() => {
+    const ligne = tableau.current?.querySelector<HTMLElement>(`[data-paire="${etape}"]`);
+    const conteneur = tableau.current;
+    if (ligne && conteneur && conteneur.scrollHeight > conteneur.clientHeight) {
+      conteneur.scrollTo({ top: ligne.offsetTop - conteneur.clientHeight / 2, behavior: mouvementReduit() ? "auto" : "smooth" });
+    }
+    zoneConsole.current?.scrollTo({ top: zoneConsole.current.scrollHeight });
+  }, [etape]);
+
+  const allerA = (e: number) => {
+    setApercu(false);
+    setEtape(Math.max(-1, Math.min(total - 1, e)));
+  };
+  const basculerLecture = () => {
+    if (apercu) {
+      setApercu(false);
+      setEtape(-1);
+      setLecture(true);
+    } else if (lecture) setLecture(false);
+    else {
+      if (etape >= total - 1) setEtape(-1);
+      setLecture(true);
+    }
+  };
+
+  const touche = (e: React.KeyboardEvent) => {
+    if ((e.target as HTMLElement).closest("input, select, textarea")) return;
+    const actions: Record<string, () => void> = {
+      " ": basculerLecture,
+      k: basculerLecture,
+      ArrowRight: () => (setLecture(false), allerA(etape + 1)),
+      ArrowLeft: () => (setLecture(false), allerA(etape - 1)),
+      Home: () => (setLecture(false), allerA(-1)),
+      End: () => (setLecture(false), allerA(total - 1)),
+    };
+    const action = actions[e.key];
+    if (!action) return;
+    // Espace sur un bouton : on laisse le bouton réagir normalement.
+    if (e.key === " " && (e.target as HTMLElement).closest("button")) return;
+    e.preventDefault();
+    action();
+  };
+
+  // État de l'exécution à l'étape courante.
+  const paire = !apercu && etape >= 0 ? paires[etape] : null;
+  let dernierAttendu = -1;
+  let avantDernierAttendu = -1;
+  for (let k = 0; k <= etape; k++) {
+    if (paires[k].attendu !== null) {
+      avantDernierAttendu = dernierAttendu;
+      dernierAttendu = paires[k].attendu!;
+    }
+  }
+  const info = dernierAttendu >= 0 ? infos[dernierAttendu] : { pile: ["globale"], evenement: null };
+  const etapeCourante = paire?.attendu != null ? trace.etapes[paire.attendu] : null;
+  const ligneSaisie = paire && paire.saisie !== null ? Number(normLigne(saisies[paire.saisie].ligne)) || null : null;
+  const ligneCourante = etapeCourante?.ligne ?? (paire?.def ? ligneSaisie : null);
+  // Une ligne def acceptée est surlignée normalement; une ligne en trop ou déplacée, en rouge.
+  const ligneErreur = paire && paire.attendu === null && !paire.def ? ligneSaisie : null;
+  const lignePrecedente = paire?.attendu != null && avantDernierAttendu >= 0 ? trace.etapes[avantDernierAttendu].ligne : null;
+  const sorties = paires
+    .slice(0, etape + 1)
+    .map((p, k) => ({ k, texte: p.attendu !== null ? trace.etapes[p.attendu].affichage : undefined }))
+    .filter((s): s is { k: number; texte: string } => !!s.texte);
+
+  /** Variables modifiées par l'étape j de la solution (en vert, comme sur le solutionnaire). */
+  const changees = (j: number): Set<number> => {
+    const res = new Set<number>();
+    const a = attendues[j];
+    const p = j > 0 ? attendues[j - 1] : null;
+    colonnes.forEach((c, k) => {
+      if (!a.valeurs[k]) return;
+      // Au retour d'une fonction, les variables de l'appelant réapparaissent sans avoir changé.
+      if (c.portee !== "globale" && infos[j].evenement === "retour") return;
+      if (a.valeurs[k] !== (p?.valeurs[k] ?? "")) res.add(k);
+    });
+    return res;
+  };
+
+  const verdicts = paires.map(verdictDe);
+  const fini = !apercu && etape === total - 1;
+  const nbParfaites = verdicts.filter((v) => v === "parfaite").length;
+  const nbNotees = verdicts.filter((v) => v !== "acceptee").length;
+
+  return (
+    <div
+      className={styles.lecteur}
+      onKeyDown={touche}
+      tabIndex={-1}
+      style={{ "--tr-collant": `${decalage}px` } as React.CSSProperties}
+    >
+      <div className={styles.lecteurEntete}>
+        <h4 className={styles.titreSection}>▶ Exécution pas à pas</h4>
+        <label className={styles.interrupteur}>
+          <input type="checkbox" checked={solutionSeule} onChange={(e) => setSolutionSeule(e.target.checked)} />
+          <span aria-hidden className={styles.interrupteurPiste} />
+          Afficher seulement la solution
+        </label>
+      </div>
+
+      {/* Commandes */}
+      <div className={styles.commandes}>
+        <div className={styles.boutonsLecture}>
+          <button type="button" onClick={() => (setLecture(false), allerA(-1))} title="Début (Origine)" aria-label="Revenir au début">
+            ⏮
+          </button>
+          <button type="button" onClick={() => (setLecture(false), allerA(etape - 1))} disabled={etape < 0} title="Étape précédente (←)" aria-label="Étape précédente">
+            ◀
+          </button>
+          <button type="button" className={styles.boutonLecture} onClick={basculerLecture} title="Lecture / pause (Espace)">
+            {lecture ? "⏸ Pause" : fini ? "↻ Rejouer" : apercu || etape < 0 ? "▶ Lancer" : "▶ Reprendre"}
+          </button>
+          <button type="button" onClick={() => (setLecture(false), allerA(etape + 1))} disabled={fini} title="Étape suivante (→)" aria-label="Étape suivante">
+            ▶
+          </button>
+          <button type="button" onClick={() => (setLecture(false), allerA(total - 1))} disabled={fini} title="Tout corriger (Fin)" aria-label="Aller à la fin">
+            ⏭
+          </button>
+        </div>
+        <div className={styles.vitesses} role="radiogroup" aria-label="Vitesse d'exécution">
+          {VITESSES.map((v, i) => (
+            <button
+              key={v.nom}
+              type="button"
+              role="radio"
+              aria-checked={vitesse === i}
+              className={clsx(styles.vitesse, vitesse === i && styles.vitesseActive)}
+              onClick={() => setVitesse(i)}
+              title={v.nom}
+            >
+              <span aria-hidden>{v.icone}</span> {v.nom}
+            </button>
+          ))}
+        </div>
+        <div className={styles.frise} aria-label="Étapes de l'exécution">
+          {paires.map((p, k) => (
+            <button
+              key={k}
+              type="button"
+              className={clsx(
+                styles.segment,
+                k <= etape && styles[`segment_${verdicts[k]}`],
+                k === etape && !apercu && styles.segmentCourant,
+              )}
+              onClick={() => (setLecture(false), allerA(k))}
+              title={`Étape ${k + 1}${k <= etape ? ` : ${libelleVerdict(verdicts[k])}` : ""}`}
+              aria-label={`Aller à l'étape ${k + 1}`}
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className={styles.dispositionLecteur}>
+        <div className={styles.colonneGauche}>
+          <div className={styles.zoneCode}>
+            <PanneauCode code={code} ligneCourante={ligneCourante} lignePrecedente={lignePrecedente} ligneErreur={ligneErreur} />
+          </div>
+
+          <div className={styles.zoneBulle}>
+            {/* Bulle d'explication */}
+            <div className={styles.bulle} aria-live="polite" key={apercu ? "apercu" : etape}>
+              {apercu ? (
+                <>
+                  <div className={styles.bulleEntete}>
+                    <span className={styles.etiquetteEtape}>Trace corrigée</span>
+                    {!solutionSeule && (
+                      <span className={clsx(styles.verdict, nbParfaites === nbNotees ? styles.verdict_parfaite : styles.verdict_erreurs)}>
+                        {nbParfaites} / {nbNotees} ligne{nbNotees > 1 ? "s" : ""} exacte{nbNotees > 1 ? "s" : ""}
+                      </span>
+                    )}
+                  </div>
+                  <p>
+                    Le tableau compare vos réponses à la solution : <strong>en vert</strong> ce qui est exact,{" "}
+                    <strong>en rouge</strong> vos erreurs (votre réponse barrée, puis la bonne).
+                  </p>
+                  <p>
+                    Appuyez sur <strong>▶ Lancer</strong> pour revoir l'exécution ligne par ligne, avec une explication de
+                    chaque étape. Utilisez <kbd>←</kbd> <kbd>→</kbd> pour avancer à votre rythme.
+                  </p>
+                </>
+              ) : etape < 0 ? (
+                <>
+                  <div className={styles.bulleEntete}>
+                    <span className={styles.etiquetteEtape}>Prêt</span>
+                  </div>
+                  <p>
+                    Appuyez sur <strong>▶ Lancer</strong> : le programme s'exécute ligne par ligne et votre tableau est
+                    corrigé au fur et à mesure. Utilisez <kbd>←</kbd> <kbd>→</kbd> pour avancer à votre rythme.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <div className={styles.bulleEntete}>
+                    <span className={styles.etiquetteEtape}>
+                      Étape {etape + 1} / {total}
+                    </span>
+                    {ligneCourante && <span className={styles.etiquetteLigne}>Ligne {ligneCourante}</span>}
+                    {paire?.attendu != null && info.evenement === "appel" && (
+                      <span className={clsx(styles.evenement, styles.evenementAppel)}>📞 Appel de {etapeCourante!.contexte}</span>
+                    )}
+                    {paire?.attendu != null && info.evenement === "retour" && (
+                      <span className={clsx(styles.evenement, styles.evenementRetour)}>↩️ Retour dans {etapeCourante!.contexte}</span>
+                    )}
+                    {paire && !solutionSeule && (
+                      <span className={clsx(styles.verdict, styles[`verdict_${verdicts[etape]}`])}>{libelleVerdict(verdicts[etape])}</span>
+                    )}
+                  </div>
+                  {etapeCourante ? (
+                    <>
+                      {etapeCourante.explication && <p>{md(etapeCourante.explication)}</p>}
+                      <Changements colonnes={colonnes} valeurs={attendues[paire!.attendu!].valeurs} indices={changees(paire!.attendu!)} affichage={etapeCourante.affichage} />
+                    </>
+                  ) : paire!.def && typeDefinition(lignesCode, saisies[paire!.saisie!].ligne) === "import" ? (
+                    <p>
+                      La ligne <strong>{saisies[paire!.saisie!].ligne}</strong> <strong>importe un module</strong> : elle
+                      rend ses fonctions disponibles, mais ne crée aucune variable de la trace. Elle n'est pas nécessaire
+                      dans la trace, mais elle est <strong>acceptée sans pénalité</strong>. Elle n'est pas corrigée.
+                    </p>
+                  ) : paire!.def ? (
+                    <p>
+                      La ligne <strong>{saisies[paire!.saisie!].ligne}</strong> ne fait que <strong>définir</strong> une
+                      fonction : son code ne s'exécute qu'à l'appel. Elle n'est pas nécessaire dans la trace, mais elle est{" "}
+                      <strong>acceptée sans pénalité</strong> (Python l'exécute bien au démarrage du programme). Elle n'est
+                      pas corrigée.
+                    </p>
+                  ) : paire!.deplacee ? (
+                    <p>
+                      La ligne <strong>{saisies[paire!.saisie!].ligne}</strong> est bien exécutée, mais{" "}
+                      <strong>pas à ce moment-ci</strong> : dans votre tableau, elle est au mauvais endroit. Elle apparaît à sa
+                      vraie place plus haut ou plus bas (étiquette « déplacée »).
+                    </p>
+                  ) : (
+                    <p>
+                      Votre tableau contient ici une ligne <strong>{saisies[paire!.saisie!].ligne || "sans numéro"}</strong> qui ne
+                      correspond à aucune étape de l'exécution réelle.
+                    </p>
+                  )}
+                </>
+              )}
+              {fini && (
+                <p className={styles.finExecution}>
+                  🏁 Fin de l'exécution : {nbParfaites} ligne{nbParfaites > 1 ? "s" : ""} parfaite{nbParfaites > 1 ? "s" : ""} sur {nbNotees}.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className={styles.colonneDroite}>
+          <div className={clsx(styles.zoneBas, styles.infosBas)}>
+            <div className={styles.pile}>
+              <div className={styles.petitTitre}>Pile d'appels</div>
+              <ol className={styles.pileListe}>
+                {[...info.pile].reverse().map((cadre, i) => (
+                  <li key={info.pile.length - i} className={clsx(styles.cadre, i === 0 && styles.cadreSommet)}>
+                    {cadre === "globale" ? "globale (<module>)" : `${cadre}()`}
+                    {i === 0 && <span className={styles.cadreEtiquette}>contexte</span>}
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className={styles.console}>
+              <div className={styles.fenetreBarre}>
+                <span className={styles.fenetrePoints} aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span className={styles.fenetreTitre}>Console</span>
+              </div>
+              <div className={styles.consoleSortie} ref={zoneConsole}>
+                {sorties.map((s) => (
+                  <div key={s.k} className={clsx(styles.consoleLigne, s.k === etape && styles.consoleNouvelle)}>
+                    {s.texte}
+                  </div>
+                ))}
+                {lecture || etape < total - 1 ? <span className={styles.curseur} aria-hidden /> : <div className={styles.consoleFin}>Process finished with exit code 0</div>}
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.zoneTableau}>
+            <div className={clsx(styles.defilementTableau, styles.defilementLecteur)} ref={tableau}>
+              <table className={clsx(styles.tableau, styles.tableauCorrection)}>
+                <EnteteCorrection trace={trace} colonnes={correction.colonnes} />
+                <tbody>
+                  {paires.map((p, k) => (
+                    <LigneCorrigee
+                      key={k}
+                      index={k}
+                      paire={p}
+                      saisie={p.saisie !== null ? saisies[p.saisie] : null}
+                      attendue={
+                      p.attendu !== null ? attendues[p.attendu] : p.etapeDeplacee !== undefined ? attendues[p.etapeDeplacee] : null
+                    }
+                      colonnes={correction.colonnes}
+                      revelee={k <= etape}
+                      courante={k === etape && !apercu}
+                      solutionSeule={solutionSeule}
+                      changees={p.attendu !== null ? changees(p.attendu) : new Set()}
+                      typeAcceptee={p.def ? typeDefinition(lignesCode, saisies[p.saisie!].ligne) : undefined}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className={styles.legende}>
+              <span>
+                <i className={styles.legendeOk} /> exact (compté)
+              </span>
+              <span>
+                <i className={styles.legendeKo} /> <s>votre réponse</s> → bonne réponse
+              </span>
+              <span>
+                <i className={styles.legendeBarre} /> variable inexistante ou inaccessible
+              </span>
+              <span>
+                <i className={styles.legendeChange} /> valeur modifiée par la ligne · <span className={styles.legendeCompte}>plus grand</span> = compte dans le score
+              </span>
+              <span>
+                <i className={styles.legendeRecopie} /> exacte, recopiée (sans point)
+              </span>
+              <span>
+                <i className={styles.legendeReportee} /> erreur reportée (déjà comptée)
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function libelleVerdict(v: Verdict): string {
+  return {
+    parfaite: "✓ Ligne exacte",
+    erreurs: "✗ À corriger",
+    manquante: "⚠ Ligne oubliée",
+    entrop: "✗ Ligne en trop",
+    deplacee: "↕ Ligne déplacée",
+    acceptee: "✓ Ligne acceptée",
+  }[v];
+}
+
+function Changements({
+  colonnes,
+  valeurs,
+  indices,
+  affichage,
+}: {
+  colonnes: Colonne[];
+  valeurs: string[];
+  indices: Set<number>;
+  affichage?: string;
+}): JSX.Element | null {
+  if (!indices.size && !affichage) return null;
+  return (
+    <ul className={styles.changements}>
+      {[...indices].map((k) => (
+        <li key={k} className={styles.changement} style={{ "--i": k } as React.CSSProperties}>
+          <code>{colonnes[k].variable}</code>
+          {colonnes[k].portee !== "globale" && <small>{colonnes[k].portee}</small>} ← <code>{valeurs[k]}</code>
+        </li>
+      ))}
+      {affichage && (
+        <li className={clsx(styles.changement, styles.changementAffichage)}>
+          🖨️ <code>{affichage}</code>
+        </li>
+      )}
+    </ul>
+  );
+}
+
+function LigneCorrigee({
+  index,
+  paire,
+  saisie,
+  attendue,
+  colonnes,
+  revelee,
+  courante,
+  solutionSeule,
+  changees,
+  typeAcceptee,
+}: {
+  index: number;
+  paire: Paire;
+  saisie: LigneSaisie | null;
+  attendue: LigneAttendue | null;
+  colonnes: ColonneUnifiee[];
+  revelee: boolean;
+  courante: boolean;
+  solutionSeule: boolean;
+  changees: Set<number>;
+  /** Pour une ligne acceptée sans pénalité : « def » ou « import ». */
+  typeAcceptee?: "def" | "import";
+}): JSX.Element | null {
+  // Une ligne oubliée n'apparaît qu'une fois atteinte : elle ne doit pas révéler la suite.
+  if (!revelee && paire.saisie === null) return null;
+  if (solutionSeule && paire.attendu === null) return null;
+  const verdict = verdictDe(paire);
+  const s = saisie ?? ligneVide();
+  const a = attendue;
+  const n = colonnes.length;
+  /**
+   * `oubliee` : colonne absente du tableau de l'étudiant·e (seule la bonne réponse s'affiche);
+   * `enTrop` : colonne qui n'existe pas dans la solution (seule la réponse barrée s'affiche).
+   */
+  const cellule = (
+    k: number,
+    vs: string,
+    va: string,
+    etat: EtatCellule,
+    classe?: string,
+    { change = false, oubliee = false, enTrop = false } = {},
+  ) => {
+    let contenu: React.ReactNode;
+    let etatClasse: string | undefined;
+    if (paire.def) {
+      // Ligne def acceptée : affichée telle quelle, sans correction.
+      contenu = vs.trim() ? vs : null;
+      etatClasse = vs.trim() ? styles.cDef : styles.cBarree;
+    } else if (k === 0 && revelee && paire.deplacee && paire.saisie !== null && !solutionSeule) {
+      // Numéro d'une ligne déplacée : le bon numéro, mais au mauvais endroit.
+      contenu = vs;
+      etatClasse = styles.cDeplace;
+    } else if (revelee && paire.saisie === null && !solutionSeule && (paire.deplacee || etat === "neutre")) {
+      // Repère, sans pénalité : vraie place d'une ligne déplacée (déjà corrigée sur la ligne déplacée), ou
+      // valeur simplement recopiée sur une ligne oubliée (seules les cases qui changent sont comptées).
+      contenu = va || null;
+      etatClasse = va ? styles.cRepere : styles.cBarree;
+    } else if (!revelee) {
+      contenu = vs.trim() ? vs : null;
+      etatClasse = oubliee ? styles.cColonneOubliee : !vs.trim() ? styles.cBarree : undefined;
+    } else if (solutionSeule) {
+      contenu = va || null;
+      etatClasse = va ? undefined : styles.cBarree;
+    } else if (etat === "neutre") {
+      if (vs.trim() && !enTrop) {
+        // Valeur exacte simplement recopiée : correcte, mais ne rapporte pas de point.
+        contenu = vs;
+        etatClasse = styles.cRecopie;
+      } else if (oubliee && va) {
+        contenu = va;
+        etatClasse = clsx(styles.cRepere, styles.cColonneOubliee);
+      } else {
+        etatClasse = styles.cBarree;
+      }
+    } else if (etat === "ok") {
+      contenu = vs;
+      etatClasse = styles.cOk;
+    } else if (etat === "reportee") {
+      // Erreur recopiée telle quelle de la ligne précédente : déjà comptée, ne coûte pas.
+      etatClasse = styles.cReportee;
+      contenu = (
+        <span title="Erreur reportée : vous avez recopié votre valeur de la ligne précédente. Elle n'est comptée qu'une fois.">
+          <s className={styles.cSaisieReportee}>{vs}</s>
+          {va ? <span className={styles.cAttendu}>{va}</span> : <span className={clsx(styles.cAttendu, styles.cAttenduBarre)}>barrée</span>}
+        </span>
+      );
+    } else {
+      etatClasse = clsx(styles.cKo, oubliee && styles.cColonneOubliee);
+      const avecSaisie = paire.saisie !== null && !oubliee;
+      const avecAttendu = (paire.attendu !== null || paire.etapeDeplacee !== undefined) && !enTrop;
+      contenu = (
+        <>
+          {avecSaisie && <s className={styles.cSaisie}>{vs.trim() ? vs : "vide"}</s>}
+          {avecAttendu &&
+            (va ? <span className={styles.cAttendu}>{va}</span> : <span className={clsx(styles.cAttendu, styles.cAttenduBarre)}>barrée</span>)}
+        </>
+      );
+    }
+    return (
+      <td
+        key={k}
+        className={clsx(
+          classe,
+          etatClasse,
+          revelee && change && (etat !== "ko" || solutionSeule) && styles.cChange,
+          // Case qui compte dans le score (information nouvelle exacte ou erreur) : un peu plus grande,
+          // pour la relier aux résultats du bilan (ex. « Portée globale · 4/5 »).
+          revelee && k > 0 && !paire.def && (solutionSeule ? change : etat === "ok" || etat === "ko") && styles.cCompte,
+          courante && styles.cRetourne,
+        )}
+        title={revelee && !solutionSeule && k > 0 && !paire.def && (etat === "ok" || etat === "ko") ? "Case évaluée : compte dans le score" : undefined}
+        style={{ "--i": k } as React.CSSProperties}
+      >
+        {contenu}
+      </td>
+    );
+  };
+  const etatLigne: EtatCellule = paire.ligneOk ? "ok" : "ko";
+  return (
+    <tr
+      data-paire={index}
+      className={clsx(
+        !revelee && styles.ligneAVenir,
+        courante && styles.ligneCourante,
+        revelee && !solutionSeule && verdict === "manquante" && styles.ligneManquante,
+        revelee && !solutionSeule && verdict === "entrop" && styles.ligneEnTrop,
+        revelee && !solutionSeule && verdict === "deplacee" && styles.ligneDeplacee,
+        verdict === "acceptee" && styles.ligneDef,
+      )}
+    >
+      <td className={styles.colIndex}>
+        {paire.saisie !== null ? paire.saisie + 1 : "—"}
+        {revelee && !solutionSeule && verdict === "manquante" && <span className={styles.etiquetteManquante}>oubliée</span>}
+        {revelee && !solutionSeule && verdict === "entrop" && <span className={styles.etiquetteEnTrop}>en trop</span>}
+        {revelee && !solutionSeule && verdict === "deplacee" && <span className={styles.etiquetteDeplacee}>déplacée</span>}
+        {verdict === "acceptee" && <span className={styles.etiquetteDef}>{typeAcceptee ?? "def"} ✓</span>}
+      </td>
+      {cellule(0, s.ligne, a?.ligne ?? "", s.ligne.trim() || a?.ligne ? etatLigne : "neutre", styles.colLigne)}
+      {cellule(1, s.contexte, a?.contexte ?? "", paire.cellules[0], styles.colContexte)}
+      {colonnes.map((c, k) =>
+        cellule(
+          k + 2,
+          valeurSaisie(saisie, c),
+          valeurAttendue(a, c),
+          paire.cellules[k + 1],
+          clsx(styles.colVariable, c.debutPortee && styles.debutPortee),
+          {
+            change: c.attendu !== null && changees.has(c.attendu),
+            oubliee: c.saisie === null,
+            enTrop: c.attendu === null,
+          },
+        ),
+      )}
+      {cellule(n + 2, s.affichage, a?.affichage ?? "", paire.cellules[n + 1], styles.colAffichage)}
+    </tr>
+  );
+}

@@ -1,0 +1,196 @@
+# TraceInteractive — trace d'exécution interactive
+
+Composant qui permet à l'étudiant·e de compléter un **tableau de trace d'exécution** directement
+dans le site, de le faire corriger, puis de **lancer le code** pour voir l'exécution pas à pas
+pendant que son tableau est corrigé au fur et à mesure.
+
+- Aucune donnée personnelle, aucun serveur : tout se passe dans le navigateur (sauvegarde locale).
+- Les conventions sont celles de la recette [Produire une trace](/recettes/produire-une-trace)
+  et des solutionnaires PDF (cases barrées, ligne d'appel notée deux fois, etc.).
+- Rencontres déjà couvertes (activités à faire à la maison) : **R01** (`src/data/traces/r01.ts`, 2 traces),
+  **R02** (`r02.ts`, 1 trace) et **R03** (`r03.ts`, 2 traces). Les solutionnaires PDF de ces traces restent sur
+  le site (`static/pdf`), mais ne sont plus liés dans les pages : la correction se fait dans le composant.
+
+---
+
+## 1. Le parcours de l'étudiant·e
+
+```mermaid
+flowchart LR
+    E[Édition du tableau] -->|Valider ma trace| B[Bilan /2]
+    B -->|Lancer le code pas à pas| L[Exécution + correction progressive]
+    B -->|Modifier ma trace| E
+    B -->|Recommencer à zéro| E
+```
+
+### Édition
+
+- Le tableau reproduit la feuille de trace : `# ligne`, `contexte`, **Portées et variables**, `affichage`.
+- **Les colonnes de variables sont construites par l'étudiant·e**, comme sur papier : nom de chaque
+  portée (`globale` ou nom de fonction) et, dessous, une colonne par variable (paramètres compris).
+  `＋` dans l'en-tête d'une portée ajoute une colonne, <kbd>Entrée</kbd> dans un nom de variable en crée
+  une juste après, `＋ Portée` ajoute une portée, `✕` supprime (confirmation si la colonne contient des
+  valeurs). Les suggestions de noms de portée viennent du code (`def`), jamais de la solution, et
+  un nom déjà utilisé par une autre portée n'est plus proposé.
+  Les valeurs sont rattachées à la colonne : ajouter, retirer ou renommer une colonne ne les déplace pas.
+- **Cliquer sur une ligne du code** l'ajoute à la trace (remplit `# ligne` de la ligne active,
+  sinon crée une nouvelle ligne). Le nombre d'utilisations de chaque ligne s'affiche (`×2`).
+- **Recopier la ligne précédente** (activé par défaut) : une nouvelle ligne reprend le contexte et
+  les valeurs de la précédente, comme on le fait sur papier. Bouton `⇣` par ligne pour recopier la
+  ligne du dessus.
+- Les cases **contexte** et **nom de portée** ont une liste de choix (clic, bouton ▾ ou <kbd>Alt</kbd>+<kbd>↓</kbd>)
+  qui montre toujours **tous** les choix (`globale` + fonctions du code), même si la case est déjà remplie;
+  la liste ne filtre que pendant la frappe (<kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Entrée</kbd>, <kbd>Échap</kbd>).
+- Une variable laissée vide apparaît **barrée** (variable inexistante ou inaccessible).
+- Une valeur différente de la ligne précédente s'affiche **en vert**, comme sur les solutionnaires.
+- Clavier : <kbd>Entrée</kbd> ligne suivante (en crée une au besoin), <kbd>Maj</kbd>+<kbd>Entrée</kbd>
+  et <kbd>↑</kbd> <kbd>↓</kbd> pour naviguer.
+- **💡 Coup de pouce** : nombre de colonnes de variables, nombre de lignes de la trace, sortie complète du programme
+  (chaque indice consulté est noté dans le bilan).
+- **⛶ Plein écran** : code et tableau côte à côte.
+- **Copier le code** : au survol du code, un bouton (le même que sur les blocs de code du site) copie le
+  programme, par exemple pour le tester dans PyCharm.
+
+### Bilan
+
+- **Score sur 2** : 1 point pour la colonne `# ligne`, 1 point pour tout le reste (avec seuil, voir section 2).
+  Le bilan affiche le nombre et le pourcentage de cases exactes, ainsi que le barème appliqué.
+- Détail par colonne (colonnes de variables trouvées, contexte, chaque portée, affichage), écart avec la tentative précédente,
+  historique des tentatives, record.
+- **🔎 Ce qu'il faut revoir** : rappels ciblés selon les erreurs détectées (variables oubliées ou
+  en trop, nom de portée inconnu, ligne `def` notée,
+  ligne de l'appel ou retour oubliés, ordre des arguments, valeurs hors portée, valeurs non
+  recopiées, contexte, affichage avec guillemets…).
+
+### Exécution pas à pas
+
+- Dès la validation, le tableau est **entièrement corrigé** (erreurs visibles tout de suite, frise des étapes
+  colorée). « ▶ Lancer » rejoue ensuite l'exécution depuis le début, ligne par ligne.
+- Une ligne `def` notée est surlignée normalement et expliquée (« acceptée sans pénalité »); une ligne en trop
+  ou déplacée est surlignée en rouge.
+- La ligne exécutée est surlignée (flèche ➜, la ligne précédente reste légèrement marquée).
+- Le tableau se corrige ligne par ligne : ✓ exact (vert), ~~votre réponse~~ → bonne réponse,
+  lignes **oubliées** et **en trop** signalées. Les lignes à venir restent grisées.
+- Les **colonnes oubliées** sont ajoutées au tableau corrigé (en-tête « oubliée », cases hachurées où
+  la bonne valeur apparaît au fil de l'exécution); les **colonnes en trop** sont barrées (« en trop »).
+- Bulle d'explication de chaque étape (rédigée dans les données), variables modifiées, appel/retour.
+- **Pile d'appels** (déduite du contexte) et **console** qui se remplit.
+- Commandes : lecture/pause, étape précédente/suivante, début/fin, 3 vitesses, frise des étapes
+  colorée (cliquable), « Afficher seulement la solution ».
+  Clavier : <kbd>Espace</kbd>, <kbd>←</kbd> <kbd>→</kbd>, <kbd>Origine</kbd> <kbd>Fin</kbd>.
+- Sur un grand écran, « Lancer le code » passe en plein écran pour tout voir en même temps.
+
+---
+
+## 2. Correction
+
+- Les **colonnes** saisies sont appariées à celles de la solution par portée et nom de variable
+  (l'ordre des colonnes dans une portée n'a pas d'importance; `Global`, `f()` acceptés pour les portées).
+- Les lignes saisies sont **alignées** sur la solution (programmation dynamique) : une ligne oubliée
+  ou ajoutée ne décale pas la correction de toutes les suivantes.
+- `# ligne` : **1 point moins une pénalité par erreur**, minimum 0 :
+
+  | Erreur | Pénalité par défaut |
+  | --- | --- |
+  | Ligne oubliée (étape exécutée absente) | −0,2 |
+  | Ligne en trop (ne correspond à aucune étape) | −0,2 |
+  | Ligne mal placée (mauvais numéro à cet endroit, ou ligne **déplacée**) | −0,3 |
+
+  - Une ligne **déplacée** (une ligne en trop et une ligne oubliée portant le même numéro, ex. deux lignes
+    inversées) compte pour **une** ligne mal placée. Ses valeurs sont corrigées une seule fois, par rapport à
+    sa vraie étape; le tableau corrigé montre « déplacée » à sa position et à sa vraie place.
+  - Les lignes **`def`** (et `class`, décorateurs) notées sont **acceptées sans pénalité** : elles ne sont ni
+    alignées ni corrigées, et apparaissent « def ✓ » dans le tableau corrigé.
+  - Réglable par trace : `penalites: { oubliee: 0.2, enTrop: 0.2, malPlacee: 0.3 }` (valeurs absentes = défaut).
+  - Le bilan détaille les erreurs et leur coût, ex. « 1 ligne oubliée (−0,2) · 1 ligne mal placée (−0,3) ».
+- Reste : correction **« information nouvelle + erreur reportée »**. Pour chaque case de chaque ligne :
+
+  | Type de case | Effet |
+  | --- | --- |
+  | **Nouvelle** : valeur créée ou modifiée, variable qui **disparaît** ou devient inaccessible (à barrer), contexte qui change, affichage | Corrigée selon la solution : exacte → rapporte; fausse → coûte |
+  | **Recopiée** (rien ne change), exacte | Ne compte pas (vert pâle « exacte, recopiée ») |
+  | **Recopiée**, fausse (vide alors que la variable existe, valeur alors qu'elle devrait être barrée, valeur erronée) | Coûte |
+  | **Erreur reportée** : valeur de variable fausse, mais identique à celle de la ligne précédente de l'étudiant·e | Ne coûte pas : l'erreur a déjà été comptée là où elle est apparue (orange) |
+  | **En-tête de colonne de variable** | Trouvée → rapporte; oubliée ou en trop → coûte |
+
+  - L'erreur reportée ne vaut que pour les **valeurs de variables** (données calculées qui se propagent) : un
+    contexte ou un affichage faux coûte à chaque ligne. Une case recopiée **vide** n'est jamais « reportée » :
+    ne pas recopier les valeurs coûte.
+  - **Ligne oubliée** : déjà pénalisée à `# ligne`; seules ses cases nouvelles comptent (ex. : dernier test d'un
+    `while` → aucune case; affectation oubliée → la case de la nouvelle valeur). Ses valeurs recopiées
+    apparaissent en repère (italique).
+  - **Ligne en trop** : comparée à l'état de la dernière étape atteinte, comme des cases recopiées (une ligne
+    qui répète l'état ne coûte que sa pénalité à `# ligne`).
+  - **Colonne oubliée** : son en-tête et ses cases nouvelles comptent; ses cases recopiées non.
+  - Proportion = informations exactes ÷ (informations nouvelles + en-têtes + erreurs de recopie), puis **seuil** :
+    `points = (proportion − seuil) ÷ (1 − seuil)`, minimum 0. Seuil par défaut : **50 %** (100 % → 1;
+    90 % → 0,8; 75 % → 0,5; 50 % ou moins → 0). Réglable par trace avec `seuil` (en %); `seuil: 0` donne la proportion brute.
+  - Exemples sur la trace 1 de R03 (seuil 50 %) : ordre des arguments inversé et propagé → 0,62 (5 erreurs,
+    7 reportées); locales non effacées après le retour → 0,69; `x = x - 3` oublié → 0,85; contexte toujours
+    `globale` → 0,79; valeurs non recopiées (seulement ce qui change) → 0; colonne `z` locale oubliée → 0,84.
+- Tolérances : `global`/`Globale`/`globale`, `f()` pour `f`, guillemets facultatifs pour une chaîne,
+  espaces autour des virgules ignorés, `/`, `-` ou `∅` acceptés pour une case barrée.
+  `4`, `4.0` et `4.00` sont équivalents (aussi dans une liste, un tuple ou l'affichage), mais pas `'4'` et `'4.0'`
+  (des chaînes). Sinon, l'affichage doit être exact.
+
+---
+
+## 3. Ajouter une trace
+
+1. Écrire le programme dans un fichier `.py`, puis générer la solution :
+
+   ```bash
+   node scripts/verifier-traces.js --generer programme.py
+   ```
+
+   Le script exécute le code avec Python (`scripts/trace_python.py`, via `sys.settrace`) en
+   appliquant les conventions du cours, et affiche l'objet `TraceExercice` prêt à coller.
+
+2. Coller l'objet dans `src/data/traces/rXX.ts` (exporté par nom **et** dans le tableau par défaut),
+   compléter `id`, `titre`, `notions` et rédiger l'`explication` de chaque étape.
+3. Vérifier :
+
+   ```bash
+   node scripts/verifier-traces.js        # ou : node scripts/verifier-traces.js r03
+   ```
+
+4. Dans la page MDX :
+
+   ```mdx
+   import TraceInteractive from "@site/src/components/TraceInteractive";
+   import { traceAvecFonction } from "@site/src/data/traces/r03";
+
+   <TraceInteractive trace={traceAvecFonction} />
+   ```
+
+Le format est décrit dans `types.ts`. `valeurs` donne, par portée, les valeurs **après** la ligne
+(`null` ou absente = case barrée); les chaînes s'écrivent comme Python les représente (`"'allo'"`).
+
+### Conventions appliquées par le générateur
+
+| Situation | Convention |
+| --- | --- |
+| `def`, `class`, décorateurs, `import` | non notés dans la solution (si l'étudiant·e les note : acceptés sans pénalité, étiquette « def ✓ » ou « import ✓ ») |
+| Ligne qui appelle une fonction | notée avant l'appel (valeurs avant l'affectation), puis **de nouveau** au retour |
+| Appel « seul » (`f(100)`) | pas de deuxième ligne au retour (il ne reste rien à faire) |
+| Variables d'une autre fonction (même en attente dans la pile) | barrées |
+| `for` / `while` | la ligne de la boucle est notée à chaque test, y compris le dernier (sortie) |
+| `if` / `elif` | notés; `else` n'est pas noté |
+
+---
+
+## 4. Organisation du code
+
+| Fichier | Rôle |
+| --- | --- |
+| `index.tsx` | Composant : en-tête, édition, bilan, lecteur pas à pas, panneau de code |
+| `correction.ts` | Normalisation, alignement, score, diagnostics, pile d'appels, sauvegarde |
+| `types.ts` | Format des données |
+| `styles.module.css` | Style (palette du questionnaire `ValidationConnaissances`, requêtes de conteneur) |
+| `scripts/trace_python.py` | Traceur Python (conventions du cours) |
+| `scripts/verifier-traces.js` | Génération et vérification des solutions |
+
+## 5. Limites connues et pistes
+
+- Un affichage sur plusieurs lignes dans une même ligne de trace n'est pas encore géré en saisie
+  (un seul champ texte).

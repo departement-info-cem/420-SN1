@@ -17,6 +17,8 @@ import AideMemoireListe from '@site/docs/_components/AideMemoireListe.mdx';
 import Feedback from "../../src/components/Feedback";
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import validationR02 from "@site/src/data/validations/r02";
+import TraceInteractive from "@site/src/components/TraceInteractive";
+import { traceSimple } from "@site/src/data/traces/r02";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
 # 📚 Scripts et fonctions
@@ -1609,53 +1611,11 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 ## ✏️ Exercices de compréhension
 
-                ::::info Exercice - Trace simple
+                ### 🕵️‍♂️ Trace d'exécution
 
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
+                Faire une **trace d'exécution**, c'est jouer le rôle du débogueur, mais sans ordinateur : ligne par ligne, dans l'ordre où Python les exécute, vous notez la valeur de chaque **variable** et ce qui est **affiché**. Pour l'instant, tout votre code est à l'extérieur de toute fonction : le **contexte** est toujours `globale` et toutes vos variables sont dans la portée `globale`. La méthode et un exemple se trouvent dans [**la recette simplifiée**](/recettes/produire-une-trace?recette-activite=Exemple+simple).
 
-                :::warning-nt
-                En situation d'**examen**, vous devrez compléter une trace d'exécution sur **papier** sans utiliser d'ordinateur.
-                :::
-                Sans exécuter le code, déterminez ce que le programme ci-dessous va afficher dans la console. \
-                En suivant [**la recette simplifiée**](/recettes/produire-une-trace?recette-activite=Exemple+simple), complétez le tableau de trace d'exécution ligne par ligne.
-
-                ```python showLineNumbers
-                import math
-
-                a = 16
-                b = math.sqrt(a)
-                a = a + 4
-                c = (a / b) ** 2
-                print(c)
-                a = 4
-                print(c)
-                b = b * 2
-                print(f"{a} {b} {c}")
-                ```
-
-                Validez ensuite votre trace en exécutant le programme en mode débogage. \
-                Avancez pas à pas et observez l'évolution de chaque variable à chaque ligne.
-
-                :::note Notions visées
-                Variables, réaffectation, module `math` (racine carrée), opérateurs arithmétiques (`/`, `**`), f-strings, trace d'exécution
-                :::
-
-                ::::
-
-
-                ---
-
-                # 🎯 Solutionnaire
-
-                :::warning
-                Consultez le solutionnaire **uniquement après avoir complété l'exercice par vous-même**. \
-                Comparer votre réponse avec une solution vous permet de valider votre raisonnement et de corriger vos erreurs. \
-                Consulter la solution avant d'avoir tenté l'exercice prive votre cerveau de l'occasion de construire des connexions durables.
-                :::
-
-                - Trace simple — [solutionnaire.pdf](/pdf/r02_trace_simple_solutionnaire.pdf)
+                <TraceInteractive trace={traceSimple} />
 
             </TabItem>
 	        <TabItem value="2" label=" 🏫 Activités à faire en classe">

@@ -11,6 +11,8 @@ import TabItem from '@theme/TabItem';
 import RappelFonctionnementClasseInverse from '@site/docs/_components/RappelFonctionnementClasseInverse.mdx';
 import IntroSolutionsExercices from '@site/docs/_components/IntroSolutionsExercices.mdx';
 import Feedback from "../../src/components/Feedback";
+import TraceInteractive from "@site/src/components/TraceInteractive";
+import { traceSimplifiee1, traceSimplifiee2, traceVariablesVarient } from "@site/src/data/traces/r01";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
 # Intro - aperçu - premier code
@@ -981,10 +983,12 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::note Trace d'exécution
         Réalisons une trace d’exécution simplifiée de ce programme ensemble! 💪 \
-        Votre enseignant vous fournira une feuille pour la réaliser. \
         Pour revoir la méthode à la maison, consultez [la recette simplifiée](/recettes/produire-une-trace?recette-activite=Exemple+simple).
         :::
         ::::
+
+        <TraceInteractive trace={traceVariablesVarient} />
+
         <Feedback surveyId="Rencontre #1 - Variables" />
     </TabItem>
 
@@ -2217,63 +2221,15 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 ---
 
-                ::::info Exercice - Trace simplifiée #1
+                ### 🕵️‍♂️ Traces d'exécution
 
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
+                Faire une **trace d'exécution**, c'est jouer le rôle du débogueur, mais sans ordinateur : ligne par ligne, dans l'ordre où Python les exécute, vous notez la valeur de chaque **variable** et ce qui est **affiché**. Pour l'instant, tout votre code est à l'extérieur de toute fonction : le **contexte** est toujours `globale` et toutes vos variables sont dans la portée `globale`. La méthode et un exemple se trouvent dans [**la recette simplifiée**](/recettes/produire-une-trace?recette-activite=Exemple+simple).
 
-                :::warning-nt
-                En situation d'**examen**, vous devrez compléter une trace d'exécution sur **papier** sans utiliser d'ordinateur.
-                :::
-                Sans exécuter le code, déterminez ce que le programme ci-dessous va afficher dans la console. \
-                En suivant [**la recette simplifiée**](/recettes/produire-une-trace?recette-activite=Exemple+simple), complétez le tableau de trace d'exécution ligne par ligne.
+                <TraceInteractive trace={traceSimplifiee1} />
 
-                ```python showLineNumbers
-                nombre1 = 10
-                nombre2 = nombre1 * nombre1
-                nombre1 = 40
-                nombre3 = nombre2 - nombre1 - 10
-                print(f"{nombre1} {nombre2} {nombre3}")
-                ```
-                📁 Validez ensuite votre trace en exécutant le fichier `r01_trace_1.py` en mode débogage. \
-                Avancez pas à pas et observez l'évolution de chaque variable à chaque ligne.
+                <TraceInteractive trace={traceSimplifiee2} />
 
-                :::note Notions visées
-                Variables, réaffectation, ordre d'exécution, opérateurs arithmétiques, trace d'exécution, débogueur (points d'arrêt)
-                :::
-
-                ::::
-
-                ---
-
-                ::::info Exercice - Trace simplifiée #2
-
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
-
-                Sans exécuter le code, déterminez ce que le programme ci-dessous va afficher dans la console. \
-                En suivant [**la recette simplifiée**](/recettes/produire-une-trace?recette-activite=Exemple+simple), complétez le tableau de trace d'exécution ligne par ligne.
-
-                ```python showLineNumbers
-                x = 50
-                y = 100
-                temporaire = y
-                y = x
-                x = temporaire
-                print(f"{x} {y}")
-                ```
-                📁 Validez ensuite votre trace en exécutant le fichier `r01_trace_2.py` en mode débogage. \
-                Avancez pas à pas et observez l'évolution de chaque variable à chaque ligne.
-
-                Que s'est-il passé avec le contenu des variables `x` et `y`? 🕵️
-
-                :::note Notions visées
-                Variables, échange de valeurs avec une variable temporaire, réaffectation, ordre d'exécution, trace d'exécution, débogueur
-                :::
-
-                ::::
+                Que s'est-il passé avec le contenu des variables `x` et `y` dans la 2ᵉ trace? 🕵️
 
                 ---
 
@@ -2325,8 +2281,6 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 ✏️ Solution des **exercices de compréhension** :
                 - Expressions — [solutionnaire.pdf](/pdf/r01_expressions_solutionnaire.pdf)
-                - Trace simplifiée #1 — [solutionnaire.pdf](/pdf/r01_trace_simplifiée_1.pdf)
-                - Trace simplifiée #2 — [solutionnaire.pdf](/pdf/r01_trace_simplifiée_2.pdf)
 
                 🔨 Solution des **exercices de création** :
                 - L'addition au restaurant *(solutionnaire à venir)*
