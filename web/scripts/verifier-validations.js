@@ -1,0 +1,98 @@
+#!/usr/bin/env node
+/**
+ * Vérifie les questionnaires d'auto-validation (src/data/validations/*.ts) :
+ * chaque variante qui contient du code est exécutée avec Python et sa sortie
+ * est comparée à la réponse attendue. Vérifie aussi la structure (ids uniques,
+ * réponse présente parmi les choix, etc.).
+ *
+ * Usage : node scripts/verifier-validations.js [r02 r03 ...]
+ * (Python doit être accessible via la commande `python`, ou la variable PYTHON.)
+ */
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const { spawnSync } = require("child_process");
+const ts = require("typescript");
+
+const dossier = path.join(__dirname, "..", "src", "data", "validations");
+const python = process.env.PYTHON || "python";
+const demandes = process.argv.slice(2);
+
+/** Charge un fichier .ts de questionnaire (sans dépendance autre que des imports de types). */
+function charger(fichier) {
+  const source = fs.readFileSync(fichier, "utf8");
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019 },
+  });
+  const module = { exports: {} };
+  vm.runInNewContext(outputText, { module, exports: module.exports, require: () => ({}) });
+  return module.exports.default;
+}
+
+const nettoyerCode = (code) => code.replace(/^\r?\n/, "").replace(/\r?\n$/, "");
+const nettoyerSortie = (s) => s.replace(/\r\n/g, "\n").replace(/\s+$/, "");
+
+let erreurs = 0;
+let verifiees = 0;
+const signaler = (msg) => {
+  erreurs++;
+  console.error(`  ✗ ${msg}`);
+};
+
+const fichiers = fs
+  .readdirSync(dossier)
+  .filter((f) => f.endsWith(".ts"))
+  .filter((f) => demandes.length === 0 || demandes.includes(path.basename(f, ".ts")));
+
+for (const nom of fichiers) {
+  const questionnaire = charger(path.join(dossier, nom));
+  console.log(`${nom} — ${questionnaire.titre} (${questionnaire.questions.length} questions)`);
+  const ids = new Set();
+  questionnaire.questions.forEach((question, q) => {
+    const etiquette = `Q${q + 1} (${question.id})`;
+    if (ids.has(question.id)) signaler(`${etiquette} : id en double`);
+    ids.add(question.id);
+    if (!question.variantes?.length) signaler(`${etiquette} : aucune variante`);
+    const nombre = question.nombre ?? 1;
+    if (!Number.isInteger(nombre) || nombre < 1) signaler(`${etiquette} : « nombre » doit être un entier ≥ 1`);
+    if (nombre > question.variantes.length) {
+      signaler(`${etiquette} : nombre = ${nombre}, mais seulement ${question.variantes.length} variante(s)`);
+    } else if (nombre > 1 && question.variantes.length < 2 * nombre) {
+      console.warn(`  ⚠ ${etiquette} : ${question.variantes.length} variantes pour nombre = ${nombre} (idéalement ≥ ${2 * nombre})`);
+    }
+    const codes = question.variantes.map((v) => (v.code || "").trim());
+    codes.forEach((c, v) => {
+      if (c && codes.indexOf(c) !== v) signaler(`${etiquette} variante ${v + 1} : code identique à la variante ${codes.indexOf(c) + 1}`);
+    });
+    question.variantes.forEach((variante, v) => {
+      const ev = `${etiquette} variante ${v + 1}`;
+      if (!variante.explication) signaler(`${ev} : explication manquante`);
+      if (variante.choix && !variante.choix.includes(variante.reponse)) {
+        signaler(`${ev} : la réponse ne fait pas partie des choix`);
+      }
+      if (!variante.code || variante.choix) return;
+      const resultat = spawnSync(python, ["-"], {
+        input: nettoyerCode(variante.code),
+        encoding: "utf8",
+        env: { ...process.env, PYTHONIOENCODING: "utf-8" },
+      });
+      if (resultat.error) {
+        console.error(`Impossible d'exécuter « ${python} » : ${resultat.error.message}`);
+        process.exit(2);
+      }
+      verifiees++;
+      if (resultat.status !== 0) {
+        signaler(`${ev} : le code produit une erreur\n${resultat.stderr}`);
+        return;
+      }
+      const sortie = nettoyerSortie(resultat.stdout);
+      const attendues = [variante.reponse, ...(variante.acceptees || [])].map(nettoyerSortie);
+      if (!attendues.includes(sortie)) {
+        signaler(`${ev} : attendu « ${variante.reponse} », Python affiche « ${sortie} »`);
+      }
+    });
+  });
+}
+
+console.log(`\n${verifiees} variante(s) exécutée(s), ${erreurs} erreur(s).`);
+process.exit(erreurs ? 1 : 0);

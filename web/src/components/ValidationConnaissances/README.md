@@ -1,0 +1,322 @@
+# ValidationConnaissances — questionnaire d'auto-validation
+
+Composant qui remplace les Google Forms « 🧠 Auto-validation des connaissances » des
+activités à faire à la maison. L'étudiant·e y répond à des questions du type
+« Qu'affiche ce code dans la console ? », obtient une correction détaillée, et peut
+recommencer autant de fois qu'il ou elle le souhaite : **les questions changent à
+chaque tentative**.
+
+- Aucune donnée personnelle n'est demandée (ni nom, ni matricule).
+- Aucun serveur : tout se passe dans le navigateur de l'étudiant·e.
+- Rencontre déjà couverte : **R02** (`src/data/validations/r02.ts`).
+
+---
+
+## Sommaire
+
+1. [Le parcours de l'étudiant·e](#1-le-parcours-de-létudiante)
+2. [Les trois modes](#2-les-trois-modes)
+3. [Les règles de fonctionnement](#3-les-règles-de-fonctionnement)
+4. [Écrire le questionnaire d'une rencontre](#4-écrire-le-questionnaire-dune-rencontre)
+5. [Vérifier et publier](#5-vérifier-et-publier)
+6. [Organisation du code](#6-organisation-du-code)
+7. [Limites connues et pistes](#7-limites-connues-et-pistes)
+
+---
+
+## 1. Le parcours de l'étudiant·e
+
+```mermaid
+flowchart LR
+    A[Accueil] -->|Questionnaire complet| P[Questionnaire]
+    A -->|Entraînement ciblé<br/>après 1 tentative complète| P
+    P -->|Terminer et corriger| R[Résultats]
+    P -->|Abandonner| A
+    R -->|Refaire les notions ratées| P
+    R -->|Nouvelle tentative complète| P
+    R -->|Retour à l'accueil| A
+```
+
+### Accueil
+
+- Le titre de la rencontre et quelques repères : nombre de questions (dont les défis),
+  durée estimée, nombre de variantes, meilleur résultat (record).
+- **Notions maîtrisées** (après une première tentative) : une jauge et une étiquette par
+  notion, ✓ verte ou ✗ rouge, selon la dernière réponse à cette notion.
+- **📋 Règles du jeu** : les consignes du questionnaire (ouvertes par défaut à la toute première visite).
+- **🚀 C'est parti!**, puis **Questionnaire complet 🎓** une fois une tentative faite.
+- **Entraînement ciblé** : verrouillé 🔒 tant qu'aucune tentative complète n'a été faite,
+  puis disponible (voir [section 2](#2-les-trois-modes)).
+- **Ma progression** : un graphique en barres des 10 dernières tentatives complètes.
+
+### Pendant le questionnaire
+
+- Barre de progression « x / n répondues » et message d'encouragement qui évolue
+  (« Bonne chance! 🍀 », « Plus qu'une! 🏁 »…).
+- Pastilles numérotées pour **naviguer librement** entre les questions ; une pastille
+  pleine indique une question répondue, une ★ une question « marquée à revoir ».
+- Chaque question affiche la notion évaluée, l'énoncé, le code Python (coloré et numéroté)
+  et une **fausse console** où l'étudiant·e tape exactement ce qui s'affiche.
+- `Entrée` passe à la question suivante (ou termine, à la dernière).
+- **Aucune bonne réponse n'est montrée avant la correction.**
+- Terminer avec des questions sans réponse, ou abandonner, demande une confirmation
+  (affichée dans la page, pas dans une fenêtre du navigateur).
+- Les questions **🏆 Défi** (voir plus bas) ont une bordure dorée et un bandeau explicatif.
+
+### Résultats
+
+- Un anneau de score animé, un niveau (🏆 Maîtrise totale, 🌟 Excellent, 🔥 Presque là,
+  💪 En progression, 🌱 C'est un début) et un message adapté.
+- Des **confettis** si le seuil de réussite est atteint (90 % par défaut).
+- La durée, et l'écart avec la tentative précédente du même type (📈 +3, 📉 −1…).
+- **Matière à revoir** : une étiquette par notion ratée, avec un lien vers l'onglet du
+  cours correspondant (ouvert dans un nouvel onglet).
+- **Correction détaillée** de chaque question (filtre « Toutes » / « Erronées ») :
+  - la réponse donnée et la réponse attendue, côte à côte ;
+  - un **indice** si la réponse est « presque juste » (voir [section 3](#correction-des-réponses)) ;
+  - **💬 Explication** : le raisonnement pas à pas menant à la bonne réponse
+    (ouverte d'office pour les questions ratées) ;
+  - **🎓 Pourquoi cette question?** : la notion évaluée, le piège classique et un lien vers la matière.
+
+---
+
+## 2. Les trois modes
+
+| Mode | Comment on y accède | Questions posées | Compte dans le record et le graphique ? | Met à jour la maîtrise ? |
+|---|---|---|---|---|
+| **Questionnaire complet** | Bouton principal de l'accueil, ou « Nouvelle tentative complète » | Toutes les notions + les défis | ✅ Oui | ✅ Oui |
+| **Notions ratées** | « Refaire les notions ratées » dans les résultats | Chaque notion ratée, **au complet**, avec de nouvelles variantes | ❌ Non | ✅ Oui |
+| **Entraînement ciblé** | Encadré 🎯 de l'accueil, **après une 1ʳᵉ tentative complète** | Les notions choisies, **au moins 2 fois chacune**, en alternance | ❌ Non | ✅ Oui |
+
+### Pourquoi l'entraînement ciblé n'est disponible qu'après une tentative complète
+
+La tentative complète sert de **diagnostic** : elle permet de présélectionner les notions
+à travailler. Sans elle, l'étudiant·e choisirait seul·e et aurait tendance à éviter ses
+points faibles. L'encadré reste visible, avec un cadenas, pour donner envie de faire le
+questionnaire complet.
+
+### L'encadré d'entraînement ciblé
+
+- Bouton **🏋️ Travailler mes N notions à revoir** (ou « ☑️ Choisir des notions » s'il n'y en a aucune).
+- Deux colonnes :
+  - **À revoir** (en-tête rouge) : les notions ratées ou jamais évaluées, **cochées d'office** ;
+  - **Maîtrisées** (en-tête vert) : repliées après 3 notions (« ▾ Voir les N autres »).
+- « Tout cocher / Tout décocher » par colonne.
+- Un conseil qui s'adapte : par exemple, ajouter 1 ou 2 notions maîtrisées pour mieux mélanger.
+- Le bouton de départ indique le nombre de questions : « 🎯 Commencer (8 questions) ».
+
+---
+
+## 3. Les règles de fonctionnement
+
+### Tirage des variantes
+
+Chaque question du fichier possède plusieurs **variantes** : même notion évaluée, code différent.
+À chaque tentative, pour chaque question :
+
+1. on tire `nombre` variantes **différentes** (1 par défaut) ;
+2. on privilégie les variantes **les moins vues** jusqu'ici : à force de recommencer,
+   l'étudiant·e finit par toutes les voir ;
+3. on évite les variantes de la **tentative précédente**, quand il en reste assez.
+
+### Ordre des questions
+
+- **Questionnaire complet** : l'ordre du fichier, qui va des notions les plus simples
+  aux plus complexes. Les copies supplémentaires d'une notion (`nombre` > 1) sont
+  **réparties** plus loin dans le questionnaire, au lieu de se suivre.
+  Exemple en R02 : les 3 questions sur les indices de liste tombent aux positions 9, 14 et 17.
+- Les **défis** sont toujours **à la fin**.
+- **Entraînement ciblé** : les notions sont **entrelacées**, et deux questions de suite
+  ne portent jamais sur la même notion quand c'est évitable
+  (ex. indices → trace → math → indices → append → …).
+
+### Correction des réponses
+
+- La réponse doit être **identique** à la réponse attendue : les espaces internes et les
+  majuscules comptent, comme dans la console.
+- Seules les espaces au tout début et à la toute fin sont ignorées (ainsi que l'espace
+  laissée par `end=" "`).
+- `acceptees` permet d'accepter d'autres réponses pour une variante (rarement utile).
+- Une réponse fausse mais « presque juste » reste **fausse**, mais affiche un indice ciblé :
+
+| Erreur détectée | Indice affiché |
+|---|---|
+| Bonnes valeurs, mauvais espacement | Vérifiez le paramètre `end=" "` et les espaces |
+| Seule la casse diffère | Python distingue majuscules et minuscules |
+| Guillemets en trop | `print()` n'affiche pas les guillemets d'une chaîne |
+| `3` au lieu de `3.0`, ou l'inverse | Le résultat est un `float` / un `int` |
+
+### Maîtrise d'une notion
+
+- Une notion est **maîtrisée** si elle a été réussie **à sa dernière apparition**, quel
+  que soit le mode.
+- Si elle est posée plusieurs fois dans une même tentative, il faut réussir **toutes** ses copies.
+- Les **défis** ne comptent pas dans la maîtrise : ils combinent plusieurs notions, donc
+  un échec ne dit pas laquelle est en cause.
+
+### Score, record et progression
+
+- Le score compte toutes les questions de la tentative, défis inclus.
+- Le **record** et le **graphique de progression** n'utilisent que les tentatives complètes.
+  Les tentatives partielles (notions ratées, entraînement ciblé) n'y entrent pas,
+  sinon un 5 / 5 sur des notions faciles fausserait l'indicateur.
+- Une tentative **abandonnée** n'est pas enregistrée.
+
+### Sauvegarde dans le navigateur
+
+- Clé `localStorage` : `validation-connaissances:<id du questionnaire>`.
+- Contenu : la tentative en cours (elle survit à un rafraîchissement de la page),
+  l'historique des 30 dernières tentatives, le nombre de fois que chaque variante a été
+  vue, et la maîtrise de chaque notion.
+- Si le questionnaire change au point de rendre la tentative en cours invalide (une
+  question supprimée, une variante retirée…), cette tentative est simplement abandonnée.
+  L'historique est conservé.
+- En navigation privée, ou si le stockage est indisponible, le questionnaire fonctionne
+  quand même, mais rien n'est conservé.
+
+### Accessibilité
+
+- Si l'ordinateur est réglé pour **réduire les animations**, il n'y a ni confettis, ni
+  glissements, ni compteur animé.
+- La navigation au clavier fonctionne partout (`Tab`, `Entrée`). Les pastilles, la barre
+  de progression et les confirmations ont des libellés pour les lecteurs d'écran.
+
+---
+
+## 4. Écrire le questionnaire d'une rencontre
+
+Un questionnaire est un fichier TypeScript dans `src/data/validations/` (ex. `r03.ts`).
+Le plus simple est de **copier `r02.ts`** et de l'adapter.
+
+### Structure
+
+```ts
+const questionnaire: Questionnaire = {
+  id: "r03",                          // unique et stable : c'est la clé de sauvegarde
+  titre: "Rencontre 3 · Fonctions, portée et tuples",
+  seuilReussite: 90,                  // % à partir duquel on considère la matière maîtrisée
+  consignes: l("- ...", "- ..."),     // liste à puces en markdown
+  questions: [ /* ... */ ],
+};
+```
+
+### Une question
+
+```ts
+{
+  id: "indices-liste",                // stable : ne plus le changer une fois publié
+  notion: "Indices positifs et négatifs d'une liste",
+  lien: "?onglet=liste",              // onglet du cours (ou "/aidememoire/operateurs")
+  justification: l("Vérifie que ...", "", "- ...", "Piège classique : ..."),
+  nombre: 3,                          // optionnel : posée 3 fois par tentative
+  defi: true,                         // optionnel : question qui combine plusieurs notions
+  variantes: [
+    {
+      code: `
+ma_liste = ["a", "b", "c"]
+print(ma_liste[-1], end=" ")
+`,
+      reponse: "c",                   // exactement ce qu'affiche la console
+      explication: l("1. ...", "2. ..."),
+    },
+    // ... autres variantes
+  ],
+}
+```
+
+| Champ | Obligatoire | Rôle |
+|---|---|---|
+| `id` | ✅ | Identifiant stable (mémorise les variantes vues et la maîtrise) |
+| `notion` | ✅ | Notion évaluée, en quelques mots. Pour un défi : « Liste + int() + f-string » |
+| `justification` | ✅ | « Pourquoi cette question ? » : ce qu'elle vérifie et le piège classique |
+| `variantes` | ✅ | Au moins une. Idéalement 4 ou plus (au moins 2 × `nombre`) |
+| `lien` | — | Lien vers la matière à revoir |
+| `enonce` | — | Remplace « Qu'affiche ce code dans la console ? » |
+| `nombre` | — | Nombre de variantes posées par tentative (défaut : 1) |
+| `defi` | — | Question intégratrice : placée à la fin, hors maîtrise et hors entraînement ciblé |
+
+Une **variante** contient `code`, `reponse` et `explication`. Elle peut aussi avoir
+`acceptees` (autres réponses valides), `enonce` (énoncé propre à la variante), ou
+`choix` (liste de choix pour une question à choix multiples, `reponse` étant l'un d'eux).
+
+### Conseils de rédaction
+
+- **Une question = une seule notion** (sauf les défis). C'est ce qui rend le diagnostic fiable.
+- **Des variantes vraiment différentes** : changer les données (nombres, textes, listes de
+  longueurs différentes), la mise en forme (variable intermédiaire ou non) et, si possible,
+  le piège. Avec des variantes trop semblables, l'étudiant·e reconnaît le code et retient
+  la réponse au lieu de raisonner.
+- **Une explication par étape**, en nommant la notion utilisée à chaque étape.
+- **Des réponses sur une seule ligne** (utiliser `end=" "`), comme le précisent les consignes.
+- Le code s'écrit **collé à la marge** dans le gabarit `` `...` `` : le premier et le dernier
+  saut de ligne sont ignorés.
+- `l(...)` joint des lignes de markdown, ce qui évite d'écrire des `\n`.
+
+---
+
+## 5. Vérifier et publier
+
+1. **Vérifier les réponses avec Python.** Le script exécute le code de chaque variante et
+   compare la sortie à `reponse`. Il vérifie aussi la structure : `id` uniques, `nombre`
+   cohérent avec le nombre de variantes, codes identiques en double, etc.
+
+   ```
+   cd web
+   node scripts/verifier-validations.js        # tous les questionnaires
+   node scripts/verifier-validations.js r03    # un seul
+   ```
+
+   (Python doit être accessible via la commande `python`, ou la variable d'environnement `PYTHON`.)
+
+2. **Ajouter le composant dans la page de la rencontre**, dans l'onglet « 🏠 Activités à faire à la maison » :
+
+   ```mdx
+   import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
+   import validationR03 from "@site/src/data/validations/r03";
+
+   <ValidationConnaissances questionnaire={validationR03} />
+   ```
+
+3. **Tester** avec `npm start`, puis faire une tentative complète.
+
+> Corriger le texte d'une question ou d'une explication est sans risque. Changer l'`id`
+> d'une question, ou retirer une variante, abandonne les tentatives en cours des étudiant·e·s.
+
+---
+
+## 6. Organisation du code
+
+| Fichier | Contenu |
+|---|---|
+| `index.tsx` | L'interface : accueil, entraînement ciblé, questionnaire, résultats et correction |
+| `correction.ts` | La logique, sans interface : correction et indices, tirage et ordre des variantes, entrelacement, sauvegarde |
+| `types.ts` | Le format des questionnaires, commenté |
+| `styles.module.css` | L'apparence (thèmes clair et sombre, animations) |
+| `../../data/validations/rXX.ts` | Le contenu des questionnaires |
+| `../../../scripts/verifier-validations.js` | La vérification avec Python |
+
+Quelques réglages, modifiables dans le code :
+
+| Constante | Fichier | Valeur | Rôle |
+|---|---|---|---|
+| `MINIMUM_CIBLE` | `correction.ts` | 2 | Nombre minimal de fois qu'une notion est posée en entraînement ciblé |
+| `SECONDES_PAR_QUESTION` | `index.tsx` | 40 | Sert à estimer la durée affichée sur l'accueil |
+| `seuilReussite` | questionnaire | 90 | Seuil des confettis et du message de réussite |
+
+Le composant réutilise `QuestionText` du composant `Quiz` (le quiz en direct) pour
+afficher le markdown et les blocs de code.
+
+---
+
+## 7. Limites connues et pistes
+
+- **Les résultats restent dans le navigateur de l'étudiant·e.** L'enseignant·e ne les voit
+  pas, et ils ne suivent pas l'étudiant·e d'un ordinateur à l'autre. Une fois la connexion
+  au site en place, il suffira de remplacer `lireSauvegarde` / `ecrireSauvegarde`
+  (`correction.ts`) par des appels à un serveur. On pourra alors voir, par exemple, quelles
+  notions résistent au groupe avant le cours.
+- **La maîtrise ne retient que la dernière réponse** à chaque notion. Conserver les
+  3 dernières permettrait d'afficher une tendance (✗ ✗ ✓), une idée évoquée lors de la
+  conception de l'entraînement ciblé.
+- **Rien n'empêche de consulter le code dans PyCharm.** Le questionnaire est formatif ;
+  les consignes demandent de répondre sans outil, comme en classe.

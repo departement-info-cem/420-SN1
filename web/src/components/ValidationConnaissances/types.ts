@@ -1,0 +1,64 @@
+/**
+ * Format des questionnaires d'auto-validation des connaissances.
+ *
+ * Un questionnaire contient des questions ; chaque question évalue UNE notion
+ * précise et possède plusieurs variantes (code différent, même notion évaluée).
+ * À chaque tentative, une variante est tirée au hasard pour chaque question.
+ */
+
+export interface Variante {
+  /** Code Python affiché à l'étudiant·e (optionnel pour une question à choix sans code). */
+  code?: string;
+  /** Remplace l'énoncé de la question pour cette variante seulement (markdown). */
+  enonce?: string;
+  /**
+   * Choix de réponse (markdown). Si présent, la question est à choix multiples
+   * et `reponse` doit être exactement l'un de ces choix.
+   */
+  choix?: string[];
+  /** Réponse attendue (pour une question à saisie : exactement ce qu'affiche la console). */
+  reponse: string;
+  /** Autres réponses acceptées comme bonnes (rarement nécessaire). */
+  acceptees?: string[];
+  /** Explication (markdown) de la bonne réponse, montrée une fois le questionnaire corrigé. */
+  explication: string;
+}
+
+export interface QuestionValidation {
+  /** Identifiant stable (sert à mémoriser les variantes déjà vues). Ne pas le changer. */
+  id: string;
+  /** Notion évaluée, en quelques mots (ex. « Indices négatifs d'une liste »). */
+  notion: string;
+  /** Lien vers la matière à revoir (ex. "?onglet=liste" ou "/aidememoire/operateurs"). */
+  lien?: string;
+  /** Énoncé par défaut (markdown). Par défaut : « Qu'affiche ce code dans la console ? » */
+  enonce?: string;
+  /** Pourquoi cette question est posée : ce qu'elle vérifie et le piège classique (markdown). */
+  justification: string;
+  /**
+   * Question « Défi » qui combine plusieurs notions (indiquées dans `notion`, ex.
+   * « Listes + int() + f-string »). Les défis sont placés à la fin du questionnaire
+   * complet, comptent dans le score, mais pas dans la maîtrise d'une notion ni dans
+   * l'entraînement ciblé.
+   */
+  defi?: boolean;
+  /**
+   * Nombre de variantes différentes de cette question posées dans une même tentative
+   * (défaut : 1). Elles sont réparties dans le questionnaire plutôt que consécutives.
+   * Prévoir idéalement au moins 2 × `nombre` variantes pour que les tentatives varient.
+   */
+  nombre?: number;
+  /** Au moins `nombre` variantes ; idéalement 3 ou plus. */
+  variantes: Variante[];
+}
+
+export interface Questionnaire {
+  /** Identifiant unique et stable (sert de clé de sauvegarde dans le navigateur). */
+  id: string;
+  titre: string;
+  /** Consignes affichées avant de commencer (markdown, liste à puces conseillée). */
+  consignes?: string;
+  /** Pourcentage à partir duquel on considère la matière maîtrisée (défaut : 90). */
+  seuilReussite?: number;
+  questions: QuestionValidation[];
+}

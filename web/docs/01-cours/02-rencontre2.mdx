@@ -15,6 +15,8 @@ import DocumentationInterdite from '@site/docs/_components/DocumentationInterdit
 import IntroSolutionsExercices from '@site/docs/_components/IntroSolutionsExercices.mdx';
 import AideMemoireListe from '@site/docs/_components/AideMemoireListe.mdx';
 import Feedback from "../../src/components/Feedback";
+import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
+import validationR02 from "@site/src/data/validations/r02";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
 # 📚 Scripts et fonctions
@@ -1594,12 +1596,14 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 ## 🧠 Auto-validation des connaissances
 
-                [**Ce formulaire**](https://forms.gle/YYzQgMACNvrF6mLSA) sert à vérifier votre compréhension des éléments les plus importants de la rencontre R02. Ne faites ce questionnaire **que lorsque vous vous sentez en très bonne maîtrise de la matière**. En classe, dès votre arrivée, vous aurez un **questionnaire très similaire**, évalué **sommativement**, à compléter sans accès à **aucune documentation**.
+                Ce questionnaire sert à vérifier votre compréhension des éléments les plus importants de la rencontre R02. Faites-le **lorsque vous vous sentez en très bonne maîtrise de la matière**. En classe, dès votre arrivée, vous aurez un **questionnaire très similaire**, évalué **sommativement**, à compléter sans accès à **aucune documentation**.
 
                 ::::warning
-                Ne pas remplir le formulaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. \
-                Assurez-vous de bien comprendre toutes les notions derrière chaque question.
+                Ne pas faire ce questionnaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. \
+                Assurez-vous de bien comprendre toutes les notions derrière chaque question : lisez les explications, puis refaites le questionnaire (les questions changent à chaque tentative) jusqu'à obtenir un résultat parfait.
                 ::::
+
+                <ValidationConnaissances questionnaire={validationR02} />
 
                 ---
 
