@@ -1167,31 +1167,76 @@
 
 .historique {
   position: relative;
+  margin-top: 1.25rem;
+  max-width: 34rem;
+}
+
+.historiqueEntete {
   display: flex;
-  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.graphique {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  height: 5rem;
+  margin-top: 0.4rem;
+  padding: 0 0.25rem;
+}
+
+.colonne {
+  flex: 1;
+  max-width: 3.25rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  margin-top: 1rem;
+  gap: 0.2rem;
 }
 
-.jeton {
-  padding: 0.05rem 0.55rem;
-  border-radius: 6px;
-  font-size: 0.8rem;
+.colonneValeur {
+  font-size: 0.75rem;
   font-weight: 700;
-  background: var(--ifm-color-emphasis-100);
-  border: 1px solid var(--tr-bord);
+  font-variant-numeric: tabular-nums;
 }
 
-.jeton + .jeton::before {
-  content: "→ ";
-  color: var(--ifm-color-emphasis-500);
-  font-weight: 400;
+.colonnePiste {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--tr-bord-fort);
 }
 
-.jetonDernier {
-  border-color: var(--tr-accent);
-  background: var(--tr-accent-doux);
+.colonneBarre {
+  width: 100%;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, #fbbf24, var(--tr-revoir));
+  transform-origin: bottom;
+  animation: monter 0.6s ease both;
+}
+
+.colonneBonne {
+  background: linear-gradient(180deg, #4ade80, var(--tr-bon));
+}
+
+.colonneDerniere {
+  outline: 2px solid var(--tr-accent);
+  outline-offset: 2px;
+}
+
+@keyframes monter {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.colonneEtiquette {
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--ifm-color-emphasis-600);
 }
 
 .actionsBilan {
@@ -1667,7 +1712,6 @@
   height: 2.6rem;
   padding: 0.2rem 0.35rem;
   font-family: var(--ifm-font-family-monospace);
-  transition: background-color 0.3s ease;
 }
 
 .tableauCorrection .colIndex {

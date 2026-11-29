@@ -1420,16 +1420,7 @@ function Bilan({
         </p>
       )}
 
-      {historique.length > 1 && (
-        <div className={styles.historique} aria-label="Historique des tentatives">
-          <span className={styles.note}>Vos tentatives :</span>
-          {historique.slice(-8).map((h, i, liste) => (
-            <span key={h.date} className={clsx(styles.jeton, i === liste.length - 1 && styles.jetonDernier)}>
-              {formaterPoints(h.total)}
-            </span>
-          ))}
-        </div>
-      )}
+      {historique.length > 1 && <GraphiqueTentatives historique={historique} />}
 
       <div className={styles.actionsBilan}>
         <button type="button" className={clsx("button button--primary button--lg", styles.cta, styles.ctaLancer)} onClick={onLancer}>
@@ -1453,6 +1444,47 @@ function Bilan({
             🔄 Recommencer à zéro
           </button>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Historique des tentatives en mini graphique à barres (style de l'historique du questionnaire d'auto-validation). */
+function GraphiqueTentatives({ historique }: { historique: Sauvegarde["historique"] }): JSX.Element {
+  const MAX = 10;
+  const debut = Math.max(0, historique.length - MAX);
+  const affichees = historique.slice(debut);
+  return (
+    <div className={styles.historique}>
+      <div className={styles.historiqueEntete}>
+        <span className={styles.petitTitre}>Vos tentatives</span>
+        {historique.length > MAX && <span className={styles.note}>{MAX} dernières sur {historique.length}</span>}
+      </div>
+      <div className={styles.graphique} role="list" aria-label="Score de chaque tentative, sur 2">
+        {affichees.map((h, i) => {
+          const derniere = i === affichees.length - 1;
+          return (
+            <div
+              key={h.date}
+              className={styles.colonne}
+              role="listitem"
+              aria-label={`Tentative ${debut + i + 1} : ${formaterPoints(h.total)} sur 2`}
+            >
+              <span className={styles.colonneValeur}>{formaterPoints(h.total)}</span>
+              <div className={styles.colonnePiste}>
+                <div
+                  className={clsx(
+                    styles.colonneBarre,
+                    h.total >= 1.8 - 1e-9 && styles.colonneBonne,
+                    derniere && styles.colonneDerniere,
+                  )}
+                  style={{ height: `${Math.max(3, (h.total / 2) * 100)}%`, animationDelay: `${i * 0.05}s` }}
+                />
+              </div>
+              <span className={styles.colonneEtiquette}>{derniere ? "dernière" : `#${debut + i + 1}`}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -1560,6 +1592,12 @@ function Lecteur({
     zoneConsole.current?.scrollTo({ top: zoneConsole.current.scrollHeight });
   }, [etape]);
 
+  /** « Tout corriger » : retour à la trace entièrement corrigée, sans ligne en cours (comme après la validation). */
+  const toutCorriger = () => {
+    setLecture(false);
+    setApercu(true);
+    setEtape(total - 1);
+  };
   const allerA = (e: number) => {
     setApercu(false);
     setEtape(Math.max(-1, Math.min(total - 1, e)));
@@ -1584,7 +1622,7 @@ function Lecteur({
       ArrowRight: () => (setLecture(false), allerA(etape + 1)),
       ArrowLeft: () => (setLecture(false), allerA(etape - 1)),
       Home: () => (setLecture(false), allerA(-1)),
-      End: () => (setLecture(false), allerA(total - 1)),
+      End: toutCorriger,
     };
     const action = actions[e.key];
     if (!action) return;
@@ -1666,7 +1704,7 @@ function Lecteur({
           <button type="button" onClick={() => (setLecture(false), allerA(etape + 1))} disabled={fini} title="Étape suivante (→)" aria-label="Étape suivante">
             ▶
           </button>
-          <button type="button" onClick={() => (setLecture(false), allerA(total - 1))} disabled={fini} title="Tout corriger (Fin)" aria-label="Aller à la fin">
+          <button type="button" onClick={toutCorriger} disabled={apercu} title="Tout corriger (Fin)" aria-label="Aller à la fin">
             ⏭
           </button>
         </div>
@@ -1839,7 +1877,9 @@ function Lecteur({
                 <tbody>
                   {paires.map((p, k) => (
                     <LigneCorrigee
-                      key={k}
+                      // Lignes recréées quand on bascule « Afficher seulement la solution » : aucun style de la
+                      // correction (fonds verts, rouges, orange) ne peut subsister en mode solution.
+                      key={`${k}-${solutionSeule ? "solution" : "correction"}`}
                       index={k}
                       paire={p}
                       saisie={p.saisie !== null ? saisies[p.saisie] : null}
@@ -1848,7 +1888,7 @@ function Lecteur({
                     }
                       colonnes={correction.colonnes}
                       revelee={k <= etape}
-                      courante={k === etape && !apercu}
+                      courante={k === etape && !apercu && !(fini && !lecture)}
                       solutionSeule={solutionSeule}
                       changees={p.attendu !== null ? changees(p.attendu) : new Set()}
                       typeAcceptee={p.def ? typeDefinition(lignesCode, saisies[p.saisie!].ligne) : undefined}
