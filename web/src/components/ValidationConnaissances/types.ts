@@ -65,5 +65,11 @@ export interface Questionnaire {
    * questions (« environ N min »).
    */
   duree?: string;
+  /**
+   * Code commun à toutes les questions (ex. une fonction qui crée les données utilisées partout).
+   * Affiché replié au-dessus du code de chaque question, et exécuté avant le code de chaque
+   * variante par le script de vérification.
+   */
+  preambule?: { titre: string; code: string };
   questions: QuestionValidation[];
 }

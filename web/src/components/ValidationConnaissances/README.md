@@ -8,7 +8,10 @@ chaque tentative**.
 
 - Aucune donnée personnelle n'est demandée (ni nom, ni matricule).
 - Aucun serveur : tout se passe dans le navigateur de l'étudiant·e.
-- Rencontre déjà couverte : **R02** (`src/data/validations/r02.ts`).
+- Rencontres couvertes : **R02, R03, R04, R05, R09, R10 et R11** (`src/data/validations/rXX.ts`).
+  R02 a plusieurs variantes par question ; les autres n'en ont qu'une pour l'instant.
+  Tant qu'un questionnaire n'a qu'une variante par question, les messages qui parlent de
+  « nouvelles variantes » ne sont pas affichés.
 
 ---
 
@@ -186,7 +189,8 @@ Chaque question du fichier possède plusieurs **variantes** : même notion éval
 ## 4. Écrire le questionnaire d'une rencontre
 
 Un questionnaire est un fichier TypeScript dans `src/data/validations/` (ex. `r03.ts`).
-Le plus simple est de **copier `r02.ts`** et de l'adapter.
+Le plus simple est de **copier un questionnaire existant** (ex. `r04.ts`) et de l'adapter.
+Le fichier `commun.ts` fournit `l(...)` et les consignes habituelles (`CONSIGNES_SORTIE`).
 
 ### Structure
 
@@ -196,7 +200,8 @@ const questionnaire: Questionnaire = {
   titre: "Rencontre 3 · Fonctions, portée et tuples",
   seuilReussite: 90,                  // % à partir duquel on considère la matière maîtrisée
   duree: "20 minutes +",              // facultatif : durée annoncée (sinon estimée)
-  consignes: l("- ...", "- ..."),     // liste à puces en markdown
+  consignes: CONSIGNES_SORTIE,        // liste à puces en markdown (voir commun.ts)
+  preambule: { titre: "...", code: `...` }, // facultatif : code commun à toutes les questions
   questions: [ /* ... */ ],
 };
 ```
@@ -236,6 +241,10 @@ print(ma_liste[-1], end=" ")
 | `nombre` | — | Nombre de variantes posées par tentative (défaut : 1) |
 | `defi` | — | Question intégratrice : placée à la fin, hors maîtrise et hors entraînement ciblé |
 
+Le **préambule** sert quand toutes les questions utilisent le même code de départ (ex. en R11,
+la fonction `obtenir_dataframe()`) : il est affiché replié au-dessus du code de chaque question,
+et le script de vérification l'exécute avant le code de chaque variante.
+
 Une **variante** contient `code`, `reponse` et `explication`. Elle peut aussi avoir
 `acceptees` (autres réponses valides), `enonce` (énoncé propre à la variante), ou
 `choix` (liste de choix pour une question à choix multiples, `reponse` étant l'un d'eux).
@@ -267,7 +276,8 @@ Une **variante** contient `code`, `reponse` et `explication`. Elle peut aussi av
    node scripts/verifier-validations.js r03    # un seul
    ```
 
-   (Python doit être accessible via la commande `python`, ou la variable d'environnement `PYTHON`.)
+   (Python doit être accessible via la commande `python`, ou la variable d'environnement `PYTHON`.
+   R10 et R11 demandent aussi `numpy` et `pandas`.)
 
 2. **Ajouter le composant dans la page de la rencontre**, dans l'onglet « 🏠 Activités à faire à la maison » :
 
@@ -294,6 +304,7 @@ Une **variante** contient `code`, `reponse` et `explication`. Elle peut aussi av
 | `types.ts` | Le format des questionnaires, commenté |
 | `styles.module.css` | L'apparence (thèmes clair et sombre, animations) |
 | `../../data/validations/rXX.ts` | Le contenu des questionnaires |
+| `../../data/validations/commun.ts` | Éléments partagés : `l(...)` et les consignes habituelles |
 | `../../../scripts/verifier-validations.js` | La vérification avec Python |
 
 Quelques réglages, modifiables dans le code :

@@ -19,6 +19,8 @@ import IntroSolutionsExercices from '@site/docs/_components/IntroSolutionsExerci
 import Feedback from "../../src/components/Feedback";
 import TraceInteractive from "@site/src/components/TraceInteractive";
 import { traceAvecFonction, traceAvecFonctionsAvecParametres } from "@site/src/data/traces/r03";
+import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
+import validationR03 from "@site/src/data/validations/r03";
 
 # ⚙️ Création de fonctions
 
@@ -1844,11 +1846,13 @@ import { traceAvecFonction, traceAvecFonctionsAvecParametres } from "@site/src/d
             <TabItem value="1" label="🏠 Activités à faire à la maison">
                 ## 🧠 Auto-validation des connaissances
 
-                [**Ce formulaire**](https://forms.gle/TJnBPSw6BYJDMa9k6) sert à vérifier votre compréhension des éléments les plus importants de la rencontre R03. Ne faites ce questionnaire **que lorsque vous vous sentez en très bonne maîtrise de la matière**. En classe, dès votre arrivée, vous aurez un **questionnaire très similaire**, évalué **sommativement**, à compléter sans accès à **aucune documentation**.
+                Ce questionnaire sert à vérifier votre compréhension des éléments les plus importants de la rencontre R03. Faites-le **lorsque vous vous sentez en très bonne maîtrise de la matière**. En classe, dès votre arrivée, vous aurez un **questionnaire très similaire**, évalué **sommativement**, à compléter sans accès à **aucune documentation**.
 
                 ::::warning
-                Ne pas remplir le formulaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. Assurez-vous de bien comprendre toutes les notions derrière chaque question.
+                Ne pas faire ce questionnaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. Assurez-vous de bien comprendre toutes les notions derrière chaque question : lisez les explications, puis refaites le questionnaire jusqu'à obtenir un résultat parfait.
                 ::::
+
+                <ValidationConnaissances questionnaire={validationR03} />
 
                 ---
 

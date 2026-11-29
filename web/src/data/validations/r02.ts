@@ -1,4 +1,5 @@
 import type { Questionnaire } from "@site/src/components/ValidationConnaissances/types";
+import { CONSIGNES_SORTIE, l } from "./commun";
 
 /**
  * Auto-validation des connaissances — Rencontre 2.
@@ -10,24 +11,15 @@ import type { Questionnaire } from "@site/src/components/ValidationConnaissances
  * Conventions :
  * - `code` : écrit collé à la marge (le premier et le dernier saut de ligne sont ignorés).
  * - `reponse` : exactement ce qu'affiche la console, sur une ligne (espaces de fin ignorés).
- * - `explication` / `justification` : markdown (une ligne par élément de `l(...)`).
+ * - `explication` / `justification` : markdown (une ligne par élément de `l(...)`, voir commun.ts).
  */
-
-/** Joint des lignes de markdown. */
-const l = (...lignes: string[]) => lignes.join("\n");
 
 const questionnaire: Questionnaire = {
   id: "r02",
   titre: "Rencontre 2 · Scripts, listes et f-strings",
   seuilReussite: 90,
   duree: "20 minutes +",
-  consignes: l(
-    "- Répondez **sans** PyCharm ni le site du cours : c'est ainsi que se déroulera le questionnaire en classe.",
-    "- Pour chaque numéro, écrivez **exactement** ce que le code affiche dans la console.",
-    "- Toutes les réponses tiennent sur **une seule ligne**.",
-    '- Les espaces comptent : `print(x, end=" ")` remplace le saut de ligne par **une espace**.',
-    "- Les espaces à la toute fin de votre réponse sont ignorées.",
-  ),
+  consignes: CONSIGNES_SORTIE,
   questions: [
     // ─────────────────────────────────────────────────────────────── 1
     {

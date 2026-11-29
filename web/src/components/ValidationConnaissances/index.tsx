@@ -188,6 +188,20 @@ function niveau(pct: number, seuil: number): { emoji: string; titre: string } {
   return { emoji: "🌱", titre: "C'est un début" };
 }
 
+/** Code commun à toutes les questions (ex. la fonction qui crée les données), replié par défaut. */
+function Preambule({ questionnaire }: { questionnaire: Questionnaire }): JSX.Element | null {
+  const p = questionnaire.preambule;
+  if (!p) return null;
+  return (
+    <details className={styles.preambule}>
+      <summary>📊 {p.titre}</summary>
+      <CodeBlock language="python" showLineNumbers>
+        {nettoyerCode(p.code)}
+      </CodeBlock>
+    </details>
+  );
+}
+
 /** Étiquette de la notion évaluée (dorée pour un défi, qui combine plusieurs notions). */
 function EtiquetteNotion({ question }: { question: QuestionValidation }): JSX.Element {
   return (
@@ -221,6 +235,8 @@ function Accueil({
   const notions = questions.filter((q) => !q.defi);
   const nbDefis = questions.length - notions.length;
   const nbVariantes = questions.reduce((n, q) => n + q.variantes.length, 0);
+  /** Vrai si au moins une question a plusieurs variantes (les tentatives diffèrent alors). */
+  const avecVariantes = nbVariantes > questions.length;
   const nbQuestions = totalQuestions(questions);
   const minutes = Math.max(1, Math.round((nbQuestions * SECONDES_PAR_QUESTION) / 60));
   const completes = sauvegarde.historique.filter((h) => !h.partielle);
@@ -242,8 +258,12 @@ function Accueil({
             {dejaFait
               ? pctMaitrise === 100
                 ? "Toutes les notions sont maîtrisées : refaites-le pour vous assurer que ce n'était pas de la chance!"
-                : "Chaque tentative propose de nouvelles variantes. Visez toutes les notions en vert!"
-              : "Entraînez-vous dans les mêmes conditions qu'en classe. Les questions changent à chaque tentative."}
+                : avecVariantes
+                  ? "Chaque tentative propose de nouvelles variantes. Visez toutes les notions en vert!"
+                  : "Lisez les explications des questions ratées, puis visez toutes les notions en vert!"
+              : avecVariantes
+                ? "Entraînez-vous dans les mêmes conditions qu'en classe. Les questions changent à chaque tentative."
+                : "Entraînez-vous dans les mêmes conditions qu'en classe."}
           </p>
         </div>
       </div>
@@ -267,9 +287,11 @@ function Accueil({
             </>
           )}
         </span>
-        <span className={styles.stat}>
-          <span aria-hidden="true">🎲</span> <strong>{nbVariantes}</strong> variantes
-        </span>
+        {avecVariantes && (
+          <span className={styles.stat}>
+            <span aria-hidden="true">🎲</span> <strong>{nbVariantes}</strong> variantes
+          </span>
+        )}
         {meilleur !== null && (
           <span className={clsx(styles.stat, styles.statRecord)}>
             <span aria-hidden="true">🥇</span> record : <strong>{meilleur} %</strong>
@@ -672,6 +694,7 @@ function Passation({
         <div className={styles.enonce}>
           <QuestionText texte={variante.enonce ?? question.enonce ?? ENONCE_PAR_DEFAUT} />
         </div>
+        <Preambule questionnaire={questionnaire} />
         {variante.code && (
           <CodeBlock language="python" showLineNumbers>
             {nettoyerCode(variante.code)}
@@ -950,18 +973,26 @@ function Resultats({
     .find((h) => h.partielle === tentative.partielle && !!h.cible === !!tentative.cible && h.total === total);
   const ecart = precedente ? bonnes - precedente.bonnes : null;
 
+  /** Vrai si au moins une question de la tentative a plusieurs variantes. */
+  const avecVariantes = items.some((item) => item.question.variantes.length > 1);
   const message =
     pct === 100
       ? tentative.cible
         ? "Toutes les notions travaillées sont réussies! Refaites le questionnaire complet pour confirmer votre maîtrise."
         : tentative.partielle
         ? "Toutes les questions ratées sont maintenant réussies! Faites une tentative complète pour confirmer."
-        : "Vous maîtrisez les notions de cette rencontre. Refaites une tentative pour voir d'autres variantes et confirmer!"
+        : avecVariantes
+          ? "Vous maîtrisez les notions de cette rencontre. Refaites une tentative pour voir d'autres variantes et confirmer!"
+          : "Vous maîtrisez les notions de cette rencontre. Bravo!"
       : reussi
         ? "Très bien! Lisez les explications des questions ratées avant le questionnaire en classe."
         : pct >= 60
-          ? "Vous êtes sur la bonne voie. Lisez les explications, puis refaites les questions ratées avec de nouvelles variantes."
-          : "Plusieurs notions sont à revoir. Relisez la matière liée ci-dessous, puis retentez votre chance : les questions changeront!";
+          ? avecVariantes
+            ? "Vous êtes sur la bonne voie. Lisez les explications, puis refaites les questions ratées avec de nouvelles variantes."
+            : "Vous êtes sur la bonne voie. Lisez les explications, puis refaites les questions ratées."
+          : avecVariantes
+            ? "Plusieurs notions sont à revoir. Relisez la matière liée ci-dessous, puis retentez votre chance : les questions changeront!"
+            : "Plusieurs notions sont à revoir. Relisez la matière liée ci-dessous, puis retentez votre chance.";
 
   useEffect(() => {
     montrer(haut.current);
@@ -1014,7 +1045,7 @@ function Resultats({
           Nouvelle tentative complète 🎓
         </button>
       </div>
-      <p className={styles.note}>Les deux options tirent de nouvelles variantes des questions.</p>
+      {avecVariantes && <p className={styles.note}>Les deux options tirent de nouvelles variantes des questions.</p>}
 
       {ratees.length > 0 && (
         <div className={styles.notionsARevoir}>
@@ -1086,6 +1117,7 @@ function Resultats({
       {visibles.map((c) => (
         <CorrectionQuestion
           key={c.index}
+          questionnaire={questionnaire}
           idAncre={`validation-${questionnaire.id}-${c.index + 1}`}
           {...c}
           rang={c.index + 1}
@@ -1103,13 +1135,20 @@ function Resultats({
 }
 
 function CorrectionQuestion({
+  questionnaire,
   idAncre,
   rang,
   question,
   variante,
   reponse,
   correcte,
-}: ItemResolu & { idAncre: string; rang: number; reponse: string; correcte: boolean }): JSX.Element {
+}: ItemResolu & {
+  questionnaire: Questionnaire;
+  idAncre: string;
+  rang: number;
+  reponse: string;
+  correcte: boolean;
+}): JSX.Element {
   const indice = correcte ? null : diagnostic(reponse, variante);
   const vide = !reponse.trim();
 
@@ -1137,6 +1176,7 @@ function CorrectionQuestion({
       <div className={styles.enonce}>
         <QuestionText texte={variante.enonce ?? question.enonce ?? ENONCE_PAR_DEFAUT} />
       </div>
+      <Preambule questionnaire={questionnaire} />
       {variante.code && (
         <CodeBlock language="python" showLineNumbers>
           {nettoyerCode(variante.code)}

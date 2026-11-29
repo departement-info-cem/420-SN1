@@ -18,16 +18,22 @@ const dossier = path.join(__dirname, "..", "src", "data", "validations");
 const python = process.env.PYTHON || "python";
 const demandes = process.argv.slice(2);
 
-/** Charge un fichier .ts de questionnaire (sans dépendance autre que des imports de types). */
-function charger(fichier) {
+/**
+ * Charge un fichier .ts de questionnaire. Les imports relatifs (ex. `./commun`) sont chargés de la
+ * même façon ; les autres imports (types seulement) sont ignorés.
+ */
+function chargerModule(fichier) {
   const source = fs.readFileSync(fichier, "utf8");
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2019 },
   });
   const module = { exports: {} };
-  vm.runInNewContext(outputText, { module, exports: module.exports, require: () => ({}) });
-  return module.exports.default;
+  const requireLocal = (spec) =>
+    spec.startsWith(".") ? chargerModule(path.join(path.dirname(fichier), spec.replace(/(\.ts)?$/, ".ts"))) : {};
+  vm.runInNewContext(outputText, { module, exports: module.exports, require: requireLocal });
+  return module.exports;
 }
+const charger = (fichier) => chargerModule(fichier).default;
 
 const nettoyerCode = (code) => code.replace(/^\r?\n/, "").replace(/\r?\n$/, "");
 const nettoyerSortie = (s) => s.replace(/\r\n/g, "\n").replace(/\s+$/, "");
@@ -46,6 +52,9 @@ const fichiers = fs
 
 for (const nom of fichiers) {
   const questionnaire = charger(path.join(dossier, nom));
+  // Fichiers partagés (ex. commun.ts) : pas de questionnaire par défaut.
+  if (!questionnaire || !Array.isArray(questionnaire.questions)) continue;
+  const preambule = questionnaire.preambule ? nettoyerCode(questionnaire.preambule.code) + "\n" : "";
   console.log(`${nom} — ${questionnaire.titre} (${questionnaire.questions.length} questions)`);
   const ids = new Set();
   questionnaire.questions.forEach((question, q) => {
@@ -72,7 +81,7 @@ for (const nom of fichiers) {
       }
       if (!variante.code || variante.choix) return;
       const resultat = spawnSync(python, ["-"], {
-        input: nettoyerCode(variante.code),
+        input: preambule + nettoyerCode(variante.code),
         encoding: "utf8",
         env: { ...process.env, PYTHONIOENCODING: "utf-8" },
       });

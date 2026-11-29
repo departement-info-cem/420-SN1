@@ -15,6 +15,8 @@ import DocumentationInterdite from '@site/docs/_components/DocumentationInterdit
 import IntroSolutionsExercices from '@site/docs/_components/IntroSolutionsExercices.mdx';
 import Feedback from "../../src/components/Feedback";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
+import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
+import validationR05 from "@site/src/data/validations/r05";
 
 # 🔄 Boucles et code robuste
 
@@ -1357,11 +1359,13 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
             <TabItem value="1" label="🏠 Activités à faire à la maison">
                 ## 🧠 Auto-validation des connaissances
 
-                [**Ce formulaire**](https://forms.gle/skckXd6AvWRKyiBDA) sert à vérifier votre compréhension des éléments les plus importants de la rencontre R05. Ne faites ce questionnaire **que lorsque vous vous sentez en très bonne maîtrise de la matière**. En classe, dès votre arrivée, vous aurez un **questionnaire très similaire**, évalué **sommativement**, à compléter sans accès à **aucune documentation**.
+                Ce questionnaire sert à vérifier votre compréhension des éléments les plus importants de la rencontre R05. Faites-le **lorsque vous vous sentez en très bonne maîtrise de la matière**. En classe, dès votre arrivée, vous aurez un **questionnaire très similaire**, évalué **sommativement**, à compléter sans accès à **aucune documentation**.
 
                 ::::warning
-                Ne pas remplir le formulaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. Assurez-vous de bien comprendre toutes les notions derrière chaque question.
+                Ne pas faire ce questionnaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. Assurez-vous de bien comprendre toutes les notions derrière chaque question : lisez les explications, puis refaites le questionnaire jusqu'à obtenir un résultat parfait.
                 ::::
+
+                <ValidationConnaissances questionnaire={validationR05} />
 
                 ---
 

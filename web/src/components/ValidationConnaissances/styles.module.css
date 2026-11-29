@@ -1439,3 +1439,24 @@ kbd {
   transform: translateY(-2px);
   box-shadow: 0 8px 20px rgb(0 0 0 / 14%);
 }
+
+/* ─── Préambule commun (ex. fonction qui crée les données) ─── */
+
+.preambule {
+  margin: 0 0 0.75rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 10px;
+  border: 1px dashed var(--ifm-color-emphasis-300);
+  background: var(--ifm-color-emphasis-100);
+}
+
+.preambule summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 0.25rem 0;
+}
+
+.preambule[open] summary {
+  margin-bottom: 0.5rem;
+}
