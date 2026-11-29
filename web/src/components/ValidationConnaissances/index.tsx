@@ -188,17 +188,78 @@ function niveau(pct: number, seuil: number): { emoji: string; titre: string } {
   return { emoji: "🌱", titre: "C'est un début" };
 }
 
-/** Code commun à toutes les questions (ex. la fonction qui crée les données), replié par défaut. */
+/**
+ * Code commun à toutes les questions (ex. la fonction qui crée les données). S'il est accompagné
+ * d'un tableau de données, le tableau est toujours visible et le code est replié dessous ;
+ * sinon, seul le code est affiché, replié.
+ */
 function Preambule({ questionnaire }: { questionnaire: Questionnaire }): JSX.Element | null {
   const p = questionnaire.preambule;
   if (!p) return null;
+  const code = (
+    <CodeBlock language="python" showLineNumbers>
+      {nettoyerCode(p.code)}
+    </CodeBlock>
+  );
+  if (!p.tableau) {
+    return (
+      <details className={styles.preambule}>
+        <summary>📊 {p.titre}</summary>
+        {code}
+      </details>
+    );
+  }
+  const t = p.tableau;
+  // Colonne numérique : alignée à droite, comme dans l'affichage de Pandas.
+  const numeriques = t.colonnes.map((_, j) =>
+    t.lignes.every((ligne) => ligne[j] === "NaN" || !Number.isNaN(Number(ligne[j]))),
+  );
   return (
-    <details className={styles.preambule}>
-      <summary>📊 {p.titre}</summary>
-      <CodeBlock language="python" showLineNumbers>
-        {nettoyerCode(p.code)}
-      </CodeBlock>
-    </details>
+    <div className={styles.donnees}>
+      <p className={styles.donneesTitre}>
+        📊 {p.titre}{" "}
+        <span className={styles.donneesTaille}>
+          · {t.lignes.length} lignes × {t.colonnes.length} colonnes
+        </span>
+      </p>
+      <div className={styles.donneesDefilement}>
+        <table className={styles.donneesTableau}>
+          <thead>
+            <tr>
+              <th className={styles.donneesIndex}>
+                <span className={styles.srOnly}>Index</span>
+              </th>
+              {t.colonnes.map((c, j) => (
+                <th key={c} className={clsx(numeriques[j] && styles.donneesNum)}>
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {t.lignes.map((ligne, i) => (
+              <tr key={i}>
+                <th scope="row" className={styles.donneesIndex}>
+                  {i}
+                </th>
+                {ligne.map((v, j) => (
+                  <td
+                    key={j}
+                    className={clsx(numeriques[j] && styles.donneesNum, v === "NaN" && styles.donneesNan)}
+                  >
+                    {v}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <details className={styles.donneesCode}>
+        <summary>Voir le code qui crée ces données</summary>
+        {code}
+      </details>
+    </div>
   );
 }
 
@@ -691,10 +752,10 @@ function Passation({
           <EtiquetteNotion question={question} />
         </div>
 
+        <Preambule questionnaire={questionnaire} />
         <div className={styles.enonce}>
           <QuestionText texte={variante.enonce ?? question.enonce ?? ENONCE_PAR_DEFAUT} />
         </div>
-        <Preambule questionnaire={questionnaire} />
         {variante.code && (
           <CodeBlock language="python" showLineNumbers>
             {nettoyerCode(variante.code)}
@@ -1173,10 +1234,10 @@ function CorrectionQuestion({
         <EtiquetteNotion question={question} />
       </div>
 
+      <Preambule questionnaire={questionnaire} />
       <div className={styles.enonce}>
         <QuestionText texte={variante.enonce ?? question.enonce ?? ENONCE_PAR_DEFAUT} />
       </div>
-      <Preambule questionnaire={questionnaire} />
       {variante.code && (
         <CodeBlock language="python" showLineNumbers>
           {nettoyerCode(variante.code)}

@@ -56,6 +56,34 @@ for (const nom of fichiers) {
   if (!questionnaire || !Array.isArray(questionnaire.questions)) continue;
   const preambule = questionnaire.preambule ? nettoyerCode(questionnaire.preambule.code) + "\n" : "";
   console.log(`${nom} — ${questionnaire.titre} (${questionnaire.questions.length} questions)`);
+  const tableau = questionnaire.preambule?.tableau;
+  if (tableau) {
+    // On demande à Pandas le vrai contenu du DataFrame, mis en forme comme dans le tableau affiché.
+    const script = [
+      preambule,
+      "import json as _json, pandas as _pd",
+      `_df = ${tableau.expression}`,
+      "print(_json.dumps({'colonnes': [str(c) for c in _df.columns], 'lignes': [['NaN' if _pd.isna(v) else str(v) for v in r] for r in _df.itertuples(index=False)]}))",
+    ].join("\n");
+    const r = spawnSync(python, ["-"], { input: script, encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } });
+    if (r.status !== 0) {
+      signaler(`tableau du préambule : le code produit une erreur\n${r.stderr}`);
+    } else {
+      const reel = JSON.parse(r.stdout);
+      if (JSON.stringify(reel.colonnes) !== JSON.stringify(tableau.colonnes)) {
+        signaler(`tableau du préambule : colonnes ${JSON.stringify(tableau.colonnes)}, Pandas donne ${JSON.stringify(reel.colonnes)}`);
+      }
+      reel.lignes.forEach((ligne, i) => {
+        if (JSON.stringify(ligne) !== JSON.stringify(tableau.lignes[i])) {
+          signaler(`tableau du préambule, ligne ${i} : ${JSON.stringify(tableau.lignes[i])}, Pandas donne ${JSON.stringify(ligne)}`);
+        }
+      });
+      if (tableau.lignes.length !== reel.lignes.length) {
+        signaler(`tableau du préambule : ${tableau.lignes.length} lignes, Pandas en donne ${reel.lignes.length}`);
+      }
+      console.log("  tableau du préambule vérifié avec Pandas");
+    }
+  }
   const ids = new Set();
   questionnaire.questions.forEach((question, q) => {
     const etiquette = `Q${q + 1} (${question.id})`;

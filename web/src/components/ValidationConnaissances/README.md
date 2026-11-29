@@ -245,6 +245,13 @@ Le **préambule** sert quand toutes les questions utilisent le même code de dé
 la fonction `obtenir_dataframe()`) : il est affiché replié au-dessus du code de chaque question,
 et le script de vérification l'exécute avant le code de chaque variante.
 
+Le préambule peut aussi contenir un **tableau** (`tableau: { expression, colonnes, lignes }`) :
+le contenu des données est alors affiché en tableau, toujours visible au-dessus de l'énoncé,
+et le code est replié dessous (« Voir le code qui crée ces données »). Les valeurs s'écrivent
+**telles que Pandas les affiche** (`"20.0"`, `"NaN"`) ; les `NaN` apparaissent en rouge. Le script
+de vérification évalue `expression` (ex. `"obtenir_dataframe()"`) avec Pandas et signale toute
+différence entre le tableau et le vrai DataFrame. Exemple : `r11.ts`.
+
 Une **variante** contient `code`, `reponse` et `explication`. Elle peut aussi avoir
 `acceptees` (autres réponses valides), `enonce` (énoncé propre à la variante), ou
 `choix` (liste de choix pour une question à choix multiples, `reponse` étant l'un d'eux).

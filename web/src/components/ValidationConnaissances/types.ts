@@ -52,6 +52,15 @@ export interface QuestionValidation {
   variantes: Variante[];
 }
 
+/** Tableau de données affiché au-dessus de chaque question (ex. le contenu d'un DataFrame). */
+export interface TableauDonnees {
+  /** Expression Python qui produit le DataFrame (ex. "obtenir_dataframe()"), utilisée par la vérification. */
+  expression: string;
+  colonnes: string[];
+  /** Une liste par ligne, avec les valeurs telles que Pandas les affiche ("20.0", "NaN"…). */
+  lignes: string[][];
+}
+
 export interface Questionnaire {
   /** Identifiant unique et stable (sert de clé de sauvegarde dans le navigateur). */
   id: string;
@@ -70,6 +79,14 @@ export interface Questionnaire {
    * Affiché replié au-dessus du code de chaque question, et exécuté avant le code de chaque
    * variante par le script de vérification.
    */
-  preambule?: { titre: string; code: string };
+  preambule?: {
+    titre: string;
+    code: string;
+    /**
+     * Facultatif : le contenu des données, affiché en tableau (toujours visible), le code étant
+     * alors replié sous le tableau. Le script de vérification confirme qu'il correspond au code.
+     */
+    tableau?: TableauDonnees;
+  };
   questions: QuestionValidation[];
 }

@@ -15,10 +15,10 @@ const questionnaire: Questionnaire = {
   seuilReussite: 90,
   consignes: l(
     CONSIGNES_SORTIE,
-    "- Toutes les questions utilisent la fonction `obtenir_dataframe()`, affichée (repliée) au-dessus du code de chaque question.",
+    "- Toutes les questions utilisent les données de `obtenir_dataframe()`, affichées en tableau au-dessus de chaque question.",
   ),
   preambule: {
-    titre: "Données utilisées : obtenir_dataframe()",
+    titre: "Données : obtenir_dataframe()",
     code: `
 import pandas as pd
 import numpy as np
@@ -32,6 +32,23 @@ def obtenir_dataframe():
     }
     return pd.DataFrame(data)
 `,
+    // Tel qu'affiché par Pandas : temp contient un NaN, donc toute la colonne est en float (20.0).
+    tableau: {
+      expression: "obtenir_dataframe()",
+      colonnes: ["id", "substance", "ph", "temp"],
+      lignes: [
+        ["10", "Eau", "7.0", "20.0"],
+        ["20", "Acide", "3.5", "25.0"],
+        ["30", "Eau", "7.0", "20.0"],
+        ["40", "Base", "11.2", "22.0"],
+        ["50", "Acide", "2.1", "30.0"],
+        ["60", "Ethanol", "5.8", "18.0"],
+        ["70", "Base", "12.5", "22.0"],
+        ["80", "Eau", "7.1", "19.0"],
+        ["90", "Acide", "3.0", "NaN"],
+        ["100", "NaN", "8.2", "24.0"],
+      ],
+    },
   },
   questions: [
     // ─────────────────────────────────────────────────────────────── Explorer
