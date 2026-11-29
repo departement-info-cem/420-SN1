@@ -7,9 +7,10 @@ pendant que son tableau est corrigé au fur et à mesure.
 - Aucune donnée personnelle, aucun serveur : tout se passe dans le navigateur (sauvegarde locale).
 - Les conventions sont celles de la recette [Produire une trace](/recettes/produire-une-trace)
   et des solutionnaires PDF (cases barrées, ligne d'appel notée deux fois, etc.).
-- Rencontres déjà couvertes (activités à faire à la maison) : **R01** (`src/data/traces/r01.ts`, 2 traces),
-  **R02** (`r02.ts`, 1 trace) et **R03** (`r03.ts`, 2 traces). Les solutionnaires PDF de ces traces restent sur
-  le site (`static/pdf`), mais ne sont plus liés dans les pages : la correction se fait dans le composant.
+- Rencontres déjà couvertes (activités à faire à la maison) : **R01** (`src/data/traces/r01.ts`, 2 traces + l'exemple
+  de l'onglet Variables), **R02** (`r02.ts`, 1), **R03** (`r03.ts`, 2), **R04** (`r04.ts`, 4) et **R05** (`r05.ts`, 3).
+  Les solutionnaires PDF de ces traces restent sur le site (`static/pdf`), mais ne sont plus liés dans les pages :
+  la correction se fait dans le composant.
 
 ---
 
@@ -172,7 +173,7 @@ Le format est décrit dans `types.ts`. `valeurs` donne, par portée, les valeurs
 | --- | --- |
 | `def`, `class`, décorateurs, `import` | non notés dans la solution (si l'étudiant·e les note : acceptés sans pénalité, étiquette « def ✓ » ou « import ✓ ») |
 | Ligne qui appelle une fonction | notée avant l'appel (valeurs avant l'affectation), puis **de nouveau** au retour |
-| Appel « seul » (`f(100)`) | pas de deuxième ligne au retour (il ne reste rien à faire) |
+| Appel « seul » (`f(100)`) | pas de deuxième ligne au retour (il ne reste rien à faire), comme l'exemple de la recette ; avec `retourApresAppelSeul: true` dans les données (et `--retour-appels-seuls` au générateur), la ligne est notée une deuxième fois, comme le débogueur et les solutionnaires de R04 |
 | Variables d'une autre fonction (même en attente dans la pile) | barrées |
 | `for` / `while` | la ligne de la boucle est notée à chaque test, y compris le dernier (sortie) |
 | `if` / `elif` | notés; `else` n'est pas noté |

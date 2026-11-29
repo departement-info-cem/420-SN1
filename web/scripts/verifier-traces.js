@@ -25,8 +25,10 @@ const python = process.env.PYTHON || "python";
 const nettoyerCode = (code) => code.replace(/^\r?\n/, "").replace(/\r?\n\s*$/, "");
 
 /** Exécute le traceur Python et retourne { portees, etapes, sortie } au format des données. */
-function tracer(code) {
-  const r = spawnSync(python, [traceur], {
+function tracer(code, options = {}) {
+  const args = [traceur];
+  if (options.retourApresAppelSeul) args.push("--retour-appels-seuls");
+  const r = spawnSync(python, args, {
     input: code,
     encoding: "utf8",
     env: { ...process.env, PYTHONIOENCODING: "utf-8" },
@@ -34,6 +36,8 @@ function tracer(code) {
   if (r.error) throw new Error(`Impossible d'exécuter « ${python} » : ${r.error.message}`);
   if (r.status !== 0) throw new Error(r.stderr.trim());
   const brut = JSON.parse(r.stdout);
+  // Une portée sans variable (ex. « globale » quand tout est dans une fonction) n'a pas de colonne.
+  brut.portees = brut.portees.filter((p) => p.variables.length > 0);
   const etapes = brut.lignes.map((l) => {
     const valeurs = {};
     for (const p of brut.portees) {
@@ -51,13 +55,13 @@ function tracer(code) {
 /* ─────────────────────────────── Générer ─────────────────────────────── */
 
 if (process.argv[2] === "--generer") {
-  const fichier = process.argv[3];
+  const fichier = process.argv.slice(3).find((a) => !a.startsWith("--"));
   if (!fichier) {
     console.error("Usage : node scripts/verifier-traces.js --generer programme.py");
     process.exit(1);
   }
   const code = nettoyerCode(fs.readFileSync(fichier, "utf8").replace(/\r\n/g, "\n"));
-  const { portees, etapes } = tracer(code);
+  const { portees, etapes } = tracer(code, { retourApresAppelSeul: process.argv.includes("--retour-appels-seuls") });
   const q = (s) => JSON.stringify(s);
   const lignes = [];
   lignes.push("{");
@@ -125,7 +129,7 @@ for (const nom of fichiers) {
     ids.add(trace.id);
     let reel;
     try {
-      reel = tracer(nettoyerCode(trace.code));
+      reel = tracer(nettoyerCode(trace.code), { retourApresAppelSeul: trace.retourApresAppelSeul });
     } catch (e) {
       signaler(`exécution impossible : ${e.message}`);
       continue;

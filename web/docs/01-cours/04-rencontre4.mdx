@@ -19,6 +19,8 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 import AideMemoireExpressionsBoolennes from '@site/docs/_components/AideMemoireExpressionsBoolennes.mdx';
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import validationR04 from "@site/src/data/validations/r04";
+import TraceInteractive from "@site/src/components/TraceInteractive";
+import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/traces/r04";
 
 # 🔍 Conditions et boucle `while`
 
@@ -1326,153 +1328,24 @@ import validationR04 from "@site/src/data/validations/r04";
                 ---
                 ## ✏️ Exercices de compréhension
 
-                Pour faire les traces des exercices suivants, regardez d'abord les exemples de [trace avec condition et avec boucle `while`](/cours/rencontre4?onglet=trace)
+                ### 🕵️‍♂️ Traces d'exécution
 
-                ::::info Exercice - Trace avec opérateurs `and` et `or`
+                Faire une **trace d'exécution**, c'est jouer le rôle du débogueur, mais sans ordinateur : ligne par ligne, dans l'ordre où Python les exécute, vous notez le **contexte**, la valeur de chaque **variable** (regroupées par **portée**) et ce qui est **affiché**. Regardez d'abord les exemples de [trace avec condition et avec boucle `while`](/cours/rencontre4?onglet=trace), puis les recettes de trace [avec condition](/recettes/produire-une-trace?recette-activite=condition) et [avec boucle](/recettes/produire-une-trace?recette-activite=Avec+boucle).
 
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
+                <TraceInteractive trace={traceAndOr} />
 
-                :::warning-nt
-                En situation d'**examen**, vous devrez compléter une trace d'exécution sur **papier** sans utiliser d'ordinateur.
-                :::
+                <TraceInteractive trace={traceIfElif} />
 
-                Sans exécuter le code, déterminez ce que le programme ci-dessous va afficher dans la console. \
-                En suivant **les recettes** de trace **[avec fonctions](/recettes/produire-une-trace?recette-activite=Avec+fonction)** et **[avec conditions](/recettes/produire-une-trace?recette-activite=condition)**, complétez le tableau de trace d'exécution ligne par ligne.
+                <TraceInteractive trace={traceWhile} />
 
-
-                ```python showLineNumbers
-                def mystere(x, y, z):
-                    if (x >= 5 or y < 15) and z >= 10:
-                        print("Cas 1")
-                    if (x >= 5 and y < 15) or z >= 10:
-                        print("Cas 2")
-
-
-                mystere(0, 15, 15)
-                mystere(5, 10, 15)
-                ```
-                Validez ensuite votre trace en exécutant le programme en mode débogage. \
-                Avancez pas à pas et observez l'évolution de chaque variable à chaque ligne.
-
-                :::note Notions visées
-                Opérateurs logiques (`and`, `or`), opérateurs de comparaison, structures conditionnelles, priorité des opérateurs (parenthèses), trace d'exécution, débogueur
-                :::
-
-                ::::
-
-                ---
-
-                ::::info Exercice - Trace avec `if`/`elif`/`elif`
-
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
-
-                Sans exécuter le code, déterminez ce que le programme ci-dessous va afficher dans la console. \
-                En suivant **les recettes** de trace **[avec fonctions](/recettes/produire-une-trace?recette-activite=Avec+fonction)** et **[avec conditions](/recettes/produire-une-trace?recette-activite=condition)**, complétez le tableau de trace d'exécution ligne par ligne.
-
-                ```python showLineNumbers
-                def mystere(n):
-                    if n % 2 == 0:
-                        print("!")
-                    elif n >= 10:
-                        print("E")
-                        if n // 10 == 5:
-                            print("X")
-                        print("P")
-                    elif n >= 20:
-                        print("F")
-
-                mystere(55)
-                print("33!")
-                ```
-                Validez ensuite votre trace en exécutant le programme en mode débogage. \
-                Avancez pas à pas et observez l'évolution de chaque variable à chaque ligne.
-
-                :::note Notions visées
-                Structures conditionnelles (`if`/`elif`), conditions imbriquées, opérateurs (`%`, `//`, comparaisons), trace d'exécution, débogueur
-                :::
-
-                ::::
-
-                ---
-
-                ::::info Exercice - Trace `while`
-
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
-
-                Sans exécuter le code, déterminez ce que le programme ci-dessous va afficher dans la console. \
-                En suivant **la recette** de trace **[avec boucle](/recettes/produire-une-trace?recette-activite=Avec+boucle)**, complétez le tableau de trace d'exécution ligne par ligne.
-
-                ```python showLineNumbers
-                mystere = 1
-                while mystere < 4:
-                    mystere += mystere
-                    print(mystere)
-                print("FIN DU PROGRAMME")
-                ```
-                Validez ensuite votre trace en exécutant le programme en mode débogage. \
-                Avancez pas à pas et observez l'évolution de chaque variable à chaque ligne.
-
-                :::note Notions visées
-                Boucle `while`, condition d'arrêt, opérateur `+=`, trace d'exécution, débogueur
-                :::
-
-                ::::
-
-                ---
-
-                ::::info Exercice - Trace `while` avec affectation multiple
-
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
-
-                Le programme ci-dessous utilise l'**algorithme d'Euclide** pour calculer le plus grand commun diviseur (PGCD) de deux nombres : on remplace le couple `(a, b)` par `(b, reste de a ÷ b)` jusqu'à ce que le reste soit nul.
-
-                Sans exécuter le code, déterminez ce que le programme va afficher dans la console. \
-                En suivant **la recette** de trace **[avec boucle](/recettes/produire-une-trace?recette-activite=Avec+boucle)**, complétez le tableau de trace d'exécution ligne par ligne.
-
-                ```python showLineNumbers
-                a = 24
-                b = 18
-                while b != 0:
-                    a, b = b, a % b
-                print(f"Le PGCD est {a}")
-                ```
+                La dernière trace utilise l'**algorithme d'Euclide** pour calculer le plus grand commun diviseur (PGCD) de deux nombres : on remplace le couple `(a, b)` par `(b, reste de a ÷ b)` jusqu'à ce que le reste soit nul.
 
                 :::warning ⚠️ Attention à la ligne 4
                 Le côté droit `b, a % b` est calculé **en entier avec les anciennes valeurs** de `a` et `b`, puis les deux résultats sont affectés **en même temps** (voir l'[affectation multiple](/cours/rencontre4?onglet=affectation)). \
                 Dans votre trace, `a` et `b` changent donc **sur la même ligne**.
                 :::
 
-                Validez ensuite votre trace en exécutant le programme en mode débogage. \
-                Avancez pas à pas et observez l'évolution de `a` et de `b` à chaque ligne.
-
-                :::note Notions visées
-                Boucle `while`, condition d'arrêt, affectation multiple (côté droit évalué d'abord), opérateur modulo (`%`), trace d'exécution, débogueur
-                :::
-
-                ::::
-
-                ---
-
-                # 🎯 Solutionnaires
-
-                :::warning
-                Consultez le solutionnaire **uniquement après avoir complété l'exercice par vous-même**. \
-                Comparer votre réponse avec une solution vous permet de valider votre raisonnement et de corriger vos erreurs. \
-                Consulter la solution avant d'avoir tenté l'exercice prive votre cerveau de l'occasion de construire des connexions durables.
-                :::
-
-                - Trace avec opérateurs `and` et `or` — [solutionnaire.pdf](/pdf/r04_trace_avec_operateurs_and_et_or_solutionnaire.pdf)
-                - Trace avec `if`/`elif`/`elif` — [solutionnaire.pdf](/pdf/r04_trace_if_elif_elif_solutionnaire.pdf)
-                - Trace `while` — [solutionnaire.pdf](/pdf/r05_trace_while_solutionnaire.pdf)
-                - Trace `while` avec affectation multiple — *solutionnaire à venir*
+                <TraceInteractive trace={tracePgcd} />
 
             </TabItem>
 

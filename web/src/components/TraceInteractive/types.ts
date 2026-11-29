@@ -41,6 +41,12 @@ export interface TraceExercice {
   portees: Portee[];
   /** Solution : une étape par ligne du tableau de trace. */
   etapes: EtapeTrace[];
+  /**
+   * Après l'appel d'une fonction seule sur sa ligne (ex. `mystere(5)`), noter la ligne de l'appel
+   * une deuxième fois au retour, comme le débogueur (défaut : non, comme l'exemple de la recette).
+   * Sert seulement au vérificateur (`scripts/verifier-traces.js`) : la solution est dans `etapes`.
+   */
+  retourApresAppelSeul?: boolean;
   /** Notions visées (affichées sous forme d'étiquettes). */
   notions?: string[];
   /**

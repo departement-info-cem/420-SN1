@@ -17,6 +17,8 @@ import Feedback from "../../src/components/Feedback";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import validationR05 from "@site/src/data/validations/r05";
+import TraceInteractive from "@site/src/components/TraceInteractive";
+import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@site/src/data/traces/r05";
 
 # 🔄 Boucles et code robuste
 
@@ -1371,108 +1373,15 @@ import validationR05 from "@site/src/data/validations/r05";
 
                 ## ✏️ Exercices de compréhension
 
-                ::::info Exercice - Révision : Trace avec fonction
+                ### 🕵️‍♂️ Traces d'exécution
 
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
-                :::warning-nt
-                En situation d'**examen**, vous devrez compléter une trace d'exécution sur **papier** sans utiliser d'ordinateur.
-                :::
+                Faire une **trace d'exécution**, c'est jouer le rôle du débogueur, mais sans ordinateur : ligne par ligne, dans l'ordre où Python les exécute, vous notez le **contexte**, la valeur de chaque **variable** (regroupées par **portée**) et ce qui est **affiché**. La méthode et des exemples se trouvent dans [**la recette Produire une trace**](/recettes/produire-une-trace) (onglets *Avec fonction*, *Avec condition* et *Avec boucle*).
 
-                Sans exécuter le code, déterminez ce que le programme ci-dessous va afficher dans la console.\ \
-                En suivant **la recette** de trace **[avec fonctions](/recettes/produire-une-trace?recette-activite=Avec+fonction)**, complétez le tableau de trace d'exécution ligne par ligne.
+                <TraceInteractive trace={traceRevisionFonction} />
 
-                ```python showLineNumbers
-                def double(x, y, z):
-                    b = 9
-                    return x * y + z - x
+                <TraceInteractive trace={traceWhileIfBreak} />
 
-                a = 5
-                b = 6
-                z = 7
-                a = double(z, b, a)
-                ```
-
-                Validez ensuite votre trace en exécutant le programme en mode débogage. \
-                Avancez pas à pas et observez l'évolution de chaque variable à chaque ligne.
-
-                :::note Notions visées
-                Appel de fonction, paramètres et ordre des arguments, `return`, portée des variables (variable locale `b`), trace d'exécution, débogueur
-                :::
-
-                ::::
-
-                ---
-
-                ::::info Exercice - Trace `while`, `if`, `break`
-
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
-
-                Sans exécuter le code, déterminez ce que le programme ci-dessous va afficher dans la console. \
-                En suivant **les recettes** de trace **[avec boucle](/recettes/produire-une-trace?recette-activite=Avec+boucle)** et **[avec condition](/recettes/produire-une-trace?recette-activite=condition)**, complétez le tableau de trace d'exécution ligne par ligne.
-
-                ```python showLineNumbers
-                compteur = 1
-                nombre = 1
-                while compteur < 3:
-                    nombre = nombre + compteur
-                    if compteur % 2 == 0:
-                        break
-                    compteur += 1
-                print(f"compteur = {compteur} nombre = {nombre}")
-                ```
-                Validez ensuite votre trace en exécutant le programme en mode débogage. \
-                Avancez pas à pas et observez l'évolution de chaque variable à chaque ligne.
-
-                :::note Notions visées
-                Boucle `while`, condition d'arrêt, structure conditionnelle (`if`), `break`, opérateur modulo (`%`), opérateur `+=`, variables accumulatrices, f-string, trace d'exécution, débogueur
-                :::
-
-                ::::
-
-                ---
-
-                ::::info Exercice - Trace `range` imbriqué, `if`, `continue`
-
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
-
-                Sans exécuter le code, déterminez ce que le programme ci-dessous va afficher dans la console.\
-                En suivant **les recettes** de trace **[avec boucle](/recettes/produire-une-trace?recette-activite=Avec+boucle)** et **[avec condition](/recettes/produire-une-trace?recette-activite=condition)**, complétez le tableau de trace d'exécution ligne par ligne.
-
-                ```python showLineNumbers
-                for i in range(1, 3):
-                    if i == 2:
-                        continue
-                    for j in range(4, 6):
-                        print(i + j)
-                ```
-                Validez ensuite votre trace en exécutant le programme en mode débogage. \
-                Avancez pas à pas et observez l'évolution de chaque variable à chaque ligne.
-
-                :::note Notions visées
-                Boucles `for` imbriquées, `range()`, structure conditionnelle (`if`), `continue`, ordre d'exécution, trace d'exécution, débogueur
-                :::
-
-                ::::
-
-                ---
-
-                # 🎯 Solutionnaires
-
-                :::warning
-                Consultez le solutionnaire **uniquement après avoir complété l'exercice par vous-même**. \
-                Comparer votre réponse avec une solution vous permet de valider votre raisonnement et de corriger vos erreurs. \
-                Consulter la solution avant d'avoir tenté l'exercice prive votre cerveau de l'occasion de construire des connexions durables.
-                :::
-
-                - Révision : Trace avec fonction — [solutionnaire.pdf](/pdf/r05_revision_trace_avec_fonction_solutionnaire.pdf)
-                - Trace `while`, `if`, `break` — [solutionnaire.pdf](/pdf/r05_trace_while_if_break_solutionnaire.pdf)
-                - Trace `range` imbriqué, `if`, `continue` — [solutionnaire.pdf](/pdf/r05_trace_range_imbrique_if_continue_solutionnaire.pdf)
+                <TraceInteractive trace={traceRangeContinue} />
 
             </TabItem>
 

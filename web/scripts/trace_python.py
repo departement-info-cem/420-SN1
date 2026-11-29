@@ -7,10 +7,11 @@ Produit la trace d'exécution d'un programme Python selon les conventions du cou
 - les valeurs notées sont celles APRÈS l'exécution de la ligne;
 - une ligne qui appelle une fonction est notée avant l'appel (valeurs avant l'affectation),
   puis de nouveau au retour de la fonction, sauf si l'appel est une instruction seule
-  (ex. `ma_fonction(100)`), où il n'y a plus rien à faire au retour;
+  (ex. `ma_fonction(100)`), où il n'y a plus rien à faire au retour. Avec l'option
+  `--retour-appels-seuls`, la ligne d'un appel seul est aussi notée au retour (comme le débogueur);
 - seules les variables de la portée globale et celles du contexte courant ont une valeur.
 
-Usage : python trace_python.py < programme.py   →   JSON sur la sortie standard :
+Usage : python trace_python.py [--retour-appels-seuls] < programme.py   →   JSON sur la sortie standard :
   { "portees": [{"nom": "globale", "variables": [...]}, ...],
     "lignes": [{"ligne": 6, "contexte": "globale", "valeurs": {"globale": {"x": "5"}}, "affichage": ""}],
     "sortie": "..." }
@@ -25,6 +26,7 @@ FICHIER = "<trace>"
 
 
 def main():
+    retour_appels_seuls = "--retour-appels-seuls" in sys.argv
     source = sys.stdin.read()
     arbre = ast.parse(source)
 
@@ -98,7 +100,7 @@ def main():
             vider()
             appelant = cadre.f_back
             if cadre.f_code.co_name != "<module>" and appelant and appelant.f_code.co_filename == FICHIER:
-                if appels_seuls.get(appelant.f_lineno) != cadre.f_code.co_name:
+                if retour_appels_seuls or appels_seuls.get(appelant.f_lineno) != cadre.f_code.co_name:
                     commencer(appelant.f_lineno, appelant)
         return locale
 
