@@ -195,6 +195,7 @@ const questionnaire: Questionnaire = {
   id: "r03",                          // unique et stable : c'est la clé de sauvegarde
   titre: "Rencontre 3 · Fonctions, portée et tuples",
   seuilReussite: 90,                  // % à partir duquel on considère la matière maîtrisée
+  duree: "20 minutes +",              // facultatif : durée annoncée (sinon estimée)
   consignes: l("- ...", "- ..."),     // liste à puces en markdown
   questions: [ /* ... */ ],
 };
@@ -302,6 +303,7 @@ Quelques réglages, modifiables dans le code :
 | `MINIMUM_CIBLE` | `correction.ts` | 2 | Nombre minimal de fois qu'une notion est posée en entraînement ciblé |
 | `SECONDES_PAR_QUESTION` | `index.tsx` | 40 | Sert à estimer la durée affichée sur l'accueil |
 | `seuilReussite` | questionnaire | 90 | Seuil des confettis et du message de réussite |
+| `duree` | questionnaire | « environ N min » (40 s par question) | Durée annoncée sur l'accueil (ex. `"20 minutes +"`) |
 
 Le composant réutilise `QuestionText` du composant `Quiz` (le quiz en direct) pour
 afficher le markdown et les blocs de code.

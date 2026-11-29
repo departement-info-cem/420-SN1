@@ -20,6 +20,7 @@ const questionnaire: Questionnaire = {
   id: "r02",
   titre: "Rencontre 2 · Scripts, listes et f-strings",
   seuilReussite: 90,
+  duree: "20 minutes +",
   consignes: l(
     "- Répondez **sans** PyCharm ni le site du cours : c'est ainsi que se déroulera le questionnaire en classe.",
     "- Pour chaque numéro, écrivez **exactement** ce que le code affiche dans la console.",
@@ -98,6 +99,80 @@ print(len(code + suite), end=" ")
             "3. Affichage : `9100 4`.",
           ),
         },
+        {
+          code: `
+print(len("12" + "345"), end=" ")
+print("12" + "345")
+`,
+          reponse: "5 12345",
+          explication: l(
+            '1. `"12" + "345"` colle les deux chaînes → `"12345"`.',
+            "2. `len(...)` compte 5 caractères → `5`.",
+            "3. Le deuxième `print` affiche la chaîne collée → `12345`.",
+          ),
+        },
+        {
+          code: `
+n = 7
+texte = "Agent 00" + str(n)
+print(texte, end=" ")
+print(len(texte))
+`,
+          reponse: "Agent 007 9",
+          explication: l(
+            "1. `str(n)` transforme l'entier `7` en chaîne `\"7\"` : on peut alors le coller avec `+`.",
+            '2. `"Agent 00" + "7"` → `"Agent 007"`.',
+            "3. `len(texte)` compte **tous** les caractères, y compris l'espace : 5 + 1 + 3 → `9`.",
+          ),
+        },
+        {
+          code: `
+a = "2"
+b = a + a + a
+print(b, end=" ")
+print(len(b) + 1)
+`,
+          reponse: "222 4",
+          explication: l(
+            '1. `a + a + a` colle trois fois `"2"` → `"222"` (et non `6`).',
+            "2. `len(b)` → `3`, puis `3 + 1` → `4` (ici, ce sont deux **entiers** : vraie addition).",
+            "3. Affichage : `222 4`.",
+          ),
+        },
+        {
+          code: `
+mot = "  ok  "
+print(len(mot), end=" ")
+print(len(mot + "!"))
+`,
+          reponse: "6 7",
+          explication: l(
+            "1. Les espaces sont des caractères comme les autres : `\"  ok  \"` contient 2 + 2 + 2 → `6` caractères.",
+            '2. `mot + "!"` ajoute un caractère → `7`.',
+          ),
+        },
+        {
+          enonce: 'Après l\'instruction `x = "4" + "2"`, que contient la variable `x` ?',
+          choix: ["`6`", '`"42"`', "`42` (un entier)", "Une erreur se produit"],
+          reponse: '`"42"`',
+          explication: l(
+            '`"4"` et `"2"` sont des **chaînes** : `+` les colle → la chaîne `"42"`.',
+            "",
+            "Ce n'est ni une addition (`6`), ni un entier (`42` sans guillemets) : pour additionner, il faudrait `int(\"4\") + int(\"2\")`.",
+          ),
+        },
+        {
+          code: `
+annee = "20" + "26"
+print(annee, end=" ")
+print(int(annee) + 1)
+`,
+          reponse: "2026 2027",
+          explication: l(
+            '1. `"20" + "26"` colle les chaînes → `"2026"`.',
+            '2. `int(annee)` convertit `"2026"` en entier, puis `+ 1` fait une vraie addition → `2027`.',
+          ),
+        },
       ],
     },
 
@@ -162,6 +237,82 @@ print(c, end=" ")
           explication: l(
             "1. `int(a)` → `40` et `int(b)` → `2`.",
             "2. `c = 40 - 2` → `38`.",
+          ),
+        },
+        {
+          code: `
+prix = "15"
+quantite = 3
+total = int(prix) * quantite
+print(total, end=" ")
+print(prix + str(quantite))
+`,
+          reponse: "45 153",
+          explication: l(
+            "1. `int(prix)` → `15`, puis `15 * 3` → `45` (vrai calcul).",
+            '2. `prix` est resté une **chaîne** : `prix + str(quantite)` colle `"15"` et `"3"` → `153`.',
+            "3. Affichage : `45 153`.",
+          ),
+        },
+        {
+          code: `
+a = "100"
+b = int(a) // 3
+print(b)
+`,
+          reponse: "33",
+          explication: l(
+            "1. `int(a)` → `100`.",
+            "2. `//` est la division **entière** : 100 // 3 → `33` (on garde seulement la partie entière, sans décimales).",
+          ),
+        },
+        {
+          code: `
+x = int("7") + int("3") * 2
+print(x)
+`,
+          reponse: "13",
+          explication: l(
+            "1. Les conversions donnent `7 + 3 * 2`.",
+            "2. La multiplication passe **avant** l'addition : 3 × 2 = 6, puis 7 + 6 → `13`.",
+          ),
+        },
+        {
+          code: `
+age = "17"
+age = int(age) + 1
+print(f"Dans un an : {age} ans")
+`,
+          reponse: "Dans un an : 18 ans",
+          explication: l(
+            "1. `int(age)` → `17`, puis `+ 1` → `18`. La variable `age` contient maintenant l'**entier** `18`.",
+            "2. La f-string affiche `Dans un an : 18 ans`.",
+          ),
+        },
+        {
+          code: `
+note = 87.9
+print(int(note), end=" ")
+print(round(note))
+`,
+          reponse: "87 88",
+          explication: l(
+            "1. `int(87.9)` **coupe** la partie décimale (sans arrondir) → `87`.",
+            "2. `round(87.9)` **arrondit** à l'entier le plus proche → `88`.",
+            "3. Piège : `int()` et `round()` ne donnent pas toujours le même résultat!",
+          ),
+        },
+        {
+          code: `
+a = "5"
+b = "5"
+print(int(a + b) // 2)
+`,
+          reponse: "27",
+          explication: l(
+            '1. Les parenthèses d\'abord : `a + b` colle les chaînes → `"55"`.',
+            '2. `int("55")` → `55` (et non 10 : la conversion se fait **après** la concaténation).',
+            "3. `55 // 2` → `27` (division entière).",
           ),
         },
       ],
@@ -235,6 +386,74 @@ print(b, end=" ")
             "3. Affichage : `32 9.88`.",
           ),
         },
+        {
+          code: `
+print(round(7.5), end=" ")
+print(round(2.567, 1))
+`,
+          reponse: "8 2.6",
+          explication: l(
+            "1. Sans 2ᵉ paramètre, `round()` arrondit à l'**entier** : `round(7.5)` → `8` (un `int`, sans `.0`).",
+            "2. `round(2.567, 1)` : 1 décimale, le chiffre suivant (`6`) est ≥ 5 → `2.6`.",
+          ),
+        },
+        {
+          code: `
+print(round(4.4), end=" ")
+print(round(4.4, 0))
+`,
+          reponse: "4 4.0",
+          explication: l(
+            "1. `round(4.4)` (sans 2ᵉ paramètre) retourne un **entier** → `4`.",
+            "2. `round(4.4, 0)` (avec le 2ᵉ paramètre) retourne un **float** → `4.0`.",
+            "3. Piège : le résultat est le même nombre, mais pas le même type!",
+          ),
+        },
+        {
+          code: `
+print(pow(10, 3), end=" ")
+print(pow(2, -1))
+`,
+          reponse: "1000 0.5",
+          explication: l(
+            "1. `pow(10, 3)` → 10³ → `1000`.",
+            "2. `pow(2, -1)` : un exposant négatif donne l'inverse, 1 / 2 → `0.5`.",
+          ),
+        },
+        {
+          code: `
+x = pow(4, 0.5)
+print(x, end=" ")
+print(pow(3, 3) - 7)
+`,
+          reponse: "2.0 20",
+          explication: l(
+            "1. Un exposant de `0.5` calcule une **racine carrée** : `pow(4, 0.5)` → `2.0` (un `float`).",
+            "2. `pow(3, 3)` → 27, puis 27 − 7 → `20`.",
+          ),
+        },
+        {
+          code: `
+print(round(1234.5678, 2), end=" ")
+print(round(0.666, 1))
+`,
+          reponse: "1234.57 0.7",
+          explication: l(
+            "1. `round(1234.5678, 2)` : 2 décimales, le 3ᵉ chiffre (`7`) est ≥ 5 → `1234.57`.",
+            "2. `round(0.666, 1)` : 1 décimale, le chiffre suivant (`6`) est ≥ 5 → `0.7`.",
+          ),
+        },
+        {
+          code: `
+a = pow(2, 3) + pow(3, 2)
+print(round(a / 3, 2))
+`,
+          reponse: "5.67",
+          explication: l(
+            "1. `pow(2, 3)` → 8 et `pow(3, 2)` → 9 : attention à l'ordre des paramètres! `a` vaut `17`.",
+            "2. `17 / 3` = 5.666…, arrondi à 2 décimales → `5.67`.",
+          ),
+        },
       ],
     },
 
@@ -304,6 +523,79 @@ print(f"{c} a {a - b} ans")
             "1. `{c}` → `Alex`.",
             "2. `{a - b}` est calculé : 2026 − 2008 → `18`.",
             "3. Affichage : `Alex a 18 ans`.",
+          ),
+        },
+        {
+          code: `
+prenom = "Lou"
+age = 19
+print(f"{prenom.upper()} aura {age + 1} ans")
+`,
+          reponse: "LOU aura 20 ans",
+          explication: l(
+            "1. Entre accolades, on peut appeler une méthode : `{prenom.upper()}` → `LOU`.",
+            "2. `{age + 1}` est calculé → `20`.",
+            "3. Affichage : `LOU aura 20 ans`.",
+          ),
+        },
+        {
+          code: `
+x = 7
+print(f"{x} * 3 = {x * 3}")
+`,
+          reponse: "7 * 3 = 21",
+          explication: l(
+            "1. `{x}` → `7`.",
+            "2. ` * 3 = ` est **hors** des accolades : c'est du texte, affiché tel quel.",
+            "3. `{x * 3}` est calculé → `21`.",
+          ),
+        },
+        {
+          code: `
+largeur = 4
+hauteur = 2.5
+print(f"Aire : {largeur * hauteur} m2")
+`,
+          reponse: "Aire : 10.0 m2",
+          explication: l(
+            "1. `4 * 2.5` → `10.0` : un calcul avec un `float` donne un `float`.",
+            "2. Affichage : `Aire : 10.0 m2`.",
+          ),
+        },
+        {
+          code: `
+liste = [3, 8, 1]
+print(f"max={max(liste)}, nb={len(liste)}")
+`,
+          reponse: "max=8, nb=3",
+          explication: l(
+            "1. `{max(liste)}` → le plus grand élément, `8`.",
+            "2. `{len(liste)}` → le nombre d'éléments, `3`.",
+            "3. Les `=` et la virgule sont du texte : `max=8, nb=3`.",
+          ),
+        },
+        {
+          code: `
+n = 5
+print("{n} pommes")
+`,
+          reponse: "{n} pommes",
+          explication: l(
+            "1. Il manque le **`f`** devant la chaîne : ce n'est donc **pas** une f-string.",
+            "2. Les accolades sont affichées telles quelles → `{n} pommes`.",
+          ),
+        },
+        {
+          code: `
+a = 10
+b = 4
+print(f"{a / b}{a // b}")
+`,
+          reponse: "2.52",
+          explication: l(
+            "1. `{a / b}` → `2.5`.",
+            "2. `{a // b}` (division entière) → `2`.",
+            "3. Aucune espace entre les deux accolades : tout est collé → `2.52`.",
           ),
         },
       ],
@@ -423,6 +715,103 @@ print(diff, end=" ")
             "6. Affichage : `a 7.0 7 7`.",
           ),
         },
+        {
+          code: `
+x = 3
+y = x * 2
+x = 10
+print(y, end=" ")
+y = y + x
+print(y, end=" ")
+# y = 0
+print(x, end=" ")
+`,
+          reponse: "6 16 10",
+          explication: l(
+            "1. `y = 3 * 2` → `6`. Changer `x` ensuite ne change **pas** `y` : on affiche `6`.",
+            "2. `y = y + x` utilise les valeurs **actuelles** : 6 + 10 → `16`.",
+            "3. La ligne `# y = 0` est un commentaire : ignorée.",
+            "4. Affichage : `6 16 10`.",
+          ),
+        },
+        {
+          code: `
+total = 0
+total = total + 5
+total + 100
+total = total * 2
+print(total)
+`,
+          reponse: "10",
+          explication: l(
+            "1. `total = 0 + 5` → `5`.",
+            "2. `total + 100` est calculé, mais le résultat n'est **rangé nulle part** : `total` vaut toujours `5`.",
+            "3. `total = 5 * 2` → `10`.",
+          ),
+        },
+        {
+          code: `
+a = 1
+b = a
+a = a + 1
+b = b + a
+print(a, end=" ")
+print(b, end=" ")
+`,
+          reponse: "2 3",
+          explication: l(
+            "1. `b = a` copie la **valeur** actuelle de `a` : `b` vaut `1`.",
+            "2. `a = 1 + 1` → `2` (`b` ne change pas).",
+            "3. `b = 1 + 2` → `3`.",
+            "4. Affichage : `2 3`.",
+          ),
+        },
+        {
+          code: `
+gauche = "G"
+droite = "D"
+gauche = droite
+droite = gauche
+print(gauche + droite)
+`,
+          reponse: "DD",
+          explication: l(
+            "1. `gauche = droite` : `gauche` vaut maintenant `\"D\"`, l'ancien `\"G\"` est **perdu**.",
+            "2. `droite = gauche` copie ce nouveau `\"D\"`.",
+            "3. Affichage : `DD`. Pour échanger deux valeurs, il faut une variable temporaire!",
+          ),
+        },
+        {
+          code: `
+print("A", end=" ")  # print("B", end=" ")
+print("C", end=" ")
+"D"
+print(len("E"), end=" ")
+`,
+          reponse: "A C 1",
+          explication: l(
+            "1. Ligne 1 : affiche `A` ; tout ce qui suit `#` est un commentaire (le `B` n'est pas affiché).",
+            "2. Ligne 2 : affiche `C`.",
+            "3. Ligne 3 : une chaîne seule n'est **pas** affichée (pas de `print`).",
+            "4. Ligne 4 : `len(\"E\")` → `1`.",
+          ),
+        },
+        {
+          code: `
+n = 4
+carre = n ** 2
+n = n + 1
+cube = n ** 3
+print(carre, end=" ")
+print(cube, end=" ")
+`,
+          reponse: "16 125",
+          explication: l(
+            "1. `carre = 4 ** 2` → `16`.",
+            "2. `n` devient `5` ; `carre` n'est pas recalculé.",
+            "3. `cube = 5 ** 3` → `125`.",
+          ),
+        },
       ],
     },
 
@@ -484,6 +873,79 @@ print(math.sqrt(4) * 3)
           explication: l(
             "1. `math.sqrt(4)` → `2.0` (un `float`).",
             "2. `2.0 * 3` → `6.0` : le résultat reste un `float`.",
+          ),
+        },
+        {
+          code: `
+import math
+
+print(round(math.pi, 2))
+`,
+          reponse: "3.14",
+          explication: l(
+            "1. `math.pi` est une **constante** du module (3.14159…), pas une fonction : pas de parenthèses.",
+            "2. `round(math.pi, 2)` → `3.14`.",
+          ),
+        },
+        {
+          code: `
+import math
+
+aire = math.pi * 2 ** 2
+print(round(aire, 1))
+`,
+          reponse: "12.6",
+          explication: l(
+            "1. `**` passe en premier : 2 ** 2 → 4, puis π × 4 = 12.566…",
+            "2. `round(..., 1)` → `12.6`.",
+          ),
+        },
+        {
+          code: `
+from math import sqrt
+
+print(sqrt(81) // 2)
+`,
+          reponse: "4.0",
+          explication: l(
+            "1. Avec `from math import sqrt`, on écrit `sqrt(...)` **sans** le préfixe `math.`.",
+            "2. `sqrt(81)` → `9.0` (un `float`).",
+            "3. `9.0 // 2` → `4.0` : la division entière d'un `float` donne un `float`.",
+          ),
+        },
+        {
+          code: `
+import math
+
+c = math.sqrt(3 ** 2 + 4 ** 2)
+print(c)
+`,
+          reponse: "5.0",
+          explication: l(
+            "1. Sous la racine : 9 + 16 → 25 (Pythagore!).",
+            "2. `math.sqrt(25)` → `5.0` (un `float`).",
+          ),
+        },
+        {
+          code: `
+import math
+
+print(int(math.sqrt(50)))
+`,
+          reponse: "7",
+          explication: l(
+            "1. `math.sqrt(50)` → 7.0710…",
+            "2. `int(...)` coupe la partie décimale → `7`.",
+          ),
+        },
+        {
+          enonce: "Que retourne `math.sqrt(36)` ?",
+          choix: ["`6`", "`6.0`", "`36`", "`18.0`"],
+          reponse: "`6.0`",
+          explication: l(
+            "`math.sqrt` calcule la racine carrée et retourne **toujours un `float`** : `6.0`, même si la racine tombe juste.",
+            "",
+            "`18.0` serait la moitié de 36, pas sa racine.",
           ),
         },
       ],
@@ -565,6 +1027,77 @@ print(2 ** 4, end=" ")
             "1. `12 / 5` → `2.4`.",
             "2. `12 % 5` : 12 = 2 × 5 + **2** → le reste est `2`.",
             "3. `2 ** 4` : 2⁴ → `16`.",
+          ),
+        },
+        {
+          code: `
+print(17 // 5, end=" ")
+print(17 % 5, end=" ")
+print(17 / 5)
+`,
+          reponse: "3 2 3.4",
+          explication: l(
+            "1. `17 // 5` : combien de fois 5 entre dans 17 → `3`.",
+            "2. `17 % 5` : ce qui reste, 17 − 15 → `2`.",
+            "3. `17 / 5` : la division réelle → `3.4`.",
+          ),
+        },
+        {
+          code: `
+print(2 + 3 * 4 ** 2)
+`,
+          reponse: "50",
+          explication: l(
+            "1. `**` passe en premier : 4 ** 2 → 16.",
+            "2. Puis `*` : 3 × 16 → 48.",
+            "3. Puis `+` : 2 + 48 → `50`.",
+          ),
+        },
+        {
+          code: `
+print(20 % 7 + 20 // 7)
+`,
+          reponse: "8",
+          explication: l(
+            "1. `20 % 7` → `6` (20 = 2 × 7 + **6**).",
+            "2. `20 // 7` → `2`.",
+            "3. 6 + 2 → `8`.",
+          ),
+        },
+        {
+          code: `
+x = 15
+print(x % 2, end=" ")
+print(x % 10, end=" ")
+print(x // 10)
+`,
+          reponse: "1 5 1",
+          explication: l(
+            "1. `x % 2` → `1` : le reste de la division par 2 (un nombre impair donne 1).",
+            "2. `x % 10` → `5` : le chiffre des **unités**.",
+            "3. `x // 10` → `1` : le chiffre des **dizaines**.",
+          ),
+        },
+        {
+          code: `
+print(9 / 3 * 2, end=" ")
+print(9 / (3 * 2))
+`,
+          reponse: "6.0 1.5",
+          explication: l(
+            "1. `/` et `*` ont la même priorité : on va de gauche à droite, 9 / 3 → 3.0, puis × 2 → `6.0`.",
+            "2. Avec les parenthèses : 9 / 6 → `1.5`.",
+          ),
+        },
+        {
+          enonce: "Laquelle de ces expressions vaut `2` ?",
+          choix: ["`11 % 3`", "`11 / 3`", "`11 // 3`", "`3 ** 2`"],
+          reponse: "`11 % 3`",
+          explication: l(
+            "- `11 % 3` → **2** : le reste (11 = 3 × 3 + 2).",
+            "- `11 / 3` → 3.666…",
+            "- `11 // 3` → 3",
+            "- `3 ** 2` → 9",
           ),
         },
       ],
@@ -650,6 +1183,87 @@ print(f"resultat : {r}")
             "2. `r = r * c` : 5 × 1 → `5`.",
             "3. `r = r / 2` : 5 / 2 → `2.5`.",
             "4. Affichage : `resultat : 2.5`.",
+          ),
+        },
+        {
+          code: `
+compteur = 10
+compteur = compteur - 3
+compteur = compteur * compteur
+print(f"compteur = {compteur}")
+`,
+          reponse: "compteur = 49",
+          explication: l(
+            "1. `compteur = 10 - 3` → `7`.",
+            "2. `compteur = 7 * 7` → `49` (les deux `compteur` de droite valent 7).",
+          ),
+        },
+        {
+          code: `
+v = 9
+v = v / 3
+v = v + 1
+print(f"v vaut {v}")
+`,
+          reponse: "v vaut 4.0",
+          explication: l(
+            "1. `v = 9 / 3` → `3.0` : à partir d'ici, `v` est un `float`.",
+            "2. `v = 3.0 + 1` → `4.0` : il **reste** un `float`.",
+          ),
+        },
+        {
+          code: `
+x = 8
+x = x // 3
+x = x * 1.5
+print(f"x = {x}")
+`,
+          reponse: "x = 3.0",
+          explication: l(
+            "1. `x = 8 // 3` → `2` (division entière : un `int`).",
+            "2. `x = 2 * 1.5` → `3.0` (multiplier par un `float` donne un `float`).",
+          ),
+        },
+        {
+          code: `
+mot = "la"
+mot = mot + mot
+mot = mot.upper()
+print(f"{mot} {len(mot)}")
+`,
+          reponse: "LALA 4",
+          explication: l(
+            "1. `mot = \"la\" + \"la\"` → `\"lala\"`.",
+            "2. `mot = mot.upper()` → `\"LALA\"` (la réaffectation conserve le résultat).",
+            "3. `len(mot)` → `4`.",
+          ),
+        },
+        {
+          code: `
+a = 2
+b = a ** 3
+a = b - a
+b = a / b
+print(f"{a} {b}")
+`,
+          reponse: "6 0.75",
+          explication: l(
+            "1. `b = 2 ** 3` → `8`.",
+            "2. `a = 8 - 2` → `6`.",
+            "3. `b = 6 / 8` → `0.75` (avec la **nouvelle** valeur de `a`).",
+          ),
+        },
+        {
+          code: `
+solde = 100
+solde = solde - 25.4
+solde = round(solde)
+print(f"Solde : {solde} $")
+`,
+          reponse: "Solde : 75 $",
+          explication: l(
+            "1. `solde = 100 - 25.4` → `74.6` (un `float`).",
+            "2. `round(74.6)` (sans 2ᵉ paramètre) → `75`, un **entier** : pas de `.0`.",
           ),
         },
       ],
@@ -830,6 +1444,83 @@ print(valeurs[-1], end=" ")
             "3. `valeurs[-1]` → encore le dernier, `21` : `[2]` et `[-1]` désignent ici le même élément.",
           ),
         },
+        {
+          code: `
+saisons = ["hiver", "printemps", "ete", "automne"]
+i = len(saisons) - 1
+print(saisons[i], end=" ")
+print(saisons[i - 3])
+`,
+          reponse: "automne hiver",
+          explication: l(
+            "1. `len(saisons)` → 4, donc `i = 3` : le **dernier** indice d'une liste est toujours `len - 1`.",
+            "2. `saisons[3]` → `automne`.",
+            "3. `saisons[0]` → `hiver`.",
+          ),
+        },
+        {
+          code: `
+notes = [55, 72, 90]
+notes[0] = 60
+print(notes[0] + notes[-1])
+`,
+          reponse: "150",
+          explication: l(
+            "1. `notes[0] = 60` **remplace** le premier élément : `[60, 72, 90]`.",
+            "2. `notes[0] + notes[-1]` → 60 + 90 → `150`.",
+          ),
+        },
+        {
+          code: `
+couleurs = ["rouge", "vert", "bleu"]
+couleurs.append("noir")
+print(couleurs[-1], end=" ")
+print(couleurs[2])
+`,
+          reponse: "noir bleu",
+          explication: l(
+            "1. Après `append` : `[\"rouge\", \"vert\", \"bleu\", \"noir\"]`.",
+            "2. `couleurs[-1]` désigne maintenant le **nouvel** élément → `noir`.",
+            "3. `couleurs[2]` → `bleu` (ne change pas).",
+          ),
+        },
+        {
+          code: `
+x = [4, 8, 15, 16, 23, 42]
+print(x[1] + x[-2])
+`,
+          reponse: "31",
+          explication: l(
+            "1. `x[1]` → `8` (le **deuxième** élément).",
+            "2. `x[-2]` → `23` (l'avant-dernier).",
+            "3. 8 + 23 → `31`.",
+          ),
+        },
+        {
+          code: `
+mois = ["jan", "fev", "mar"]
+mois[-1] = "avr"
+print(mois[2], end=" ")
+print(len(mois))
+`,
+          reponse: "avr 3",
+          explication: l(
+            "1. `mois[-1] = \"avr\"` remplace le dernier élément (`\"mar\"`) : `[\"jan\", \"fev\", \"avr\"]`.",
+            "2. `mois[2]` et `mois[-1]` désignent le même élément → `avr`.",
+            "3. Remplacer ne change pas la longueur → `3`.",
+          ),
+        },
+        {
+          enonce: "Avec `liste = [10, 20, 30]`, quelle instruction affiche `30` ?",
+          choix: ["`print(liste[3])`", "`print(liste[-1])`", "`print(liste[-3])`", "`print(liste[30])`"],
+          reponse: "`print(liste[-1])`",
+          explication: l(
+            "- `liste[-1]` → le dernier élément, **30**.",
+            "- `liste[3]` : les indices vont de 0 à 2, c'est une **erreur** (`IndexError`).",
+            "- `liste[-3]` → le premier élément, 10.",
+            "- `liste[30]` : un indice n'est pas une valeur, c'est une erreur.",
+          ),
+        },
       ],
     },
 
@@ -923,6 +1614,92 @@ print(liste_1[i] + liste_2[i], end=" ")
             "1. `i = 3` : `liste_1[3]` → `8` et `liste_2[3]` → `7`. On affiche `15`.",
             "2. `i = i - 1` → `i` vaut `2`.",
             "3. `liste_1[2]` → `6` et `liste_2[2]` → `5`. On affiche `11`.",
+          ),
+        },
+        {
+          code: `
+noms = ["Ana", "Ben", "Cam", "Dom"]
+i = 3
+print(noms[i], end=" ")
+i = i // 2
+print(noms[i])
+`,
+          reponse: "Dom Ben",
+          explication: l(
+            "1. `noms[3]` → `Dom`.",
+            "2. `i = 3 // 2` → `1`.",
+            "3. `noms[1]` → `Ben`.",
+          ),
+        },
+        {
+          code: `
+valeurs = [5, 10, 15, 20]
+i = len(valeurs) - 1
+print(valeurs[i] - valeurs[0])
+`,
+          reponse: "15",
+          explication: l(
+            "1. `i = 4 - 1` → `3` : le dernier indice.",
+            "2. `valeurs[3] - valeurs[0]` → 20 − 5 → `15`.",
+          ),
+        },
+        {
+          code: `
+lettres = ["a", "b", "c", "d", "e"]
+i = -1
+j = i - 2
+print(lettres[i] + lettres[j])
+`,
+          reponse: "ec",
+          explication: l(
+            "1. `lettres[-1]` → `e`.",
+            "2. `j = -1 - 2` → `-3`, donc `lettres[-3]` → `c`.",
+            "3. `+` colle les deux chaînes → `ec`.",
+          ),
+        },
+        {
+          code: `
+prix = [2.5, 4.0, 1.5]
+i = 0
+total = prix[i]
+i = i + 1
+total = total + prix[i]
+print(total)
+`,
+          reponse: "6.5",
+          explication: l(
+            "1. `total = prix[0]` → `2.5`.",
+            "2. `i` devient `1`.",
+            "3. `total = 2.5 + prix[1]` → 2.5 + 4.0 → `6.5`.",
+          ),
+        },
+        {
+          code: `
+x = [3, 0, 1]
+i = x[2]
+print(x[i], end=" ")
+print(x[x[1]])
+`,
+          reponse: "0 3",
+          explication: l(
+            "1. `i = x[2]` → `1` : une **valeur** de la liste sert ensuite d'indice.",
+            "2. `x[1]` → `0`.",
+            "3. `x[x[1]]` : d'abord `x[1]` → 0, puis `x[0]` → `3`.",
+          ),
+        },
+        {
+          code: `
+temps = [12, 15, 9, 20]
+i = 1
+temps[i] = temps[i] + 5
+print(temps[i], end=" ")
+print(temps[i + 1])
+`,
+          reponse: "20 9",
+          explication: l(
+            "1. `temps[1] = 15 + 5` → la liste devient `[12, 20, 9, 20]`.",
+            "2. `temps[1]` → `20`.",
+            "3. `temps[i + 1]` = `temps[2]` → `9`.",
           ),
         },
       ],
@@ -1019,6 +1796,91 @@ print(n, end=" ")
             "3. `len(nombres)` → `2`.",
           ),
         },
+        {
+          code: `
+file = ["A", "B"]
+file.insert(0, "Z")
+print(file[0], end=" ")
+print(len(file))
+`,
+          reponse: "Z 3",
+          explication: l(
+            "1. `insert(0, \"Z\")` ajoute `\"Z\"` à l'indice 0 (au **début**) : `[\"Z\", \"A\", \"B\"]`.",
+            "2. `file[0]` → `Z`, `len(file)` → `3`.",
+          ),
+        },
+        {
+          code: `
+pile = [1, 2, 3]
+dernier = pile.pop()
+print(dernier, end=" ")
+print(len(pile))
+`,
+          reponse: "3 2",
+          explication: l(
+            "1. `pop()` retire le **dernier** élément et le **retourne** : `dernier` vaut `3`.",
+            "2. Il reste `[1, 2]` → `len(pile)` vaut `2`.",
+          ),
+        },
+        {
+          code: `
+liste = [4, 7, 4, 9]
+liste.remove(4)
+liste.append(4)
+print(liste[0], end=" ")
+print(liste[-1])
+`,
+          reponse: "7 4",
+          explication: l(
+            "1. `remove(4)` retire seulement le **premier** `4` : `[7, 4, 9]`.",
+            "2. `append(4)` l'ajoute à la fin : `[7, 4, 9, 4]`.",
+            "3. Affichage : `7 4`.",
+          ),
+        },
+        {
+          code: `
+courses = []
+courses.append("lait")
+courses.append("pain")
+courses.insert(1, "oeufs")
+print(courses[1], end=" ")
+print(courses[2])
+`,
+          reponse: "oeufs pain",
+          explication: l(
+            "1. Après les deux `append` : `[\"lait\", \"pain\"]`.",
+            "2. `insert(1, \"oeufs\")` glisse `\"oeufs\"` à l'indice 1 et **décale** la suite : `[\"lait\", \"oeufs\", \"pain\"]`.",
+            "3. Affichage : `oeufs pain`.",
+          ),
+        },
+        {
+          code: `
+x = [10, 20, 30]
+x.append(len(x))
+print(x[-1], end=" ")
+print(len(x))
+`,
+          reponse: "3 4",
+          explication: l(
+            "1. `len(x)` est calculé **avant** l'ajout → `3`, et c'est ce `3` qui est ajouté : `[10, 20, 30, 3]`.",
+            "2. `x[-1]` → `3`, `len(x)` → `4`.",
+          ),
+        },
+        {
+          code: `
+a = [5, 6, 7]
+a.pop(0)
+a.remove(7)
+print(a, end=" ")
+print(len(a))
+`,
+          reponse: "[6] 1",
+          explication: l(
+            "1. `pop(0)` retire l'élément à l'**indice** 0 (le `5`) : `[6, 7]`.",
+            "2. `remove(7)` retire la **valeur** 7 : `[6]`.",
+            "3. `print` d'une liste affiche les crochets → `[6] 1`.",
+          ),
+        },
       ],
     },
 
@@ -1106,6 +1968,85 @@ print(liste_3[0], end=" ")
             "3. Affichage (sans guillemets) : `kiwi ananas`.",
           ),
         },
+        {
+          code: `
+a = [3, 1]
+b = [2]
+c = sorted(a + b)
+print(c, end=" ")
+print(a)
+`,
+          reponse: "[1, 2, 3] [3, 1]",
+          explication: l(
+            "1. `a + b` → `[3, 1, 2]`, puis `sorted(...)` → `[1, 2, 3]`.",
+            "2. `sorted` crée une **nouvelle** liste : `a` n'est pas modifiée, elle vaut toujours `[3, 1]`.",
+          ),
+        },
+        {
+          code: `
+x = [9, 4, 7]
+x.sort()
+print(x[0], end=" ")
+print(x[-1])
+`,
+          reponse: "4 9",
+          explication: l(
+            "1. `x.sort()` trie la liste **elle-même** (pas besoin de réaffecter) : `[4, 7, 9]`.",
+            "2. `x[0]` → `4`, `x[-1]` → `9`.",
+          ),
+        },
+        {
+          code: `
+print(sorted(["b", "c", "a"]) + ["z"])
+`,
+          reponse: "['a', 'b', 'c', 'z']",
+          explication: l(
+            "1. `sorted([\"b\", \"c\", \"a\"])` → `['a', 'b', 'c']` (ordre alphabétique).",
+            "2. `+ [\"z\"]` ajoute `'z'` à la fin → `['a', 'b', 'c', 'z']`.",
+            "3. Quand on affiche une **liste**, Python montre les chaînes avec des apostrophes.",
+          ),
+        },
+        {
+          code: `
+l1 = [1, 2]
+l2 = l1 + l1
+print(len(l2), end=" ")
+print(l2[2])
+`,
+          reponse: "4 1",
+          explication: l(
+            "1. `l1 + l1` → `[1, 2, 1, 2]` : 4 éléments.",
+            "2. `l2[2]` → le **troisième** élément, `1`.",
+          ),
+        },
+        {
+          code: `
+notes = [70, 85, 60]
+notes = sorted(notes)
+notes.reverse()
+print(notes[0], end=" ")
+print(max(notes) - min(notes))
+`,
+          reponse: "85 25",
+          explication: l(
+            "1. `sorted` → `[60, 70, 85]`, puis `reverse()` inverse l'ordre → `[85, 70, 60]`.",
+            "2. `notes[0]` → `85`.",
+            "3. `max - min` → 85 − 60 → `25`.",
+          ),
+        },
+        {
+          code: `
+a = [5]
+b = [10, 1]
+print(a + b, end=" ")
+print(sorted(b + a))
+`,
+          reponse: "[5, 10, 1] [1, 5, 10]",
+          explication: l(
+            "1. `a + b` → `[5, 10, 1]` : bout à bout, sans tri.",
+            "2. `b + a` → `[10, 1, 5]`, puis `sorted` → `[1, 5, 10]`.",
+          ),
+        },
       ],
     },
 
@@ -1182,6 +2123,80 @@ print(s / n, end=" ")
             "1. `sum(liste_1)` : 7 + 8 → `15`.",
             "2. `len(liste_1)` → `2`.",
             "3. `15 / 2` → `7.5`.",
+          ),
+        },
+        {
+          code: `
+temps = [21.5, 18.5]
+print(sum(temps) / len(temps))
+`,
+          reponse: "20.0",
+          explication: l(
+            "1. `sum(temps)` → 21.5 + 18.5 → `40.0`.",
+            "2. `40.0 / 2` → `20.0`.",
+          ),
+        },
+        {
+          code: `
+notes = [80, 90, 100]
+moyenne = sum(notes) / len(notes)
+print(round(moyenne), end=" ")
+print(moyenne)
+`,
+          reponse: "90 90.0",
+          explication: l(
+            "1. `270 / 3` → `90.0` (un `float`).",
+            "2. `round(90.0)` → `90` (un `int`).",
+            "3. Affichage : `90 90.0`.",
+          ),
+        },
+        {
+          code: `
+x = [1, 2, 3, 4, 5, 6]
+print(sum(x) // len(x), end=" ")
+print(sum(x) / len(x))
+`,
+          reponse: "3 3.5",
+          explication: l(
+            "1. `sum(x)` → 21 et `len(x)` → 6.",
+            "2. `21 // 6` → `3` (division entière : on perd la partie décimale).",
+            "3. `21 / 6` → `3.5` (la vraie moyenne).",
+          ),
+        },
+        {
+          code: `
+mesures = [12, 15, 18]
+mesures.append(15)
+print(sum(mesures) / len(mesures))
+`,
+          reponse: "15.0",
+          explication: l(
+            "1. Après `append` : `[12, 15, 18, 15]` → 4 éléments.",
+            "2. `sum` → 60, puis `60 / 4` → `15.0`.",
+          ),
+        },
+        {
+          code: `
+v = [3, 4]
+moy = sum(v) / len(v)
+print(f"Moyenne : {moy}")
+`,
+          reponse: "Moyenne : 3.5",
+          explication: l(
+            "1. `7 / 2` → `3.5`.",
+            "2. La f-string affiche `Moyenne : 3.5`.",
+          ),
+        },
+        {
+          code: `
+notes = [60, 75, 90]
+notes.remove(60)
+print(round(sum(notes) / len(notes), 1))
+`,
+          reponse: "82.5",
+          explication: l(
+            "1. Après `remove(60)` : `[75, 90]`.",
+            "2. `165 / 2` → `82.5`, et `round(82.5, 1)` → `82.5`.",
           ),
         },
       ],
@@ -1290,6 +2305,81 @@ print(elements[0][3], end=" ")
             "5. Affichage : `2 4 12.011 gaz`.",
           ),
         },
+        {
+          code: `
+grille = [[1, 2, 3], [4, 5, 6]]
+print(grille[1][0] + grille[0][2])
+`,
+          reponse: "7",
+          explication: l(
+            "1. `grille[1][0]` : 2ᵉ sous-liste `[4, 5, 6]`, 1ᵉʳ élément → `4`.",
+            "2. `grille[0][2]` : 1ʳᵉ sous-liste `[1, 2, 3]`, 3ᵉ élément → `3`.",
+            "3. 4 + 3 → `7`.",
+          ),
+        },
+        {
+          code: `
+m = [["a", "b"], ["c", "d"], ["e", "f"]]
+print(m[-1][-1], end=" ")
+print(len(m))
+`,
+          reponse: "f 3",
+          explication: l(
+            "1. `m[-1]` → la dernière sous-liste `[\"e\", \"f\"]`, puis `[-1]` → `f`.",
+            "2. `len(m)` → `3` sous-listes.",
+          ),
+        },
+        {
+          code: `
+donnees = [[10, 20], [30]]
+donnees[1].append(40)
+print(len(donnees[1]), end=" ")
+print(donnees[1][1])
+`,
+          reponse: "2 40",
+          explication: l(
+            "1. `donnees[1]` est la sous-liste `[30]` : `append(40)` la modifie → `[30, 40]`.",
+            "2. `len(donnees[1])` → `2`, `donnees[1][1]` → `40`.",
+          ),
+        },
+        {
+          code: `
+t = [[5, 6], [7, 8]]
+ligne = t[0]
+print(ligne, end=" ")
+print(ligne[1] * 2)
+`,
+          reponse: "[5, 6] 12",
+          explication: l(
+            "1. `t[0]` est une **liste** : `ligne` vaut `[5, 6]`, affichée avec ses crochets.",
+            "2. `ligne[1]` → `6`, × 2 → `12`.",
+          ),
+        },
+        {
+          code: `
+equipes = [["Ana", "Bo"], ["Cy"], ["Di", "Ed", "Flo"]]
+print(len(equipes[2]) - len(equipes[1]))
+`,
+          reponse: "2",
+          explication: l(
+            "1. Les sous-listes n'ont pas toutes la même longueur!",
+            "2. `len(equipes[2])` → `3`, `len(equipes[1])` → `1`.",
+            "3. 3 − 1 → `2`.",
+          ),
+        },
+        {
+          code: `
+tab = [[1, 2], [3, 4]]
+tab[0][1] = 9
+print(tab[0], end=" ")
+print(sum(tab[1]))
+`,
+          reponse: "[1, 9] 7",
+          explication: l(
+            "1. `tab[0][1] = 9` remplace le `2` : `tab[0]` devient `[1, 9]`.",
+            "2. `sum(tab[1])` → 3 + 4 → `7`.",
+          ),
+        },
       ],
     },
 
@@ -1356,6 +2446,76 @@ print(texte, end=" ")
             '1. `upper()` → `"    SCIENCES NAT   "` (les espaces ne sont pas touchées).',
             '2. `strip()` retire les espaces du début et de la fin → `"SCIENCES NAT"`.',
             "3. Affichage : `SCIENCES NAT`.",
+          ),
+        },
+        {
+          code: `
+s = "bonjour"
+print(s.capitalize(), end=" ")
+print(s)
+`,
+          reponse: "Bonjour bonjour",
+          explication: l(
+            "1. `capitalize()` met la **première** lettre en majuscule → `Bonjour`.",
+            "2. Une méthode de chaîne ne modifie **pas** la variable : `s` vaut toujours `bonjour`.",
+          ),
+        },
+        {
+          code: `
+t = "  a b  "
+print(len(t.strip()))
+`,
+          reponse: "3",
+          explication: l(
+            "1. `strip()` retire les espaces du début et de la fin → `\"a b\"` (l'espace du milieu reste).",
+            "2. `len(\"a b\")` → `3`.",
+          ),
+        },
+        {
+          code: `
+phrase = "le chat dort"
+phrase = phrase.replace("chat", "chien")
+print(phrase.capitalize())
+`,
+          reponse: "Le chien dort",
+          explication: l(
+            "1. `replace(\"chat\", \"chien\")` remplace le mot → `\"le chien dort\"`.",
+            "2. `capitalize()` → `Le chien dort`.",
+          ),
+        },
+        {
+          code: `
+code = "  ab12  "
+code.upper()
+print(code.strip())
+`,
+          reponse: "ab12",
+          explication: l(
+            "1. `code.upper()` calcule `\"  AB12  \"`, mais le résultat n'est **pas rangé** dans `code` (aucune réaffectation)!",
+            "2. `code.strip()` part donc de la chaîne d'origine → `ab12`, en minuscules.",
+          ),
+        },
+        {
+          code: `
+nom = " ALEX "
+print(nom.lower().strip() + "!")
+`,
+          reponse: "alex!",
+          explication: l(
+            "1. `lower()` → `\" alex \"`, puis `strip()` → `\"alex\"`.",
+            "2. `+ \"!\"` colle le point d'exclamation → `alex!`.",
+          ),
+        },
+        {
+          code: `
+s = "Python"
+print(s.lower(), end=" ")
+print(s.upper().lower().capitalize())
+`,
+          reponse: "python Python",
+          explication: l(
+            "1. `s.lower()` → `python`.",
+            "2. De gauche à droite : `PYTHON` → `python` → `Python`.",
           ),
         },
       ],
@@ -1440,6 +2600,48 @@ print(f"Ecart de {ecart} entre {ages[0]} et {ages[2]}")
             "3. **Conversion** : `int(\"19\") - int(\"17\")` → `2`.",
             "4. `ages[2]` → `19` (le dernier de la liste triée).",
             "5. **f-string** : `Ecart de 2 entre 17 et 19`.",
+          ),
+        },
+        {
+          code: `
+heures = ["8", "12", "17"]
+duree = int(heures[-1]) - int(heures[0])
+heures.insert(1, "10")
+print(f"{duree} h, {len(heures)} pointages, 2e : {heures[1]}")
+`,
+          reponse: "9 h, 4 pointages, 2e : 10",
+          explication: l(
+            "1. **Conversion** : `int(\"17\") - int(\"8\")` → `9`.",
+            "2. **insert** : `\"10\"` est glissé à l'indice 1 → `[\"8\", \"10\", \"12\", \"17\"]` : 4 éléments.",
+            "3. `heures[1]` → `10`.",
+            "4. **f-string** : `9 h, 4 pointages, 2e : 10`.",
+          ),
+        },
+        {
+          code: `
+scores = ["40", "35"]
+scores.append(str(int(scores[0]) + int(scores[1])))
+print(f"Total {scores[-1]} sur {len(scores)} cases")
+`,
+          reponse: "Total 75 sur 3 cases",
+          explication: l(
+            "1. `int(\"40\") + int(\"35\")` → `75`, puis `str(75)` → `\"75\"`.",
+            "2. **append** : `[\"40\", \"35\", \"75\"]` → 3 éléments.",
+            "3. **f-string** : `Total 75 sur 3 cases`.",
+          ),
+        },
+        {
+          code: `
+valeurs = ["3", "9", "6"]
+valeurs = sorted(valeurs)
+m = int(valeurs[1]) * 2
+print(f"{valeurs[0]}{valeurs[-1]} -> {m}")
+`,
+          reponse: "39 -> 12",
+          explication: l(
+            "1. **sorted** → `[\"3\", \"6\", \"9\"]`.",
+            "2. `int(valeurs[1]) * 2` → 6 × 2 → `12`.",
+            "3. **f-string** : `{valeurs[0]}{valeurs[-1]}` sont collés → `39`, puis le texte ` -> ` → `39 -> 12`.",
           ),
         },
       ],
@@ -1529,6 +2731,51 @@ print(len(a + b), end=" ")
             "3. **Concaténation** : `a + b` → `\"BONJOURmonde\"` : `+` n'ajoute **pas** d'espace.",
             "4. `len(a + b)` : 7 + 5 → `12`.",
             "5. Affichage : `BONJOURmonde 12`.",
+          ),
+        },
+        {
+          code: `
+villes = ["  montreal", "QUEBEC ", " Laval "]
+v = villes[1].strip().capitalize()
+villes.append(v)
+print(v + "/" + villes[0].strip().upper(), end=" ")
+print(len(villes))
+`,
+          reponse: "Quebec/MONTREAL 4",
+          explication: l(
+            "1. `villes[1].strip().capitalize()` : `\"QUEBEC \"` → `\"QUEBEC\"` → `\"Quebec\"` (capitalize met aussi le reste en minuscules).",
+            "2. **append** : la liste a maintenant 4 éléments.",
+            "3. `villes[0].strip().upper()` → `\"MONTREAL\"`.",
+            "4. Affichage : `Quebec/MONTREAL 4`.",
+          ),
+        },
+        {
+          code: `
+mots = ["un", "DEUX", "trois"]
+mots.reverse()
+texte = mots[0].upper() + "-" + mots[-1]
+print(texte, end=" ")
+print(len(texte))
+`,
+          reponse: "TROIS-un 8",
+          explication: l(
+            "1. **reverse** : `[\"trois\", \"DEUX\", \"un\"]`.",
+            "2. `mots[0].upper()` → `TROIS` ; `mots[-1]` → `un`.",
+            "3. **Concaténation** → `TROIS-un`, soit 5 + 1 + 2 → `8` caractères.",
+          ),
+        },
+        {
+          code: `
+codes = [" a1 ", "B2", " c3"]
+codes.remove("B2")
+print(codes[0].strip() + codes[-1].strip().upper(), end=" ")
+print(len(codes))
+`,
+          reponse: "a1C3 2",
+          explication: l(
+            "1. **remove** : `[\" a1 \", \" c3\"]`.",
+            "2. `codes[0].strip()` → `a1` ; `codes[-1].strip().upper()` → `C3`.",
+            "3. **Concaténation** → `a1C3`, et la liste a `2` éléments.",
           ),
         },
       ],
@@ -1627,6 +2874,58 @@ print(round(v / w, 3), end=" ")
             "2. `v % 10 * 2` : `%` et `*` ont la même priorité, on va de gauche à droite → `49 % 10` = 9, puis `9 * 2` → `18`.",
             "3. `round(18 / 8.0, 3)` : 18 / 8.0 = 2.25 → `2.25` (pas de zéros ajoutés).",
             "4. Affichage : `18 8.0 2.25`.",
+          ),
+        },
+        {
+          code: `
+import math
+
+r = 3
+aire = round(math.pi * r ** 2, 1)
+r = r // 2
+print(aire, end=" ")
+print(r, end=" ")
+print(aire // 10)
+`,
+          reponse: "28.3 1 2.0",
+          explication: l(
+            "1. `math.pi * 3 ** 2` → π × 9 = 28.27…, arrondi → `28.3`.",
+            "2. `r = 3 // 2` → `1` (l'aire, déjà calculée, ne change pas).",
+            "3. `28.3 // 10` → `2.0` (division entière d'un `float`).",
+          ),
+        },
+        {
+          code: `
+import math
+
+a = 2
+b = math.sqrt(a ** 4)
+a = a ** 2 % 3
+print(b, end=" ")
+print(a, end=" ")
+print(round(b / 3, 2))
+`,
+          reponse: "4.0 1 1.33",
+          explication: l(
+            "1. `math.sqrt(2 ** 4)` → `math.sqrt(16)` → `4.0`.",
+            "2. `a ** 2 % 3` : `**` d'abord → 4, puis `4 % 3` → `1`.",
+            "3. `round(4.0 / 3, 2)` → `1.33`.",
+          ),
+        },
+        {
+          code: `
+import math
+
+x = 10
+y = math.sqrt(x * 10) - x // 3
+x = x % 4 + y
+print(y, end=" ")
+print(x)
+`,
+          reponse: "7.0 9.0",
+          explication: l(
+            "1. `math.sqrt(100)` → `10.0`, et `10 // 3` → `3` : `y = 10.0 - 3` → `7.0`.",
+            "2. `x = 10 % 4 + 7.0` → 2 + 7.0 → `9.0`.",
           ),
         },
       ],

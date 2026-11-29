@@ -60,5 +60,10 @@ export interface Questionnaire {
   consignes?: string;
   /** Pourcentage à partir duquel on considère la matière maîtrisée (défaut : 90). */
   seuilReussite?: number;
+  /**
+   * Durée annoncée sur l'accueil (ex. « 20 minutes + »). Par défaut : estimée à partir du nombre de
+   * questions (« environ N min »).
+   */
+  duree?: string;
   questions: QuestionValidation[];
 }

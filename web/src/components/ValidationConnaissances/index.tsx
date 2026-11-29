@@ -258,7 +258,14 @@ function Accueil({
           </span>
         )}
         <span className={styles.stat}>
-          <span aria-hidden="true">⏱️</span> environ <strong>{minutes} min</strong>
+          <span aria-hidden="true">⏱️</span>{" "}
+          {questionnaire.duree ? (
+            <strong>{questionnaire.duree}</strong>
+          ) : (
+            <>
+              environ <strong>{minutes} min</strong>
+            </>
+          )}
         </span>
         <span className={styles.stat}>
           <span aria-hidden="true">🎲</span> <strong>{nbVariantes}</strong> variantes
