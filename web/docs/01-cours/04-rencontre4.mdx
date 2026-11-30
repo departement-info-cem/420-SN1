@@ -52,7 +52,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         - `=` **affecte** une valeur à une variable : `x = 5` (« x reçoit 5 »).
         - `==` **compare** deux valeurs : `x == 5` (« x est-il égal à 5? »), ce qui donne `True` ou `False`.
 
-        ```python
+        ```python executable
         if x = 5:     # ❌ SyntaxError : on ne peut pas affecter dans une condition
         if x == 5:    # ✅ On compare
         ```
@@ -61,7 +61,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         ---
 
         :::tip Exemples d'utilisation
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         a = 5
         b = 10
         print(a < b)               # Affiche True
@@ -102,7 +102,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         - `not` **inverse** la valeur.
 
         Exemple : une solution est acide si son pH est d'au moins 0 **et** plus petit que 7.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         ph = 4.2
         est_acide = ph >= 0 and ph < 7
         print(est_acide)       # True  (True and True)
@@ -123,7 +123,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         ---
 
         :::warning Attention à l'égalité entre nombres à virgule
-        ```python
+        ```python executable
         print(0.1 + 0.2 == 0.3)            # False!
         print(round(0.1 + 0.2, 2) == 0.3)  # True
         ```
@@ -149,7 +149,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         ---
 
         :::tip Exemple de priorité
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         a = 5
         b = 10
         c = 15
@@ -168,7 +168,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::info Stockage dans des variables
         On peut stocker le résultat d'une expression booléenne dans une variable pour une utilisation ultérieure.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         a = 5
         b = 10
         est_plus_petit = a < b  # est_plus_petit sera True
@@ -194,7 +194,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::tip Structure de base d'une instruction conditionnelle
         Voici un exemple simple d'instruction conditionnelle en Python :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         age = 18
         if age >= 18:
             print("Vous êtes majeur.")
@@ -226,12 +226,12 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         faire_quelque_chose()  # Erreur : cette ligne doit être indentée
         ```
         Autre erreur fréquente : **oublier le deux-points** à la fin de la ligne du `if`.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         if age >= 18     # ❌ SyntaxError: expected ':'
             print("Vous êtes majeur.")
         ```
         Exemple concret :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         age = 20
         if age >= 18:
             print("Vous êtes majeur.")
@@ -253,7 +253,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         Elle permet de vérifier une autre condition si la première condition dans l'instruction `if` est `False`.
 
         Par exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         age = 16
         if age >= 18:
             print("Vous êtes majeur.")
@@ -267,7 +267,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::note Multiple elif
         On peut avoir plusieurs clauses `elif` pour vérifier plusieurs conditions différentes.<br />
         Par exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         age = 10
         if age >= 18:
             print("Vous êtes majeur.")
@@ -286,7 +286,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         L'ordre des conditions est important.<br />
         Les conditions sont évaluées de haut en bas, et la première condition qui est `True` déclenche l'exécution du bloc de code correspondant.<br />
         Par exemple, dans le code suivant, la condition `age >= 13` sera toujours `True` pour tous les adultes, et la condition `age >= 18` ne sera jamais atteinte :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         age = 21
         if age >= 13:
             print("Vous êtes adolescent.")
@@ -294,7 +294,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
             print("Vous êtes majeur.")
         ```
         Pour éviter cela, placez les conditions **du cas le plus précis au cas le plus général** : ici, `age >= 18` est plus précis que `age >= 13` (tous les majeurs ont aussi au moins 13 ans), il doit donc être vérifié en premier :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         age = 21
         if age >= 18:
             print("Vous êtes majeur.")
@@ -309,7 +309,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::warning Pas de `elif` sans `if`
         Une clause `elif` doit toujours être précédée d'une instruction `if`.<br />
         Par exemple, le code suivant est incorrect et provoquera une erreur de syntaxe :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         age = 16
         elif age >= 13:  # Erreur : 'elif' sans 'if'
             print("Vous êtes adolescent.")
@@ -327,7 +327,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         Elle permet de définir un bloc de code qui sera exécuté si toutes les conditions précédentes (`if` et `elif`) sont `False`.
 
         Par exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         age = 10
         if age >= 18:
             print("Vous êtes majeur.")
@@ -344,7 +344,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::tip Utilisation avec if et elif
         La clause `else` est souvent utilisée à la fin d'une série d'instructions `if` et `elif` pour capturer tous les cas non couverts par les conditions précédentes.<br />
         Par exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         score = 85
         if score >= 90:
             print("Excellent")
@@ -362,7 +362,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::warning Pas de condition avec else
         Contrairement à `if` et `elif`, la clause `else` ne prend pas de condition.<br />
         Elle est simplement exécutée si toutes les conditions précédentes sont `False`. Par exemple, le code suivant est incorrect et provoquera une erreur de syntaxe :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         score = 85
         if score >= 90:
             print("Excellent")
@@ -380,7 +380,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::tip else sans elif
         Il est possible d'utiliser `else` directement après un `if`, sans avoir besoin de `elif`.<br />
         Par exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         age = 20
         if age >= 18:
             print("Vous êtes majeur.")
@@ -396,7 +396,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         Les structures conditionnelles (`if/elif/else`, `match/case`) peuvent être utilisées à l'intérieur de fonctions.
 
         **Exemple 1 — `if/else` simple :**
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def est_pair(n):
             if n % 2 == 0:
                 return True  # Faire modulo 2 sur un nombre pair donne toujours 0!
@@ -422,7 +422,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         La fonction suivante calcule la paie brute d'un employé. Elle accepte un troisième paramètre optionnel pour activer le calcul des heures supplémentaires au taux double.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def calculer_paie_brute(nb_heures, taux_horaire, temps_double_apres_40_heures=False):
             salaire = nb_heures * taux_horaire
             if temps_double_apres_40_heures and nb_heures >= 40:
@@ -450,7 +450,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         Voici une liste d'éléments du tableau périodique avec leur masse atomique (en u.m.a.) et leur nombre de protons.
         On veut **classifier la stabilité** de chaque noyau en fonction du rapport entre sa masse atomique et son nombre de protons — un indicateur simplifié du ratio neutrons/protons :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def stabilite_noyau(masse_atomique, nb_protons):
             """
             Classifie la stabilité d'un noyau selon le ratio neutrons/protons.
@@ -549,7 +549,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         Prenons cet exemple avec `score = 95` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Version avec des if if if
         score = 95
         if score >= 90:
@@ -575,7 +575,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         ---
 
         :::tip ✅ La bonne approche : `if elif else`
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Version avec if elif else
         score = 95
         if score >= 90:
@@ -606,7 +606,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         | Les vérifications sont **indépendantes** les unes des autres | Plusieurs <C><K>if</K></C> séparés |
 
         **Exemple où plusieurs `if` séparés sont appropriés** :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         ph = 3.5
         temperature_celsius = 85
         pression_atm = 1.8
@@ -655,7 +655,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::tip Exemple de base — classer un échantillon
         Imaginons qu'on veuille classer un échantillon selon son pH **ET** sa température :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         ph = 4.2
         temperature_celsius = 75
 
@@ -705,7 +705,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::tip Exemple concret — classification d'une étoile 🌟
         En astronomie, on peut classer une étoile selon sa **luminosité** et sa **température de surface** :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         luminosite = 500        # En unités solaires
         temperature_K = 8000    # En kelvins
 
@@ -810,7 +810,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         Comparez ces deux versions :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Version 1 – sans validation
         def vitesse_moyenne(distance, temps):
             return distance / temps
@@ -820,7 +820,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         print(vitesse_moyenne(100, 0))   # ❌ Erreur Python brute (ZeroDivisionError: division by zero), le programme arrête ici!
         ```
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Version 2 – avec validation
         def vitesse_moyenne(distance, temps):
             if distance < 0:
@@ -882,7 +882,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::tip Valider un intervalle
         Pour vérifier qu'une valeur est **comprise entre deux bornes**, on combine `not` et une [comparaison enchaînée](/cours/rencontre4?onglet=expressions) :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def classer_solution(ph):
             if not 0 <= ph <= 14:
                 raise ValueError("Le pH doit être compris entre 0 et 14.")
@@ -911,7 +911,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::tip Validation du type avec `isinstance`
         Pour une validation solide, on peut aussi vérifier que les paramètres sont du **bon type** avant même de vérifier leur valeur.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def calculer_concentration(masse_g, volume_L):
             if not isinstance(masse_g, (int, float)):
                 raise TypeError("La masse doit être un nombre (int ou float).")
@@ -1034,7 +1034,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         ---
 
         :::tip Trois usages que vous verrez partout
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         compteur = 0
         compteur += 1         # Compter : on ajoute 1 à chaque fois
 
@@ -1062,7 +1062,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         **Le côté droit est évalué en entier d'abord** \
         Comme pour toute affectation, Python calcule d'abord **tout** le côté droit, avec les **anciennes** valeurs, puis il affecte les résultats :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         x = 1
         y = 2
         x, y = y, x + y  # le côté droit vaut (2, 1 + 2), soit (2, 3)
@@ -1075,14 +1075,14 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::danger Trois erreurs fréquentes
         **1. La variable doit exister avant d'être modifiée**
-        ```python
+        ```python executable
         total += 5  # ❌ NameError: name 'total' is not defined
         ```
         `total += 5` veut dire `total = total + 5` : Python a besoin de l'**ancienne valeur** de `total`. \
         Il faut donc toujours **initialiser** la variable avant (`total = 0`).
 
         **2. Inverser les symboles : `=+` au lieu de `+=`**
-        ```python
+        ```python executable
         x = 5
         x =+ 1      # ⚠️ Aucune erreur… mais x vaut maintenant 1!
         print(x)    # 1
@@ -1091,7 +1091,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         Python n'affiche aucune erreur, ce qui rend ce bogue difficile à repérer. Le symbole de l'opération vient toujours **avant** le `=`.
 
         **3. Le mauvais nombre de variables dans une affectation multiple**
-        ```python
+        ```python executable
         a, b = 1, 2, 3   # ❌ ValueError: too many values to unpack (expected 2)
         ```
         Il faut **autant** de variables à gauche que de valeurs à droite : ici, 2 variables pour 3 valeurs.
@@ -1112,7 +1112,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         <Row>
             <Column>
             **`if` : vérifié une seule fois**
-            ```python showLineNumbers
+            ```python showLineNumbers executable
             nombre = 3
             if nombre < 100:
                 nombre *= 2
@@ -1121,7 +1121,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
             </Column>
             <Column>
             **`while` : vérifié à chaque tour**
-            ```python showLineNumbers
+            ```python showLineNumbers executable
             nombre = 3
             while nombre < 100:
                 nombre *= 2
@@ -1149,7 +1149,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         Dès que la condition devient fausse, on sort de la boucle et on continue à la ligne 5.
 
         En Python, on utilise le mot-clé `while` :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         compteur = 0
         while compteur < 5:
             print(f"Compteur = {compteur}")
@@ -1187,7 +1187,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::info Autre exemple : une somme
         Cette boucle calcule la somme des nombres de 1 à 10 :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         somme = 0
         nombre = 1
         while nombre <= 10:
@@ -1221,7 +1221,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         La condition est alors évaluée **à chaque tour** de la boucle : selon la valeur des variables à ce moment-là, le bloc `if` est exécuté ou non.
 
         Voici un exemple qui affiche les nombres pairs de 0 à 10 :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         i = 0
         while i <= 10:
             if i % 2 == 0:   # Condition testée à chaque tour
@@ -1238,7 +1238,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::tip Exemple : une tasse de café qui refroidit ☕
         Le café sort de la machine à 90 °C et sa température baisse de 20 % chaque minute. \
         **Combien de minutes faut-il attendre avant qu'il soit buvable (40 °C ou moins)?** On ne le sait pas d'avance : c'est la condition qui décide quand s'arrêter.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         temperature = 90
         minutes = 0
         while temperature > 40:
@@ -1388,7 +1388,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
                 Importez votre fonction `niveau_ph` de l'exercice précédent et utilisez-la pour analyser une série d'échantillons stockés dans des **listes parallèles**. \
                 Vous **ne devez pas modifier** le code de la fonction **niveau_ph**, vous devez la réutiliser telle quelle.
 
-                ```python
+                ```python executable
                 echantillons = ["Eau distillée", "Jus de citron", "Eau de mer", "Lait", "Soude caustique"]
                 ph_valeurs   = [7.0, 2.4, 8.1, 6.7, 13.5]
                 ```
@@ -1403,7 +1403,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
                 :::
 
                 ❌ **Avant** — dans `r04_niveau_ph.py`
-                ```python showLineNumbers
+                ```python showLineNumbers executable
                 def niveau_ph(ph):
                     ...  # votre code de la fonction (on n'y touche pas)
 
@@ -1491,7 +1491,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
                 Un nombre est un multiple de 7 si sa division par 7 **ne laisse aucun reste**. \
                 L'opérateur **modulo** `%` donne justement le reste d'une division entière :
 
-                ```python
+                ```python executable
                 print(14 % 7)  # Affiche 0 : 14 est un multiple de 7
                 print(12 % 7)  # Affiche 5 : 12 n'est pas un multiple de 7
                 ```
@@ -1760,7 +1760,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
                 - Affichez le résultat selon le format ci-dessous.
 
                 Le début de votre programme est le suivant :
-                ```python
+                ```python executable
                 masse = 70    # en kg
                 taille = 1.75 # en mètres
                 ```
@@ -1825,7 +1825,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         - Le `_` dans le dernier `case` agit comme un `else`, capturant tous les autres cas non spécifiés.
         - Utile pour des comparaisons simples, mais peut être moins flexible que `if`/`elif`/`else` pour des conditions complexes.
         - Exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         jour = "lundi"
         match jour:
             case "lundi":

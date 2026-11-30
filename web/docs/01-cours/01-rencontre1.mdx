@@ -135,7 +135,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
             2. Nommez le fichier `fichier.txt`
             3. Ouvrez le fichier avec *Bloc-notes* (double-cliquez dessus)
         - Copiez-collez les 4 instructions ci-dessous à l'intérieur du fichier, puis sauvegardez-le :
-            ```python
+            ```python executable
             nombre1 = 30
             nombre2 = 50
             resultat = nombre1 + nombre2
@@ -292,7 +292,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Une **variable**, c'est comme une boîte avec une étiquette (son nom) dans laquelle on range une valeur. \
         On écrit le nom, le signe `=`, puis une expression. Python calcule **d'abord** ce qui est à droite du `=`, puis range **seulement le résultat** dans la boîte.
 
-        ```python
+        ```python executable
         n1 = 3
         n2 = 2
         n3 = n1 + n2 * 3 + max(1, 2)
@@ -325,7 +325,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         🤔 En mathématiques, `n = n + 1` est impossible… Et en Python?
 
-        ```python
+        ```python executable
         n = 5
         n = n + 1
         n
@@ -343,7 +343,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         ::::info 2️⃣ Des opérateurs moins connus
 
-        ```python
+        ```python executable
         n = 10
         n ** 2
         n ** 3
@@ -360,7 +360,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         En programmation, il existe plusieurs sortes de divisions. Exécutez ces trois lignes, une à la fois, et observez bien les résultats :
 
-        ```python
+        ```python executable
         11 / 3
         11 // 3
         11 % 3
@@ -379,7 +379,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Le modulo cache une astuce très utile. Essayez :
 
-        ```python
+        ```python executable
         7 % 2
         5 % 2
         4 % 2
@@ -407,7 +407,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Encore deux petites surprises :
 
-        ```python
+        ```python executable
         7 / 7
         7 // 7
         0.1 + 0.2
@@ -430,7 +430,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Un texte s'écrit entre guillemets : on l'appelle une **chaîne de caractères** (*string* en anglais, `str` en Python).
 
-        ```python
+        ```python executable
         prenom = "Alex"
         type(prenom)
         prenom * 2
@@ -624,7 +624,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
         Le message signifie qu'on ne peut pas additionner un `tuple` et un `int`. \
         Pour corriger l'erreur, il suffit de remplacer la virgule par un point :
-        ```python
+        ```python executable
         x = 3.5      # x est un float
         x + 1        # 4.5
         ```
@@ -785,7 +785,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Dans la console, tapez ces lignes une par une pour voir le type de chaque expression :
 
-        ```python
+        ```python executable
         type(42)        # Retourne <class 'int'>, ce qui signifie que 42 est de type entier
         type('42')      # ...
         type(6 * 7)
@@ -806,7 +806,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Pour convertir une chaîne de caractères en entier, on utilise la fonction **`int()`**.
 
         Voici quelques exemples, essayez-les dans la console :
-        ```python
+        ```python executable
         type(str(42))        # Convertit l'entier 42 en chaîne de caractères
         type(int("42"))      # Convertit la chaîne de caractères "42" en entier
         type(float(3))       # Convertit l'entier 3 en nombre décimal
@@ -823,7 +823,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Par exemple, l'opérateur `+` peut faire la somme de deux nombres ou concaténer deux chaînes de caractères.
 
         Voici quelques exemples, essayez-les dans la console :
-        ```python
+        ```python executable
         5 + 3                # Addition de deux entiers
         "coucou " + "Alice"  # Concaténation de deux chaînes de caractères
         "coucou " + str(81)  # Concaténation d'une chaîne de caractères et d'un entier converti en chaîne
@@ -873,7 +873,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Exemples :
 
-        ```python
+        ```python executable
         x = 5 * 6           # (5 * 6) est évalué, puis le résultat (30) est affecté à x
         y = 2 * x           # (2 * x) est évalué, puis le résultat (60) est affecté à y
         ```
@@ -882,7 +882,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Une variable contient la **valeur calculée**, pas la formule. Si `x` change plus tard, `y` n'est **pas
         recalculé** (contrairement à Excel).
 
-        ```python
+        ```python executable
         x = 5
         y = 2 * x      # y contient 10
         x = 100        # y vaut toujours 10 : il n'est pas recalculé
@@ -942,7 +942,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Voici quelques exemples de noms de variables :
 
-        ```python
+        ```python executable
         rayon_cercle = 20                         # valeur de type int
         PI = 3.1416                               # valeur de type float (avec un point, pas une virgule!)
         nom_element_chimique = "Hydrogène"        # valeur de type str (les guillemets sont importants!)
@@ -968,7 +968,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         l'opérateur d'assignation `=`.
         Dans l'exemple ci-dessous, la variable "resultat" est modifiée 3 fois.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         nombre1 = 10
         nombre2 = 20
         nombre3 = 30
@@ -1096,7 +1096,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         🧪 **À vous!** Dans `MonPremierProjet`, créez un dossier nommé `essais`, puis, dans ce dossier, un fichier Python nommé `premier_script`. \
         Copiez-collez-y ce code (remplacez `"Alex"` par votre prénom) :
 
-        ```python title="premier_script.py" showLineNumbers
+        ```python title="premier_script.py" showLineNumbers executable
         prenom = "Alex"
         annee_naissance = 2007
         annee_courante = 2026
@@ -1500,7 +1500,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         💡 Laissez la case **Don't ask again** décochée : PyCharm vous posera la question pour chaque nouveau fichier, ce qui vous évitera d'en oublier un.
 
         3. Copiez-collez ce code dans `cout_ingredients.py` et exécutez-le :
-        ```python title="cout_ingredients.py"
+        ```python title="cout_ingredients.py" executable
         prix_farine = 3.49
         prix_oeufs = 2.99
         prix_lait = 4.25
@@ -1821,7 +1821,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Voir le code</summary>
 
-        ```python title="r01_demo2_creer_fonction.py" showLineNumbers
+        ```python title="r01_demo2_creer_fonction.py" showLineNumbers executable
         def fonction_lineaire(a, x, b):
             print("la fonction est utilisée")
             return a * x + b
@@ -1855,7 +1855,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Voir le code</summary>
 
-        ```python title="r01_demo3_condition.py" showLineNumbers
+        ```python title="r01_demo3_condition.py" showLineNumbers executable
         nom = "Doe"
         prenom = "John"
         age = 25
@@ -1890,7 +1890,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Voir le code</summary>
 
-        ```python title="r01_demo4_boucle.py" showLineNumbers
+        ```python title="r01_demo4_boucle.py" showLineNumbers executable
         compteur = 60
         while compteur <= 67:
             print(compteur)
@@ -1924,7 +1924,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Voir le code</summary>
 
-        ```python title="r01_demo5_boucle_liste.py" showLineNumbers
+        ```python title="r01_demo5_boucle_liste.py" showLineNumbers executable
         chats = ["Astro", "Chatmouraï", "Peluche"]
         nb_chats = len(chats)
         print(f"J'ai {nb_chats} chats :")
@@ -2019,7 +2019,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Voir le code</summary>
 
-        ```python title="r01_demo8_numpy.py" showLineNumbers
+        ```python title="r01_demo8_numpy.py" showLineNumbers executable
         import numpy as np
 
         notes = np.array([14, 18, 12, 16, 9])
@@ -2052,7 +2052,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Voir le code</summary>
 
-        ```python title="r01_demo9_pandas.py" showLineNumbers
+        ```python title="r01_demo9_pandas.py" showLineNumbers executable
         import pandas as pd
 
         donnees = {

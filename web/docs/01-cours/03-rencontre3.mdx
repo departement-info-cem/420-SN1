@@ -71,7 +71,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         Une fois qu'une fonction est ainsi définie, on peut *l'appeler*, en lui transmettant une valeur pour `x` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def double(x):
             return 2 * x
 
@@ -374,7 +374,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         💡 Vous l'avez déjà utilisé à la rencontre 2 : `round(17.8)` arrondit à l'entier, alors que `round(3.14159, 2)` arrondit à 2 décimales. Le 2ᵉ paramètre de `round()` est **facultatif**!
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def puissance(base, exposant=2):
             return base ** exposant
 
@@ -388,7 +388,7 @@ import validationR03 from "@site/src/data/validations/r03";
         Sinon, Python affiche une erreur : `SyntaxError: parameter without a default follows parameter with a default`. \
         Cette règle permet à l'utilisateur de la fonction de **fournir les valeurs pour les paramètres essentiels en priorité**, tout en ayant la liberté de **spécifier uniquement les options supplémentaires** s'il le souhaite.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def prix_total(prix, quantite=1, taxe=1.15):
             return prix * quantite * taxe
 
@@ -417,7 +417,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         Voici une fonction qui reçoit une liste de 3 notes et retourne leur moyenne :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def calculer_moyenne(notes):
             """
             Calcule la moyenne de 3 notes.
@@ -456,7 +456,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         Une fonction peut retourner plusieurs valeurs, séparées par des virgules :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def diviser(a, b):
             quotient = a // b
             reste = a % b
@@ -579,7 +579,7 @@ import validationR03 from "@site/src/data/validations/r03";
         <Row>
             <Column>
             **✅ Avec `return`**
-            ```python showLineNumbers
+            ```python showLineNumbers executable
             def double(x):
                 return 2 * x
 
@@ -624,7 +624,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         On peut aussi définir une fonction qui construit et retourne une chaîne de caractères, sans jamais afficher quoi que ce soit à l'écran :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def salutation(nom, age):
             return f"Bonjour\nJe m'appelle {nom}, j'ai {age} ans."
 
@@ -650,7 +650,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         Dans l'onglet [Retour](/cours/rencontre3?onglet=retour), la fonction `diviser` retourne deux valeurs. Que se passe-t-il si on stocke son résultat dans **une seule** variable?
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def diviser(a, b):
             return a // b, a % b
 
@@ -675,7 +675,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         On crée un tuple avec des parenthèses `()` et des valeurs séparées par des virgules. Les parenthèses sont optionnelles : Python reconnaît le tuple grâce aux virgules.
 
-        ```python
+        ```python executable
         coordonnees = (10, 20)
         coordonnees = 10, 20            # Même tuple, sans parenthèses
         mon_tuple = (1, 2, 3, "quatre", True)
@@ -699,7 +699,7 @@ import validationR03 from "@site/src/data/validations/r03";
         | Utilisation typique | une collection qui grandit ou change | quelques valeurs **liées** qui vont ensemble |
 
         Comme pour les listes, les index négatifs fonctionnent aussi :
-        ```python
+        ```python executable
         mon_tuple = (10, 20, 30, 40, 50)
         print(mon_tuple[0])   # Affiche 10
         print(mon_tuple[-1])  # Affiche 50
@@ -777,7 +777,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         :::tip-nt
         💡 **Astuce : échanger deux variables.** Le déballage permet d'échanger le contenu de deux variables en une seule ligne :
-        ```python
+        ```python executable
         a = 1
         b = 2
         a, b = b, a   # le côté droit crée le tuple (2, 1), qui est ensuite déballé
@@ -795,7 +795,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         On peut transformer une liste en tuple avec la fonction `tuple()`, et un tuple en liste avec la fonction `list()` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         ma_liste = [1, 2, 3]
         mon_tuple = tuple(ma_liste)
         print(mon_tuple)   # Affiche (1, 2, 3)
@@ -847,7 +847,7 @@ import validationR03 from "@site/src/data/validations/r03";
         ⚠️ C'est possible, mais **à éviter** : voir la bonne pratique à la fin de cet onglet.
 
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         x = 10  # Variable globale
 
         def ma_fonction():
@@ -921,7 +921,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         #### Cas 1 : la fonction crée une variable locale du même nom
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         x = 10  # Variable globale
 
         def ma_fonction():
@@ -937,7 +937,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         #### Cas 2 : la fonction tente de modifier la variable globale
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         compteur = 0  # Variable globale
 
         def incrementer():
@@ -972,7 +972,7 @@ import validationR03 from "@site/src/data/validations/r03";
         ✅ **La solution :** la fonction reçoit la valeur en **paramètre** et **retourne** le résultat. \
         C'est le programme principal, **à l'extérieur** de la fonction, qui met à jour la variable globale.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         compteur = 0
 
         def incrementer(valeur):
@@ -1003,7 +1003,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
                 ❌ **À éviter** : la fonction utilise la variable globale `masse`
 
-                ```python showLineNumbers
+                ```python showLineNumbers executable
                 masse = 75
 
                 def calculer_poids(gravite):
@@ -1017,7 +1017,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
                 ✅ **À privilégier** : la masse est transmise en paramètre
 
-                ```python showLineNumbers
+                ```python showLineNumbers executable
                 masse = 75
 
                 def calculer_poids(masse_kg, gravite):
@@ -1055,7 +1055,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         Prenons un exemple en physique spatiale où l'on calcule et affiche le poids d'un spationaute dont la masse est de 75 kg sur différents astres (rappel : le poids est une force en newtons (N) calculée par la formule $P = m \times g$).
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         masse_spationaute = 75
 
         # Calcul et affichage pour la Terre
@@ -1129,7 +1129,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         Nous avons maintenant isolé la logique mathématique. Le programme principal appelle maintenant notre fonction `calculer_poids` au lieu de réécrire la formule à chaque fois.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def calculer_poids(masse_kg, gravite):
             poids = masse_kg * gravite
             return poids
@@ -1202,7 +1202,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         Une fois nos deux fonctions créées, notre programme principal devient beaucoup plus court et plus lisible!
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # --- Définition des fonctions ---
 
         def calculer_poids(masse_kg, gravite):
@@ -1244,7 +1244,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         Les données utilisées pour appeler nos fonctions peuvent être organisées dans des **listes parallèles** : plusieurs listes où **le même index** correspond au même élément. Voici comment réécrire le programme principal en regroupant les noms des astres et leurs gravités dans des listes :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # --- Définition des fonctions (inchangées) ---
 
         def calculer_poids(masse_kg, gravite):
@@ -1306,7 +1306,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         :::tip Un bon commentaire explique le **pourquoi**, pas le **quoi**
         Le code dit déjà **ce qu'il fait**. Un commentaire utile explique **pourquoi** on le fait.
-        ```python
+        ```python executable
         x = x + 1                       # ❌ Ajoute 1 à x (répète le code, inutile)
         tentatives = tentatives + 1     # ✅ Une tentative de plus après chaque erreur
         ```
@@ -1322,7 +1322,7 @@ import validationR03 from "@site/src/data/validations/r03";
         Créer une fonction sans mettre une documentation est une mauvaise pratique!
 
         Par exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Ceci est un commentaire sur une seule ligne
         def energie_cinetique(masse, vitesse): # Ceci est un commentaire en fin de ligne
             """
@@ -1481,7 +1481,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
                 **Ce que Python exécute (à peu près)**
 
-                ```python showLineNumbers
+                ```python showLineNumbers executable
                 # ----- début du contenu de physique.py -----
                 GRAVITE_TERRE = 9.81  # m/s²
 
@@ -1528,7 +1528,7 @@ import validationR03 from "@site/src/data/validations/r03";
         <Row>
             <Column size={6}>
 
-                ```python title="physique.py" showLineNumbers {7-8}
+                ```python title="physique.py" showLineNumbers {7-8} executable
                 GRAVITE_TERRE = 9.81  # m/s²
 
                 def calculer_poids(masse, gravite):
@@ -1597,7 +1597,7 @@ import validationR03 from "@site/src/data/validations/r03";
         Pour l'instant, retenez cette ligne comme une **formule** : le code **indenté** en dessous s'exécute **seulement** si on lance ce fichier directement.
         :::
 
-        ```python title="physique.py" showLineNumbers {7-10}
+        ```python title="physique.py" showLineNumbers {7-10} executable
         GRAVITE_TERRE = 9.81  # m/s²
 
         def calculer_poids(masse, gravite):
@@ -1651,7 +1651,7 @@ import validationR03 from "@site/src/data/validations/r03";
         Les fonctions peuvent appeler d'autres fonctions. \
         Cela est utile pour décomposer des tâches complexes en sous-tâches plus simples.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def ajouter(x, y):
             return x + y
 
@@ -1715,7 +1715,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         **Un exemple avec un affichage**
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def fonction_a():
             print("Fonction A")
             fonction_b()
@@ -1774,7 +1774,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         Copiez le code ci-dessous dans un script, mettez un point d'arrêt sur la ligne 12 (`valeur = ...`) et exécutez le script en mode débogage.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def ajouter(x, y):
             return x + y
 
@@ -2447,7 +2447,7 @@ import validationR03 from "@site/src/data/validations/r03";
         2. Passer une fonction en **paramètre** à une autre fonction.
 
         Par exemple, pour le point 1 :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def vers_kelvin(celsius):
             return celsius + 273.15
 
@@ -2564,7 +2564,7 @@ import validationR03 from "@site/src/data/validations/r03";
         ---
 
         :::info Code complet
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def vers_kelvin(celsius):
             return celsius + 273.15
 
@@ -2616,7 +2616,7 @@ import validationR03 from "@site/src/data/validations/r03";
         Voici une fonction récursive qui calcule la factorielle d'un nombre : \
         (note : le code contient un `if` et un `or`, qui seront vus à la [rencontre 4](/cours/rencontre4), mais c'est pour illustrer la récursivité)
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def factorielle(n):
             if n == 0 or n == 1:  # Cas de base
                 return 1

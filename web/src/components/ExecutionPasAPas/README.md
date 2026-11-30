@@ -1,0 +1,72 @@
+# Exécution pas à pas des exemples
+
+Les exemples Python du site peuvent être **exécutés pas à pas**, directement dans le navigateur. Au survol du code,
+un bouton **▶ Exécuter pas à pas** ouvre un panneau sous le bloc :
+
+- la ligne en cours est surlignée (flèche), la précédente est marquée;
+- le **tableau de trace** se remplit ligne par ligne, avec les mêmes conventions que les exercices de trace
+  (voir `src/components/TraceInteractive/README.md`);
+- la **console** affiche les `print` au moment où ils s'exécutent, et les erreurs (traceback);
+- une **bulle** explique chaque étape (générée automatiquement) : condition vraie ou fausse avec les valeurs
+  substituées (`age >= 18` → `20 >= 18`), tour de boucle, appel de fonction et paramètres reçus, valeur renvoyée,
+  `break`, `continue`, variables créées ou modifiées, erreur;
+- lecture / pause, pas à pas (← →), trois vitesses, ligne du temps cliquable, pile d'appels, plein écran;
+- **✏️ Modifier** : l'étudiant·e change le code (ex. `age = 15` au lieu de `age = 18`) et l'exécute de nouveau
+  (bouton **▶ Exécuter** ou <kbd>Ctrl</kbd>+<kbd>Entrée</kbd>; <kbd>Tab</kbd> indente de 4 espaces, <kbd>Échap</kbd> annule).
+  Une note rappelle que l'exécution montre sa version, avec un lien pour revenir au code original.
+  La modification n'est pas sauvegardée : en fermant le panneau, on retrouve l'exemple d'origine.
+
+## Rendre un exemple exécutable
+
+Ajouter `executable` sur la ligne d'ouverture du bloc de code (fichiers `.md` et `.mdx`) :
+
+````md
+```python showLineNumbers executable
+age = 20
+if age >= 18:
+    print("Vous êtes majeur.")
+```
+````
+
+Options, sur la même ligne :
+
+| Option | Effet |
+| --- | --- |
+| `entrees="20\|Alice"` | Valeurs données d'avance aux `input()`, séparées par `\|`. Sans cette option, le programme demande chaque valeur dans la console (l'étudiant·e la tape, puis l'exécution continue). |
+| `retour-appels-seuls` | La ligne d'un appel de fonction « seul » (ex. `saluer("Ana")`) est notée de nouveau au retour, comme le débogueur. |
+
+À marquer : les programmes **complets** (qui s'exécutent seuls). Les exemples dont l'erreur est voulue
+(`# ❌ SyntaxError…`, `raise ValueError`) sont intéressants aussi : l'erreur s'affiche à la bonne ligne.
+À éviter : les fragments qui utilisent des variables définies ailleurs (ils provoquent un `NameError`) et les
+blocs qui ne contiennent que des `def` (rien ne s'exécute).
+
+Pour repérer les blocs d'une page qui s'exécutent sans erreur, on peut exécuter chaque bloc avec la fonction
+`tracer()` de `scripts/trace_python.py`.
+
+Exemples déjà marqués : R01 (24), R02 (40), R03 (33), R04 (46), R05 (50), R09 (29), R10 (7). Ont été laissés de côté :
+- les blocs des onglets d'activités (« en classe », « à la maison », traces, exercices supplémentaires) : ce sont des
+  exercices, l'exécution donnerait la réponse;
+- les exemples pandas (R11) : un DataFrame ne s'affiche pas bien dans une case du tableau de trace;
+- les blocs qui utilisent des fichiers, `matplotlib`, `random`, `time`, `os`… (résultat non reproductible ou
+  impossible dans le navigateur), et les fragments qui dépendent de variables définies ailleurs.
+
+## Fonctionnement
+
+| Fichier | Rôle |
+| --- | --- |
+| `src/theme/CodeBlock/index.tsx` | Enveloppe le bloc de code de Docusaurus : bouton au survol pour les blocs `python … executable`; le panneau n'est chargé qu'au clic (`React.lazy`). |
+| `moteur.ts` | Exécute Python avec **Pyodide** (CPython en WebAssembly, chargé depuis le CDN jsDelivr au premier clic, environ 10 Mo, ensuite en cache), dans un **Web Worker**. |
+| `scripts/trace_python.py` | Le traceur : le **même** script que pour vérifier les traces des exercices (`scripts/verifier-traces.js`), importé tel quel dans le navigateur. |
+| `trace.ts` | Transforme la trace brute en étapes (colonnes, pile d'appels, valeurs modifiées) et génère les explications. |
+| `index.tsx` | Le panneau : reprend le lecteur et les styles de la trace interactive (`TraceInteractive/partage.tsx`, `TraceInteractive/styles.module.css`). |
+
+Garde-fous :
+
+- **Boucle infinie** : arrêt après 400 lignes de trace (`MAX_ETAPES`), avec un message.
+- **Calcul trop long** (sans lignes de trace, ex. un très gros calcul) : le worker est arrêté après 10 secondes.
+- **Erreur de syntaxe** : aucune ligne n'est exécutée; la ligne fautive est marquée et le message s'affiche.
+- **Modules** : la bibliothèque standard fonctionne (`math`, `random`…); `numpy`, `pandas`… sont téléchargés au besoin.
+- **Version hors-ligne** (`npm run offline`, examens) : le bouton n'apparaît pas (`customFields.horsLigne`).
+- **Sans Internet** : Pyodide ne peut pas être chargé; le panneau l'indique et propose de réessayer.
+
+Version de Pyodide : `VERSION_PYODIDE` dans `moteur.ts`.

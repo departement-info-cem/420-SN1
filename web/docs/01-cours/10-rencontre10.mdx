@@ -371,7 +371,7 @@ import validationR10 from "@site/src/data/validations/r10";
         ```
 
         Résultat :
-        ```python
+        ```python executable
         ['experience', 'tentative', 'ph_mesure', 'reaction_observee']
         ['Acide-base', '1', '4.7', 'True']
         ['Acide-base', '2', '5.1', 'True']
@@ -421,7 +421,7 @@ import validationR10 from "@site/src/data/validations/r10";
         ```
 
         Résultat :
-        ```python
+        ```python executable
         ['experience', 'tentative', 'ph_mesure', 'reaction_observee']
         ['Acide-base', '1', '4.7', 'True']
         ['Acide-base', '2', '5.1', 'True']
@@ -882,7 +882,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         En Python ordinaire, pour ajouter 5 à toutes les valeurs d’une liste, on doit écrire une boucle :
 
-        ```python
+        ```python executable
         # Avec une liste Python : une boucle obligatoire
         valeurs = [10, 20, 30, 40, 50]
         doubles = [v + 5 for v in valeurs]  # [15, 25, 35, 45, 55]
@@ -890,7 +890,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Avec NumPy, **l’opération s’applique à tout le tableau d’un seul coup**, sans boucle :
 
-        ```python
+        ```python executable
         # Avec NumPy : une seule ligne, bien plus rapide
         import numpy as np
         valeurs = np.array([10, 20, 30, 40, 50])
@@ -909,7 +909,7 @@ import validationR10 from "@site/src/data/validations/r10";
         <Row>
             <Column>
             **Listes Python + `zip()`**
-            ```python
+            ```python executable
             masses = [2.0, 0.5, 1.5]
             volumes = [0.8, 0.25, 0.5]
             rho = [m / v for m, v in zip(masses, volumes)]
@@ -1128,7 +1128,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Autrement dit, chaque valeur plus petite que `valeur_min` est remplacée par `valeur_min`.
 
-        ```python
+        ```python executable
         import numpy as np
 
         intensites = np.array([-0.2, 0.0, 0.4, 0.8, 1.3])
@@ -1479,7 +1479,7 @@ import validationR10 from "@site/src/data/validations/r10";
         Les valeurs négatives sont physiquement impossibles et doivent être remplacées par `0`.
         Les valeurs valides, elles, doivent rester telles quelles.
 
-        ```python
+        ```python executable
         import numpy as np
 
         concentrations = np.array([4.2, -0.3, 7.1, -1.5, 0.0, 3.8])

@@ -29,7 +29,7 @@ import validationR09 from "@site/src/data/validations/r09";
         :::info Le problème : la position ET la valeur
         À la [rencontre 5](/cours/rencontre5?onglet=for), pour afficher le numéro de chaque mesure, on devait parcourir les **index** avec `range(len())` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         temperatures = [21.5, 23.0, 19.8]
         for i in range(len(temperatures)):
             print(f"Mesure {i + 1} : {temperatures[i]}")
@@ -98,7 +98,7 @@ import validationR09 from "@site/src/data/validations/r09";
         ::::info Combiner `enumerate()` et `zip()`
         Pour numéroter des **listes parallèles**, on combine les deux : `zip()` jumelle les listes, puis `enumerate()` ajoute la position.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         elements = ["Hydrogène", "Oxygène", "Carbone"]
         masses = [1.008, 15.999, 12.011]
 
@@ -167,7 +167,7 @@ import validationR09 from "@site/src/data/validations/r09";
         <Row>
             <Column>
             **Forme standard**
-            ```python showLineNumbers
+            ```python showLineNumbers executable
             age = 20
             if age >= 18:
                 statut = "majeur"
@@ -178,7 +178,7 @@ import validationR09 from "@site/src/data/validations/r09";
             </Column>
             <Column>
             **Forme compacte**
-            ```python showLineNumbers
+            ```python showLineNumbers executable
             age = 20
             statut = "majeur" if age >= 18 else "mineur"
             print(statut)  # majeur
@@ -194,7 +194,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         :::tip Et pour afficher?
         La forme compacte produit une **valeur** : on peut donc la placer directement dans un `print` :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         age = 20
         print("Vous êtes majeur." if age >= 18 else "Vous êtes mineur.")   # ✅ Recommandé
         ```
@@ -210,7 +210,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         :::danger ⚠️ Le `else` est obligatoire
         Contrairement au `if` standard, la forme compacte **doit** avoir un `else` : il faut toujours une valeur, que la condition soit vraie ou fausse.
-        ```python
+        ```python executable
         statut = "majeur" if age >= 18    # ❌ SyntaxError: expected 'else' after 'if' expression
         ```
         :::
@@ -226,7 +226,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         :::warning Enchaîner plusieurs conditions
         Le mot-clé `elif` **n'existe pas** dans la forme compacte. Pour tester plusieurs conditions, on enchaîne des `else ... if ...` :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         score = 85
         resultat = "Excellent" if score >= 90 else "Bien" if score >= 75 else "Passable" if score >= 50 else "Échec"
         print(resultat)  # Affiche "Bien"
@@ -250,7 +250,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         Imaginons qu'on veuille créer une nouvelle liste contenant le carré de chaque nombre d'une liste. Avec une boucle `for` classique, ça ressemble à ceci :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         nombres = [1, 2, 3, 4, 5, 6]
         carres = []
         for x in nombres:
@@ -274,7 +274,7 @@ import validationR09 from "@site/src/data/validations/r09";
         ```
 
         Voici comment réécrire l'exemple précédent avec une compréhension de liste :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         nombres = [1, 2, 3, 4, 5, 6]
         carres = [x ** 2 for x in nombres]
         print(carres)  # Affiche [1, 4, 9, 16, 25, 36]
@@ -303,7 +303,7 @@ import validationR09 from "@site/src/data/validations/r09";
         ```
 
         Par exemple, pour ne garder que les carrés des nombres **pairs** :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         nombres = [1, 2, 3, 4, 5, 6]
         carres_pairs = [x ** 2 for x in nombres if x % 2 == 0]
         print(carres_pairs)  # Affiche [4, 16, 36]
@@ -315,7 +315,7 @@ import validationR09 from "@site/src/data/validations/r09";
         ```
 
         Le même résultat avec une boucle `for` classique :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         nombres = [1, 2, 3, 4, 5, 6]
         carres_pairs = []
         for x in nombres:
@@ -334,7 +334,7 @@ import validationR09 from "@site/src/data/validations/r09";
         :::info Transformer avec la forme compacte
         On peut aussi utiliser la [forme compacte](/cours/rencontre9?onglet=compacte) `valeur_si_vrai if condition else valeur_si_faux` dans l'**expression** : chaque élément est alors **transformé** différemment selon la condition, sans qu'aucun ne soit retiré.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         nombres = [1, 2, 3, 4, 5]
         parites = ["pair" if x % 2 == 0 else "impair" for x in nombres]
         print(parites)  # Affiche ['impair', 'pair', 'impair', 'pair', 'impair']
@@ -358,7 +358,7 @@ import validationR09 from "@site/src/data/validations/r09";
         On peut aussi parcourir des **listes parallèles** avec [`zip()`](/cours/rencontre5?onglet=zip) dans une compréhension, en déballant chaque paire. \
         Par exemple, pour calculer la masse volumique de plusieurs échantillons ($\rho = m / V$) :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         masses = [2.0, 0.5, 1.5]       # en kg
         volumes = [0.8, 0.25, 0.5]     # en L
 
@@ -388,7 +388,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         Une compréhension de liste imbriquée, c'est simplement une compréhension de liste dont l'`expression`
         est elle-même une compréhension de liste. Par exemple, pour créer une liste de listes :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         liste = [[j for j in range(i)] for i in range(5)]
         print(liste)  # Affiche [[], [0], [0, 1], [0, 1, 2], [0, 1, 2, 3]]
         ```
@@ -397,7 +397,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Pour chaque valeur de `i`, la compréhension intérieure (`[j for j in range(i)]`) crée une sous-liste contenant les entiers de `0` à `i - 1`.
 
         Le même résultat avec des boucles `for` classiques :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         liste = []
         for i in range(5):
             sous_liste = []
@@ -489,7 +489,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         On peut vérifier si un élément est dans un ensemble avec `in` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         nombres = {1, 2, 3, 4, 5}
 
         print(3 in nombres)  # True
@@ -506,7 +506,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         On peut obtenir le nombre d'éléments d'un ensemble avec `len()` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         nombres = {1, 2, 3, 4, 5}
 
         print(len(nombres))  # 5
@@ -519,7 +519,7 @@ import validationR09 from "@site/src/data/validations/r09";
         :::info Convertir un ensemble en liste
 
         Pour convertir un ensemble en une liste, il suffit d'appeler la fonction `list()` en passant l'ensemble en paramètre.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         mon_ensemble = {1, 2, 3, 4}
         ma_liste = list(mon_ensemble)
         print(f"Ma liste : {ma_liste}") # Ma liste : [1, 2, 3, 4] (ordre variable)
@@ -530,7 +530,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         :::info Convertir une liste en ensemble
         Pour convertir une liste en un ensemble, il suffit d'appeler la fonction `set()` en passant la liste en paramètre.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         ma_liste = [1, 2, 2, 3, 4]
         mon_ensemble = set(ma_liste)
         print(f"Mon ensemble : {mon_ensemble}")  # Mon ensemble : {1, 2, 3, 4} (ordre variable)
@@ -545,7 +545,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         On peut combiner deux ensembles avec des opérateurs mathématiques :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         groupe_a = {1, 2, 3}
         groupe_b = {3, 4, 5}
         ```
@@ -575,7 +575,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         On peut parcourir les éléments d'un ensemble avec une boucle `for` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         heros = {"Peach", "Yoshi", "Kirby"}
         for hero in heros:
             print(hero)
@@ -677,7 +677,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         On utilise des accolades `{}`, avec les clés et valeurs séparées par `:` et chaque paire séparée par une virgule `,` :
 
-        ```python
+        ```python executable
         experience = {
             "nom": "Électrolyse de l'eau",
             "tentative": 2,
@@ -695,7 +695,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         On peut aussi partir d'un dictionnaire vide et y ajouter des paires clé-valeur une à une :
 
-        ```python
+        ```python executable
         experience = {}
         experience["nom"] = "Électrolyse de l'eau"
         experience["tentative"] = 2
@@ -711,7 +711,7 @@ import validationR09 from "@site/src/data/validations/r09";
         :::info Créer un dictionnaire à partir de deux listes
         Si les clés et les valeurs sont dans deux **listes parallèles**, `dict(zip(cles, valeurs))` les jumelle en un dictionnaire :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         symboles = ["H", "O", "C"]
         masses = [1.008, 15.999, 12.011]
 
@@ -730,7 +730,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         On accède à la valeur associée à une clé en utilisant les crochets `[]` :
 
-        ```python
+        ```python executable
         experience = {"nom": "Électrolyse de l'eau", "tentative": 2, "succes": True}
         print(experience["nom"])       # Résultat : Électrolyse de l'eau
         print(experience["tentative"]) # Résultat : 2
@@ -757,7 +757,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         Pour supprimer une paire clé-valeur d'un dictionnaire, on utilise le mot-clé `del` suivi de la clé à supprimer :
 
-        ```python
+        ```python executable
         experience = {"nom": "Électrolyse de l'eau", "tentative": 2, "succes": True}
         del experience["succes"]
         print(experience)  # Résultat : {'nom': "Électrolyse de l'eau", 'tentative': 2}
@@ -793,7 +793,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         On peut vérifier si une **clé** existe dans un dictionnaire avec `in` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         experience = {"nom": "Électrolyse de l'eau", "tentative": 2, "succes": True}
 
         print("nom" in experience)          # True
@@ -810,7 +810,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         On peut obtenir le nombre de paires `clé: valeur` avec `len()` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         experience = {"nom": "Électrolyse de l'eau", "tentative": 2, "succes": True}
 
         print(len(experience))  # 3
@@ -839,7 +839,7 @@ import validationR09 from "@site/src/data/validations/r09";
         On peut parcourir un dictionnaire avec une boucle `for` de trois manières selon ce dont on a besoin.
 
         **Sur les clés : `.keys()`**
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         experience = {"nom": "Électrolyse de l'eau", "tentative": 2, "succes": True}
 
         for cle in experience.keys():  # cle → "nom", puis "tentative", puis "succes"

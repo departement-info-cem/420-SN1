@@ -32,7 +32,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         <Row>
             <Column>
             **Avec `while`**
-            ```python showLineNumbers
+            ```python showLineNumbers executable
             compteur = 0               # 1. initialisation
             while compteur < 5:        # 2. condition
                 print(compteur)
@@ -41,7 +41,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
             </Column>
             <Column>
             **Avec `for`**
-            ```python showLineNumbers
+            ```python showLineNumbers executable
             for compteur in range(5):  # 1, 2 et 3 en une seule ligne!
                 print(compteur)
             ```
@@ -91,14 +91,14 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         <Row>
             <Column>
             **Avec `range()`**
-            ```python showLineNumbers
+            ```python showLineNumbers executable
             for x in range(5):
                 print(x)
             ```
             </Column>
             <Column>
             **Avec une liste écrite à la main**
-            ```python showLineNumbers
+            ```python showLineNumbers executable
             for x in [0, 1, 2, 3, 4]:
                 print(x)
             ```
@@ -109,7 +109,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         `range()` nous évite simplement d'écrire la liste nous-mêmes, ce qui serait impossible pour `range(100000)`!
 
         💡 Pour **voir** les nombres produits par un `range()`, convertissez-le en liste avec `list()` :
-        ```python
+        ```python executable
         print(range(5))               # range(0, 5) : pas très parlant...
         print(list(range(5)))         # [0, 1, 2, 3, 4]
         print(list(range(1, 11, 2)))  # [1, 3, 5, 7, 9]
@@ -121,7 +121,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         :::danger ⚠️ La valeur `stop` n'est jamais incluse
         `range(1, 10)` produit les nombres de 1 à **9**, pas jusqu'à 10! \
         Pour inclure une valeur `n`, il faut donc s'arrêter **avant `n + 1`** :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         n = 10
         for x in range(1, n + 1):   # x vaut 1, 2, ..., 10
             print(x)
@@ -135,22 +135,22 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         🧠 **Prédisez avant de lire!** Pour chaque exemple, cachez le commentaire de droite et écrivez sur papier la liste des valeurs que prendra `x`. \
         Vérifiez ensuite votre réponse avec `print(list(range(...)))`.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Exemple 1 : un seul paramètre → part de 0, s'arrête avant 5
         for x in range(5):          # comme for x in [0, 1, 2, 3, 4]
             print(x)
         ```
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Exemple 2 : part de 1, s'arrête avant 6
         for x in range(1, 6):       # comme for x in [1, 2, 3, 4, 5]
             print(x)
         ```
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Exemple 3 : avance de 2 en 2 → seulement les nombres pairs
         for x in range(0, 11, 2):   # comme for x in [0, 2, 4, 6, 8, 10]
             print(x)
         ```
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Exemple 4 : step négatif → on descend, et on s'arrête avant 0
         for x in range(5, 0, -1):   # comme for x in [5, 4, 3, 2, 1]
             print(x)
@@ -166,7 +166,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         On vient de voir que `for x in range(5)` revient à parcourir la liste `[0, 1, 2, 3, 4]`. \
         En fait, une boucle `for` peut parcourir **n'importe quelle liste**, directement, élément par élément :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         temperatures = [21.5, 23.0, 19.8]
         for t in temperatures:
             print(t)
@@ -186,7 +186,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         Le nom de la variable est libre : ici, `t` pour « température ».
 
         Ça fonctionne avec une liste de chaînes de caractères, et aussi avec un [tuple](/cours/rencontre3?onglet=tuple) :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         elements = ("Hydrogène", "Oxygène", "Carbone")
         for element in elements:
             print(f"Élément : {element}")
@@ -208,7 +208,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         `len(liste)` retourne le nombre d'éléments d'une liste. Donc `range(len(liste))` génère exactement les bons index pour parcourir toute la liste :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         temperatures = [21.5, 23.0, 19.8]
         for i in range(len(temperatures)):          # i prendra les valeurs 0, 1, 2
             print(f"Mesure {i + 1} : {temperatures[i]}")
@@ -225,7 +225,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::danger Modifier une liste : la variable de boucle ne suffit pas
         Changer `t` ne change **pas** la liste : `t` n'est qu'une **copie** de la valeur du tour.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         temperatures = [21.5, 23.0, 19.8]
 
         for t in temperatures:
@@ -253,7 +253,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         Parfois, on veut simplement **répéter une action** un certain nombre de fois, sans jamais utiliser la variable de boucle à l'intérieur.
 
         Par exemple, afficher 5 fois le même message :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         for x in range(5):
             print("Bienvenue!")  # x n'est pas utilisé
         ```
@@ -261,7 +261,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         Dans ce cas, donner un nom à la variable est trompeur : ça laisse croire qu'on va s'en servir, alors qu'on ne l'utilise pas. \
         La convention en Python est d'utiliser `_` (un tiret bas) pour signaler explicitement que la variable est intentionnellement ignorée :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         for _ in range(5):
             print("Bienvenue!")  # on répète 5 fois, la valeur du tour ne nous intéresse pas
         ```
@@ -305,7 +305,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         :::info Le problème : parcourir deux listes en même temps
         Voici deux **listes parallèles** : le même index correspond au même élément chimique dans les deux listes.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         elements = ["Hydrogène", "Oxygène", "Carbone", "Azote"]
         masses = [1.008, 15.999, 12.011, 14.007]
 
@@ -328,7 +328,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         ::::info Une étape intermédiaire : parcourir une liste de tuples
         Imaginons que les mêmes données soient plutôt rangées dans **une seule liste**, où chaque élément est un [tuple](/cours/rencontre3?onglet=tuple) `(élément, masse)` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         paires = [("Hydrogène", 1.008), ("Oxygène", 15.999), ("Carbone", 12.011), ("Azote", 14.007)]
 
         for paire in paires:
@@ -428,7 +428,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         :::info `zip()` avec trois listes (ou plus)
         `zip()` accepte autant de listes qu'on veut : il faut simplement autant de variables que de listes.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         elements = ["Hydrogène", "Oxygène", "Carbone", "Azote"]
         symboles = ["H", "O", "C", "N"]
         masses = [1.008, 15.999, 12.011, 14.007]
@@ -451,7 +451,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         **1. Des listes de longueurs différentes : aucune erreur!**
 
         Si les listes n'ont pas la même longueur, `zip()` s'arrête **silencieusement** à la plus courte :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         elements = ["Hydrogène", "Oxygène", "Carbone", "Azote"]
         masses = [1.008, 15.999, 12.011]          # Une masse a été oubliée!
 
@@ -512,7 +512,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         À la rencontre 4, vous avez [combiné `while` et `if`](/cours/rencontre4?onglet=while) pour afficher les nombres pairs de 0 à 10. \
         Voici le même exemple avec une boucle `for` : plus besoin d'initialiser ni d'incrémenter le compteur vous-même!
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         for nombre in range(11):
             if nombre % 2 == 0:
                 print(nombre)
@@ -529,7 +529,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         Le `if` devient **indispensable** quand les valeurs voulues **ne suivent pas un pas régulier**. \
         Par exemple, afficher les nombres de 1 à 30 divisibles par 3 **ou** par 5 :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         for nombre in range(1, 31):
             if nombre % 3 == 0 or nombre % 5 == 0:
                 print(nombre)
@@ -543,7 +543,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::info Exemple avec une liste : compter avec une condition
         On parcourt une liste de températures : on affiche un message pour chacune et on **compte** les fièvres.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         temperatures = [36.5, 38.2, 37.1, 39.8, 36.9]
         nb_fievres = 0                              # Compteur initialisé AVANT la boucle
 
@@ -601,7 +601,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         Il est possible de placer une boucle **à l'intérieur** d'une autre boucle : on parle alors de boucles **imbriquées**.
 
         💡 L'idée clé : **la boucle intérieure fait tous ses tours pour CHAQUE tour de la boucle extérieure.**
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         for x in range(1, 4):          # Boucle extérieure : x vaut 1, 2, 3
             for y in range(1, 3):      # Boucle intérieure : y vaut 1, 2
                 print(f"x = {x}, y = {y}")
@@ -627,7 +627,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::tip Exemple : le plan d'une salle de spectacle 🎭
         On veut afficher tous les sièges d'une salle : 3 rangées (A, B, C) de 4 sièges chacune.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         rangees = ["A", "B", "C"]
         for rangee in rangees:                   # Boucle extérieure : chaque rangée
             for siege in range(1, 5):            # Boucle intérieure : chaque siège de la rangée
@@ -651,7 +651,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::note Exemple : afficher un rectangle
         Voici une fonction qui prend comme paramètres une largeur et une hauteur, et qui affiche un rectangle de `#` de ces dimensions :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def afficher_rectangle(largeur, hauteur):
             for _ in range(hauteur):          # Boucle pour chaque ligne
                 for _ in range(largeur):      # Boucle pour chaque colonne
@@ -669,7 +669,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         Les valeurs des variables de boucle ne sont jamais utilisées : on les nomme donc `_` (voir l'onglet [for / range](/cours/rencontre5?onglet=for)).
 
         Voici maintenant une version qui utilise la concaténation de chaînes de caractères (`str`) pour construire chaque ligne avant de l'afficher :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         def afficher_rectangle(largeur, hauteur):
             for _ in range(hauteur):          # Boucle pour chaque ligne
                 ligne = ''                    # Initialise une chaîne vide pour la ligne
@@ -700,7 +700,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         `break` fait sortir **immédiatement** de la boucle (`for` ou `while`). L'exécution continue à la première ligne **après** la boucle.
 
         Il est très utile pour une **recherche** : dès qu'on a trouvé ce qu'on cherche, inutile de continuer à parcourir la liste!
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         temperatures = [36.5, 37.1, 38.2, 36.9, 39.8]
         for i in range(len(temperatures)):
             print(f"Vérification de {temperatures[i]} °C")
@@ -726,7 +726,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         `continue` saute **tout le reste du tour** en cours et passe directement à l'itération suivante.
 
         Il est utile pour **ignorer des valeurs invalides**. Ici, un capteur enregistre `-999` lorsqu'une mesure a échoué :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         mesures = [21.5, -999, 23.0, 19.8, -999]
         somme = 0
         nb_valides = 0
@@ -752,7 +752,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::warning ⚠️ Avec des boucles imbriquées
         `break` et `continue` n'agissent que sur la boucle **la plus proche** (celle dans laquelle ils se trouvent directement) :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         for x in range(1, 4):
             for y in range(1, 4):
                 if y == 2:
@@ -790,7 +790,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         - avec un paramètre, elle affiche d'abord un message pour guider l'utilisateur.
 
         Essayez ce code dans un script Python :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Sans paramètre
         saisie_utilisateur = input()   # Attend une saisie de l'utilisateur
         print(saisie_utilisateur)
@@ -818,7 +818,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         :::info `input()` retourne toujours du texte
         La fonction `input(...)` retourne **TOUJOURS** une chaîne de caractères (`str`), même si l'utilisateur saisit un nombre. \
         Pour utiliser la valeur dans un calcul, il faut la convertir avec `int()` ou `float()` :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Demander un nombre entier (int)
         age = int(input("Entrez votre âge : "))
         print(f"Dans 10 ans, vous aurez {age + 10} ans.")
@@ -834,11 +834,11 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::danger ⚠️ Ce qui arrive si on oublie la conversion
         Sans `int()` ou `float()`, Python traite la saisie comme du **texte** :
-        ```python showLineNumbers
+        ```python showLineNumbers executable entrees="17"
         age = input("Entrez votre âge : ")    # L'utilisateur tape 17
         print(age + 10)                       # ❌ TypeError: can only concatenate str (not "int") to str
         ```
-        ```python showLineNumbers
+        ```python showLineNumbers executable entrees="5|3"
         a = input("Premier nombre : ")        # L'utilisateur tape 5
         b = input("Deuxième nombre : ")       # L'utilisateur tape 3
         print(a + b)                          # 53  (les deux textes sont collés, ce n'est pas une addition!)
@@ -851,7 +851,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::warning Attention à la virgule décimale!
         En français, on écrit souvent `1,75`. Mais Python utilise le **point** comme séparateur décimal :
-        ```python
+        ```python executable
         float("1.75")   # ✅ 1.75
         float("1,75")   # ❌ ValueError: could not convert string to float: '1,75'
         ```
@@ -862,7 +862,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::tip `input()` dans une boucle
         On peut placer un `input()` dans une boucle `while` pour **redemander** tant que la réponse ne convient pas :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         reponse = ""
         while reponse != "oui":
             reponse = input("Avez-vous terminé? (oui/non) : ")
@@ -954,7 +954,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         Une saisie utilisateur est **imprévisible**. Si l'utilisateur tape « abc », `int()` lève une `ValueError` et le programme plante. \
         Avec une boucle `while` et un `try/except`, on peut redemander jusqu'à obtenir une réponse valide :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         valide = False
         while not valide:
             try:
@@ -988,7 +988,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         **`math` — erreurs de domaine mathématique**
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         import math
 
         math.sqrt(25)     # ✅ 5.0
@@ -1009,7 +1009,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         **`int()` et `float()` — erreurs de conversion**
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         int("42")         # ✅ 42
         int("3.14")       # ❌ ValueError: invalid literal for int() with base 10: '3.14'
         int("abc")        # ❌ ValueError: invalid literal for int() with base 10: 'abc'
@@ -1027,7 +1027,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         Voici un exemple concret qui combine `math` et la conversion :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         import math
 
         def calculer_racine(valeur_texte):
@@ -1066,7 +1066,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::danger ⚠️ Toujours préciser le type d'erreur après `except`
         Python permet d'écrire `except` **seul**, sans type d'erreur : il attrape alors **toutes** les erreurs… y compris vos propres bogues!
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         try:
             age = int(imput("Quel âge as-tu? "))   # Faute de frappe : imput au lieu de input
         except:
@@ -1117,7 +1117,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::danger ⚠️ Avant le bloc — exemple avec une instruction redondante au début
         Repérez l'instruction répétée inutilement dans les deux blocs :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Version redondante
         temperature = 37.8
 
@@ -1135,7 +1135,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         ---
 
         :::tip ✅ La bonne approche : sortir l'instruction commune avant le bloc
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Version sans redondance
         temperature = 37.8
 
@@ -1153,7 +1153,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::danger ⚠️ Après le bloc — exemple avec une instruction redondante à la fin
         Même problème, mais cette fois l'instruction répétée se trouve à la **fin** de chaque bloc :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Version redondante
         masse_g = 5.2
         volume_mL = 10.0
@@ -1171,7 +1171,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         ---
 
         :::tip ✅ La bonne approche : sortir l'instruction commune après le bloc
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Version sans redondance
         masse_g = 5.2
         volume_mL = 10.0
@@ -1206,7 +1206,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::warning Attention — ne pas confondre redondance et répétition intentionnelle!
         Parfois, deux instructions se ressemblent mais **ne sont pas identiques** : elles ne peuvent donc pas être sorties du bloc.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # ✅ Ce n'est PAS de la redondance, car les messages sont différents!
         ph = 4.2
 
@@ -1230,7 +1230,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::danger ⚠️ Le code redondant
         Voici un programme qui affiche les informations de trois étudiants. Le bloc d'instructions est répété trois fois, seules les valeurs changent :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         print("Étudiant #1")
         print("Nom : Félix")
         print("Note : 72")
@@ -1259,7 +1259,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         Le numéro correspond simplement à la position dans la liste (index `0`, `1`, `2`), donc on peut le calculer automatiquement avec `i + 1`.<br />
         On regroupe les noms et les notes dans des **listes parallèles** :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         noms  = ["Félix", "Dayron", "Léa"]
         notes = [72, 91, 58]
         ```
@@ -1269,7 +1269,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::tip ✅ Étape 2 : Remplacer la répétition par une boucle
         Maintenant qu'on a les données dans des listes, une seule boucle suffit pour traiter tous les étudiants :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         noms  = ["Félix", "Dayron", "Léa"]
         notes = [72, 91, 58]
 
@@ -1289,7 +1289,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         :::info L'avantage clé : la flexibilité
         Pour ajouter un 4e étudiant, on n'ajoute qu'**un élément dans chaque liste** et la boucle s'adapte automatiquement grâce à `len()` :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         noms  = ["Félix", "Dayron", "Léa", "Tristan"]
         notes = [72, 91, 58, 83]
 

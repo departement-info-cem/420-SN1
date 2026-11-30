@@ -53,7 +53,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         On va taper dans la zone du fichier les instructions, une par ligne. \
         Par exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # ceci est un commentaire, cette ligne est pour les humains
         # l'ordinateur va l'ignorer car elle commence par un "#"
         print("bonjour bonjour cher maitre humain")
@@ -185,7 +185,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Lisez la section [Déboguer](/recettes/deboguer-point-arret) pour apprendre à utiliser le débogueur dans PyCharm.
 
         Ensuite, dans le script Python créé à la section [Script](/cours/rencontre2?onglet=script), mettez un point d'arrêt sur la **ligne 3**, la première instruction (les commentaires ne sont pas des instructions) :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # ceci est un commentaire, cette ligne est pour les humains
         # l'ordinateur va l'ignorer car elle commence par un "#"
         print("bonjour bonjour cher maitre humain")
@@ -287,7 +287,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
             - **Ligne 5** : il manque une parenthèse fermante `)`.
             - **Lignes 7 et 8** : le nom de la variable `somme nombres` est invalide, car les espaces sont interdites : utilisez plutôt des traits de soulignement (`somme_nombres`).
 
-            ```python showLineNumbers
+            ```python showLineNumbers executable
             nombre1 = 10
             print("Le nombre1 est :", nombre1)
 
@@ -486,7 +486,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Les fonctions `min()` et `max()` retournent la plus petite ou la plus grande des valeurs reçues.
 
         Par exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Trouver le plus petit
         note1 = 85
         note2 = 72
@@ -508,7 +508,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         La fonction `len()` permet de calculer la longueur d'une chaîne de caractères (le nombre de caractères qu'elle contient). \
         Elle prend une chaîne de caractères en paramètre et retourne un entier représentant le nombre de caractères.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         prenom = "Alice"
         longueur_prenom = len(prenom)
         print(f"La longueur du prénom {prenom} est : {longueur_prenom}")  # La longueur du prénom Alice est : 5
@@ -562,7 +562,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Elle peut recevoir un nombre variable de valeurs, séparées par des virgules, qu'elle affiche séparées par des espaces.
 
         Par exemple, roulez ce code dans un script Python pour voir comment elle fonctionne :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Exemple d'entrées numériques
         nombre1 = 6
         nombre2 = 7
@@ -577,7 +577,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Les deux versions affichent `Le résultat de 6 x 7 est : 42`. Les f-strings sont expliquées dans l'onglet [f-strings](/cours/rencontre2?onglet=fstring).
 
         Par défaut, le contenu affiché à la console par la fonction `print()` est suivi d'un saut de ligne.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         print("1")
         print("2")
         print("3")
@@ -590,7 +590,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
         Il est possible de remplacer le saut de ligne automatique en ajoutant un argument nommé `end`. \
         Par exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         print("1", end=" ") # Remplacer le saut de ligne par une espace " "
         print("2", end=" ")
         print("3", end=" ")
@@ -603,7 +603,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Il est possible de créer une ligne vide en utilisant la fonction `print()` sans lui passer de valeur. \
         Par exemple :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         print("Hello")
         print()
         print("World")
@@ -667,7 +667,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Une *f-string* (ou *formatted string*), c'est similaire à une **phrase à trous** : on écrit le texte normalement, et partout où on veut insérer une valeur, on laisse un trou avec des accolades `{}`. Python remplit ensuite chaque trou avec la valeur correspondante.
 
         Pour créer une f-string, on place un `f` juste avant les guillemets. Par exemple, dans `f"Le résultat de {nombre1} x {nombre2} est : {nombre1 * nombre2}"`, les trois trous `{nombre1}`, `{nombre2}` et `{nombre1 * nombre2}` sont remplis par leurs valeurs.
-        ```python
+        ```python executable
         nombre1 = 3.14159265
         nombre2 = 2
         print(f"Le résultat de {nombre1} x {nombre2} est : {nombre1 * nombre2}.")
@@ -679,7 +679,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::tip 🤔 Pourquoi utiliser une f-string?
         On pourrait obtenir un résultat semblable avec la concaténation (`+`) ou en séparant les éléments par des virgules dans `print()` :
-        ```python
+        ```python executable
         x = 3.14159
         print("Résultat : " + str(x))  # Concaténation : il faut convertir le nombre avec str()
         print("Résultat :", x)          # Virgules : print() ajoute une espace entre les éléments
@@ -715,7 +715,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Par exemple, le code ci-dessous :
 
-        ```python
+        ```python executable
         # le résultat est arrondi à 2 décimales :
         nombre1 = 3.14159265
         nombre2 = 2
@@ -753,7 +753,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Par exemple, le code ci-dessous :
 
-        ```python
+        ```python executable
         prenom1 = "John"
         prenom2 = "Dessendre"
         nom1 = "Doe"
@@ -775,7 +775,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         :::
 
         **Aligner des nombres :** on peut combiner l'alignement et le nombre de décimales. Pour une colonne de nombres, on aligne généralement **à droite**, pour que les décimales tombent les unes sous les autres :
-        ```python
+        ```python executable
         print(f"{'Café':<10}{3.5:>8.2f} $")
         print(f"{'Sandwich':<10}{12.75:>8.2f} $")
         print(f"{'Repas':<10}{125.0:>8.2f} $")
@@ -813,7 +813,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 Importer le module complet
 
-                ```python showLineNumbers
+                ```python showLineNumbers executable
                 # Importer le module "math"
                 import math
 
@@ -843,7 +843,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 Importer une fonction spécifique
 
-                ```python showLineNumbers
+                ```python showLineNumbers executable
                 # Importer juste les fonctions "sqrt" et "cos"
                 from math import sqrt, cos
 
@@ -1020,7 +1020,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Python propose aussi des types de données plus complexes, comme les **listes**. Une liste permet de stocker plusieurs valeurs dans une seule variable, dans un ordre précis.
 
         Les listes sont définies par des crochets `[]`, avec les éléments séparés par des virgules :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         heros = ["Mario", "Link", "Kirby", "Sonic"]
         annees_creation = [1981, 1986, 1992, 1991]
         ```
@@ -1104,7 +1104,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::info Modifier les éléments d'une liste
         On peut modifier un élément en utilisant son index :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         heros = ["Mario", "Link", "Kirby", "Sonic"]
         heros[0] = "Samus"
         print(heros)  # Affiche ['Samus', 'Link', 'Kirby', 'Sonic']
@@ -1121,7 +1121,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
         Les méthodes disponibles varient selon le type de la variable. Par exemple, voici des méthodes propres aux chaînes de caractères (ici, les guillemets dans les commentaires servent seulement à **voir les espaces**) :
 
-        ```python
+        ```python executable
         texte = "python est génial   "
         print(texte.upper())                        # "PYTHON EST GÉNIAL   "   │ MAJUSCULES
         print(texte.capitalize())                   # "Python est génial   "   │ Première lettre en majuscule
@@ -1142,7 +1142,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
 
         `append()` est particulièrement utile pour **construire une liste progressivement** à partir d'une liste vide :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         ma_liste = []
         ma_liste.append("Mario")
         ma_liste.append("Link")
@@ -1196,7 +1196,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::info Longueur d'une liste
         La fonction `len()` retourne le nombre d'éléments dans une liste :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         heros = ["Mario", "Link", "Kirby", "Sonic"]
         annees_creation = [1981, 1986, 1992, 1991]
 
@@ -1219,7 +1219,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         ::::info Tri d'une liste
         La fonction `sorted()` retourne une **nouvelle liste triée** sans modifier l'originale :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         annees_creation = [1981, 1986, 1992, 1991]
 
         annees_triees = sorted(annees_creation)
@@ -1248,7 +1248,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         - `sorted(liste)` : **crée une nouvelle liste** triée. La liste de départ ne change pas.
         - `liste.sort()` : **trie la liste elle-même**. Elle ne crée rien et retourne `None` (« rien »).
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         notes = [3, 1, 2]
 
         triees = sorted(notes)  # on récupère la nouvelle liste dans "triees"
@@ -1260,7 +1260,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
 
         **Erreur fréquente :** `sort()` ne retourne rien, donc il ne faut pas stocker son résultat.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         notes = [3, 1, 2]
         notes = notes.sort()
         print(notes)            # Affiche None (la liste est perdue!)
@@ -1272,7 +1272,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::info Concaténation de listes
         On peut combiner deux listes avec l'opérateur `+` :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         nintendo = ["Mario", "Link"]
         sega = ["Sonic", "Knuckles"]
         tous = nintendo + sega
@@ -1284,7 +1284,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::tip Copie de liste
         Attention : assigner une liste à une nouvelle variable ne crée pas une copie, mais une **deuxième référence vers la même liste**. Modifier l'une modifie l'autre :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         liste_a = [1, 2, 3]
         liste_b = liste_a
         liste_b.append(4)
@@ -1292,7 +1292,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
 
         Pour faire une vraie copie indépendante, on peut utiliser la méthode `copy()` :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         liste_a = [1, 2, 3]
         liste_b = liste_a.copy()
         liste_b.append(4)
@@ -1310,7 +1310,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         - `min(liste)` : retourne la valeur la plus petite
         - `sum(liste)` : retourne la somme de tous les éléments
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         annees_creation = [1981, 1986, 1992, 1991]
 
         print(max(annees_creation))  # Affiche 1992
@@ -1326,7 +1326,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
 
         `max()` et `min()` fonctionnent aussi avec du texte : elles utilisent alors l'**ordre alphabétique**.
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         heros = ["Mario", "Link", "Kirby", "Sonic"]
         print(max(heros))  # Affiche Sonic
         print(min(heros))  # Affiche Kirby
@@ -1348,7 +1348,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::tip Répétition d'une liste
         L'opérateur `*` permet de répéter les éléments d'une liste plusieurs fois :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         zeros = [0] * 5
         print(zeros)  # Affiche [0, 0, 0, 0, 0]
         ```
@@ -1362,7 +1362,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Et cela est très utile pour représenter des données en tableau, comme un horaire ou une grille.
 
         Par exemple, on peut représenter un tableau de héros avec une liste de héros, où chaque héros est lui-même une liste contenant son nom, son année de création et sa plateforme de première apparition. Chaque ligne du tableau est donc une liste, et l'ensemble du tableau est une liste de listes :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         heros = [
             ["Mario", 1981, "Arcade"],
             ["Link", 1986, "NES"],
@@ -1404,7 +1404,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Essayez ce code dans un script Python :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         resultat = 0.1 + 0.2
         print(resultat)
         ```
@@ -1453,7 +1453,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         **Comparaison de flottants :** ne jamais comparer des flottants avec `==` !
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         a = 0.1 + 0.2
         b = 0.3
 
@@ -1465,7 +1465,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         👉 *L'opérateur `==` vérifie si deux valeurs sont exactement identiques et retourne `True` (vrai) ou `False` (faux). Il sera étudié à la [rencontre 4](/cours/rencontre4).*
 
         **Accumulation d'erreurs dans un calcul répété :**
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         # Additionner 0.1 dix fois devrait donner 1.0... mais :
         total = 0.1 + 0.1 + 0.1 + 0.1 + 0.1 + 0.1 + 0.1 + 0.1 + 0.1 + 0.1
         print(total)        # Affiche 0.9999999999999999 au lieu de 1.0
@@ -1473,7 +1473,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
 
         **Résultats inattendus dans des calculs financiers ou scientifiques :**
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         prix = 1.15
         taxe = 0.15
         total = prix + taxe
@@ -1494,7 +1494,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Si le problème est uniquement visuel, on peut simplement contrôler le nombre de décimales affichées :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         resultat = 0.1 + 0.2
         print(f"Résultat : {resultat:.2f}")  # Affiche : Résultat : 0.30
         ```
@@ -1507,7 +1507,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         La fonction `round()` permet de limiter la précision d'un nombre flottant :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         resultat = round(0.1 + 0.2, 2)
         print(resultat)  # Affiche : 0.3
         ```
@@ -1519,7 +1519,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
 
         De plus, quand une valeur est **exactement à mi-chemin**, Python arrondit vers le nombre **pair** (on parle d'« arrondi bancaire ») :
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         print(round(2.5))  # Affiche 2, et non 3!
         print(round(3.5))  # Affiche 4
         print(round(0.5))  # Affiche 0
@@ -1534,7 +1534,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Pour vérifier si deux flottants sont « pratiquement égaux », le module `math` offre la fonction `isclose()` :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         import math
 
         a = 0.1 + 0.2
@@ -1551,7 +1551,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Quand la précision absolue est critique, Python offre le module `decimal` qui effectue les calculs en base 10, comme le ferait un humain :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable
         from decimal import Decimal
 
         a = Decimal("0.1")

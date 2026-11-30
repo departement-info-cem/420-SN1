@@ -184,11 +184,12 @@ Le format est décrit dans `types.ts`. `valeurs` donne, par portée, les valeurs
 
 | Fichier | Rôle |
 | --- | --- |
-| `index.tsx` | Composant : en-tête, édition, bilan, lecteur pas à pas, panneau de code |
+| `index.tsx` | Composant : en-tête, édition, bilan, lecteur pas à pas |
+| `partage.tsx` | Panneau de code, bouton Copier, liste des changements, vitesses : partagés avec l'exécution pas à pas des exemples (`src/components/ExecutionPasAPas`) |
 | `correction.ts` | Normalisation, alignement, score, diagnostics, pile d'appels, sauvegarde |
 | `types.ts` | Format des données |
 | `styles.module.css` | Style (palette du questionnaire `ValidationConnaissances`, requêtes de conteneur) |
-| `scripts/trace_python.py` | Traceur Python (conventions du cours) |
+| `scripts/trace_python.py` | Traceur Python (conventions du cours), aussi utilisé dans le navigateur (Pyodide) pour exécuter les exemples du site |
 | `scripts/verifier-traces.js` | Génération et vérification des solutions |
 
 ## 5. Limites connues et pistes

@@ -1,0 +1,312 @@
+/* Exécution pas à pas d'un exemple : reprend les styles de la trace interactive (TraceInteractive/styles.module.css). */
+
+.panneau {
+  padding: 1rem 1.1rem 1.1rem;
+  margin: -0.6rem 0 var(--ifm-leading);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  outline: none;
+  animation: deplier 0.3s ease both;
+}
+
+@keyframes deplier {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panneau {
+    animation: none;
+  }
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.titre {
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+}
+
+.boutonsEntete {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.boutonsEntete button {
+  min-width: 2rem;
+  height: 2rem;
+  border-radius: 8px;
+  border: 1px solid var(--tr-bord);
+  background: var(--tr-surface);
+  color: inherit;
+  cursor: pointer;
+}
+
+.boutonsEntete button:hover {
+  border-color: var(--tr-accent);
+  color: var(--tr-accent);
+}
+
+.chargement {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem 0.5rem;
+  font-size: 0.95rem;
+}
+
+.chargement small {
+  color: var(--ifm-color-emphasis-600);
+}
+
+.roue {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  border: 3px solid var(--tr-accent-doux);
+  border-top-color: var(--tr-accent);
+  animation: tourne 0.8s linear infinite;
+}
+
+@keyframes tourne {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.echec {
+  padding: 0.75rem 0.25rem;
+}
+
+.echec p {
+  margin-bottom: 0.75rem;
+}
+
+.boutonPrincipal {
+  border: none;
+  border-radius: 10px;
+  padding: 0.45rem 1rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--tr-accent);
+  cursor: pointer;
+}
+
+/* Panneau compact : la barre de commandes ne reste pas collée en haut (elle cacherait le code). */
+.panneau .commandes {
+  position: static;
+  box-shadow: none;
+  margin-bottom: 0.75rem;
+}
+
+/* La console prend plus de place : c'est souvent ce qu'on veut observer dans un exemple. */
+.infosBas {
+  align-items: stretch;
+}
+
+.formEntree {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-wrap: wrap;
+}
+
+.invite {
+  white-space: pre;
+}
+
+.champEntree {
+  flex: 1 1 6rem;
+  min-width: 4rem;
+  border: none;
+  border-bottom: 2px solid var(--tr-accent);
+  background: color-mix(in srgb, var(--tr-accent) 10%, transparent);
+  color: inherit;
+  font: inherit;
+  padding: 0 0.3rem;
+  outline: none;
+  animation: clignote 1.2s ease-in-out infinite;
+}
+
+.champEntree:focus {
+  animation: none;
+  background: color-mix(in srgb, var(--tr-accent) 18%, transparent);
+}
+
+@keyframes clignote {
+  50% {
+    border-bottom-color: transparent;
+  }
+}
+
+.boutonEntree {
+  margin-left: 0.3rem;
+  border: 1px solid var(--tr-bord);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 0.4rem;
+}
+
+.consoleErreur {
+  white-space: pre-wrap;
+  color: var(--tr-mauvais);
+}
+
+.finErreur {
+  color: var(--tr-mauvais);
+}
+
+.ligneErreur td {
+  background: var(--tr-mauvais-doux);
+}
+
+/* ─── Mode « Modifier et relancer » ─── */
+
+.boutonsEntete .boutonModifier {
+  padding: 0 0.65rem;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.edition {
+  border-color: var(--tr-accent);
+  box-shadow: 0 0 0 3px var(--tr-accent-doux);
+}
+
+.editeur {
+  display: flex;
+  max-height: 26rem;
+  overflow: auto;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.numeros {
+  flex: none;
+  padding: 0.6rem 0.5rem 0.6rem 0.75rem;
+  text-align: right;
+  color: var(--ifm-color-emphasis-500);
+  user-select: none;
+  min-width: 2.6rem;
+}
+
+.zoneTexte {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 0.6rem 0.75rem 0.6rem 0.25rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  overflow: hidden;
+  tab-size: 4;
+}
+
+.barreEdition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-top: 1px solid var(--tr-bord);
+}
+
+.boutonSecondaire {
+  border: 1px solid var(--tr-bord);
+  border-radius: 10px;
+  padding: 0.4rem 0.9rem;
+  background: var(--tr-surface);
+  color: inherit;
+  cursor: pointer;
+}
+
+.boutonSecondaire:hover {
+  border-color: var(--tr-accent);
+}
+
+.astuce {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.noteModifie {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.lien {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--tr-accent);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* ─── Bouton au survol des blocs de code (src/theme/CodeBlock) ─── */
+
+.blocExecutable {
+  position: relative;
+}
+
+.boutonExecuter {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--ifm-pre-padding) / 2);
+  /* À gauche des boutons « Retour à la ligne » et « Copier » de Docusaurus. */
+  right: calc(var(--ifm-pre-padding) / 2 + 4.6rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2rem;
+  padding: 0 0.7rem;
+  /* Même apparence que les boutons « Retour à la ligne » et « Copier » de Docusaurus. */
+  border-radius: var(--ifm-global-radius);
+  border: 1px solid var(--ifm-color-emphasis-300);
+  background: var(--prism-background-color);
+  color: var(--prism-color);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--ifm-transition-fast) ease-in-out;
+}
+
+.blocExecutable:hover .boutonExecuter,
+/* Le bouton est à côté du bloc de Docusaurus : en le survolant, les boutons du bloc restent visibles. */
+.blocExecutable:hover :global(.theme-code-block) button {
+  opacity: 0.4;
+}
+
+.boutonExecuter:hover,
+.boutonExecuter:focus-visible,
+.boutonExecuterActif {
+  opacity: 1 !important;
+}
+
+/* Écrans tactiles : pas de survol, le bouton reste visible. */
+@media (hover: none) {
+  .boutonExecuter {
+    opacity: 0.6;
+  }
+}

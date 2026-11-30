@@ -23,6 +23,11 @@ const config = {
     deploymentBranch: "gh-pages",
     trailingSlash: false,
 
+    customFields: {
+        // Version hors-ligne (examens) : pas d'exécution de code dans le navigateur (src/theme/CodeBlock).
+        horsLigne: process.env.OFFLINE === "1",
+    },
+
     i18n: {
         defaultLocale: "fr",
         locales: ["fr"],
