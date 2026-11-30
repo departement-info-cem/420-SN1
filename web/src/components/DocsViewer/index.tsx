@@ -4,8 +4,9 @@ import styles from "./DocsViewer.module.css";
 interface TabConfig {
   id: string;
   label: string;
-  icon?: string;
-  component: React.ReactNode;
+  icon?: React.ReactNode;
+  component?: React.ReactNode;
+  href?: string;
 }
 
 interface DocsViewerProps {
@@ -31,7 +32,13 @@ export default function DocsViewer({ tabs, defaultTabId, extra }: DocsViewerProp
             className={`${styles.toggleButton} ${
               activeTabId === tab.id ? styles.active : ""
             }`}
-            onClick={() => setActiveTabId(tab.id)}
+            onClick={() => {
+              if (tab.href) {
+                window.open(tab.href, "_blank", "noopener,noreferrer");
+              } else {
+                setActiveTabId(tab.id);
+              }
+            }}
           >
             {tab.icon && <span className={styles.tabIcon}>{tab.icon}</span>}
             <span className={styles.tabLabel}>{tab.label}</span>
