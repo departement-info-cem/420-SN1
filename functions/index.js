@@ -1,0 +1,115 @@
+/**
+ * Fonctions de blocage Firebase Auth (Identity Platform) du site 420-SN1.
+ *
+ * Seule la connexion avec GitHub est acceptée. Avant qu'un compte soit créé et avant chaque connexion, la fonction
+ * lit les adresses vérifiées du compte GitHub, y cherche une adresse du Cégep, puis la cherche dans la collection
+ * Firestore « autorisations » : une personne absente de la liste n'obtient jamais de session.
+ *
+ * L'adresse retenue est copiée dans le jeton de la session (revendication « courriel ») : c'est elle que lisent
+ * firestore.rules et le site, car l'adresse principale du compte Firebase peut être personnelle (GitHub).
+ *
+ * Déploiement : firebase deploy --only functions
+ */
+// N'importer que le module identity : « firebase-functions/v2 » charge tous les déclencheurs, ce qui dépasse
+// le délai de 10 s accordé par firebase deploy pour analyser le code (surtout sous Windows).
+const { beforeUserCreated, beforeUserSignedIn, HttpsError } = require("firebase-functions/v2/identity");
+
+// Montréal, comme la base Firestore. Aucune instance minimale : rien n'est facturé au repos.
+// accessToken : Identity Platform transmet le jeton GitHub, pour lire les adresses vérifiées du compte.
+const OPTIONS = {
+  region: "northamerica-northeast1",
+  memory: "256MiB",
+  maxInstances: 5,
+  accessToken: true,
+};
+
+// firebase-admin est chargé au premier appel seulement (inutile pendant l'analyse du déploiement).
+let db = null;
+function firestore() {
+  if (!db) {
+    const { initializeApp } = require("firebase-admin/app");
+    const { getFirestore } = require("firebase-admin/firestore");
+    db = getFirestore(initializeApp());
+  }
+  return db;
+}
+
+const DOMAINE = "@cegepmontpetit.ca";
+
+function refuser(message) {
+  return new HttpsError("permission-denied", message);
+}
+
+function estAdresseDuCegep(courriel) {
+  return typeof courriel === "string" && courriel.toLowerCase().endsWith(DOMAINE);
+}
+
+/**
+ * Adresses du Cégep vérifiées par GitHub (Settings → Emails). GitHub a envoyé un courriel de confirmation à chacune :
+ * l'étudiant contrôle donc bien cette adresse, même si l'adresse principale de son compte est personnelle.
+ */
+async function adressesGitHub(accessToken) {
+  if (!accessToken) throw refuser("GitHub n'a pas transmis l'accès à tes adresses courriel. Réessaie.");
+  let reponse;
+  try {
+    reponse = await fetch("https://api.github.com/user/emails", {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${accessToken}`,
+        "User-Agent": "sn1-cem-auth",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+      signal: AbortSignal.timeout(4000),
+    });
+  } catch {
+    throw refuser("GitHub ne répond pas. Réessaie dans quelques instants.");
+  }
+  if (!reponse.ok) throw refuser("Impossible de lire tes adresses courriel sur GitHub. Réessaie.");
+  const adresses = await reponse.json();
+  const duCegep = adresses
+    .filter((a) => a.verified && estAdresseDuCegep(a.email))
+    .map((a) => a.email.toLowerCase());
+  if (duCegep.length === 0) {
+    throw refuser(
+      `Ton compte GitHub n'a aucune adresse du Cégep (…${DOMAINE}) vérifiée. Ajoute matricule${DOMAINE} dans ` +
+        "GitHub (Settings → Emails), clique sur le lien de confirmation reçu dans Outlook, puis réessaie.",
+    );
+  }
+  return duCegep;
+}
+
+/** Adresses du Cégep prouvées par la connexion. Toute autre méthode que GitHub est refusée. */
+async function adressesProuvees(event) {
+  const fournisseur = event.credential?.providerId ?? event.additionalUserInfo?.providerId;
+  if (fournisseur !== "github.com") {
+    throw refuser("Connecte-toi avec ton compte GitHub.");
+  }
+  return adressesGitHub(event.credential?.accessToken);
+}
+
+/** Première adresse prouvée qui figure dans la collection « autorisations ». */
+async function trouverAutorisation(event) {
+  const adresses = (await adressesProuvees(event)).filter(estAdresseDuCegep);
+  if (adresses.length === 0) {
+    throw refuser(`Utilise ton adresse du Cégep (matricule${DOMAINE}). L'espace du cours est réservé au Cégep Édouard-Montpetit.`);
+  }
+  for (const courriel of adresses) {
+    const snap = await firestore().doc(`autorisations/${courriel}`).get();
+    if (snap.exists) return { courriel, autorisation: snap.data() };
+  }
+  throw refuser(
+    `Le compte ${adresses.join(", ")} n'est pas inscrit au cours 420-SN1. ` +
+      "Si tu suis ce cours, demande à ton enseignant·e de t'ajouter.",
+  );
+}
+
+exports.avantCreationCompte = beforeUserCreated(OPTIONS, async (event) => {
+  await trouverAutorisation(event);
+});
+
+exports.avantConnexion = beforeUserSignedIn(OPTIONS, async (event) => {
+  const { courriel, autorisation } = await trouverAutorisation(event);
+  // Revendications de la session, lues par firestore.rules (courriel) et par le site (courriel, role).
+  // Le rôle n'y est qu'à titre indicatif : les règles relisent la collection à chaque requête.
+  return { sessionClaims: { courriel, role: autorisation.role } };
+});

@@ -1,0 +1,122 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
+import { CLE_SESSION, type Autorisation, type Profil, type Role } from "./config";
+
+type Services = typeof import("./services");
+
+let promesseServices: Promise<Services> | null = null;
+
+/** Charge le SDK Firebase à la demande (navigateur seulement). */
+export function chargerServices(): Promise<Services> {
+  promesseServices ??= import("./services");
+  return promesseServices;
+}
+
+/**
+ * - inactif : Firebase n'est pas chargé (visiteur jamais connecté, ou version hors-ligne)
+ * - chargement : vérification de la session en cours
+ * - anonyme : aucune session
+ * - refuse : session ouverte, mais l'adresse n'est pas (ou plus) dans la collection autorisations
+ * - connecte : session ouverte et autorisée
+ */
+export type Statut = "inactif" | "chargement" | "anonyme" | "refuse" | "connecte";
+
+export interface EtatCompte {
+  statut: Statut;
+  uid?: string;
+  courriel?: string;
+  role?: Role;
+  groupe?: string;
+  /** null : l'étudiant n'a pas encore créé son profil. */
+  profil?: Profil | null;
+  horsLigne: boolean;
+  /** Charge Firebase et vérifie la session (appelé par les pages /connexion et /mon-espace). */
+  demarrer: () => void;
+  /** Met à jour le profil affiché après un enregistrement. */
+  majProfil: (profil: Profil | null) => void;
+  deconnecter: () => Promise<void>;
+}
+
+const CompteContext = createContext<EtatCompte | null>(null);
+
+export function CompteProvider({ children }: { children: ReactNode }): JSX.Element {
+  const horsLigne = !!useDocusaurusContext().siteConfig.customFields?.horsLigne;
+  const [etat, setEtat] = useState<Omit<EtatCompte, "horsLigne" | "demarrer" | "majProfil" | "deconnecter">>({
+    statut: "inactif",
+  });
+  const demarre = useRef(false);
+
+  const demarrer = useCallback(() => {
+    if (horsLigne || demarre.current) return;
+    demarre.current = true;
+    setEtat({ statut: "chargement" });
+    void chargerServices().then((services) => {
+      services.ecouterSession(async (utilisateur) => {
+        if (!utilisateur) {
+          window.localStorage.removeItem(CLE_SESSION);
+          setEtat({ statut: "anonyme" });
+          return;
+        }
+        window.localStorage.setItem(CLE_SESSION, "1");
+        const courriel = await services.lireCourrielSession(utilisateur).catch(() => null);
+        if (!courriel) {
+          // Session sans adresse du Cégep validée par la fonction de blocage : aucun accès.
+          setEtat({ statut: "refuse", uid: utilisateur.uid, courriel: utilisateur.email ?? undefined });
+          return;
+        }
+        let autorisation: Autorisation | null = null;
+        try {
+          autorisation = await services.lireAutorisation(courriel);
+        } catch {
+          // Règles Firestore : lecture refusée si l'adresse n'est pas autorisée.
+        }
+        if (!autorisation) {
+          setEtat({ statut: "refuse", uid: utilisateur.uid, courriel });
+          return;
+        }
+        let profil: Profil | null = null;
+        try {
+          profil = await services.lireProfil(utilisateur.uid);
+        } catch {
+          // Profil illisible : on affiche l'avatar généré.
+        }
+        setEtat({
+          statut: "connecte",
+          uid: utilisateur.uid,
+          courriel,
+          role: autorisation.role,
+          groupe: autorisation.groupe,
+          profil,
+        });
+      });
+    });
+  }, [horsLigne]);
+
+  // Session déjà ouverte lors d'une visite précédente : on vérifie sur toutes les pages (avatar de la navbar).
+  useEffect(() => {
+    if (!horsLigne && window.localStorage.getItem(CLE_SESSION)) demarrer();
+  }, [horsLigne, demarrer]);
+
+  const majProfil = useCallback((profil: Profil | null) => {
+    setEtat((precedent) => ({ ...precedent, profil }));
+  }, []);
+
+  const deconnecter = useCallback(async () => {
+    const services = await chargerServices();
+    await services.deconnecter();
+  }, []);
+
+  const valeur = useMemo<EtatCompte>(
+    () => ({ ...etat, horsLigne, demarrer, majProfil, deconnecter }),
+    [etat, horsLigne, demarrer, majProfil, deconnecter],
+  );
+
+  return <CompteContext.Provider value={valeur}>{children}</CompteContext.Provider>;
+}
+
+export function useCompte(): EtatCompte {
+  const contexte = useContext(CompteContext);
+  if (!contexte) throw new Error("useCompte doit être utilisé à l'intérieur de <CompteProvider>.");
+  return contexte;
+}

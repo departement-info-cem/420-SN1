@@ -1,0 +1,134 @@
+/**
+ * Accès à Firebase. Ce module n'est importé que dynamiquement (voir chargerServices dans CompteContext) :
+ * le SDK Firebase n'est donc ni exécuté au build (SSR) ni téléchargé par les visiteurs non connectés.
+ */
+import { getApps, initializeApp } from "firebase/app";
+import {
+  browserLocalPersistence,
+  getAuth,
+  GithubAuthProvider,
+  onAuthStateChanged,
+  setPersistence,
+  signInWithPopup,
+  signOut,
+  type User,
+} from "firebase/auth";
+import {
+  doc,
+  getDoc,
+  getFirestore,
+  serverTimestamp,
+  setDoc,
+} from "firebase/firestore";
+import {
+  firebaseConfig,
+  type Autorisation,
+  type Profil,
+} from "./config";
+
+const app = getApps()[0] ?? initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+auth.languageCode = "fr";
+void setPersistence(auth, browserLocalPersistence);
+const db = getFirestore(app);
+
+export type { User };
+
+export function ecouterSession(rappel: (utilisateur: User | null) => void): () => void {
+  return onAuthStateChanged(auth, rappel);
+}
+
+/**
+ * Adresse du Cégep retenue à la connexion, copiée dans le jeton par la fonction de blocage (functions/index.js).
+ * C'est elle qui compte, pas l'adresse du compte Firebase, qui peut être l'adresse personnelle de GitHub.
+ */
+export async function lireCourrielSession(utilisateur: User): Promise<string | null> {
+  const jeton = await utilisateur.getIdTokenResult();
+  const courriel = jeton.claims.courriel;
+  return typeof courriel === "string" ? courriel : null;
+}
+
+// ── Connexion GitHub ───────────────────────────────────────────────────────────
+
+export async function connecterGitHub(): Promise<void> {
+  const fournisseur = new GithubAuthProvider();
+  // Lecture des adresses du compte, y compris privées : la fonction de blocage y cherche l'adresse du Cégep.
+  fournisseur.addScope("user:email");
+  fournisseur.setCustomParameters({ allow_signup: "true" });
+  await signInWithPopup(auth, fournisseur);
+}
+
+/** L'utilisateur a fermé la fenêtre GitHub : ce n'est pas une erreur à afficher. */
+export function estAnnulation(erreur: unknown): boolean {
+  const code = (erreur as { code?: string })?.code;
+  return code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request";
+}
+
+export function deconnecter(): Promise<void> {
+  return signOut(auth);
+}
+
+/**
+ * Message lisible pour une erreur Firebase Auth. Les refus de la fonction de blocage (functions/index.js)
+ * arrivent sous la forme d'une auth/internal-error dont le message contient le JSON renvoyé par la fonction.
+ */
+export function messageErreur(erreur: unknown): string {
+  const code = (erreur as { code?: string })?.code ?? "";
+  const message = (erreur as { message?: string })?.message ?? "";
+  // Le refus peut être emballé plusieurs fois (JSON dans une chaîne JSON, surtout avec signInWithPopup) :
+  // on déballe jusqu'au message le plus intérieur.
+  let texte = message;
+  let refus: string | null = null;
+  for (let i = 0; i < 4; i++) {
+    const trouve = texte.match(/"message"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    if (!trouve) break;
+    try {
+      refus = JSON.parse(`"${trouve[1]}"`) as string;
+    } catch {
+      refus = trouve[1];
+    }
+    texte = refus;
+  }
+  if (refus) {
+    console.warn("Connexion refusée :", erreur);
+    return refus.replace(/^HTTP Cloud Function returned an error:\s*/i, "");
+  }
+  switch (code) {
+    case "auth/too-many-requests":
+    case "auth/quota-exceeded":
+      return "Trop de demandes. Réessaie dans quelques minutes.";
+    case "auth/network-request-failed":
+      return "Impossible de joindre le serveur. Vérifie ta connexion Internet.";
+    case "permission-denied":
+      return "Accès refusé.";
+    case "auth/popup-blocked":
+      return "Ton navigateur a bloqué la fenêtre de connexion. Autorise les fenêtres surgissantes pour ce site, puis réessaie.";
+    case "auth/account-exists-with-different-credential":
+      return "L'adresse principale de ton compte GitHub est déjà utilisée par un autre compte du site. Demande à ton enseignant·e de supprimer l'ancien compte.";
+    case "auth/operation-not-allowed":
+      return "La connexion avec GitHub n'est pas activée dans Firebase (Authentication → Sign-in method).";
+    case "auth/unauthorized-domain":
+      return "Ce domaine n'est pas autorisé dans Firebase (Authentication → Paramètres → Domaines autorisés).";
+    default:
+      console.error("Erreur Firebase Auth :", erreur);
+      return `Une erreur inattendue est survenue (${code || "inconnue"}). Réessaie plus tard.`;
+  }
+}
+
+// ── Autorisations (gérées par les enseignants dans la console Firebase) ───────
+
+export async function lireAutorisation(courriel: string): Promise<Autorisation | null> {
+  const snap = await getDoc(doc(db, "autorisations", courriel));
+  return snap.exists() ? (snap.data() as Autorisation) : null;
+}
+
+// ── Profils ────────────────────────────────────────────────────────────────────
+
+export async function lireProfil(uid: string): Promise<Profil | null> {
+  const snap = await getDoc(doc(db, "profils", uid));
+  return snap.exists() ? (snap.data() as Profil) : null;
+}
+
+export function enregistrerProfil(uid: string, profil: Profil): Promise<void> {
+  return setDoc(doc(db, "profils", uid), { ...profil, majLe: serverTimestamp() });
+}

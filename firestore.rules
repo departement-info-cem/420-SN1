@@ -1,0 +1,96 @@
+rules_version = '2';
+
+// Règles de l'espace du cours 420-SN1 (site web/src/components/Compte).
+// Déploiement : firebase deploy --only firestore:rules
+//
+// autorisations/{courriel} : liste d'autorisation gérée par les enseignants
+//   { role: "etudiant" | "enseignant", groupe: string, ajouteLe: timestamp }
+// profils/{uid} : profil ludique géré par l'étudiant
+//   { courriel, surnom, avatar: data URL | null, majLe: timestamp }
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Adresse du Cégep vérifiée dans le compte GitHub à la connexion, copiée dans le jeton de la
+    // session par la fonction de blocage (functions/index.js). Seul le serveur peut écrire cette revendication :
+    // sans elle (fonction contournée, ancien jeton), aucun accès.
+    function connecte() {
+      return request.auth != null
+        && request.auth.token.courriel is string
+        && request.auth.token.courriel.matches('^[a-z0-9._-]+@cegepmontpetit[.]ca$');
+    }
+
+    function courriel() {
+      return request.auth.token.courriel;
+    }
+
+    function cheminAutorisation() {
+      return /databases/$(database)/documents/autorisations/$(courriel());
+    }
+
+    // Vérifié à chaque requête : retirer une adresse de la liste coupe l'accès immédiatement.
+    function autorise() {
+      return connecte() && exists(cheminAutorisation());
+    }
+
+    function enseignant() {
+      return autorise() && get(cheminAutorisation()).data.role == 'enseignant';
+    }
+
+    // Garder synchronisé avec web/src/components/Compte/config.ts
+    function surnomValide(s) {
+      return s is string && s.size() >= 2 && s.size() <= 24
+        && s.matches('^[\\p{L}\\p{N} _.-]+$');
+    }
+
+    function avatarValide(a) {
+      return a == null
+        || (a is string && a.size() <= 90000
+            && a.matches('^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$'));
+    }
+
+    function autorisationValide(c, d) {
+      return c.matches('^[a-z0-9._-]+@cegepmontpetit[.]ca$')
+        && d.keys().hasOnly(['role', 'groupe', 'ajouteLe'])
+        && d.role in ['etudiant', 'enseignant']
+        && d.groupe is string && d.groupe.size() <= 10
+        && d.ajouteLe == request.time;
+    }
+
+    match /autorisations/{c} {
+      // Chacun peut vérifier sa propre inscription (le document peut ne pas exister).
+      allow get: if connecte() && c == courriel();
+      allow get, list: if enseignant();
+      allow create, update: if enseignant()
+        && autorisationValide(c, request.resource.data)
+        // Un enseignant ne peut pas se retirer son propre rôle par erreur.
+        && !(c == courriel() && request.resource.data.role != 'enseignant');
+      allow delete: if enseignant() && c != courriel();
+    }
+
+    match /profils/{uid} {
+      allow get: if autorise() && uid == request.auth.uid;
+      allow get, list: if enseignant();
+
+      // L'étudiant crée ou remplace son propre profil.
+      allow create, update: if autorise() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['courriel', 'surnom', 'avatar', 'majLe'])
+        && request.resource.data.keys().hasAll(['courriel', 'surnom', 'avatar', 'majLe'])
+        && request.resource.data.courriel == courriel()
+        && surnomValide(request.resource.data.surnom)
+        && avatarValide(request.resource.data.avatar)
+        && request.resource.data.majLe == request.time;
+
+      // Modération : un enseignant remplace le surnom et retire l'image.
+      allow update: if enseignant()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['surnom', 'avatar', 'majLe'])
+        && surnomValide(request.resource.data.surnom)
+        && request.resource.data.avatar == null
+        && request.resource.data.majLe == request.time;
+
+      // Droit à l'effacement (l'étudiant) et fin de session (l'enseignant).
+      allow delete: if (connecte() && uid == request.auth.uid) || enseignant();
+    }
+
+    // Tout le reste est refusé.
+  }
+}

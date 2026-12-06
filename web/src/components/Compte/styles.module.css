@@ -1,0 +1,217 @@
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+
+.navbarCompte {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  /* Exactement une ligne de texte : le lien a la même hauteur que les autres liens de la navbar, et l'avatar
+     (22 px, plus petit qu'une ligne) y est centré, que le surnom soit affiché ou masqué (sous 1300 px). */
+  height: calc(var(--ifm-line-height-base) * 1em);
+  vertical-align: top;
+}
+
+/* La navbar est déjà chargée : sous 1300 px, seul l'avatar (ou l'icône) reste visible. */
+@media (max-width: 1300px) {
+  .navbarLibelle {
+    display: none;
+  }
+}
+
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+.pageEtroite {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 3rem 1rem 4rem;
+}
+
+.carte {
+  background: var(--ifm-card-background-color, var(--ifm-background-surface-color));
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.carte h2,
+.carte h3 {
+  margin-top: 0;
+}
+
+.centre {
+  text-align: center;
+}
+
+.icone {
+  font-size: 2rem;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+
+.sousTexte {
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.9rem;
+}
+
+.champ {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 6px;
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+  font: inherit;
+}
+
+.champ:focus {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 1px;
+}
+
+.etiquette {
+  display: block;
+  font-weight: 600;
+  margin: 0.75rem 0 0.35rem;
+}
+
+.ligneBoutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.message {
+  margin-top: 1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.erreur {
+  composes: message;
+  background: var(--ifm-color-danger-contrast-background);
+  color: var(--ifm-color-danger-contrast-foreground);
+}
+
+.succes {
+  composes: message;
+  background: var(--ifm-color-success-contrast-background);
+  color: var(--ifm-color-success-contrast-foreground);
+}
+
+.info {
+  composes: message;
+  background: var(--ifm-color-info-contrast-background);
+  color: var(--ifm-color-info-contrast-foreground);
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.enteteTexte {
+  flex: 1;
+  min-width: 200px;
+}
+
+.enteteTexte h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.boutonAvatar {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.boutonAvatar:focus-visible {
+  outline: 3px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.pastilleCamera {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ifm-background-surface-color);
+  border: 1px solid var(--ifm-color-emphasis-400);
+  font-size: 0.95rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--ifm-color-emphasis-200);
+  color: var(--ifm-color-emphasis-800);
+}
+
+.mono {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.85rem;
+}
+
+.boutonConnexion {
+  white-space: normal;
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+  font-size: 1rem;
+}
+
+.logoGitHub {
+  width: 18px;
+  height: 18px;
+  margin-right: 0.6rem;
+  vertical-align: -3px;
+}
+
+.aide {
+  margin-top: 0.75rem;
+  font-size: 0.88rem;
+  color: var(--ifm-color-emphasis-800);
+}
+
+.aide summary {
+  cursor: pointer;
+}
+
+.aide ol {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.aide p {
+  margin: 0;
+  color: var(--ifm-color-emphasis-700);
+}

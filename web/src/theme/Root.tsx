@@ -3,6 +3,7 @@ import type {ReactNode} from 'react';
 import {FeedbackProvider} from '../components/Feedback/FeedbackContext';
 import {AideMemoireProvider} from '../components/AideMemoire/AideMemoireContext';
 import BadgeMenu from '../components/AideMemoire/BadgeMenu';
+import {CompteProvider} from '../components/Compte/CompteContext';
 import {useHistory, useLocation} from '@docusaurus/router';
 
 /**
@@ -96,12 +97,14 @@ export default function Root({children}: { children: ReactNode }): JSX.Element {
                     'https://northamerica-northeast1-cegep-kevin.cloudfunctions.net/collect_retroaction',
             }}
         >
-            <AideMemoireProvider>
-                <BadgeMenu/>
-                <ScrollToHashAfterTabs/>
-                <ScrollToTopOnTabSelection/>
-                {children}
-            </AideMemoireProvider>
+            <CompteProvider>
+                <AideMemoireProvider>
+                    <BadgeMenu/>
+                    <ScrollToHashAfterTabs/>
+                    <ScrollToTopOnTabSelection/>
+                    {children}
+                </AideMemoireProvider>
+            </CompteProvider>
         </FeedbackProvider>
     );
 }

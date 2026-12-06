@@ -1,0 +1,41 @@
+import React from "react";
+import { useCompte } from "./CompteContext";
+import CarteProfil from "./CarteProfil";
+import styles from "./styles.module.css";
+
+/**
+ * Accueil temporaire de /mon-espace, pour les deux rôles, en attendant que les espaces soient prêts.
+ * Les étudiant·es ont déjà leur carte de profil (avatar et surnom).
+ */
+export default function EnConstruction(): JSX.Element {
+  const { role, courriel, deconnecter } = useCompte();
+  const enseignant = role === "enseignant";
+
+  return (
+    <div className={enseignant ? styles.pageEtroite : styles.page}>
+      {!enseignant && <CarteProfil />}
+      <div className={`${styles.carte} ${styles.centre}`}>
+        <div className={styles.icone} aria-hidden="true">
+          🚧
+        </div>
+        {enseignant ? <h1>Espace enseignant</h1> : <h2>Espace étudiant</h2>}
+        <p>
+          <strong>Cette section est en construction.</strong>
+        </p>
+        <p className={styles.sousTexte}>
+          {enseignant
+            ? "Tu es bien connecté·e en tant qu'enseignant·e. Les outils de gestion du cours arriveront ici prochainement."
+            : "Tu peux déjà personnaliser ton avatar et ton surnom ci-dessus. Le reste de ton espace personnel arrivera ici prochainement. Reviens bientôt!"}
+        </p>
+        {enseignant && (
+          <p className={styles.sousTexte}>
+            <span className={styles.mono}>{courriel}</span>
+          </p>
+        )}
+        <button className="button button--secondary button--sm" onClick={() => void deconnecter()}>
+          Me déconnecter
+        </button>
+      </div>
+    </div>
+  );
+}

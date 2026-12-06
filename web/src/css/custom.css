@@ -205,6 +205,17 @@ html[data-theme="dark"] .navbar {
   background-color: var(--cem-survol);
 }
 
+/* Menu déroulant (« Autres cours ») : le rembourrage passe du conteneur au lien, pour que le fond de survol
+   ait la même taille que celui des autres liens. */
+.navbar__items .navbar__item.dropdown {
+  padding: 0;
+}
+
+.navbar__items .navbar__item.dropdown > .navbar__link {
+  display: inline-block;
+  padding: var(--ifm-navbar-item-padding-vertical) var(--ifm-navbar-item-padding-horizontal);
+}
+
 .navbar__items .navbar__link--active {
   position: relative;
 }
@@ -821,4 +832,17 @@ html.am-badge-pulse :is(.navbar__link, .menu__link)[href$="/aidememoire/mon-aide
 ::highlight(am-recherche-courant) {
   background-color: #f97316;
   color: #fff;
+}
+
+/*
+ * Bouton clair/sombre : Docusaurus l'ajoute d'office après tous les éléments de droite. On le masque sur
+ * ordinateur, car l'élément « custom-theme » (src/components/BoutonTheme) le place avant le compte.
+ * Celui de l'en-tête du menu mobile reste affiché.
+ */
+.navbar__items--right > [class*="colorModeToggle"] {
+  display: none;
+}
+
+.bouton-theme-navbar {
+  margin: 0 0.25rem;
 }

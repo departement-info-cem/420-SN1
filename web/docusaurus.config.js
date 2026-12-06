@@ -193,13 +193,35 @@ const config = {
                         label: "Aide-mémoire",
                     },
                     {
-                        label: "4A3 (Projet scientifique)",
-                        href: `https://info.cegepmontpetit.ca/360-4A3/`,
+                        // Liens vers les sites des autres cours, regroupés pour alléger la barre
+                        type: "dropdown",
+                        label: "Autres cours",
+                        position: "right",
+                        items: [
+                            {
+                                label: "4A3 (Projet scientifique)",
+                                href: `https://info.cegepmontpetit.ca/360-4A3/`,
+                            },
+                            {
+                                label: "4A4 (Réseaux de neurones)",
+                                href: `https://info.cegepmontpetit.ca/420-4A4/`,
+                            },
+                        ],
+                    },
+                    {
+                        // Placée explicitement : sinon Docusaurus la met toujours en dernier
+                        type: "search",
                         position: "right",
                     },
                     {
-                        label: "4A4 (Réseaux de neurones)",
-                        href: `https://info.cegepmontpetit.ca/420-4A4/`,
+                        // Bouton clair/sombre placé avant le compte (src/components/BoutonTheme).
+                        // Celui que Docusaurus ajoute d'office est masqué sur ordinateur (src/css/custom.css).
+                        type: "custom-theme",
+                        position: "right",
+                    },
+                    {
+                        // « Se connecter », ou l'avatar une fois connecté (src/components/Compte) : toujours en dernier
+                        type: "custom-compte",
                         position: "right",
                     },
                 ],
