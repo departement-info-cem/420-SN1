@@ -1,0 +1,82 @@
+/* Bouton 📌 des blocs épinglables (pages de cours). */
+
+.bloc {
+  position: relative;
+}
+
+/* Coin supérieur droit de l'admonition (le titre est à gauche). */
+.bouton {
+  position: absolute;
+  z-index: 3;
+  top: 0.45rem;
+  right: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 50%;
+  background: var(--ifm-background-surface-color);
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+/* Blocs de code : coin inférieur droit (les boutons « Copier » sont en haut). */
+.blocCode > .bouton {
+  top: auto;
+  bottom: 0.45rem;
+}
+
+/* Le bouton est visible au survol du bloc (ou au clavier) ; un bloc épinglé garde son ✅. */
+.bloc:hover > .bouton,
+.bouton:focus-visible {
+  opacity: 0.85;
+}
+
+.boutonEpingle {
+  opacity: 0.55;
+  border-color: var(--ifm-color-success);
+}
+
+.bouton:hover {
+  opacity: 1 !important;
+  transform: scale(1.1);
+}
+
+.texteBouton {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Écrans tactiles : pas de survol, le bouton reste visible. */
+@media (hover: none) {
+  .bouton {
+    opacity: 0.6;
+  }
+}
+
+/* Bloc atteint depuis « Voir dans la rencontre » de l'aide-mémoire. */
+.blocCible {
+  border-radius: 8px;
+  animation: am-cible 3s ease-out;
+}
+
+@keyframes am-cible {
+  0%,
+  40% {
+    box-shadow: 0 0 0 4px var(--ifm-color-warning);
+  }
+
+  100% {
+    box-shadow: 0 0 0 4px transparent;
+  }
+}

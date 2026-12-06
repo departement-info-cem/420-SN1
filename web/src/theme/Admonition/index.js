@@ -1,7 +1,8 @@
 import React from 'react';
 import Admonition from '@theme-original/Admonition';
+import BlocEpinglable from '@site/src/components/AideMemoire/BoutonEpingler';
 
-export default function AdmonitionWrapper(props) {
+function AdmonitionTypee(props) {
   // Types "no title"
   if (props.type === 'note-nt') {
     return <Admonition {...props} type="note" title="" />;
@@ -20,4 +21,16 @@ export default function AdmonitionWrapper(props) {
   }
 
   return <Admonition {...props} />;
+}
+
+export default function AdmonitionWrapper({amId, ...props}) {
+  // amId : bloc épinglable dans l'aide-mémoire (ajouté par plugins/aide-memoire/remark.js)
+  if (!amId) {
+    return <AdmonitionTypee {...props} />;
+  }
+  return (
+    <BlocEpinglable amId={amId} type="admonition">
+      <AdmonitionTypee {...props} />
+    </BlocEpinglable>
+  );
 }

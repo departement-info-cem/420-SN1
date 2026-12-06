@@ -7,6 +7,7 @@ import { usePrismTheme } from "@docusaurus/theme-common";
 import useIsBrowser from "@docusaurus/useIsBrowser";
 import clsx from "clsx";
 import styles from "@site/src/components/ExecutionPasAPas/styles.module.css";
+import BlocEpinglable from "@site/src/components/AideMemoire/BoutonEpingler";
 
 /**
  * Blocs de code du site : les exemples Python marqués `executable` peuvent être exécutés pas à pas.
@@ -41,7 +42,21 @@ function options(metastring: string | undefined) {
   };
 }
 
-export default function CodeBlockWrapper(props: Props): JSX.Element {
+/** Identifiant d'aide-mémoire (« amid=… », ajouté par plugins/aide-memoire/remark.js aux blocs épinglables). */
+const AMID = /(?:^|\s)amid=(\S+)/;
+
+export default function CodeBlockWrapper({ metastring, ...props }: Props): JSX.Element {
+  const amId = metastring?.match(AMID)?.[1];
+  const bloc = <CodeBlockExecutable {...props} metastring={metastring?.replace(AMID, "").trim() || undefined} />;
+  if (!amId) return bloc;
+  return (
+    <BlocEpinglable amId={amId} type="code">
+      {bloc}
+    </BlocEpinglable>
+  );
+}
+
+function CodeBlockExecutable(props: Props): JSX.Element {
   const { siteConfig } = useDocusaurusContext();
   const theme = usePrismTheme();
   // Le rendu serveur utilise toujours le thème clair : on recrée le style une fois dans le navigateur.

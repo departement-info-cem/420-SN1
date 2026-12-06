@@ -3,6 +3,7 @@
 import { themes } from "prism-react-renderer";
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import aideMemoireRemark from './plugins/aide-memoire/remark.js';
 
 const siteConfig = require("./config");
 
@@ -68,7 +69,9 @@ const config = {
                     sidebarPath: require.resolve("./sidebars.js"),
                     routeBasePath: "/",
                     // editUrl: `https://github.com/departement-info-cem/${siteConfig.nomUrl}/tree/main/web`,
-                    remarkPlugins: [remarkMath],
+                    // Identifiants des blocs épinglables dans l'aide-mémoire (plugins/aide-memoire)
+                    beforeDefaultRemarkPlugins: [aideMemoireRemark.avant],
+                    remarkPlugins: [remarkMath, aideMemoireRemark.apres],
                     rehypePlugins: [rehypeKatex],
                     admonitions: {
                         keywords: ['note-nt', 'info-nt', 'tip-nt', 'warning-nt', 'danger-nt'],
@@ -123,6 +126,14 @@ const config = {
             require.resolve("./plugins/docs-metadata"),
             {
                 docsDir: "docs/01-cours",
+            },
+        ],
+        [
+            // Aide-mémoire personnalisé : fragments MDX des blocs épinglables (page /mon-aide-memoire)
+            require.resolve("./plugins/aide-memoire"),
+            {
+                docsDir: "docs/01-cours",
+                routeCours: "/cours",
             },
         ],
         [

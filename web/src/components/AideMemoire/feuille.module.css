@@ -1,0 +1,1118 @@
+/* Page « Mon aide-mémoire » (docs/04-aidememoire/000-mon-aide-memoire.mdx) */
+
+.page {
+  --am-rayon: 12px;
+  /* Hauteur commune des petits contrôles (classer, déplacer, voir dans la rencontre…). */
+  --am-hauteur-petit: 1.85rem;
+  --am-bordure: var(--ifm-color-emphasis-200);
+  --am-surface: var(--ifm-background-surface-color);
+  --am-attenue: var(--ifm-color-emphasis-700);
+  position: relative;
+}
+
+/* ----- Boutons ----- */
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 2.25rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 999px;
+  background: var(--am-surface);
+  color: var(--ifm-font-color-base);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.bouton:hover:not(:disabled) {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
+}
+
+.bouton:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.boutonPrincipal,
+.boutonPrincipal:hover:not(:disabled) {
+  border-color: var(--ifm-color-primary);
+  background: var(--ifm-color-primary);
+  color: var(--ifm-color-white);
+}
+
+.boutonPrincipal:hover:not(:disabled) {
+  background: var(--ifm-color-primary-dark);
+  color: var(--ifm-color-white);
+}
+
+.bouton:disabled,
+.boutonIcone:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.boutonIcone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ifm-font-color-base);
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.boutonIcone:hover:not(:disabled) {
+  background: var(--ifm-color-emphasis-100);
+  border-color: var(--ifm-color-emphasis-300);
+}
+
+.boutonIconeActif,
+.boutonIconeActif:hover:not(:disabled) {
+  background: var(--ifm-color-primary-contrast-background);
+  border-color: var(--ifm-color-primary);
+}
+
+.boutonDanger:hover:not(:disabled) {
+  background: var(--ifm-color-danger-contrast-background);
+  border-color: var(--ifm-color-danger);
+}
+
+/* Petit point : une note existe. */
+.avecPoint::after {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--ifm-color-warning);
+}
+
+.espace {
+  flex: 1;
+}
+
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--ifm-color-emphasis-100);
+  color: var(--am-attenue);
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+kbd {
+  font-size: 0.8em;
+}
+
+/* ----- En-tête : titre et sélecteur de mode sur une ligne ----- */
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid var(--am-bordure);
+  border-radius: calc(var(--am-rayon) + 2px);
+  background:
+    radial-gradient(circle at 100% 0%, var(--ifm-color-primary-contrast-background), transparent 60%),
+    var(--am-surface);
+}
+
+.heroIcone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 13px;
+  background: var(--ifm-color-primary-contrast-background);
+  box-shadow: inset 0 0 0 1px var(--am-bordure);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.heroTexte {
+  min-width: 0;
+}
+
+.surtitre {
+  margin: 0 0 0.1rem;
+  color: var(--ifm-color-primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.titre {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.sousTitre {
+  margin: 0.1rem 0 0;
+  color: var(--am-attenue);
+  font-size: 0.85rem;
+}
+
+/* « ✓ Enregistré » : apparaît un moment après chaque modification (mode « Organiser »). */
+.enregistre {
+  color: var(--ifm-color-success-darkest);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+:global(html[data-theme="dark"]) .enregistre {
+  color: var(--ifm-color-success-lightest);
+}
+
+.enregistreVisible {
+  opacity: 1;
+  transition-duration: 0.1s;
+}
+
+/* Sélecteur de mode : légende « MODE » au-dessus d'un contrôle segmenté (le sens de chaque
+   mode est dans son infobulle). */
+.choixMode {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+
+.etiquetteMode {
+  color: var(--am-attenue);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.modes {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--am-bordure);
+  border-radius: 10px;
+  background: var(--ifm-color-emphasis-100);
+}
+
+.mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.95rem;
+  border-radius: 7px;
+  color: var(--am-attenue);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mode:hover {
+  background: var(--ifm-color-emphasis-200);
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
+}
+
+.modeActif,
+.modeActif:hover {
+  background: var(--ifm-color-primary);
+  color: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+}
+
+/* Thème sombre : vert primaire clair, texte foncé pour le contraste. */
+:global(html[data-theme="dark"]) .modeActif {
+  color: #142108;
+}
+
+/* ----- Barre collante : recherche, plein écran, sommaire ----- */
+
+.barre {
+  position: sticky;
+  top: var(--ifm-navbar-height);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0;
+  /* --ifm-background-color est transparent en thème clair : la barre chevaucherait le contenu. */
+  background: var(--ifm-background-surface-color);
+  border-bottom: 1px solid var(--am-bordure);
+}
+
+/* Bouton carré d'outil (plein écran). */
+.boutonOutil {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 10px;
+  background: var(--am-surface);
+  color: var(--ifm-font-color-base);
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.boutonOutil:hover {
+  border-color: var(--ifm-color-emphasis-500);
+  background: var(--ifm-color-emphasis-100);
+}
+
+/* ----- Aide et état vide ----- */
+
+.aide {
+  margin-bottom: 1rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--am-bordure);
+  border-radius: var(--am-rayon);
+  background: var(--am-surface);
+  font-size: 0.9rem;
+}
+
+.aide summary {
+  color: var(--am-attenue);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aide[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+.aide p {
+  margin: 0.75rem 0 0.25rem;
+  color: var(--am-attenue);
+}
+
+.etapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.etapes li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--am-bordure);
+  border-radius: var(--am-rayon);
+  background: var(--ifm-background-color);
+}
+
+.etapes li span:last-child {
+  color: var(--am-attenue);
+  font-size: 0.85rem;
+}
+
+.etapeIcone {
+  font-size: 1.5rem;
+}
+
+.vide {
+  padding: 2.5rem 1.5rem;
+  border: 2px dashed var(--ifm-color-emphasis-300);
+  border-radius: calc(var(--am-rayon) + 4px);
+  text-align: center;
+}
+
+.vide h2 {
+  margin: 0.5rem 0 0.25rem;
+}
+
+.vide > p {
+  margin-bottom: 1.25rem;
+  color: var(--am-attenue);
+}
+
+.vide .etapes {
+  margin-bottom: 1.5rem;
+}
+
+.videIcone {
+  font-size: 2.5rem;
+}
+
+.squelette {
+  height: 16rem;
+  border-radius: var(--am-rayon);
+  background: linear-gradient(90deg, var(--ifm-color-emphasis-100), var(--ifm-color-emphasis-200), var(--ifm-color-emphasis-100));
+  background-size: 200% 100%;
+  animation: chargement 1.2s ease-in-out infinite;
+}
+
+@keyframes chargement {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.chargement {
+  padding: 1rem;
+  color: var(--ifm-color-emphasis-600);
+  font-size: 0.9rem;
+}
+
+/* ----- Sections ----- */
+
+.section {
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border: 1px solid var(--am-bordure);
+  border-left: 5px solid var(--am-couleur, var(--ifm-color-primary));
+  border-radius: var(--am-rayon);
+  background: var(--am-surface);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  /* Le sommaire mène au titre de la section : laisser la place à la barre collante. */
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 7.5rem);
+}
+
+/* Section glissée par sa poignée (toutes les sections sont alors repliées). */
+.sectionDeplacee {
+  position: relative;
+  z-index: 5;
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.3);
+  opacity: 0.95;
+}
+
+.sectionAClasser {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.sectionSurvolee {
+  box-shadow: 0 0 0 2px var(--ifm-color-primary);
+}
+
+.enteteSection {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+}
+
+.chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--am-attenue);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.chevron:hover {
+  background: var(--ifm-color-emphasis-100);
+}
+
+.chevronReplie {
+  transform: rotate(-90deg);
+}
+
+.titreSection {
+  margin: 0;
+  color: var(--ifm-heading-color);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.actionsSection {
+  display: inline-flex;
+  gap: 0.15rem;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.section:hover .actionsSection,
+.actionsSection:focus-within {
+  opacity: 1;
+}
+
+/* Grille de deux colonnes : un bloc occupe les deux (pleine largeur) ou une seule (demi-largeur). */
+.listeElements {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.listeElements > * {
+  grid-column: 1 / -1;
+}
+
+.listeElements > .demi {
+  grid-column: auto;
+}
+
+.listeElements {
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  margin-top: 0.5rem;
+}
+
+.zoneVide {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.9rem;
+  border: 1px dashed var(--ifm-color-emphasis-300);
+  border-radius: 10px;
+  color: var(--ifm-color-emphasis-600);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* ----- Cartes (blocs) ----- */
+
+.carte {
+  position: relative;
+  padding: 0.35rem 0.75rem 0.25rem;
+  border: 1px solid var(--am-bordure);
+  border-radius: 10px;
+  background: var(--ifm-background-color);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.carte:hover {
+  border-color: var(--ifm-color-emphasis-300);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.12);
+}
+
+.carteDeplacee {
+  z-index: 10;
+  border-color: var(--ifm-color-primary);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.3);
+}
+
+.carteMasquage {
+  border-color: var(--ifm-color-primary);
+  box-shadow: 0 0 0 2px var(--ifm-color-primary-contrast-background);
+}
+
+.carteIntrouvable {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  color: var(--am-attenue);
+  font-size: 0.9rem;
+}
+
+.barreCarte {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.poignee {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--ifm-color-emphasis-500);
+  font-size: 1.15rem;
+  cursor: grab;
+  touch-action: none;
+}
+
+.poignee:hover {
+  background: var(--ifm-color-emphasis-100);
+  color: var(--ifm-font-color-base);
+}
+
+.poignee:active {
+  cursor: grabbing;
+}
+
+.source:hover {
+  color: var(--ifm-color-primary);
+  text-decoration: none;
+}
+
+/* « Voir dans la rencontre » : apparaît au survol de la carte (toujours visible sur écran tactile). */
+.voirSource {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--am-hauteur-petit);
+  padding: 0 0.75rem;
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: 999px;
+  color: var(--ifm-color-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.carte:hover .voirSource,
+.carte:focus-within .voirSource,
+.carte:hover .voirFlottant,
+.carte:focus-within .voirFlottant {
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .voirSource {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:global(html[data-theme="dark"]) .sourceNumero {
+  color: var(--ifm-color-primary-lightest);
+}
+
+.actionsCarte {
+  display: inline-flex;
+  gap: 0.1rem;
+  opacity: 0.6;
+  transition: opacity 0.15s ease;
+}
+
+.carte:hover .actionsCarte,
+.actionsCarte:focus-within,
+.carteMasquage .actionsCarte {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .actionsCarte,
+  .actionsSection {
+    opacity: 1;
+  }
+}
+
+.bandeauMasquage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  padding: 0.4rem 0.4rem 0.4rem 0.75rem;
+  border-radius: 8px;
+  background: var(--ifm-color-primary-contrast-background);
+  color: var(--ifm-color-primary-contrast-foreground);
+  font-size: 0.85rem;
+}
+
+.bandeauMasquage .bouton {
+  height: 1.9rem;
+  padding: 0 0.8rem;
+  font-size: 0.8rem;
+}
+
+.rendu :global(.theme-admonition) {
+  margin-bottom: 0.5rem;
+}
+
+.rendu > :last-child {
+  margin-bottom: 0.5rem;
+}
+
+/* Mode masquage : parties cliquables = titre, enfants du contenu, chaque élément des listes et chaque rangée des tableaux. */
+.masquageActif :global(:is(.theme-admonition:not(.theme-admonition .theme-admonition) > div:first-child:not(:last-child), .theme-admonition:not(.theme-admonition .theme-admonition) > div:last-child > :not(ul, ol, table), .theme-admonition:not(.theme-admonition .theme-admonition) > div:last-child > :is(ul, ol) > li, .theme-admonition:not(.theme-admonition .theme-admonition) > div:last-child > table > tbody > tr)) {
+  cursor: pointer;
+  border-radius: 4px;
+  outline: 2px dashed transparent;
+  outline-offset: 3px;
+  transition: outline-color 0.1s ease;
+}
+
+.masquageActif :global(:is(.theme-admonition:not(.theme-admonition .theme-admonition) > div:first-child:not(:last-child), .theme-admonition:not(.theme-admonition .theme-admonition) > div:last-child > :not(ul, ol, table), .theme-admonition:not(.theme-admonition .theme-admonition) > div:last-child > :is(ul, ol) > li, .theme-admonition:not(.theme-admonition .theme-admonition) > div:last-child > table > tbody > tr):hover) {
+  outline-color: var(--ifm-color-primary);
+}
+
+.note {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+
+.noteTitre {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--am-attenue);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.note textarea {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.65rem 1.2rem;
+  border: 1px solid var(--ifm-color-warning);
+  border-radius: 8px;
+  background: var(--ifm-color-warning-contrast-background);
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+}
+
+.note textarea:focus {
+  outline: 2px solid var(--ifm-color-warning);
+  outline-offset: 1px;
+}
+
+/* Note en mode « Consulter ». */
+.noteExamen {
+  margin: -0.2rem 0 0.5rem;
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid var(--ifm-color-warning);
+  border-radius: 0 6px 6px 0;
+  background: var(--ifm-color-warning-contrast-background);
+  color: var(--ifm-font-color-base);
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Écran étroit : une seule colonne pour organiser. */
+@media (max-width: 700px) {
+  .listeElements > .demi {
+    grid-column: 1 / -1;
+  }
+}
+
+.videExamen {
+  padding: 2rem;
+  border: 2px dashed var(--ifm-color-emphasis-300);
+  border-radius: var(--am-rayon);
+  color: var(--am-attenue);
+  text-align: center;
+}
+
+/* Mode « Consulter » : lecture seule, aucun lien vers la matière du site (comme à l'examen). */
+:global(.am-feuille--examen) .feuille :global(.am-rendu) a {
+  pointer-events: none;
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .titre {
+    font-size: 1.3rem;
+  }
+
+  .heroIcone {
+    display: none;
+  }
+
+  .choixMode {
+    align-items: flex-start;
+  }
+
+  .libelleOptionnel {
+    display: none;
+  }
+}
+
+/* ----- Sommaire (pastilles collantes vers chaque section) ----- */
+
+.sommaire {
+  display: flex;
+  flex-basis: 100%;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding: 0.15rem 0 0.1rem;
+  scrollbar-width: thin;
+}
+
+/* Premier élément du sommaire : replier ou déplier toutes les sections. */
+.boutonRepli {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  padding: 0;
+  border: 1px solid var(--am-bordure);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--am-attenue);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.boutonRepli:hover:not(:disabled) {
+  background: var(--ifm-color-emphasis-100);
+  color: var(--ifm-font-color-base);
+}
+
+.boutonRepli:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.separateurSommaire {
+  flex: none;
+  align-self: stretch;
+  width: 1px;
+  margin: 0.15rem 0.15rem;
+  background: var(--am-bordure);
+}
+
+.puceSommaire {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.4rem 0.2rem 0.6rem;
+  border: 1px solid var(--am-bordure);
+  border-left: 4px solid var(--am-couleur);
+  border-radius: 8px;
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.puceSommaire:hover {
+  background: var(--ifm-color-emphasis-100);
+  color: var(--ifm-font-color-base);
+  text-decoration: none;
+}
+
+/* Section en cours de lecture. */
+.puceActive,
+.puceActive:hover {
+  border-color: var(--am-couleur);
+  background: color-mix(in srgb, var(--am-couleur) 16%, var(--ifm-background-color));
+}
+
+.compteSommaire {
+  min-width: 1.3rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: var(--ifm-color-emphasis-200);
+  color: var(--am-attenue);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ----- Blocs à classer : rappel et suggestions ----- */
+
+.rappelAClasser {
+  border-color: var(--ifm-color-warning);
+  background: var(--ifm-color-warning-contrast-background);
+  color: var(--ifm-color-warning-contrast-foreground);
+}
+
+/* Rangée « 📂 Classer dans [✨ suggestion] ou [une autre section…] » des blocs à classer. */
+.classerDans {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.4rem 0.5rem 0.4rem 0.75rem;
+  border: 1px dashed var(--ifm-color-emphasis-400);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.classerDansLibelle {
+  color: var(--am-attenue);
+  font-weight: 600;
+}
+
+.classerDansOu {
+  color: var(--am-attenue);
+}
+
+.boutonClasser {
+  height: var(--am-hauteur-petit);
+  padding: 0 0.75rem;
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-color-primary);
+  font-size: 0.8rem;
+}
+
+.boutonClasser:hover {
+  background: var(--ifm-color-primary);
+  color: var(--ifm-background-surface-color);
+}
+
+.choixSectionBloc {
+  box-sizing: border-box;
+  height: var(--am-hauteur-petit);
+  padding: 0 0.6rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 999px;
+  background: var(--am-surface);
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 📂 « Déplacer vers… » : liste déroulante invisible posée sur l'icône. */
+.boutonDeplacerVers select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.boutonDeplacerVers:hover,
+.boutonDeplacerVers:focus-within {
+  background: var(--ifm-color-emphasis-100);
+}
+
+.boutonDeplacerVers:focus-within {
+  outline: 2px solid var(--ifm-color-primary);
+}
+
+.boutonSuggestion {
+  height: var(--am-hauteur-petit);
+  padding: 0 0.75rem;
+  font-size: 0.8rem;
+}
+
+/* Bas de la feuille (mode Organiser) : trier les sections. */
+.basFeuille {
+  display: flex;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Survol : fond vert pâle, texte vert (lisible en thème clair et sombre, aussi en surimpression). */
+.voirSource:hover,
+.voirFlottant .voirSource:hover {
+  background: var(--ifm-color-primary-contrast-background);
+  color: var(--ifm-color-primary-darkest);
+  text-decoration: none;
+}
+
+:global(html[data-theme="dark"]) .voirSource:hover {
+  color: var(--ifm-color-primary-lightest);
+}
+
+/* Mode « Consulter » : pas de barre ; le lien flotte au coin supérieur droit du bloc, au survol. */
+.voirFlottant {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.6rem;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.voirFlottant .voirSource {
+  background: var(--am-surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+  opacity: 1;
+  transform: none;
+}
+
+@media (hover: none) {
+  .voirFlottant {
+    opacity: 1;
+  }
+}
+
+/* Mode masquage : le bloc sert de repère au bouton « Toute la liste ». */
+.masquageActif {
+  position: relative;
+}
+
+.boutonListe {
+  position: absolute;
+  right: 0.5rem;
+  z-index: 2;
+  height: var(--am-hauteur-petit);
+  padding: 0 0.7rem;
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: 999px;
+  background: var(--am-surface);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+  color: var(--ifm-color-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.boutonListe:hover {
+  background: var(--ifm-color-primary-contrast-background);
+}
+
+/* ----- Outils : recherche, tout replier, plein écran ----- */
+
+.outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.recherche {
+  display: flex;
+  flex: 1 1 16rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.25rem;
+  padding: 0 0.4rem 0 0.75rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 999px;
+  background: var(--ifm-background-color);
+}
+
+.recherche:focus-within {
+  border-color: var(--ifm-color-primary);
+  box-shadow: 0 0 0 3px var(--ifm-color-primary-contrast-background);
+}
+
+.recherche input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.compteRecherche {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--ifm-color-primary-contrast-background);
+  color: var(--ifm-color-primary-darkest);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.navigationRecherche {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+}
+
+.navigationRecherche button {
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ifm-font-color-base);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.navigationRecherche button:hover {
+  background: var(--ifm-color-emphasis-200);
+}
+
+.aucunResultat {
+  background: var(--ifm-color-emphasis-200);
+  color: var(--am-attenue);
+}
+
+/* Bloc ou section sans le terme recherché : caché, mais gardé dans la page (texte encore lisible). */
+.horsRecherche {
+  display: none !important;
+}
+
+/* Plein écran : l'aide-mémoire seul, par-dessus le site (Échap pour quitter). */
+.pleinEcran {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  margin: 0;
+  /* Pas de marge intérieure en haut : la barre collante s'arrête au bord du contenu (sous cette marge),
+     le contenu qui défile serait visible au-dessus d'elle. L'espace vient de la marge du bandeau. */
+  padding: 0 2rem 2rem;
+  overflow: auto;
+  background: var(--ifm-background-surface-color);
+}
+
+.pleinEcran .hero {
+  margin-top: 1rem;
+}
+
+.pleinEcran .barre {
+  top: 0;
+}
+
+.pleinEcran .section {
+  scroll-margin-top: 7.5rem;
+}
+
+@media (max-width: 640px) {
+  .pleinEcran {
+    padding: 0 0.75rem 1rem;
+  }
+}
