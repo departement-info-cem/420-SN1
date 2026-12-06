@@ -187,7 +187,9 @@ const config = {
                         label: "Recettes",
                     },
                     {
-                        type: "docSidebar",
+                        // Mène à « Mon aide-mémoire » une fois connecté, sinon à la première page publique
+                        // (src/components/AideMemoire/NavbarAideMemoire.tsx)
+                        type: "custom-aideMemoire",
                         position: "left",
                         sidebarId: "aidememoire",
                         label: "Aide-mémoire",

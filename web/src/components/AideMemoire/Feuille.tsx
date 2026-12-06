@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import { useLocation } from "@docusaurus/router";
+import useBaseUrl from "@docusaurus/useBaseUrl";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import {
   DndContext,
@@ -26,6 +27,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { THEMES, THEME_A_CLASSER } from "@site/src/data/aideMemoire";
 import { useAideMemoire } from "./AideMemoireContext";
+import { useCompte } from "../Compte/CompteContext";
 import ElementFeuille from "./ElementFeuille";
 import { blocs, themeSuggere } from "./registre";
 import type { Section } from "./stockage";
@@ -274,8 +276,8 @@ function Sommaire({
       >
         <span aria-hidden="true">{toutReplie ? "⊞" : "⊟"}</span>
       </button>
-      {visibles.length >= 2 && <span className={styles.separateurSommaire} aria-hidden="true" />}
-      {visibles.length >= 2 && visibles.map((s) => (
+      {visibles.length > 0 && <span className={styles.separateurSommaire} aria-hidden="true" />}
+      {visibles.length > 0 && visibles.map((s) => (
         <a
           key={s.id}
           href={`#${ancreSection(s.id)}`}
@@ -352,7 +354,11 @@ function EtatVide() {
 
 export default function Feuille() {
   const am = useAideMemoire();
-  const { pret, aideMemoire, nombre } = am;
+  const { pret, aideMemoire, nombre, enregistrement, erreurChargement } = am;
+  const compte = useCompte();
+  const urlConnexion = useBaseUrl("/connexion");
+  // Visite directe sans session connue : vérifier s'il y en a une (charge Firebase).
+  useEffect(() => compte.demarrer(), [compte.demarrer]);
   const { pathname, search } = useLocation();
   // Deux modes : « Consulter » (par défaut, lecture seule, tel qu'à l'examen) et « Organiser » (?mode=organiser).
   // Version hors-ligne (examen) : seul le mode « Consulter » est offert.
@@ -487,18 +493,13 @@ export default function Feuille() {
     };
   }, [pret, examen, pleinEcran, aideMemoire, trouves]);
 
-  // Mode « Organiser » : « ✓ Enregistré » s'affiche un moment après chaque modification.
-  const premiereVersion = useRef(true);
+  // Mode « Organiser » : « ✓ Enregistré » s'affiche un moment quand le serveur confirme l'enregistrement.
   useEffect(() => {
-    if (!pret) return undefined;
-    if (premiereVersion.current) {
-      premiereVersion.current = false;
-      return undefined;
-    }
+    if (enregistrement !== "enregistre") return undefined;
     setEnregistre(true);
     const minuterie = window.setTimeout(() => setEnregistre(false), 2000);
     return () => window.clearTimeout(minuterie);
-  }, [aideMemoire, pret]);
+  }, [enregistrement, aideMemoire]);
 
   // Plein écran : Échap pour quitter, la page derrière ne défile plus.
   useEffect(() => {
@@ -590,6 +591,47 @@ export default function Feuille() {
   const aClasser = aideMemoire.sections.find((s) => s.id === THEME_A_CLASSER);
   const thematiques = aideMemoire.sections.filter((s) => s.id !== THEME_A_CLASSER);
 
+  // L'aide-mémoire est enregistré dans le compte : rien à montrer sans session autorisée.
+  if (horsLigne) {
+    return (
+      <div className={styles.page}>
+        <p className={styles.videExamen}>L'aide-mémoire personnalisé n'est pas disponible dans la version hors ligne du site.</p>
+      </div>
+    );
+  }
+  if (compte.statut === "anonyme" || compte.statut === "refuse") {
+    return (
+      <div className={styles.page}>
+        <div className={styles.vide}>
+          <div className={styles.videIcone} aria-hidden="true">
+            🔒
+          </div>
+          <h2>Connecte-toi pour accéder à ton aide-mémoire</h2>
+          <p>
+            {compte.statut === "refuse"
+              ? "Ton compte n'est pas (ou plus) inscrit au cours : l'aide-mémoire personnalisé n'est pas accessible."
+              : "Ton aide-mémoire personnalisé est enregistré dans ton compte du cours : connecte-toi pour le consulter et l'organiser."}
+          </p>
+          {compte.statut === "anonyme" && (
+            <Link className={clsx(styles.bouton, styles.boutonPrincipal)} to={urlConnexion}>
+              Se connecter
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  }
+  if (erreurChargement) {
+    return (
+      <div className={styles.page}>
+        <p className={styles.videExamen}>
+          {erreurChargement === "permission-denied"
+            ? "L'accès à ton aide-mémoire a été refusé par la base de données du cours. Si le problème persiste, avise ton enseignant·e."
+            : "Impossible de lire ton aide-mémoire pour l'instant. Vérifie ta connexion Internet, puis recharge la page."}
+        </p>
+      </div>
+    );
+  }
   if (!pret) {
     return (
       <div className={styles.page}>
@@ -686,8 +728,26 @@ export default function Feuille() {
         </div>
         <span className={styles.espace} />
         {!examen && (
-          <span className={clsx(styles.enregistre, enregistre && styles.enregistreVisible)} role="status">
-            {enregistre ? "✓ Enregistré" : ""}
+          <span
+            className={clsx(
+              styles.enregistre,
+              enregistrement === "erreur" && styles.enregistreErreur,
+              (enregistre || enregistrement === "enCours" || enregistrement === "erreur") && styles.enregistreVisible
+            )}
+            role="status"
+            title={
+              enregistrement === "erreur"
+                ? "Tes dernières modifications n'ont pas pu être enregistrées dans ton compte. Nouvel essai automatique; garde la page ouverte."
+                : undefined
+            }
+          >
+            {enregistrement === "erreur"
+              ? "⚠️ Non enregistré"
+              : enregistrement === "enCours"
+                ? "Enregistrement…"
+                : enregistre
+                  ? "✓ Enregistré"
+                  : ""}
           </span>
         )}
         {!horsLigne && (

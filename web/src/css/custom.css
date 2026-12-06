@@ -766,6 +766,11 @@ html.mdx-page .main-wrapper > main {
   font-weight: 700;
 }
 
+/* Réservé aux personnes connectées : caché tant que BadgeMenu.tsx n'a pas confirmé la session. */
+html:not([data-am-disponible]) .sidebar-mon-aide-memoire {
+  display: none;
+}
+
 /* Badge « blocs à classer » (src/components/AideMemoire/BadgeMenu.tsx) : même orange que le rappel
    « 📥 N blocs à classer » de la page. ::before, car ::after sert au soulignement du lien actif. */
 html[data-am-a-classer] :is(.navbar__link, .menu__link)[href$="/aidememoire/mon-aide-memoire"]::before {

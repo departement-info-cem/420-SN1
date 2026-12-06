@@ -4,8 +4,10 @@ Les étudiant·e·s **épinglent** (📌) des blocs de matière dans les rencont
 feuille personnelle (`/aidememoire/mon-aide-memoire`) : sections thématiques, ordre, largeur, parties masquées,
 notes. À l'examen, la feuille est consultée en **lecture seule** dans la version hors ligne du site.
 
-- Aucun serveur pour l'instant : la feuille est gardée dans le navigateur (`localStorage`). Le stockage
-  passe par un adaptateur (`stockage.ts`) pour permettre de brancher Firebase plus tard.
+- **Réservé aux personnes connectées** (compte du cours, voir `src/components/Compte`) : la feuille est
+  enregistrée dans Firestore (`aideMemoires/{uid}`). Sans session, l'entrée « Mon aide-mémoire », les boutons 📌
+  et le badge n'apparaissent pas, et la page invite à se connecter.
+- **Seuls l'étudiant et les enseignants de son groupe** peuvent lire sa feuille (section 4).
 - **La feuille ne contient que des références** aux blocs, jamais leur contenu : la page affiche toujours
   la version compilée du bloc. Impossible d'y ajouter autre chose que la matière du cours, même en
   modifiant le stockage du navigateur.
@@ -115,10 +117,12 @@ Le plugin local [`plugins/aide-memoire`](../../../plugins/aide-memoire) (déclar
 
 | Fichier | Rôle |
 | --- | --- |
-| `AideMemoireContext.tsx` | Fournisseur (monté dans `src/theme/Root.tsx`) : état de la feuille et toutes les actions (`basculer`, `classer`, `deplacerElement`, `placerSection`, `trierSections`, `definirMasques`, `definirNote`…). Retire les sections thématiques vides. |
-| `stockage.ts` | Modèle (`AideMemoire` → `Section` → `Element`), adaptateur `localStorage` et `normaliser`, qui valide tout ce qui vient du stockage (références, masques, longueurs maximales). |
+| `AideMemoireContext.tsx` | Fournisseur (monté dans `src/theme/Root.tsx`, sous `CompteProvider`) : lit et suit la feuille de la personne connectée dans Firestore, l'enregistre (envoi groupé) et fournit toutes les actions (`basculer`, `classer`, `deplacerElement`, `placerSection`, `trierSections`, `definirMasques`, `definirNote`…). Retire les sections thématiques vides. |
+| `stockage.ts` | Modèle (`AideMemoire` → `Section` → `Element`) et `normaliser`, qui valide tout ce qui est lu dans Firestore (références, masques, longueurs maximales). |
+| `NavbarAideMemoire.tsx` | Onglet « Aide-mémoire » de la navbar (type `custom-aideMemoire`) : « Mon aide-mémoire » une fois connecté, sinon la première page publique de la section. |
+| `BadgeMenu.tsx` | Badge « blocs à classer » des liens vers la page; pose `data-am-disponible` sur `<html>` (sans lui, l'entrée du menu est cachée). |
 | `registre.ts` | Accès au registre généré : `blocs`, `pages`, `urlSource` (lien « Voir dans la rencontre »), `ancreBloc`, `themeSuggere`. |
-| `BoutonEpingler.tsx` | Bouton 📌 autour des blocs des pages de cours; ancre `#am-<ref>` et mise en évidence du bloc ciblé. Aucun bouton dans la version hors ligne. |
+| `BoutonEpingler.tsx` | Bouton 📌 autour des blocs des pages de cours (personne connectée seulement); ancre `#am-<ref>` et mise en évidence du bloc ciblé. |
 | `Feuille.tsx` | La page : bandeau et sélecteur de mode, barre collante (recherche, plein écran, sommaire), sections, glisser-déposer (dnd-kit). |
 | `ElementFeuille.tsx` | Un bloc de la feuille : barre d'actions (mode Organiser), rangée « Classer dans », note, lien vers la rencontre. |
 | `BlocRendu.tsx` | Affiche le fragment MDX du bloc (chargé à la demande) et gère le masquage. |
@@ -129,13 +133,22 @@ La page elle-même est `docs/04-aidememoire/000-mon-aide-memoire.mdx` (`<Feuille
 
 ### Stockage
 
-| Clé `localStorage` | Contenu |
+| Où | Contenu |
 | --- | --- |
-| `sn1-aide-memoire` | la feuille : `{ version: 1, sections: [{ id, theme, elements: [{ ref, masques, note, demi }] }], modifieLe }` |
-| `sn1-aide-memoire-replis` | identifiants des sections repliées (préférence d'affichage seulement) |
+| Firestore `aideMemoires/{uid}` | la feuille : `{ courriel, version: 1, sections: [{ id, theme, elements: [{ ref, masques, note, demi }] }], modifieLe, majLe }` |
+| `localStorage` `sn1-aide-memoire-replis` | identifiants des sections repliées (préférence d'affichage seulement) |
+
+- Le document est suivi en direct (`onSnapshot`) : une modification faite dans un autre onglet ou sur un autre
+  appareil apparaît, sauf si des modifications locales attendent d'être envoyées (la plus récente gagne).
+- Les modifications sont **regroupées** : envoi 0,8 s après la dernière (une note tapée ou un glisser-déposer =
+  une seule écriture), et tout de suite si l'onglet est masqué ou la page quittée. Nouvel essai après 5 s en cas
+  d'erreur réseau. L'indicateur du mode Organiser affiche « Enregistrement… », « ✓ Enregistré » ou
+  « ⚠️ Non enregistré ». Cela garde le site sous les quotas gratuits de Firestore.
+- L'ancienne copie dans le navigateur (`localStorage` `sn1-aide-memoire`, avant Firestore) est effacée à la
+  connexion, pour qu'aucune feuille ne reste sur un ordinateur partagé.
 
 Limites appliquées par `normaliser` : 50 sections, 500 blocs par section, 300 masques par bloc,
-`NOTE_MAX` caractères par note.
+`NOTE_MAX` caractères par note. Un document Firestore est limité à 1 Mio.
 
 ### Masquage
 
@@ -158,15 +171,40 @@ Les parties masquées d'un bloc sont des identifiants (`Element.masques`) :
 
 ---
 
-## 4. Version hors ligne (examen)
+## 4. Sécurité (`firestore.rules`, à la racine du dépôt)
 
-`npm run offline` compile le site avec `OFFLINE=1` (`customFields.horsLigne` dans `docusaurus.config.js`) :
+Elle repose sur l'authentification du site (voir `functions/index.js` et `firestore.rules`) : connexion GitHub,
+adresse du Cégep vérifiée copiée dans le jeton de session (`courriel`) par la fonction de blocage, et liste
+d'autorisation `autorisations/{courriel}` relue à chaque requête.
 
-- la page n'offre que le mode **Consulter** (aucun sélecteur de mode, aucune modification possible);
-- aucun bouton 📌 dans les rencontres.
+| Qui | `aideMemoires/{uid}` |
+| --- | --- |
+| Le propriétaire (`uid` de la session), inscrit dans la liste | lit, crée, modifie |
+| Un enseignant dont la liste `groupes` contient le `groupe` de l'étudiant | lit seulement |
+| Le propriétaire, même retiré de la liste | supprime (droit à l'effacement) |
+| Toute autre personne, et toute requête `list` sur la collection | refusé |
 
-> La feuille est lue dans le `localStorage` du site où elle est consultée. Le transfert de la feuille vers la
-> version hors ligne (ou la consultation depuis un compte, avec Firebase) reste à mettre en place.
+- Le champ `courriel` du document doit être celui du jeton du propriétaire : un étudiant ne peut pas se
+  rattacher à un autre groupe. Le groupe est toujours relu dans `autorisations/{courriel}`, gérée par les
+  enseignants.
+- Les règles vérifient la forme du document (champs permis, `version`, 50 sections au plus, `majLe` = heure du
+  serveur). Le contenu est revalidé par `normaliser` à la lecture.
+- Liste d'autorisation : un étudiant a un `groupe` (chaîne); un enseignant a `groupes` (liste de chaînes). Pour
+  qu'un enseignant voie les feuilles d'un groupe, ajouter ce groupe à sa liste `groupes` dans la console Firebase.
+- **Tests** : [`firestore-tests/`](../../../../firestore-tests) vérifie ces accès dans l'émulateur
+  (`npm test`). Les lancer avant chaque déploiement des règles.
+- Déploiement des règles : `firebase deploy --only firestore:rules` (racine du dépôt).
+
+---
+
+## 5. Version hors ligne (examen)
+
+`npm run offline` compile le site avec `OFFLINE=1` (`customFields.horsLigne` dans `docusaurus.config.js`). Il n'y a
+aucune connexion dans cette version : la page indique que l'aide-mémoire personnalisé n'y est pas disponible, et
+aucun bouton 📌 n'apparaît.
+
+> La consultation de sa feuille pendant un examen hors ligne reste à concevoir (la feuille est dans le compte,
+> inaccessible sans connexion).
 
 Pour tester le build hors ligne : servir `build-offline` (par exemple `python -m http.server`) et ouvrir les
 pages avec le suffixe `.html`. Ne pas lancer une compilation pendant que le serveur de dev tourne : les deux

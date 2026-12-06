@@ -17,6 +17,7 @@ import {
   doc,
   getDoc,
   getFirestore,
+  onSnapshot,
   serverTimestamp,
   setDoc,
 } from "firebase/firestore";
@@ -131,4 +132,43 @@ export async function lireProfil(uid: string): Promise<Profil | null> {
 
 export function enregistrerProfil(uid: string, profil: Profil): Promise<void> {
   return setDoc(doc(db, "profils", uid), { ...profil, majLe: serverTimestamp() });
+}
+
+// ── Aide-mémoire personnalisé (src/components/AideMemoire) ────────────────────
+
+/**
+ * Document aideMemoires/{uid} : lu et modifié par son propriétaire, lu par les enseignants de son groupe
+ * (firestore.rules). Le courriel de la session y est ajouté : les règles s'en servent pour retrouver le groupe.
+ */
+export interface DonneesAideMemoire {
+  version: 1;
+  sections: unknown[];
+  modifieLe: number;
+}
+
+/**
+ * Suit l'aide-mémoire de la personne connectée (un autre onglet ou un autre appareil peut le modifier).
+ * `donnees` est null si le document n'existe pas encore; `enAttente` signale l'écho local d'une écriture
+ * pas encore confirmée par le serveur.
+ */
+export function ecouterAideMemoire(
+  uid: string,
+  rappel: (donnees: unknown | null, enAttente: boolean) => void,
+  erreur: (erreur: unknown) => void,
+): () => void {
+  return onSnapshot(
+    doc(db, "aideMemoires", uid),
+    (snap) => rappel(snap.exists() ? snap.data() : null, snap.metadata.hasPendingWrites),
+    erreur,
+  );
+}
+
+export function enregistrerAideMemoire(uid: string, courriel: string, donnees: DonneesAideMemoire): Promise<void> {
+  return setDoc(doc(db, "aideMemoires", uid), {
+    courriel,
+    version: donnees.version,
+    sections: donnees.sections,
+    modifieLe: Math.round(donnees.modifieLe),
+    majLe: serverTimestamp(),
+  });
 }

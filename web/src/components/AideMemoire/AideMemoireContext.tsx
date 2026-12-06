@@ -1,19 +1,33 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { NOTE_MAX, THEMES, THEME_A_CLASSER } from "@site/src/data/aideMemoire";
+import { chargerServices, useCompte } from "../Compte/CompteContext";
 import {
-  adaptateurLocal,
+  CLE_LOCALE_ANCIENNE,
   aideMemoireVide,
   normaliser,
   nouvelId,
-  type Adaptateur,
   type AideMemoire,
   type Element,
 } from "./stockage";
 
+/**
+ * État de l'enregistrement dans Firestore :
+ * - inactif : rien à enregistrer depuis l'ouverture de la page
+ * - enCours : modification en attente ou en cours d'envoi
+ * - enregistre : dernière modification confirmée par le serveur
+ * - erreur : l'envoi a échoué (nouvel essai automatique si l'erreur est passagère)
+ */
+export type EtatEnregistrement = "inactif" | "enCours" | "enregistre" | "erreur";
+
 export interface ActionsAideMemoire {
-  /** Le stockage a été lu (faux pendant le rendu serveur et le premier rendu). */
+  /** Une personne autorisée est connectée : l'aide-mémoire est offert (menu, boutons 📌, page). */
+  disponible: boolean;
+  /** La feuille de la personne connectée a été lue (faux sans session, pendant le chargement ou en cas d'erreur). */
   pret: boolean;
+  /** La feuille n'a pas pu être lue : code de l'erreur Firestore (ex. « permission-denied »), sinon null. */
+  erreurChargement: string | null;
+  enregistrement: EtatEnregistrement;
   aideMemoire: AideMemoire;
   nombre: number;
   estEpingle(ref: string): boolean;
@@ -53,32 +67,156 @@ function sansElement(a: AideMemoire, ref: string): AideMemoire {
   return { ...a, sections: a.sections.map((s) => ({ ...s, elements: s.elements.filter((e) => e.ref !== ref) })) };
 }
 
-export function AideMemoireProvider({
-  children,
-  adaptateur = adaptateurLocal,
-}: {
-  children: ReactNode;
-  adaptateur?: Adaptateur;
-}) {
+/** Délai sans modification avant l'envoi : une rafale de changements (note tapée, glisser) = une seule écriture. */
+const DELAI_ENVOI = 800;
+/** Nouvel essai après une erreur passagère (réseau). */
+const DELAI_NOUVEL_ESSAI = 5000;
+/** Erreurs qui ne se régleront pas d'elles-mêmes : pas de nouvel essai. */
+const ERREURS_DEFINITIVES = new Set(["permission-denied", "unauthenticated", "invalid-argument", "failed-precondition"]);
+
+/**
+ * Feuille de la personne connectée, enregistrée dans Firestore (aideMemoires/{uid}, voir firestore.rules).
+ * Sans session autorisée, rien n'est offert : la feuille est vide et `disponible` est faux.
+ */
+export function AideMemoireProvider({ children }: { children: ReactNode }) {
+  const { statut, uid, courriel } = useCompte();
+  const disponible = statut === "connecte" && !!uid && !!courriel;
   const [aideMemoire, setAideMemoire] = useState<AideMemoire>(aideMemoireVide);
   const [pret, setPret] = useState(false);
+  const [erreurChargement, setErreurChargement] = useState<string | null>(null);
+  const [enregistrement, setEnregistrement] = useState<EtatEnregistrement>("inactif");
   const courant = useRef(aideMemoire);
   courant.current = aideMemoire;
+  const pretRef = useRef(pret);
+  pretRef.current = pret;
 
+  // Envoi différé : `version` compte les modifications, `envoyee` la dernière confirmée par le serveur.
+  const uidActif = useRef<string | null>(null);
+  const courrielActif = useRef<string | null>(null);
+  const version = useRef(0);
+  const envoyee = useRef(0);
+  const minuterie = useRef<number | undefined>(undefined);
+  const enVol = useRef(false);
+
+  const envoyer = useCallback(async () => {
+    window.clearTimeout(minuterie.current);
+    minuterie.current = undefined;
+    const proprietaire = uidActif.current;
+    const adresse = courrielActif.current;
+    if (!proprietaire || !adresse || enVol.current || version.current === envoyee.current) return;
+    enVol.current = true;
+    const versionEnvoyee = version.current;
+    const a = courant.current;
+    try {
+      const services = await chargerServices();
+      await services.enregistrerAideMemoire(proprietaire, adresse, a);
+      if (uidActif.current !== proprietaire) return;
+      envoyee.current = Math.max(envoyee.current, versionEnvoyee);
+      setEnregistrement(version.current === envoyee.current ? "enregistre" : "enCours");
+    } catch (erreur) {
+      if (uidActif.current !== proprietaire) return;
+      console.error("Aide-mémoire non enregistré :", erreur);
+      setEnregistrement("erreur");
+      const code = (erreur as { code?: string })?.code ?? "";
+      if (!ERREURS_DEFINITIVES.has(code)) {
+        minuterie.current = window.setTimeout(() => void envoyer(), DELAI_NOUVEL_ESSAI);
+      }
+      return;
+    } finally {
+      enVol.current = false;
+    }
+    // Modifications faites pendant l'envoi.
+    if (version.current !== envoyee.current) {
+      minuterie.current = window.setTimeout(() => void envoyer(), DELAI_ENVOI);
+    }
+  }, []);
+
+  // Lecture et suivi de la feuille de la personne connectée.
   useEffect(() => {
-    const charger = () => setAideMemoire(normaliser(adaptateur.lire()));
-    charger();
-    setPret(true);
-    return adaptateur.ecouter(charger);
-  }, [adaptateur]);
+    if (!disponible || !uid || !courriel) {
+      uidActif.current = null;
+      courrielActif.current = null;
+      window.clearTimeout(minuterie.current);
+      setAideMemoire(aideMemoireVide());
+      setPret(false);
+      setErreurChargement(null);
+      setEnregistrement("inactif");
+      return undefined;
+    }
+    uidActif.current = uid;
+    courrielActif.current = courriel;
+    version.current = 0;
+    envoyee.current = 0;
+    setPret(false);
+    setErreurChargement(null);
+    // Ancienne copie locale (avant Firestore) : retirée du navigateur.
+    try {
+      window.localStorage.removeItem(CLE_LOCALE_ANCIENNE);
+    } catch {
+      // stockage inaccessible : rien à retirer
+    }
+    let annule = false;
+    let desabonner: (() => void) | undefined;
+    void chargerServices().then((services) => {
+      if (annule) return;
+      let premiere = true;
+      desabonner = services.ecouterAideMemoire(
+        uid,
+        (donnees, enAttente) => {
+          // Écho d'une écriture de cet onglet : déjà affichée.
+          if (enAttente) return;
+          const distante = donnees ? normaliser(donnees) : aideMemoireVide();
+          if (premiere) {
+            premiere = false;
+            courant.current = distante;
+            setAideMemoire(distante);
+            setPret(true);
+            return;
+          }
+          // Modification faite ailleurs (autre onglet ou appareil), seulement si rien n'attend d'être envoyé ici.
+          if (version.current === envoyee.current && distante.modifieLe > courant.current.modifieLe) {
+            courant.current = distante;
+            setAideMemoire(distante);
+          }
+        },
+        (erreur) => {
+          console.error("Aide-mémoire illisible :", erreur);
+          setErreurChargement((erreur as { code?: string })?.code || "inconnue");
+          setPret(false);
+        },
+      );
+    });
+    return () => {
+      annule = true;
+      desabonner?.();
+    };
+  }, [disponible, uid, courriel]);
+
+  // Page quittée ou onglet masqué : envoyer tout de suite ce qui attend.
+  useEffect(() => {
+    const vider = () => {
+      if (minuterie.current !== undefined && !enVol.current) void envoyer();
+    };
+    const surVisibilite = () => {
+      if (document.visibilityState === "hidden") vider();
+    };
+    document.addEventListener("visibilitychange", surVisibilite);
+    window.addEventListener("pagehide", vider);
+    return () => {
+      document.removeEventListener("visibilitychange", surVisibilite);
+      window.removeEventListener("pagehide", vider);
+    };
+  }, [envoyer]);
 
   /**
-   * Applique une modification et l'enregistre. Les sections thématiques vides sont retirées
+   * Applique une modification et planifie son enregistrement. Les sections thématiques vides sont retirées
    * (« À classer » reste toujours), sauf pendant un glisser-déposer : le bloc glissé peut quitter
    * puis réintégrer sa section, qui ne doit pas disparaître en route.
    */
   const modifier = useCallback(
     (f: (a: AideMemoire) => AideMemoire, garderVides = false) => {
+      // Sans feuille chargée (pas de session, chargement, erreur), aucune modification : rien ne serait enregistré.
+      if (!uidActif.current || !pretRef.current) return;
       const modifie = f(courant.current);
       const suivant = {
         ...modifie,
@@ -89,15 +227,20 @@ export function AideMemoireProvider({
       };
       courant.current = suivant;
       setAideMemoire(suivant);
-      adaptateur.ecrire(suivant);
+      version.current += 1;
+      setEnregistrement("enCours");
+      window.clearTimeout(minuterie.current);
+      minuterie.current = window.setTimeout(() => void envoyer(), DELAI_ENVOI);
     },
-    [adaptateur]
+    [envoyer]
   );
-
   const valeur = useMemo<ActionsAideMemoire>(() => {
     const refs = new Set(aideMemoire.sections.flatMap((s) => s.elements.map((e) => e.ref)));
     return {
+      disponible,
       pret,
+      erreurChargement,
+      enregistrement,
       aideMemoire,
       nombre: refs.size,
       estEpingle: (ref) => refs.has(ref),
@@ -195,7 +338,7 @@ export function AideMemoireProvider({
       vider: () => modifier(() => aideMemoireVide()),
       retirerSectionsVides: () => modifier((a) => a),
     };
-  }, [aideMemoire, pret, modifier]);
+  }, [aideMemoire, disponible, pret, erreurChargement, enregistrement, modifier]);
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }

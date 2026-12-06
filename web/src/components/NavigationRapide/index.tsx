@@ -27,7 +27,7 @@ interface Props extends DefaultNavbarItemProps {
  * absent ou introuvable. Comme l'élément docSidebar de Docusaurus, il reste
  * actif sur toutes les pages de la sidebar.
  */
-function LienSidebarNavbarItem({
+export function LienSidebarNavbarItem({
   sidebarId,
   docsPluginId,
   docIdCible,

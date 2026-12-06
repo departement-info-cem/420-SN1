@@ -192,6 +192,11 @@ kbd {
   color: var(--ifm-color-success-lightest);
 }
 
+.enregistreErreur,
+:global(html[data-theme="dark"]) .enregistreErreur {
+  color: var(--ifm-color-danger);
+}
+
 .enregistreVisible {
   opacity: 1;
   transition-duration: 0.1s;

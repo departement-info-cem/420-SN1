@@ -7,7 +7,8 @@ import { NOTE_MAX, THEMES, THEME_A_CLASSER } from "@site/src/data/aideMemoire";
  * /aidememoire/mon-aide-memoire affiche toujours la version compilée du bloc. Les données venant du stockage
  * sont validées par `normaliser`, qui rejette tout le reste.
  *
- * Le stockage passe par un `Adaptateur` : localStorage pour l'instant, Firestore plus tard.
+ * Chaque feuille est enregistrée dans Firestore (aideMemoires/{uid}), lisible par son propriétaire seulement
+ * (firestore.rules à la racine du dépôt). Voir AideMemoireContext.
  */
 
 /** « t », « 3 » ou « 3.1 » (voir Element.masques). */
@@ -41,12 +42,6 @@ export interface AideMemoire {
   modifieLe: number;
 }
 
-export interface Adaptateur {
-  lire(): unknown;
-  ecrire(aideMemoire: AideMemoire): void;
-  /** Appelle `rappel` quand les données changent ailleurs (autre onglet, autre appareil). */
-  ecouter(rappel: () => void): () => void;
-}
 
 const REF_VALIDE = /^[a-z0-9][a-z0-9/_-]{0,199}$/;
 const THEMES_CONNUS = new Set(THEMES.map((t) => t.cle));
@@ -69,6 +64,7 @@ export function normaliser(donnees: unknown): AideMemoire {
   const vus = new Set<string>();
   const idsSections = new Set<string>();
   const valides: Section[] = [];
+  // 50 sections au plus : garder synchronisé avec firestore.rules.
   for (const s of sections.slice(0, 50)) {
     if (!s || typeof s !== "object") continue;
     // Thème inconnu : les blocs de la section vont dans « À classer ».
@@ -106,30 +102,8 @@ export function normaliser(donnees: unknown): AideMemoire {
   return { version: 1, sections: valides, modifieLe: typeof modifieLe === "number" ? modifieLe : 0 };
 }
 
-const CLE_LOCALE = "sn1-aide-memoire";
-
-/** Stockage dans le navigateur (localStorage), synchronisé entre les onglets. */
-export const adaptateurLocal: Adaptateur = {
-  lire() {
-    try {
-      const brut = window.localStorage.getItem(CLE_LOCALE);
-      return brut ? JSON.parse(brut) : null;
-    } catch {
-      return null;
-    }
-  },
-  ecrire(aideMemoire) {
-    try {
-      window.localStorage.setItem(CLE_LOCALE, JSON.stringify(aideMemoire));
-    } catch {
-      // Stockage plein ou désactivé (navigation privée) : l'aide-mémoire reste en mémoire.
-    }
-  },
-  ecouter(rappel) {
-    const surStockage = (e: StorageEvent) => {
-      if (e.key === CLE_LOCALE) rappel();
-    };
-    window.addEventListener("storage", surStockage);
-    return () => window.removeEventListener("storage", surStockage);
-  },
-};
+/**
+ * Ancienne copie de la feuille dans le navigateur (avant Firestore). Elle est effacée à la connexion :
+ * sur un ordinateur partagé, la feuille d'une personne ne doit pas rester dans le navigateur.
+ */
+export const CLE_LOCALE_ANCIENNE = "sn1-aide-memoire";

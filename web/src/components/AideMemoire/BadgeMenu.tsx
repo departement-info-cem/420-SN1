@@ -13,17 +13,27 @@ import { useAideMemoire } from "./AideMemoireContext";
  * - Tant qu'il y a des blocs à classer, ces liens ouvrent la page en mode « Organiser ».
  * - Absent de la version hors ligne.
  *
- * Le badge est dessiné en CSS (src/css/custom.css) à partir de deux attributs posés sur <html> :
+ * Le badge est dessiné en CSS (src/css/custom.css) à partir d'attributs posés sur <html> :
  * data-am-a-classer (présent s'il y a des blocs à classer) et la variable --am-a-classer (le nombre).
  * Ainsi, il suit les liens même quand Docusaurus les recrée (changement de page, menu mobile).
+ *
+ * Pose aussi data-am-disponible sur <html> quand une personne autorisée est connectée : sans lui, l'entrée
+ * « Mon aide-mémoire » du menu de gauche est cachée (custom.css).
  */
 export default function BadgeMenu(): null {
-  const { pret, aideMemoire } = useAideMemoire();
+  const { disponible, pret, aideMemoire } = useAideMemoire();
   const horsLigne = !!useDocusaurusContext().siteConfig.customFields?.horsLigne;
   const history = useHistory();
   const cheminPage = useBaseUrl("/aidememoire/mon-aide-memoire");
   const nombre = aideMemoire.sections.find((s) => s.id === THEME_A_CLASSER)?.elements.length ?? 0;
   const precedent = useRef<number | null>(null);
+
+  // Entrée « Mon aide-mémoire » du menu : affichée seulement pour une personne connectée.
+  useEffect(() => {
+    const html = document.documentElement;
+    if (disponible && !horsLigne) html.dataset.amDisponible = "";
+    else delete html.dataset.amDisponible;
+  }, [disponible, horsLigne]);
 
   // Nombre affiché par le badge.
   useEffect(() => {

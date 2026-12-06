@@ -10,7 +10,8 @@ import styles from "./styles.module.css";
 /**
  * Bloc de matière épinglable : affiche, au survol (toujours sur écran tactile), un bouton qui ajoute
  * le bloc à l'aide-mémoire personnalisé ou l'en retire. Utilisé par src/theme/Admonition et CodeBlock.
- * Aucun bouton dans la version hors-ligne (examen) : l'aide-mémoire n'y est plus modifiable.
+ * Le bouton n'apparaît que pour une personne connectée et autorisée, une fois sa feuille lue (l'aide-mémoire
+ * est enregistré dans son compte); jamais dans la version hors-ligne (examen).
  *
  * Le bloc porte l'ancre #am-<id> : le lien « Voir dans la rencontre » de l'aide-mémoire y mène,
  * fait défiler jusqu'au bloc (après le changement d'onglet) et le met brièvement en évidence.
@@ -26,7 +27,7 @@ export default function BlocEpinglable({
 }) {
   const isBrowser = useIsBrowser();
   const horsLigne = !!useDocusaurusContext().siteConfig.customFields?.horsLigne;
-  const { pret, estEpingle, basculer } = useAideMemoire();
+  const { disponible, pret, estEpingle, basculer } = useAideMemoire();
   const epingle = pret && estEpingle(amId);
   const ancre = ancreBloc(amId);
   const racine = useRef<HTMLDivElement>(null);
@@ -53,7 +54,7 @@ export default function BlocEpinglable({
       className={clsx(styles.bloc, type === "code" ? styles.blocCode : styles.blocAdmonition, cible && styles.blocCible)}
     >
       {children}
-      {isBrowser && !horsLigne && (
+      {isBrowser && !horsLigne && disponible && pret && (
         <button
           type="button"
           className={clsx(styles.bouton, epingle && styles.boutonEpingle)}

@@ -1,12 +1,18 @@
 rules_version = '2';
 
 // Règles de l'espace du cours 420-SN1 (site web/src/components/Compte).
+// Avant de déployer : lancer les tests (firestore-tests/, « npm test ») et les compléter au besoin.
 // Déploiement : firebase deploy --only firestore:rules
 //
 // autorisations/{courriel} : liste d'autorisation gérée par les enseignants
-//   { role: "etudiant" | "enseignant", groupe: string, ajouteLe: timestamp }
+//   étudiant :   { role: "etudiant", groupe: string, ajouteLe: timestamp }
+//   enseignant : { role: "enseignant", groupes: [string, …], ajouteLe: timestamp }
 // profils/{uid} : profil ludique géré par l'étudiant
 //   { courriel, surnom, avatar: data URL | null, majLe: timestamp }
+// aideMemoires/{uid} : aide-mémoire personnalisé (web/src/components/AideMemoire)
+//   { courriel, version: 1, sections: [{ id, theme, elements: [{ ref, masques, note, demi }] }], modifieLe: int,
+//     majLe: timestamp }
+//   Lu par l'étudiant et par les enseignants dont la liste « groupes » contient le groupe de l'étudiant.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -48,12 +54,28 @@ service cloud.firestore {
             && a.matches('^data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$'));
     }
 
+    // Un étudiant appartient à un groupe; un enseignant en a plusieurs (liste « groupes »).
+    // « groupe » reste accepté pour un enseignant (anciens documents), mais ne donne accès à rien.
     function autorisationValide(c, d) {
       return c.matches('^[a-z0-9._-]+@cegepmontpetit[.]ca$')
-        && d.keys().hasOnly(['role', 'groupe', 'ajouteLe'])
+        && d.keys().hasOnly(['role', 'groupe', 'groupes', 'ajouteLe'])
         && d.role in ['etudiant', 'enseignant']
-        && d.groupe is string && d.groupe.size() <= 10
+        && (!('groupe' in d) || (d.groupe is string && d.groupe.size() <= 10))
+        && (!('groupes' in d) || (d.role == 'enseignant' && d.groupes is list && d.groupes.size() <= 30))
+        && (d.role != 'etudiant' || 'groupe' in d)
         && d.ajouteLe == request.time;
+    }
+
+    // L'enseignant connecté a le groupe de cet étudiant dans sa liste « groupes ». Le groupe est relu dans
+    // l'autorisation de l'étudiant (gérée par les enseignants), jamais dans un champ qu'il peut écrire lui-même.
+    function enseigneA(courrielEtudiant) {
+      let mienne = get(cheminAutorisation()).data;
+      let sienne = get(/databases/$(database)/documents/autorisations/$(courrielEtudiant)).data;
+      return enseignant()
+        && sienne.role == 'etudiant'
+        && sienne.groupe is string
+        && mienne.get('groupes', []) is list
+        && sienne.groupe in mienne.get('groupes', []);
     }
 
     match /autorisations/{c} {
@@ -89,6 +111,32 @@ service cloud.firestore {
 
       // Droit à l'effacement (l'étudiant) et fin de session (l'enseignant).
       allow delete: if (connecte() && uid == request.auth.uid) || enseignant();
+    }
+
+    // Aide-mémoire personnalisé :
+    // - le propriétaire le lit et le modifie;
+    // - un enseignant le lit (lecture seule) s'il a le groupe de l'étudiant dans sa liste « groupes »;
+    // - personne d'autre, et pas de « list » sur la collection : on lit un document précis, jamais l'ensemble.
+    // Le courriel enregistré est forcément celui de la session du propriétaire : il sert à retrouver son groupe.
+    // Le contenu (références de blocs, masques, notes) est revalidé par le site à la lecture (normaliser dans
+    // web/src/components/AideMemoire/stockage.ts) : les règles vérifient la forme et les bornes du document.
+    // Garder synchronisé avec stockage.ts (50 sections au plus).
+    match /aideMemoires/{uid} {
+      allow get: if autorise() && uid == request.auth.uid;
+      allow get: if enseigneA(resource.data.courriel);
+
+      allow create, update: if autorise() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['courriel', 'version', 'sections', 'modifieLe', 'majLe'])
+        && request.resource.data.keys().hasAll(['courriel', 'version', 'sections', 'modifieLe', 'majLe'])
+        && request.resource.data.courriel == courriel()
+        && request.resource.data.version == 1
+        && request.resource.data.sections is list
+        && request.resource.data.sections.size() <= 50
+        && request.resource.data.modifieLe is int
+        && request.resource.data.majLe == request.time;
+
+      // Droit à l'effacement : même une personne retirée de la liste peut supprimer sa feuille.
+      allow delete: if connecte() && uid == request.auth.uid;
     }
 
     // Tout le reste est refusé.

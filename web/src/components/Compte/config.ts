@@ -27,7 +27,10 @@ export type Role = "etudiant" | "enseignant";
 /** Document autorisations/{courriel} : géré par les enseignants. */
 export interface Autorisation {
   role: Role;
+  /** Groupe de l'étudiant. */
   groupe?: string;
+  /** Groupes de l'enseignant (donne accès en lecture aux aide-mémoires de ces groupes, voir firestore.rules). */
+  groupes?: string[];
 }
 
 /** Document profils/{uid} : géré par l'étudiant. */

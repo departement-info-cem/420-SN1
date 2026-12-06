@@ -1,0 +1,228 @@
+/**
+ * Tests des règles de sécurité Firestore du site 420-SN1 (../firestore.rules), exécutés dans l'émulateur.
+ * Lancer avec « npm test » (voir README.md).
+ *
+ * MODÈLE DE SÉCURITÉ TESTÉ
+ * - Connexion GitHub seulement. La fonction de blocage (../functions/index.js) copie l'adresse du Cégep vérifiée
+ *   dans le jeton de session (revendication « courriel »). Ici, on simule ce jeton : authenticatedContext(uid,
+ *   { courriel }). Sans cette revendication, ou avec une adresse hors du Cégep, aucun accès.
+ * - Liste d'autorisation autorisations/{courriel}, gérée par les enseignants et relue à chaque requête :
+ *   étudiant { role: "etudiant", groupe }, enseignant { role: "enseignant", groupes: [...] }.
+ *   Retirer une adresse de la liste coupe l'accès immédiatement.
+ * - aideMemoires/{uid} (aide-mémoire personnalisé, ../web/src/components/AideMemoire) :
+ *   EXIGENCE DE L'ENSEIGNANT : seuls l'étudiant et les enseignants qui ont son groupe dans leur liste « groupes »
+ *   peuvent lire sa feuille. Les enseignants ne la modifient pas. Personne ne peut lister la collection.
+ * - Loi 25 : chacun peut supprimer ses propres données, même après son retrait de la liste.
+ *
+ * SI UN TEST ÉCHOUE après une modification de firestore.rules : vérifier d'abord la règle. Un test ne se change
+ * que si l'exigence elle-même a changé (et on met alors à jour le commentaire d'intention du groupe de tests).
+ *
+ * TÉMOINS : assertFails réussit dès que Firestore refuse, quelle qu'en soit la cause (des règles cassées qui
+ * refusent tout feraient aussi « réussir » un refus). Chaque refus de forme est donc précédé d'une écriture valide
+ * qui ne diffère que par le point testé (casForme), et chaque refus d'accès a un cas « permis » sur le même
+ * document (le propriétaire, ou l'enseignant du bon groupe).
+ *
+ * NON COUVERT ICI
+ * - Le contenu des sections (références de blocs, masques, notes) : les règles n'en vérifient que la forme
+ *   générale; le site le revalide à la lecture (normaliser dans web/src/components/AideMemoire/stockage.ts).
+ * - La fonction de blocage (functions/index.js) : l'émulateur d'authentification n'est pas utilisé.
+ * - Les profils : seulement deux cas de non-régression (lecture par un enseignant, refus entre étudiants).
+ */
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+  setDoc,
+  setLogLevel,
+  Timestamp,
+  updateDoc,
+} from "firebase/firestore";
+
+// Les refus attendus produisent sinon un avertissement PERMISSION_DENIED par cas.
+setLogLevel("silent");
+
+const ici = dirname(fileURLToPath(import.meta.url));
+const env = await initializeTestEnvironment({
+  projectId: "demo-sn1",
+  // REGLES : autre fichier de règles à tester (ex. une version modifiée exprès pour vérifier que les tests la refusent).
+  firestore: { rules: readFileSync(process.env.REGLES ?? join(ici, "..", "firestore.rules"), "utf8"), host: "127.0.0.1", port: 8080 },
+});
+
+// ── Personnes fictives ─────────────────────────────────────────────────────────
+// Chaque cas repart de ces données (initialiser), pour que les cas soient indépendants.
+const etudiantA = { uid: "uid-etudiant-a", courriel: "etudiant.a@cegepmontpetit.ca" }; // groupe 1010
+const etudiantB = { uid: "uid-etudiant-b", courriel: "etudiant.b@cegepmontpetit.ca" }; // groupe 1010, sans feuille
+const etudiantAutreGroupe = { uid: "uid-etudiant-c", courriel: "etudiant.c@cegepmontpetit.ca" }; // groupe 2020
+const etudiantRetire = { uid: "uid-etudiant-x", courriel: "etudiant.x@cegepmontpetit.ca" }; // absent de la liste
+const profGroupe1010 = { uid: "uid-prof-1010", courriel: "prof.1010@cegepmontpetit.ca" }; // groupes [1010, 3030]
+const profGroupe2020 = { uid: "uid-prof-2020", courriel: "prof.2020@cegepmontpetit.ca" }; // groupes [2020]
+const profAncienFormat = { uid: "uid-prof-ancien", courriel: "prof.ancien@cegepmontpetit.ca" }; // groupe "1010" sans « groupes »
+
+async function initialiser() {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const t = Timestamp.now();
+    const autoriser = (p, donnees) => setDoc(doc(db, "autorisations", p.courriel), { ...donnees, ajouteLe: t });
+    await autoriser(etudiantA, { role: "etudiant", groupe: "1010" });
+    await autoriser(etudiantB, { role: "etudiant", groupe: "1010" });
+    await autoriser(etudiantAutreGroupe, { role: "etudiant", groupe: "2020" });
+    await autoriser(profGroupe1010, { role: "enseignant", groupes: ["1010", "3030"] });
+    await autoriser(profGroupe2020, { role: "enseignant", groupes: ["2020"] });
+    await autoriser(profAncienFormat, { role: "enseignant", groupe: "1010" });
+    const feuille = (p) => setDoc(doc(db, "aideMemoires", p.uid), { courriel: p.courriel, version: 1, sections: [], modifieLe: 1, majLe: t });
+    await feuille(etudiantA);
+    await feuille(etudiantAutreGroupe);
+    await feuille(profGroupe1010);
+    await feuille(etudiantRetire); // feuille créée avant son retrait de la liste
+  });
+}
+
+/** Firestore vu par cette personne (jeton avec la revendication « courriel », comme après la fonction de blocage). */
+const db = (p) => env.authenticatedContext(p.uid, { courriel: p.courriel }).firestore();
+const feuilleDe = (vu, proprietaire) => doc(vu, "aideMemoires", proprietaire.uid);
+
+/** Feuille valide, telle que le site l'enregistre (web/src/components/Compte/services.ts). */
+const feuilleValide = (courriel, changements = {}) => ({
+  courriel,
+  version: 1,
+  sections: [
+    { id: "a-classer", theme: "a-classer", elements: [{ ref: "rencontre5/for/info-x", masques: ["t", "3.1"], note: "note", demi: false }] },
+  ],
+  modifieLe: Date.now(),
+  majLe: serverTimestamp(),
+  ...changements,
+});
+
+// ── Exécution ──────────────────────────────────────────────────────────────────
+let reussis = 0;
+const echecs = [];
+const PERMIS = true;
+const REFUSE = false;
+
+async function cas(nom, attendu, operation) {
+  await initialiser();
+  try {
+    await (attendu ? assertSucceeds(operation()) : assertFails(operation()));
+    reussis++;
+    console.log(`  ✓ ${nom}`);
+  } catch (erreur) {
+    echecs.push(nom);
+    console.log(`  ✗ ${nom} (attendu : ${attendu ? "permis" : "refusé"}) ${erreur.message?.split("\n")[0] ?? ""}`);
+  }
+}
+
+/**
+ * Refus d'une feuille mal formée, avec témoin : la même écriture sans la modification doit d'abord réussir.
+ * `modifier` reçoit une feuille valide de l'étudiant A et la rend invalide sur un seul point.
+ */
+async function casForme(nom, modifier) {
+  await cas(nom, REFUSE, async () => {
+    const ref = feuilleDe(db(etudiantA), etudiantA);
+    await assertSucceeds(setDoc(ref, feuilleValide(etudiantA.courriel))); // témoin
+    return setDoc(ref, modifier(feuilleValide(etudiantA.courriel)));
+  });
+}
+
+function groupe(titre, intention) {
+  console.log(`\n${titre}\n  (${intention})`);
+}
+
+// ── aideMemoires ───────────────────────────────────────────────────────────────
+
+groupe("Propriétaire", "l'étudiant gère sa propre feuille");
+await cas("A lit sa feuille", PERMIS, () => getDoc(feuilleDe(db(etudiantA), etudiantA)));
+await cas("B lit sa feuille pas encore créée (le site la crée à la première modification)", PERMIS, () =>
+  getDoc(feuilleDe(db(etudiantB), etudiantB)));
+await cas("A remplace sa feuille", PERMIS, () => setDoc(feuilleDe(db(etudiantA), etudiantA), feuilleValide(etudiantA.courriel)));
+await cas("B crée sa feuille", PERMIS, () => setDoc(feuilleDe(db(etudiantB), etudiantB), feuilleValide(etudiantB.courriel)));
+await cas("A supprime sa feuille", PERMIS, () => deleteDoc(feuilleDe(db(etudiantA), etudiantA)));
+
+groupe(
+  "Forme du document",
+  "le courriel enregistré sert à retrouver le groupe : il doit être celui de la session; champs et bornes contrôlés",
+);
+await casForme("courriel d'un étudiant d'un autre groupe (s'y rattacher)", (f) => ({ ...f, courriel: etudiantAutreGroupe.courriel }));
+await casForme("champ supplémentaire (ex. groupe)", (f) => ({ ...f, groupe: "2020" }));
+await casForme("courriel manquant", ({ courriel, ...f }) => f);
+await casForme("majLe fourni par le client (doit être l'heure du serveur)", (f) => ({ ...f, majLe: Timestamp.now() }));
+await casForme("version 2", (f) => ({ ...f, version: 2 }));
+await casForme("51 sections (maximum 50, comme stockage.ts)", (f) => ({ ...f, sections: Array.from({ length: 51 }, (_, i) => ({ id: `s${i}` })) }));
+await cas("50 sections (borne permise)", PERMIS, () =>
+  setDoc(feuilleDe(db(etudiantA), etudiantA), feuilleValide(etudiantA.courriel, { sections: Array.from({ length: 50 }, (_, i) => ({ id: `s${i}` })) })));
+await casForme("sections n'est pas une liste", (f) => ({ ...f, sections: { a: 1 } }));
+await casForme("modifieLe décimal", (f) => ({ ...f, modifieLe: 1.5 }));
+await cas("mise à jour partielle qui ne change que le courriel", REFUSE, async () => {
+  const ref = feuilleDe(db(etudiantA), etudiantA);
+  await assertSucceeds(updateDoc(ref, { modifieLe: 2, majLe: serverTimestamp() })); // témoin
+  return updateDoc(ref, { courriel: etudiantAutreGroupe.courriel, majLe: serverTimestamp() });
+});
+
+groupe("Autres étudiants", "personne d'autre que le propriétaire et les enseignants de son groupe ne lit la feuille");
+await cas("B (même groupe) lit la feuille de A", REFUSE, () => getDoc(feuilleDe(db(etudiantB), etudiantA)));
+await cas("étudiant d'un autre groupe lit la feuille de A", REFUSE, () => getDoc(feuilleDe(db(etudiantAutreGroupe), etudiantA)));
+await cas("B écrit dans la feuille de A", REFUSE, () => setDoc(feuilleDe(db(etudiantB), etudiantA), feuilleValide(etudiantB.courriel)));
+await cas("B écrit dans la feuille de A avec le courriel de A", REFUSE, () =>
+  setDoc(feuilleDe(db(etudiantB), etudiantA), feuilleValide(etudiantA.courriel)));
+await cas("B supprime la feuille de A", REFUSE, () => deleteDoc(feuilleDe(db(etudiantB), etudiantA)));
+await cas("A liste la collection", REFUSE, () => getDocs(collection(db(etudiantA), "aideMemoires")));
+
+groupe(
+  "Enseignants",
+  "exigence : lecture seule, et seulement pour les groupes de sa liste « groupes »",
+);
+await cas("prof 1010 lit la feuille de A (groupe 1010)", PERMIS, () => getDoc(feuilleDe(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 lit la feuille d'un étudiant du groupe 2020", REFUSE, () => getDoc(feuilleDe(db(profGroupe1010), etudiantAutreGroupe)));
+await cas("prof 2020 lit la feuille d'un étudiant du groupe 2020", PERMIS, () => getDoc(feuilleDe(db(profGroupe2020), etudiantAutreGroupe)));
+await cas("prof 2020 lit la feuille de A (groupe 1010)", REFUSE, () => getDoc(feuilleDe(db(profGroupe2020), etudiantA)));
+await cas("prof à l'ancien format (groupe 1010, sans « groupes ») lit A", REFUSE, () =>
+  getDoc(feuilleDe(db(profAncienFormat), etudiantA)));
+await cas("prof 1010 modifie la feuille de A", REFUSE, () => setDoc(feuilleDe(db(profGroupe1010), etudiantA), feuilleValide(etudiantA.courriel)));
+await cas("prof 1010 supprime la feuille de A", REFUSE, () => deleteDoc(feuilleDe(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 liste la collection", REFUSE, () => getDocs(collection(db(profGroupe1010), "aideMemoires")));
+await cas("prof 2020 lit la feuille du prof 1010", REFUSE, () => getDoc(feuilleDe(db(profGroupe2020), profGroupe1010)));
+await cas("prof 1010 lit sa propre feuille", PERMIS, () => getDoc(feuilleDe(db(profGroupe1010), profGroupe1010)));
+await cas("prof 1010 lit une feuille inexistante", REFUSE, () => getDoc(doc(db(profGroupe1010), "aideMemoires", "inconnu")));
+
+groupe("Sans session valide", "la revendication « courriel » (adresse du Cégep) et la liste d'autorisation sont exigées");
+await cas("visiteur anonyme lit la feuille de A", REFUSE, () => getDoc(feuilleDe(env.unauthenticatedContext().firestore(), etudiantA)));
+await cas("session de A sans revendication « courriel »", REFUSE, () =>
+  getDoc(feuilleDe(env.authenticatedContext(etudiantA.uid, {}).firestore(), etudiantA)));
+await cas("session de A avec une adresse hors du Cégep", REFUSE, () =>
+  getDoc(feuilleDe(env.authenticatedContext(etudiantA.uid, { courriel: "etudiant.a@gmail.com" }).firestore(), etudiantA)));
+await cas("étudiant retiré de la liste lit sa feuille", REFUSE, () => getDoc(feuilleDe(db(etudiantRetire), etudiantRetire)));
+await cas("étudiant retiré de la liste modifie sa feuille", REFUSE, () =>
+  setDoc(feuilleDe(db(etudiantRetire), etudiantRetire), feuilleValide(etudiantRetire.courriel)));
+await cas("étudiant retiré de la liste supprime sa feuille (loi 25)", PERMIS, () => deleteDoc(feuilleDe(db(etudiantRetire), etudiantRetire)));
+
+// ── autorisations ──────────────────────────────────────────────────────────────
+
+groupe("Liste d'autorisation", "un étudiant a un « groupe », un enseignant une liste « groupes »; seuls les enseignants la gèrent");
+const autorisation = (courriel) => doc(db(profGroupe1010), "autorisations", courriel);
+await cas("un enseignant ajoute un enseignant avec groupes (liste)", PERMIS, () =>
+  setDoc(autorisation("nouveau.prof@cegepmontpetit.ca"), { role: "enseignant", groupes: ["1010"], ajouteLe: serverTimestamp() }));
+await cas("un enseignant ajoute un étudiant avec groupe", PERMIS, () =>
+  setDoc(autorisation("nouvel.etudiant@cegepmontpetit.ca"), { role: "etudiant", groupe: "1010", ajouteLe: serverTimestamp() }));
+await cas("un enseignant ajoute un étudiant sans groupe", REFUSE, () =>
+  setDoc(autorisation("nouvel.etudiant@cegepmontpetit.ca"), { role: "etudiant", ajouteLe: serverTimestamp() }));
+await cas("un enseignant ajoute un étudiant avec une liste groupes", REFUSE, () =>
+  setDoc(autorisation("nouvel.etudiant@cegepmontpetit.ca"), { role: "etudiant", groupe: "1010", groupes: ["2020"], ajouteLe: serverTimestamp() }));
+await cas("A change son propre groupe", REFUSE, () => updateDoc(doc(db(etudiantA), "autorisations", etudiantA.courriel), { groupe: "2020" }));
+
+// ── profils (non-régression seulement) ────────────────────────────────────────
+
+groupe("Profils", "non-régression des règles existantes");
+await cas("un enseignant lit le profil de B", PERMIS, () => getDoc(doc(db(profGroupe1010), "profils", etudiantB.uid)));
+await cas("A lit le profil de B", REFUSE, () => getDoc(doc(db(etudiantA), "profils", etudiantB.uid)));
+
+console.log(`\n${reussis} réussis, ${echecs.length} échoués`);
+if (echecs.length) console.log(`Échecs :\n${echecs.map((n) => `  - ${n}`).join("\n")}`);
+await env.cleanup();
+process.exit(echecs.length ? 1 : 0);
