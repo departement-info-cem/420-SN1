@@ -1,6 +1,5 @@
 import React, { type JSX } from "react";
 import Link from "@docusaurus/Link";
-import { ancreRencontre } from "./ancre";
 import styles from "./styles.module.css";
 
 /**
@@ -36,7 +35,7 @@ export default function MessageSolutionsGuidees({ rencontre }: { rencontre: numb
           étudiant. Servez-vous-en après avoir vraiment tenté l'exercice : pour valider votre démarche, ou pour repartir
           après être resté bloqué un bon moment.
         </p>
-        <Link className="button button--primary button--sm" to={`/mon-espace#${ancreRencontre(rencontre)}`}>
+        <Link className="button button--primary button--sm" to={`/mon-espace?solutions-rencontre=${rencontre}`}>
           Voir les solutions guidées de la rencontre {rencontre}
         </Link>
       </div>

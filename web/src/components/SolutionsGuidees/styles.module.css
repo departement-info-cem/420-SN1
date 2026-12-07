@@ -41,6 +41,30 @@
   color: var(--ifm-color-emphasis-800);
 }
 
+/* Arrivée depuis une rencontre : l'encadré s'illumine quelques secondes pour montrer où cliquer. */
+.lienEnEvidence {
+  border-style: solid;
+  border-color: var(--ifm-color-primary);
+  animation: illuminer 1s ease-in-out 3;
+}
+
+@keyframes illuminer {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--ifm-color-primary-lightest);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lienEnEvidence {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--ifm-color-primary-lightest);
+  }
+}
+
 .lienTexte {
   flex: 1 1 18rem;
 }

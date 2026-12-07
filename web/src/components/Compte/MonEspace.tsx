@@ -19,8 +19,8 @@ export default function MonEspace(): JSX.Element {
       </div>
     );
   }
-  // L'ancre (ex. #solutions-r02, lien d'une rencontre) suit jusqu'à la connexion, puis revient ici.
-  if (statut === "anonyme" || statut === "refuse") return <Redirect to={urlConnexion + window.location.hash} />;
+  // Le paramètre (ex. ?solutions-rencontre=2, lien d'une rencontre) suit jusqu'à la connexion, puis revient ici.
+  if (statut === "anonyme" || statut === "refuse") return <Redirect to={urlConnexion + window.location.search} />;
   if (statut !== "connecte") {
     return (
       <div className={styles.pageEtroite}>
