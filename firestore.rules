@@ -18,6 +18,11 @@ rules_version = '2';
 //   progression/{uid}/traces/{id} : trace d'exécution interactive (web/src/components/TraceInteractive)
 //   { version: 1, donnees: string (JSON de la sauvegarde du composant), modifieLe: int, majLe: timestamp }
 //   Lus par l'étudiant et par les enseignants dont la liste « groupes » contient le groupe de l'étudiant.
+// journalisation/{auto} : journal des actions des étudiants (web/src/components/Compte/services.ts, journaliser)
+//   { type, uid, courriel, date: timestamp, details: map selon le type }
+//   type « consultation-solution » : details { rencontre: int, solution: string } (web/src/components/SolutionsGuidees)
+//   Créé par l'étudiant, jamais modifié ni supprimé, lu par les enseignants dont la liste « groupes » contient
+//   le groupe de l'étudiant.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -187,6 +192,36 @@ service cloud.firestore {
 
         allow delete: if connecte() && uid == request.auth.uid;
       }
+    }
+
+    // Journalisation : un document par événement (identifiant automatique).
+    // - l'étudiant crée ses propres événements (uid et courriel de sa session, heure du serveur);
+    // - personne ne les modifie ni ne les supprime : le journal reste fidèle;
+    // - un enseignant les lit s'il a le groupe de l'étudiant dans sa liste « groupes » (requête filtrée sur le
+    //   courriel de l'étudiant, sinon Firestore refuse la requête entière);
+    // - l'étudiant ne relit pas son journal (le site n'en a pas besoin).
+    // Nouveau type d'événement : l'ajouter à evenementValide, avec la forme de ses détails, et aux tests.
+    function evenementValide(type, details) {
+      return details is map
+        && type == 'consultation-solution'
+        && details.keys().hasOnly(['rencontre', 'solution'])
+        && details.keys().hasAll(['rencontre', 'solution'])
+        && details.rencontre is int
+        && details.rencontre >= 1 && details.rencontre <= 15
+        && details.solution is string
+        && details.solution.matches('^[a-z0-9-]{1,80}$');
+    }
+
+    match /journalisation/{evenement} {
+      allow create: if autorise()
+        && request.resource.data.keys().hasOnly(['type', 'uid', 'courriel', 'date', 'details'])
+        && request.resource.data.keys().hasAll(['type', 'uid', 'courriel', 'date', 'details'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.courriel == courriel()
+        && request.resource.data.date == request.time
+        && evenementValide(request.resource.data.type, request.resource.data.details);
+
+      allow get, list: if enseigneA(resource.data.courriel);
     }
 
     // Tout le reste est refusé.

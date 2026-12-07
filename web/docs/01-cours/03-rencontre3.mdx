@@ -15,7 +15,7 @@ import RappelFonctionnementClasseInverse from '@site/docs/_components/RappelFonc
 import DocumentationAutorisee from '@site/docs/_components/DocumentationAutorisee.mdx';
 import RappelIndentation from '@site/docs/_components/RappelIndentation.mdx';
 import DocumentationInterdite from '@site/docs/_components/DocumentationInterdite.mdx';
-import IntroSolutionsExercices from '@site/docs/_components/IntroSolutionsExercices.mdx';
+import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/MessageSolutionsGuidees";
 import Feedback from "../../src/components/Feedback";
 import TraceInteractive from "@site/src/components/TraceInteractive";
 import { traceAvecFonction, traceAvecFonctionsAvecParametres } from "@site/src/data/traces/r03";
@@ -2407,21 +2407,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
                 ---
 
-                <IntroSolutionsExercices />
-
-                🔨 Solution des **exercices de création** :
-                - [Conversion Celsius → Fahrenheit](https://youtu.be/rZXaiUvlkhw)
-                - [Aire d'un rectangle](https://youtu.be/-7xRSkuWON0)
-                - [Réutilisation de fonctions](https://youtu.be/nSwt71ZJ9EA)
-                - [Énergie cinétique](https://youtu.be/QX13BfHN_AA)
-                - [Force gravitationnelle](https://youtu.be/OQIA5eDnt_k)
-                - [Bonjour](https://youtu.be/II-Lbfh5INM)
-                - [Refactorisation du code - Umbrella Corporation](https://youtu.be/PFPNMIG5_hg)
-                - [Refactorisation du code - Calcul de densité](https://youtu.be/iT-WonFZ_ww)
-                - Une question de nanosecondes — [solutionnaire.pdf](/pdf/r03_nanosecondes_solutionnaire.pdf)
-
-                ✏️ Solution des **exercices de compréhension** :
-                - [Force centripète](https://youtu.be/SnAeXeza2us)
+                <MessageSolutionsGuidees rencontre={3} />
 
             </TabItem>
         </Tabs>

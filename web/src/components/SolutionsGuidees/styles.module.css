@@ -1,0 +1,156 @@
+/* ── Message des rencontres ───────────────────────────────────────────────── */
+
+.message {
+  margin: 1.5rem 0;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-left: 5px solid var(--ifm-color-primary);
+  border-radius: 12px;
+  background: var(--ifm-background-surface-color);
+}
+
+.messageTitre {
+  margin-top: 0;
+  margin-bottom: 0.75rem;
+}
+
+.encadre {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 10px;
+  background: var(--ifm-color-emphasis-100);
+}
+
+.encadre p {
+  margin-bottom: 0.75rem;
+}
+
+/* ── Lien dans l'espace étudiant (discret) ─────────────────────────────────── */
+
+.lien {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  border: 1px dashed var(--ifm-color-emphasis-300);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  color: var(--ifm-color-emphasis-800);
+}
+
+.lienTexte {
+  flex: 1 1 18rem;
+}
+
+/* ── Page des solutions ───────────────────────────────────────────────────── */
+
+.pageSolutions {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+.retour {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.espace {
+  background: var(--ifm-card-background-color, var(--ifm-background-surface-color));
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+  /* Lien d'une rencontre : la liste ouverte ne passe pas sous la barre de navigation. */
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+}
+
+.espaceTitre {
+  margin-top: 0;
+  font-size: 1.6rem;
+}
+
+.transparence {
+  font-size: 0.9rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.rencontre {
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 10px;
+  margin-top: 0.6rem;
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+}
+
+.rencontre summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+}
+
+.rencontre summary:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+.rencontre[open] summary {
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.rencontreTitre {
+  font-weight: 600;
+}
+
+.rencontreNombre {
+  font-size: 0.85rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.section {
+  padding: 0.75rem 1rem 0.25rem;
+}
+
+.sectionTitre {
+  font-size: 1rem;
+  margin-bottom: 0.4rem;
+}
+
+.liste {
+  margin-bottom: 0.5rem;
+}
+
+.liste li {
+  margin-bottom: 0.25rem;
+}
+
+.format,
+.aVenir {
+  color: var(--ifm-color-emphasis-700);
+}
+
+.consultee {
+  font-size: 0.85rem;
+  color: var(--ifm-color-success-darkest);
+}
+
+[data-theme="dark"] .consultee {
+  color: var(--ifm-color-success-lightest);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

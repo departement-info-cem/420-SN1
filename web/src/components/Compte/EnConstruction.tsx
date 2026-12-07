@@ -1,11 +1,13 @@
 import React from "react";
 import { useCompte } from "./CompteContext";
 import CarteProfil from "./CarteProfil";
+import LienSolutions from "../SolutionsGuidees/LienSolutions";
 import styles from "./styles.module.css";
 
 /**
  * Accueil temporaire de /mon-espace, pour les deux rôles, en attendant que les espaces soient prêts.
- * Les étudiant·es ont déjà leur carte de profil (avatar et surnom).
+ * Les étudiant·es ont déjà leur carte de profil (avatar et surnom). Les deux rôles ont un lien discret vers les
+ * solutions guidées (/mon-espace/solutions, seul accès aux solutions des exercices).
  */
 export default function EnConstruction(): JSX.Element {
   const { role, courriel, deconnecter } = useCompte();
@@ -14,6 +16,7 @@ export default function EnConstruction(): JSX.Element {
   return (
     <div className={enseignant ? styles.pageEtroite : styles.page}>
       {!enseignant && <CarteProfil />}
+      <LienSolutions />
       <div className={`${styles.carte} ${styles.centre}`}>
         <div className={styles.icone} aria-hidden="true">
           🚧

@@ -16,7 +16,11 @@
  *   et traces interactives, ../web/src/components/Progression) : MÊME EXIGENCE que l'aide-mémoire. La fiche
  *   progression/{uid} garde le courriel de la session; les règles des exercices le relisent pour trouver le groupe.
  *   Un enseignant du groupe peut aussi lister les exercices de l'étudiant (page de consultation à venir).
- * - Loi 25 : chacun peut supprimer ses propres données, même après son retrait de la liste.
+ * - journalisation/{auto} (journal des actions, ex. consultation d'une solution guidée, ../web/src/components/SolutionsGuidees) :
+ *   EXIGENCE DE L'ENSEIGNANT : l'étudiant crée ses propres événements (uid, courriel et heure fidèles); personne ne
+ *   les modifie ni ne les supprime; seuls les enseignants qui ont son groupe dans leur liste « groupes » les lisent.
+ * - Loi 25 : chacun peut supprimer ses propres données, même après son retrait de la liste. Exception voulue : le
+ *   journal (il doit rester fidèle; sa conservation relève de l'enseignant).
  *
  * SI UN TEST ÉCHOUE après une modification de firestore.rules : vérifier d'abord la règle. Un test ne se change
  * que si l'exigence elle-même a changé (et on met alors à jour le commentaire d'intention du groupe de tests).
@@ -44,11 +48,13 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   serverTimestamp,
   setDoc,
   setLogLevel,
   Timestamp,
   updateDoc,
+  where,
 } from "firebase/firestore";
 
 // Les refus attendus produisent sinon un avertissement PERMISSION_DENIED par cas.
@@ -97,6 +103,17 @@ async function initialiser() {
     await progression(etudiantA);
     await progression(etudiantAutreGroupe);
     await progression(etudiantRetire);
+    // Journalisation : un événement existant pour A et pour l'étudiant du groupe 2020
+    const evenement = (p, id) =>
+      setDoc(doc(db, "journalisation", id), {
+        type: "consultation-solution",
+        uid: p.uid,
+        courriel: p.courriel,
+        date: t,
+        details: { rencontre: 2, solution: "r02-question-de-gravite" },
+      });
+    await evenement(etudiantA, "evenement-a");
+    await evenement(etudiantAutreGroupe, "evenement-c");
   });
 }
 
@@ -317,6 +334,69 @@ await cas("étudiant retiré de la liste supprime sa trace et sa fiche (loi 25)"
   await assertSucceeds(deleteDoc(exerciceDe(db(etudiantRetire), etudiantRetire, "traces", "trace-script")));
   return deleteDoc(ficheDe(db(etudiantRetire), etudiantRetire));
 });
+
+// ── journalisation ─────────────────────────────────────────────────────────────
+
+const evenementDe = (vu, id) => doc(vu, "journalisation", id);
+const nouvelEvenement = (vu) => doc(collection(vu, "journalisation"));
+const journalDe = (vu, p) => query(collection(vu, "journalisation"), where("courriel", "==", p.courriel));
+/** Événement valide, tel que le site l'enregistre (journaliser dans services.ts). */
+const evenementValide = (p, changements = {}) => ({
+  type: "consultation-solution",
+  uid: p.uid,
+  courriel: p.courriel,
+  date: serverTimestamp(),
+  details: { rencontre: 3, solution: "r03-aire-d-un-rectangle" },
+  ...changements,
+});
+
+/** Refus d'un événement mal formé, avec témoin (même principe que casForme). */
+async function casFormeEvenement(nom, modifier) {
+  await cas(nom, REFUSE, async () => {
+    await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementValide(etudiantA))); // témoin
+    return setDoc(nouvelEvenement(db(etudiantA)), modifier(evenementValide(etudiantA)));
+  });
+}
+
+groupe("Journalisation : étudiant", "il crée ses propres événements, sans pouvoir les relire, les modifier ni les supprimer");
+await cas("A journalise la consultation d'une solution", PERMIS, () => setDoc(nouvelEvenement(db(etudiantA)), evenementValide(etudiantA)));
+await cas("A lit un de ses événements", REFUSE, () => getDoc(evenementDe(db(etudiantA), "evenement-a")));
+await cas("A liste son journal", REFUSE, () => getDocs(journalDe(db(etudiantA), etudiantA)));
+await cas("A modifie un de ses événements", REFUSE, () =>
+  updateDoc(evenementDe(db(etudiantA), "evenement-a"), { details: { rencontre: 2, solution: "autre" } }));
+await cas("A supprime un de ses événements", REFUSE, () => deleteDoc(evenementDe(db(etudiantA), "evenement-a")));
+await cas("A remplace un de ses événements (même contenu valide)", REFUSE, () =>
+  setDoc(evenementDe(db(etudiantA), "evenement-a"), evenementValide(etudiantA)));
+
+groupe("Journalisation : forme", "uid, courriel et heure fidèles à la session; type connu; détails contrôlés");
+await casFormeEvenement("au nom d'un autre étudiant (uid et courriel de B)", (e) => ({ ...e, uid: etudiantB.uid, courriel: etudiantB.courriel }));
+await casFormeEvenement("courriel d'un autre étudiant", (e) => ({ ...e, courriel: etudiantAutreGroupe.courriel }));
+await casFormeEvenement("date fournie par le client (doit être l'heure du serveur)", (e) => ({ ...e, date: Timestamp.now() }));
+await casFormeEvenement("type inconnu", (e) => ({ ...e, type: "connexion" }));
+await casFormeEvenement("champ supplémentaire (ex. groupe)", (e) => ({ ...e, groupe: "1010" }));
+await casFormeEvenement("details manquant", ({ details, ...e }) => e);
+await casFormeEvenement("details avec un champ supplémentaire", (e) => ({ ...e, details: { ...e.details, duree: 3 } }));
+await casFormeEvenement("rencontre hors bornes (16)", (e) => ({ ...e, details: { ...e.details, rencontre: 16 } }));
+await casFormeEvenement("rencontre en texte", (e) => ({ ...e, details: { ...e.details, rencontre: "3" } }));
+await casFormeEvenement("identifiant de solution avec des caractères interdits", (e) => ({ ...e, details: { ...e.details, solution: "R03 aire!" } }));
+await casFormeEvenement("identifiant de solution de plus de 80 caractères", (e) => ({ ...e, details: { ...e.details, solution: "a".repeat(81) } }));
+
+groupe("Journalisation : autres personnes", "seuls les enseignants du groupe de l'étudiant lisent son journal, en lecture seule");
+await cas("prof 1010 lit un événement de A", PERMIS, () => getDoc(evenementDe(db(profGroupe1010), "evenement-a")));
+await cas("prof 1010 liste le journal de A", PERMIS, () => getDocs(journalDe(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 lit un événement d'un étudiant du groupe 2020", REFUSE, () => getDoc(evenementDe(db(profGroupe1010), "evenement-c")));
+await cas("prof 1010 liste le journal d'un étudiant du groupe 2020", REFUSE, () => getDocs(journalDe(db(profGroupe1010), etudiantAutreGroupe)));
+await cas("prof 2020 lit un événement d'un étudiant du groupe 2020", PERMIS, () => getDoc(evenementDe(db(profGroupe2020), "evenement-c")));
+await cas("prof 1010 liste toute la collection (sans filtre)", REFUSE, () => getDocs(collection(db(profGroupe1010), "journalisation")));
+await cas("prof 1010 modifie un événement de A", REFUSE, () =>
+  updateDoc(evenementDe(db(profGroupe1010), "evenement-a"), { type: "consultation-solution" }));
+await cas("prof 1010 supprime un événement de A", REFUSE, () => deleteDoc(evenementDe(db(profGroupe1010), "evenement-a")));
+await cas("B (même groupe) lit un événement de A", REFUSE, () => getDoc(evenementDe(db(etudiantB), "evenement-a")));
+await cas("B (même groupe) liste le journal de A", REFUSE, () => getDocs(journalDe(db(etudiantB), etudiantA)));
+await cas("visiteur anonyme journalise un événement", REFUSE, () =>
+  setDoc(nouvelEvenement(env.unauthenticatedContext().firestore()), evenementValide(etudiantA)));
+await cas("étudiant retiré de la liste journalise un événement", REFUSE, () =>
+  setDoc(nouvelEvenement(db(etudiantRetire)), evenementValide(etudiantRetire)));
 
 // ── autorisations ──────────────────────────────────────────────────────────────
 

@@ -9,7 +9,7 @@ import Column from "../../src/components/Column";
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import RappelFonctionnementClasseInverse from '@site/docs/_components/RappelFonctionnementClasseInverse.mdx';
-import IntroSolutionsExercices from '@site/docs/_components/IntroSolutionsExercices.mdx';
+import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/MessageSolutionsGuidees";
 import Feedback from "../../src/components/Feedback";
 import TraceInteractive from "@site/src/components/TraceInteractive";
 import { traceSimplifiee1, traceSimplifiee2, traceVariablesVarient } from "@site/src/data/traces/r01";
@@ -2277,13 +2277,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 ---
 
-                <IntroSolutionsExercices />
-
-                ✏️ Solution des **exercices de compréhension** :
-                - Expressions — [solutionnaire.pdf](/pdf/r01_expressions_solutionnaire.pdf)
-
-                🔨 Solution des **exercices de création** :
-                - L'addition au restaurant *(solutionnaire à venir)*
+                <MessageSolutionsGuidees rencontre={1} />
 
             </TabItem>
         </Tabs>

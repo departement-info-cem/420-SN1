@@ -35,7 +35,8 @@ export default function Connexion(): JSX.Element {
     );
   }
 
-  if (statut === "connecte") return <Redirect to={urlEspace} />;
+  // Ancre reçue de /mon-espace (ex. #solutions-r02) : on y retourne.
+  if (statut === "connecte") return <Redirect to={urlEspace + window.location.hash} />;
 
   if (statut === "refuse") {
     return (

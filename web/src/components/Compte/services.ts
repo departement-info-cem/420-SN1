@@ -14,6 +14,8 @@ import {
   type User,
 } from "firebase/auth";
 import {
+  addDoc,
+  collection,
   doc,
   getDoc,
   getFirestore,
@@ -221,5 +223,26 @@ export async function enregistrerProgression(
     donnees,
     modifieLe: Date.now(),
     majLe: serverTimestamp(),
+  });
+}
+
+// ── Journalisation ─────────────────────────────────────────────────────────────
+
+/**
+ * Événements journalisés dans journalisation/{auto} (lus par les enseignants du groupe, voir firestore.rules).
+ * Nouveau type : l'ajouter ici et dans evenementValide (firestore.rules), avec ses tests.
+ */
+export type Evenement = {
+  type: "consultation-solution";
+  details: { rencontre: number; solution: string };
+};
+
+export async function journaliser(uid: string, courriel: string, evenement: Evenement): Promise<void> {
+  await addDoc(collection(db, "journalisation"), {
+    type: evenement.type,
+    uid,
+    courriel,
+    date: serverTimestamp(),
+    details: evenement.details,
   });
 }

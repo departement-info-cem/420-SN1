@@ -4,7 +4,7 @@ Tests automatiques de [`../firestore.rules`](../firestore.rules), exécutés dan
 Aucun projet réel n'est touché : l'émulateur utilise un projet fictif (`demo-sn1`) et une base vide.
 
 **À lancer avant chaque `firebase deploy --only firestore:rules`.** Les règles sont la seule protection des
-données des étudiants (feuilles d'aide-mémoire, questionnaires et traces, profils, liste d'autorisation) : une erreur ne se voit pas sur
+données des étudiants (feuilles d'aide-mémoire, questionnaires et traces, journal des consultations de solutions, profils, liste d'autorisation) : une erreur ne se voit pas sur
 le site, elle ouvre simplement un accès.
 
 ## Lancer
@@ -48,6 +48,7 @@ Le modèle de sécurité et l'intention de chaque groupe de tests sont décrits 
 | Enseignants | lecture seule des feuilles des groupes de leur liste `groupes`, rien d'autre |
 | Sans session valide | anonyme, jeton sans `courriel`, adresse hors du Cégep, personne retirée de la liste |
 | Progression (5 groupes) | questionnaires et traces (`progression/{uid}/…`) : mêmes exigences que l'aide-mémoire, forme de la fiche et des exercices (type, identifiant, taille du JSON), liste par l'enseignant du groupe |
+| Journalisation (3 groupes) | journal des actions (`journalisation/{auto}`, ex. consultation d'une solution guidée) : l'étudiant crée ses propres événements (uid, courriel et heure du serveur), sans les relire, modifier ni supprimer; type et détails contrôlés; lecture par les enseignants du groupe seulement, requête filtrée sur le courriel |
 | Liste d'autorisation | `groupe` pour un étudiant, `groupes` pour un enseignant; un étudiant ne change pas son groupe |
 | Profils | non-régression (deux cas) |
 
