@@ -2,6 +2,7 @@ import React from "react";
 import { useCompte } from "./CompteContext";
 import CarteProfil from "./CarteProfil";
 import LienSolutions from "../SolutionsGuidees/LienSolutions";
+import LienRetroactions from "../Retroactions/LienRetroactions";
 import styles from "./styles.module.css";
 
 /**
@@ -16,6 +17,7 @@ export default function EnConstruction(): JSX.Element {
   return (
     <div className={enseignant ? styles.pageEtroite : styles.page}>
       {!enseignant && <CarteProfil />}
+      {enseignant && <LienRetroactions />}
       <LienSolutions />
       <div className={`${styles.carte} ${styles.centre}`}>
         <div className={styles.icone} aria-hidden="true">

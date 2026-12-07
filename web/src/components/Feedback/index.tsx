@@ -1,7 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import styles from './styles.module.css';
 import type { FeedbackConfig } from './FeedbackContext';
 import { useFeedbackConfig } from './FeedbackContext';
+import { chargerServices, useCompte } from '../Compte/CompteContext';
+import ResumeEnseignant from './ResumeEnseignant';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -9,7 +11,7 @@ interface FeedbackProps extends FeedbackConfig {
   /**
    * Identifiant lisible associant la rétroaction à son contexte.
    * Exemples : "Rencontre #4 - if" · "Rencontre #1 - Variables"
-   * Ce champ est obligatoire et transmis tel quel au serveur.
+   * Ce champ est obligatoire et enregistré tel quel (200 caractères au plus).
    */
   surveyId: string;
 }
@@ -39,55 +41,23 @@ function CheckIcon({ size = 20 }: { size?: number }): JSX.Element {
 
 // ── Utilitaires ───────────────────────────────────────────────────────────────
 
+// Garder synchronisé avec firestore.rules (retroactionValide).
 const MAX_CHARS = 500;
-const VISITOR_KEY = 'v';
-
-function newGuid(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  const rnd = (n: number): Uint8Array => {
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-      const a = new Uint8Array(n);
-      crypto.getRandomValues(a);
-      return a;
-    }
-    const a = new Uint8Array(n);
-    for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 256);
-    return a;
-  };
-  const b = rnd(16);
-  b[6] = (b[6] & 0x0f) | 0x40;
-  b[8] = (b[8] & 0x3f) | 0x80;
-  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0'));
-  return `${h.slice(0, 4).join('')}-${h.slice(4, 6).join('')}-${h.slice(6, 8).join('')}-${h.slice(8, 10).join('')}-${h.slice(10, 16).join('')}`;
-}
-
-/**
- * Retourne l'identifiant visiteur persistant stocké dans localStorage ("v").
- * Crée et sauvegarde un nouveau GUID si aucun n'existe encore.
- * Retourne une chaîne vide si localStorage est inaccessible (SSR, mode privé bloquant, etc.).
- */
-function getOrCreateVisitorId(): string {
-  try {
-    const existing = localStorage.getItem(VISITOR_KEY);
-    if (existing) return existing;
-    const id = newGuid();
-    localStorage.setItem(VISITOR_KEY, id);
-    return id;
-  } catch {
-    return '';
-  }
-}
 
 // ── Composant principal ───────────────────────────────────────────────────────
 
 /**
- * Widget de rétroaction par étoiles.
+ * Widget de rétroaction par étoiles, affiché seulement aux personnes connectées.
+ * La rétroaction est enregistrée dans Firestore (retroactions/{auto}) avec l'uid et le courriel de la session;
+ * les enseignants la consultent dans leur espace (/mon-espace/retroactions).
+ * Un·e enseignant·e voit plutôt le résumé des rétroactions des étudiant·es (ResumeEnseignant).
+ * Si la personne avait déjà répondu à ce sondage (même surveyId), sa rétroaction est réaffichée et peut être modifiée.
  * Toutes les props sont optionnelles — les valeurs manquantes sont héritées
  * du FeedbackProvider parent, puis des DEFAULT_CONFIG.
  */
-export default function Feedback({ surveyId, ...configProps }: FeedbackProps): JSX.Element {
+export default function Feedback({ surveyId, ...configProps }: FeedbackProps): JSX.Element | null {
+  const { statut, uid, courriel, role, horsLigne } = useCompte();
+
   // Résolution de la configuration (props > contexte > défauts)
   const {
     question,
@@ -95,7 +65,6 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
     maxLabel,
     ratingFeedback,
     allowComment,
-    submitUrl,
   } = useFeedbackConfig(configProps);
 
   // État étoiles
@@ -112,42 +81,74 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
   const [comment, setComment]               = useState('');
   const [commentSent, setCommentSent]       = useState(false);
   const [commentSending, setCommentSending] = useState(false);
+  // Commentaire tel qu'enregistré dans Firestore (conservé quand la note change).
+  const [savedComment, setSavedComment]     = useState('');
 
-  const guidRef      = useRef<string | null>(null);
-  const visitorRef   = useRef<string | null>(null);
+  // Rétroaction d'une visite précédente : date d'envoi (ms), null sinon.
+  const [previousDate, setPreviousDate] = useState<number | null>(null);
+  // false tant qu'on cherche une rétroaction précédente (évite d'afficher les étoiles vides un instant).
+  const [ready, setReady] = useState(false);
+
+  // Identifiant du document Firestore, connu après le premier envoi (les suivants le mettent à jour).
+  const idRef        = useRef<string | null>(null);
   const textareaRef  = useRef<HTMLTextAreaElement>(null);
-  if (guidRef.current   === null) guidRef.current   = newGuid();
-  if (visitorRef.current === null) visitorRef.current = getOrCreateVisitorId();
+
+  // ── Rétroaction précédente ──────────────────────────────────────────────────
+
+  const connecte = !horsLigne && statut === 'connecte' && !!uid && !!courriel;
+  useEffect(() => {
+    if (!connecte || !uid || role === 'enseignant') return;
+    let actif = true;
+    void chargerServices()
+      .then((services) => services.lireMesRetroactions(uid))
+      .then((liste) => {
+        if (!actif || idRef.current) return;
+        // La plus récente pour ce sondage (il peut y en avoir plusieurs, envoyées avant cette fonctionnalité).
+        const precedente = liste
+          .filter((r) => r.surveyId === surveyId.slice(0, 200) && r.rating >= 1 && r.rating <= 5)
+          .sort((a, b) => b.date - a.date)[0];
+        if (!precedente) return;
+        idRef.current = precedente.id;
+        setRating(precedente.rating);
+        setSavedComment(precedente.comment);
+        setComment(precedente.comment);
+        setCommentSent(!!precedente.comment);
+        setPreviousDate(precedente.date || null);
+        setSubmitted(true);
+      })
+      .catch((err) => console.warn('[feedback] rétroaction précédente illisible :', err))
+      .finally(() => {
+        if (actif) setReady(true);
+      });
+    return () => {
+      actif = false;
+    };
+  }, [connecte, uid, role, surveyId]);
 
   // ── Envoi générique ─────────────────────────────────────────────────────────
 
   const send = async (ratingValue: number, commentValue: string): Promise<void> => {
-    const loc = typeof window !== 'undefined' ? window.location : null;
-    const payload = {
-      id:          guidRef.current,
-      surveyId,
-      visitorId:   visitorRef.current ?? '',
+    if (!uid || !courriel) return;
+    const loc = window.location;
+    // Bornes : voir retroactionValide dans firestore.rules.
+    const contenu = {
+      surveyId:    surveyId.slice(0, 200),
       rating:      ratingValue,
-      ratingLabel: ratingFeedback[ratingValue] ?? '',
-      comment:     commentValue,
-      domain:      loc?.hostname  ?? '',
-      page:        loc?.pathname  ?? '',
-      url:         loc?.href      ?? '',
-      queryString: loc?.search    ?? '',
-      userAgent:   typeof navigator !== 'undefined' ? navigator.userAgent : '',
-      submittedAt: new Date().toISOString(),
+      ratingLabel: (ratingFeedback[ratingValue] ?? '').slice(0, 200),
+      comment:     commentValue.slice(0, MAX_CHARS),
+      domain:      loc.hostname.slice(0, 200),
+      page:        loc.pathname.slice(0, 300),
+      url:         loc.href.slice(0, 1000),
+      queryString: loc.search.slice(0, 500),
+      userAgent:   navigator.userAgent.slice(0, 500),
     };
     try {
-      const res = await fetch(submitUrl, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const services = await chargerServices();
+      idRef.current = await services.enregistrerRetroaction(idRef.current, uid, courriel, contenu);
       setError(null);
     } catch (err) {
-      console.error('[feedback] envoi échoué :', err, payload);
-      setError(err instanceof Error ? err.message : 'Envoi échoué');
+      console.error('[feedback] envoi échoué :', err, contenu);
+      setError((err as { code?: string })?.code ?? (err instanceof Error ? err.message : 'Envoi échoué'));
     }
   };
 
@@ -160,25 +161,30 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
     setTimeout(() => setShake(0), 380);
     setSubmitted(true);
     setSending(true);
-    await send(n, '');
+    await send(n, savedComment);
     setSending(false);
   };
 
   // ── Envoi du commentaire ────────────────────────────────────────────────────
 
   const onSubmitComment = async () => {
-    if (!comment.trim() || commentSending) return;
+    const texte = comment.trim();
+    if (texte === savedComment || commentSending) return;
     setCommentSending(true);
-    await send(rating, comment.trim());
+    await send(rating, texte);
     setCommentSending(false);
-    setCommentSent(true);
+    setSavedComment(texte);
+    setComment(texte);
+    setCommentSent(!!texte);
   };
 
   // ── Réinitialisation ────────────────────────────────────────────────────────
 
   const onModifyRating = () => {
     setSubmitted(false);
-    setCommentSent(false);
+    setPreviousDate(null);
+    setComment(savedComment);
+    setCommentSent(!!savedComment);
     setError(null);
     setRating(0);
     setHover(0);
@@ -187,6 +193,11 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
   // ── ─────────────────────────────────────────────────────────────────────────
   //  ÉTAT SOUMIS
   // ────────────────────────────────────────────────────────────────────────────
+
+  // Réservé aux personnes connectées (la rétroaction est associée à leur uid).
+  if (!connecte) return null;
+  if (role === 'enseignant') return <ResumeEnseignant surveyId={surveyId.slice(0, 200)} />;
+  if (!ready) return null;
 
   if (submitted) {
     return (
@@ -198,7 +209,9 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
           </div>
 
           <div className={styles.thanksContent}>
-            <h3 className={styles.thanksTitle}>Merci pour ta rétroaction&nbsp;!</h3>
+            <h3 className={styles.thanksTitle}>
+              {previousDate !== null ? 'Ta rétroaction' : 'Merci pour ta rétroaction !'}
+            </h3>
 
             {/* Étoiles statiques */}
             <div className={styles.thanksStars} aria-label={`Note : ${rating} sur 5`}>
@@ -209,12 +222,16 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
               ))}
             </div>
 
-            <p className={styles.thanksBody}>{ratingFeedback[rating]}</p>
+            <p className={styles.thanksBody}>
+              {previousDate !== null
+                ? `Envoyée le ${new Date(previousDate).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}. Tu peux la modifier en tout temps.`
+                : ratingFeedback[rating]}
+            </p>
 
             {error && (
               <p className={styles.errorNote}>
-                <strong>Note dév&nbsp;:</strong> la requête n'a pas abouti ({error}).
-                Consulte la console pour le détail du payload.
+                <strong>Oups&nbsp;:</strong> ta rétroaction n'a pas pu être enregistrée ({error}).
+                Réessaie plus tard.
               </p>
             )}
 
@@ -223,7 +240,7 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
               !commentSent ? (
                 <div className={styles.commentSection}>
                   <label className={styles.commentLabel} htmlFor="fb-comment">
-                    Ajouter un commentaire{' '}
+                    {savedComment ? 'Modifier ton commentaire' : 'Ajouter un commentaire'}{' '}
                     <span className={styles.optional}>(optionnel)</span>
                   </label>
                   <textarea
@@ -242,7 +259,7 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
                     <button
                       type="button"
                       className={styles.submit}
-                      disabled={!comment.trim() || commentSending}
+                      disabled={comment.trim() === savedComment || commentSending}
                       onClick={onSubmitComment}
                     >
                       {commentSending ? 'Envoi…' : 'Envoyer'}
@@ -250,10 +267,16 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
                   </div>
                 </div>
               ) : (
-                <p className={styles.commentConfirm} aria-live="polite">
-                  <CheckIcon size={14} />
-                  &nbsp;Commentaire enregistré
-                </p>
+                <div className={styles.savedComment}>
+                  <p className={styles.commentConfirm} aria-live="polite">
+                    <CheckIcon size={14} />
+                    &nbsp;Commentaire enregistré
+                  </p>
+                  <blockquote className={styles.savedCommentText}>{savedComment}</blockquote>
+                  <button type="button" className={styles.thanksLink} onClick={() => setCommentSent(false)}>
+                    Modifier mon commentaire
+                  </button>
+                </div>
               )
             )}
 

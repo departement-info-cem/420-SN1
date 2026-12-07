@@ -18,10 +18,14 @@ import {
   collection,
   doc,
   getDoc,
+  getDocs,
   getFirestore,
   onSnapshot,
+  query,
   serverTimestamp,
   setDoc,
+  updateDoc,
+  where,
 } from "firebase/firestore";
 import {
   firebaseConfig,
@@ -245,4 +249,169 @@ export async function journaliser(uid: string, courriel: string, evenement: Even
     date: serverTimestamp(),
     details: evenement.details,
   });
+}
+
+// ── Rétroactions (src/components/Feedback, consultées dans src/components/Retroactions) ──────────────
+
+/** Contenu d'une rétroaction envoyée par le composant <Feedback /> (garder synchronisé avec firestore.rules). */
+export interface ContenuRetroaction {
+  surveyId: string;
+  rating: number;
+  ratingLabel: string;
+  comment: string;
+  page: string;
+  url: string;
+  queryString: string;
+  domain: string;
+  userAgent: string;
+}
+
+/**
+ * Crée (id null) ou met à jour la rétroaction retroactions/{id} de la personne connectée, identifiée par son uid
+ * et son courriel (celui de la session, vérifié par firestore.rules).
+ * Retourne l'identifiant du document, à repasser pour les envois suivants (commentaire, nouvelle note).
+ */
+export async function enregistrerRetroaction(
+  id: string | null,
+  uid: string,
+  courriel: string,
+  contenu: ContenuRetroaction,
+): Promise<string> {
+  const ref = id ? doc(db, "retroactions", id) : doc(collection(db, "retroactions"));
+  const donnees = { uid, courriel, ...contenu, updatedAt: serverTimestamp(), submittedAt: serverTimestamp() };
+  if (id) await setDoc(ref, donnees, { merge: true });
+  else await setDoc(ref, { ...donnees, createdAt: serverTimestamp() });
+  // Garde la liste de lireMesRetroactions à jour sans relire Firestore.
+  const liste = mesRetroactions.get(uid);
+  if (liste) {
+    const maj: MaRetroaction = {
+      id: ref.id,
+      surveyId: contenu.surveyId,
+      rating: contenu.rating,
+      comment: contenu.comment,
+      date: Date.now(),
+    };
+    mesRetroactions.set(uid, liste.then((l) => [...l.filter((r) => r.id !== ref.id), maj]));
+  }
+  return ref.id;
+}
+
+/** Rétroaction déjà envoyée par la personne connectée (pour la réafficher dans le composant <Feedback />). */
+export interface MaRetroaction {
+  id: string;
+  surveyId: string;
+  rating: number;
+  comment: string;
+  /** Date d'envoi (ms). */
+  date: number;
+}
+
+// Une seule requête par chargement du site, partagée par tous les <Feedback /> (une page en a souvent une dizaine).
+const mesRetroactions = new Map<string, Promise<MaRetroaction[]>>();
+
+/** Rétroactions de la personne connectée (firestore.rules : requête filtrée sur son uid). */
+export function lireMesRetroactions(uid: string): Promise<MaRetroaction[]> {
+  let liste = mesRetroactions.get(uid);
+  if (!liste) {
+    liste = getDocs(query(collection(db, "retroactions"), where("uid", "==", uid))).then((snap) =>
+      snap.docs.map((d) => {
+        const donnees = d.data();
+        const envoi = donnees.submittedAt;
+        return {
+          id: d.id,
+          surveyId: typeof donnees.surveyId === "string" ? donnees.surveyId : "",
+          rating: typeof donnees.rating === "number" ? donnees.rating : 0,
+          comment: typeof donnees.comment === "string" ? donnees.comment : "",
+          date: typeof envoi?.toMillis === "function" ? envoi.toMillis() : 0,
+        };
+      }),
+    );
+    // Échec (réseau, règles pas encore déployées) : on réessaiera au prochain composant.
+    liste.catch(() => mesRetroactions.delete(uid));
+    mesRetroactions.set(uid, liste);
+  }
+  return liste;
+}
+
+/** Suit toutes les rétroactions (enseignants seulement, voir firestore.rules). */
+export function ecouterRetroactions(
+  rappel: (documents: Array<Record<string, unknown> & { id: string }>) => void,
+  erreur: (erreur: unknown) => void,
+): () => void {
+  return onSnapshot(
+    collection(db, "retroactions"),
+    (snap) => rappel(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+    erreur,
+  );
+}
+
+/** Note interne d'un enseignant sur une rétroaction. */
+export function enregistrerNoteRetroaction(id: string, note: string): Promise<void> {
+  return updateDoc(doc(db, "retroactions", id), { note });
+}
+
+/** Résumé d'un sondage pour les enseignants (composant <Feedback /> vu par un·e enseignant·e). */
+export interface ResumeSondage {
+  nombre: number;
+  moyenne: number;
+  commentaires: number;
+  /** Nombre de rétroactions de 1 à 5 étoiles (indices 0 à 4). */
+  repartition: number[];
+  /** Date de la plus récente (ms), null si aucune. */
+  derniere: number | null;
+}
+
+let courrielsEnseignants: Promise<Set<string>> | null = null;
+const resumes = new Map<string, Promise<ResumeSondage>>();
+
+/**
+ * Adresses des enseignants de la liste d'autorisation (enseignants seulement). Leurs rétroactions, envoyées avant
+ * qu'elles leur soient interdites, sont écartées du résumé et de la visionneuse.
+ */
+export function lireCourrielsEnseignants(): Promise<Set<string>> {
+  courrielsEnseignants ??= getDocs(query(collection(db, "autorisations"), where("role", "==", "enseignant"))).then(
+    (snap) => new Set(snap.docs.map((d) => d.id)),
+  );
+  courrielsEnseignants.catch(() => (courrielsEnseignants = null));
+  return courrielsEnseignants;
+}
+
+function dateMs(valeur: unknown): number {
+  if (typeof valeur === "string") return Date.parse(valeur) || 0;
+  const v = valeur as { toMillis?: () => number } | null;
+  return typeof v?.toMillis === "function" ? v.toMillis() : 0;
+}
+
+/**
+ * Rétroactions des étudiant·es pour un sondage (enseignants seulement, voir firestore.rules).
+ * Une requête par sondage et par chargement du site : seuls les documents de ce sondage sont lus.
+ */
+export function lireResumeSondage(surveyId: string): Promise<ResumeSondage> {
+  let resume = resumes.get(surveyId);
+  if (!resume) {
+    resume = Promise.all([
+      getDocs(query(collection(db, "retroactions"), where("surveyId", "==", surveyId))),
+      lireCourrielsEnseignants(),
+    ]).then(([snap, enseignants]) => {
+      const repartition = [0, 0, 0, 0, 0];
+      let somme = 0;
+      let commentaires = 0;
+      let derniere = 0;
+      snap.docs.forEach((d) => {
+        const donnees = d.data();
+        const note = donnees.rating;
+        if (typeof note !== "number" || note < 1 || note > 5) return;
+        if (typeof donnees.courriel === "string" && enseignants.has(donnees.courriel)) return;
+        repartition[Math.round(note) - 1] += 1;
+        somme += note;
+        if (typeof donnees.comment === "string" && donnees.comment.trim()) commentaires += 1;
+        derniere = Math.max(derniere, dateMs(donnees.submittedAt));
+      });
+      const nombre = repartition.reduce((s, n) => s + n, 0);
+      return { nombre, moyenne: nombre ? somme / nombre : 0, commentaires, repartition, derniere: derniere || null };
+    });
+    resume.catch(() => resumes.delete(surveyId));
+    resumes.set(surveyId, resume);
+  }
+  return resume;
 }

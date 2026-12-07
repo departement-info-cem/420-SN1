@@ -250,6 +250,24 @@
   color: var(--ifm-color-primary);
 }
 
+/* ── Commentaire déjà enregistré ─────────────────────────────────────────── */
+.savedComment {
+  margin: 0 0 0.85rem;
+}
+
+.savedComment .commentConfirm {
+  margin-bottom: 0.4rem;
+}
+
+.savedCommentText {
+  margin: 0 0 0.4rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  color: var(--ifm-color-emphasis-800);
+  border-left: 3px solid var(--ifm-color-emphasis-300);
+}
+
 /* ── Lien « Modifier ma note » ───────────────────────────────────────────── */
 .thanksLink {
   background: none;
@@ -266,4 +284,59 @@
 
 .thanksLink:hover {
   color: var(--ifm-color-primary);
+}
+
+/* ── Résumé pour les enseignant·es (ResumeEnseignant.tsx) ─────────────────── */
+.resume {
+  border-top-style: dashed;
+}
+
+.resumeTitre {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.resumeSondage {
+  font-weight: 400;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.resumeLigne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.resumeMoyenne {
+  font-size: 1.15rem;
+  color: #e8a317;
+}
+
+.resumeRepartition {
+  display: flex;
+  width: 110px;
+  height: 7px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--ifm-color-emphasis-200);
+}
+
+.resumeRepartition > span {
+  display: block;
+  height: 100%;
+}
+
+.resumeTexte {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.resumeLien {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-size: 0.83rem;
 }

@@ -14,8 +14,6 @@ export interface FeedbackConfig {
   ratingFeedback?: Record<number, string>;
   /** Autoriser l'ajout d'un commentaire optionnel après soumission */
   allowComment?: boolean;
-  /** URL du endpoint qui reçoit les rétroactions */
-  submitUrl?: string;
 }
 
 // ── Valeurs par défaut (configuration actuelle du site) ───────────────────────
@@ -32,8 +30,6 @@ export const DEFAULT_CONFIG: Required<FeedbackConfig> = {
     5: "Excellent — merci pour ta lecture attentive !",
   },
   allowComment: true,
-  submitUrl:
-    'https://northamerica-northeast1-cegep-kevin.cloudfunctions.net/collect_retroaction',
 };
 
 // ── Contexte React ─────────────────────────────────────────────────────────────
@@ -84,6 +80,5 @@ export function useFeedbackConfig(
     maxLabel:       props.maxLabel       ?? ctx.maxLabel       ?? DEFAULT_CONFIG.maxLabel,
     ratingFeedback: props.ratingFeedback ?? ctx.ratingFeedback ?? DEFAULT_CONFIG.ratingFeedback,
     allowComment:   props.allowComment   ?? ctx.allowComment   ?? DEFAULT_CONFIG.allowComment,
-    submitUrl:      props.submitUrl      ?? ctx.submitUrl      ?? DEFAULT_CONFIG.submitUrl,
   };
 }

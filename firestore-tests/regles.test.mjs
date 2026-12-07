@@ -19,6 +19,10 @@
  * - journalisation/{auto} (journal des actions, ex. consultation d'une solution guidée, ../web/src/components/SolutionsGuidees) :
  *   EXIGENCE DE L'ENSEIGNANT : l'étudiant crée ses propres événements (uid, courriel et heure fidèles); personne ne
  *   les modifie ni ne les supprime; seuls les enseignants qui ont son groupe dans leur liste « groupes » les lisent.
+ * - retroactions/{auto} (composant <Feedback /> des pages, ../web/src/components/Feedback) :
+ *   EXIGENCE DE L'ENSEIGNANT : seuls les étudiant·es connectés envoient une rétroaction (pas les enseignants), identifiée par l'uid et le
+ *   courriel de leur session; chacun relit les siennes (jamais celles des autres); seuls les enseignants (tous)
+ *   consultent l'ensemble et y ajoutent une note interne.
  * - Loi 25 : chacun peut supprimer ses propres données, même après son retrait de la liste. Exception voulue : le
  *   journal (il doit rester fidèle; sa conservation relève de l'enseignant).
  *
@@ -45,6 +49,7 @@ import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebas
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -397,6 +402,134 @@ await cas("visiteur anonyme journalise un événement", REFUSE, () =>
   setDoc(nouvelEvenement(env.unauthenticatedContext().firestore()), evenementValide(etudiantA)));
 await cas("étudiant retiré de la liste journalise un événement", REFUSE, () =>
   setDoc(nouvelEvenement(db(etudiantRetire)), evenementValide(etudiantRetire)));
+
+// ── retroactions ───────────────────────────────────────────────────────────────
+
+const retroactionDe = (vu, id) => doc(vu, "retroactions", id);
+/** Rétroaction valide, telle que le site l'enregistre (enregistrerRetroaction dans services.ts). */
+const retroactionValide = (p, changements = {}) => ({
+  uid: p.uid,
+  courriel: p.courriel,
+  surveyId: "Rencontre #4 - if",
+  rating: 4,
+  ratingLabel: "Merci !",
+  comment: "",
+  page: "/420-SN1/cours/rencontre4",
+  url: "https://exemple.ca/420-SN1/cours/rencontre4?onglet=if",
+  queryString: "?onglet=if",
+  domain: "exemple.ca",
+  userAgent: "Mozilla/5.0",
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  submittedAt: serverTimestamp(),
+  ...changements,
+});
+/** Modification par son auteur (setDoc fusionné, sans createdAt), comme le site après « Modifier ma note ». */
+const modificationRetroaction = (p, changements = {}) => {
+  const { createdAt, ...reste } = retroactionValide(p, { rating: 2, comment: "Exemple plus clair svp", ...changements });
+  return reste;
+};
+
+/** Refus d'une rétroaction mal formée, avec témoin (même principe que casForme). */
+async function casFormeRetroaction(nom, modifier) {
+  await cas(nom, REFUSE, async () => {
+    await assertSucceeds(setDoc(retroactionDe(db(etudiantA), "temoin"), retroactionValide(etudiantA))); // témoin
+    return setDoc(retroactionDe(db(etudiantA), "nouvelle"), modifier(retroactionValide(etudiantA)));
+  });
+}
+
+/** Rétroactions existantes : une de A, une importée de l'ancienne base (visitorId, sans uid). */
+async function ajouterRetroactions() {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const t = Timestamp.now();
+    const base = { surveyId: "Rencontre #4 - if", rating: 3, ratingLabel: "", comment: "", page: "/p", url: "", queryString: "",
+      domain: "", userAgent: "", createdAt: t, updatedAt: t, submittedAt: t };
+    await setDoc(doc(ctx.firestore(), "retroactions", "retro-a"), { ...base, uid: etudiantA.uid, courriel: etudiantA.courriel });
+    await setDoc(doc(ctx.firestore(), "retroactions", "retro-importee"), { ...base, visitorId: "0b6c-uuid" });
+  });
+}
+/** Comme cas, avec les rétroactions existantes. */
+const casRetro = (nom, attendu, operation) => cas(nom, attendu, async () => { await ajouterRetroactions(); return operation(); });
+
+groupe("Rétroactions : personne connectée", "elle crée, modifie et relit ses rétroactions, sans voir celles des autres ni les supprimer");
+await cas("A crée une rétroaction", PERMIS, () => setDoc(retroactionDe(db(etudiantA), "nouvelle"), retroactionValide(etudiantA)));
+await cas("un enseignant crée une rétroaction (il voit un résumé à la place)", REFUSE, async () => {
+  await assertSucceeds(setDoc(retroactionDe(db(etudiantA), "temoin"), retroactionValide(etudiantA))); // témoin
+  return setDoc(retroactionDe(db(profGroupe1010), "nouvelle"), retroactionValide(profGroupe1010));
+});
+await casRetro("un enseignant modifie une rétroaction à son nom (créée avant)", REFUSE, async () => {
+  await env.withSecurityRulesDisabled((ctx) =>
+    updateDoc(doc(ctx.firestore(), "retroactions", "retro-a"), { uid: profGroupe1010.uid, courriel: profGroupe1010.courriel }));
+  return setDoc(retroactionDe(db(profGroupe1010), "retro-a"), modificationRetroaction(profGroupe1010), { merge: true });
+});
+await casRetro("A modifie sa note et ajoute un commentaire", PERMIS, () =>
+  setDoc(retroactionDe(db(etudiantA), "retro-a"), modificationRetroaction(etudiantA), { merge: true }));
+await casRetro("A change la date de création de sa rétroaction", REFUSE, async () => {
+  await assertSucceeds(setDoc(retroactionDe(db(etudiantA), "retro-a"), modificationRetroaction(etudiantA), { merge: true })); // témoin
+  return setDoc(retroactionDe(db(etudiantA), "retro-a"), { ...modificationRetroaction(etudiantA), createdAt: serverTimestamp() }, { merge: true });
+});
+await casRetro("A ajoute une note interne à sa rétroaction", REFUSE, async () => {
+  await assertSucceeds(setDoc(retroactionDe(db(etudiantA), "retro-a"), modificationRetroaction(etudiantA), { merge: true })); // témoin
+  return setDoc(retroactionDe(db(etudiantA), "retro-a"), { ...modificationRetroaction(etudiantA), note: "parfait" }, { merge: true });
+});
+const retroactionsDe = (vu, p) => query(collection(vu, "retroactions"), where("uid", "==", p.uid));
+await casRetro("A lit sa rétroaction", PERMIS, () => getDoc(retroactionDe(db(etudiantA), "retro-a")));
+await casRetro("A liste ses rétroactions (filtre sur son uid)", PERMIS, () => getDocs(retroactionsDe(db(etudiantA), etudiantA)));
+await casRetro("B lit la rétroaction de A", REFUSE, () => getDoc(retroactionDe(db(etudiantB), "retro-a")));
+await casRetro("B liste les rétroactions de A (filtre sur l'uid de A)", REFUSE, () => getDocs(retroactionsDe(db(etudiantB), etudiantA)));
+await casRetro("A lit une rétroaction importée (sans uid)", REFUSE, () => getDoc(retroactionDe(db(etudiantA), "retro-importee")));
+await casRetro("étudiant retiré de la liste lit sa rétroaction", REFUSE, async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "retroactions", "retro-a"), { uid: etudiantRetire.uid }));
+  return getDoc(retroactionDe(db(etudiantRetire), "retro-a"));
+});
+await casRetro("A liste toutes les rétroactions (sans filtre)", REFUSE, () => getDocs(collection(db(etudiantA), "retroactions")));
+await casRetro("A supprime sa rétroaction", REFUSE, () => deleteDoc(retroactionDe(db(etudiantA), "retro-a")));
+await casRetro("B modifie la rétroaction de A (en se l'attribuant)", REFUSE, () =>
+  setDoc(retroactionDe(db(etudiantB), "retro-a"), modificationRetroaction(etudiantB), { merge: true }));
+await casRetro("B modifie la rétroaction de A (uid de A conservé)", REFUSE, () =>
+  setDoc(retroactionDe(db(etudiantB), "retro-a"), modificationRetroaction(etudiantA), { merge: true }));
+await casRetro("A modifie sa rétroaction créée sans courriel (le courriel s'ajoute)", PERMIS, async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "retroactions", "retro-a"), { courriel: deleteField() }));
+  return setDoc(retroactionDe(db(etudiantA), "retro-a"), modificationRetroaction(etudiantA), { merge: true });
+});
+await casRetro("A modifie une rétroaction importée (sans uid)", REFUSE, () =>
+  setDoc(retroactionDe(db(etudiantA), "retro-importee"), modificationRetroaction(etudiantA), { merge: true }));
+await cas("visiteur anonyme crée une rétroaction", REFUSE, () =>
+  setDoc(retroactionDe(env.unauthenticatedContext().firestore(), "nouvelle"), retroactionValide(etudiantA)));
+await cas("étudiant retiré de la liste crée une rétroaction", REFUSE, () =>
+  setDoc(retroactionDe(db(etudiantRetire), "nouvelle"), retroactionValide(etudiantRetire)));
+
+groupe("Rétroactions : forme", "uid et heures fidèles à la session; note de 1 à 5; textes bornés; pas de note interne");
+await casFormeRetroaction("au nom d'un autre (uid de B)", (r) => ({ ...r, uid: etudiantB.uid }));
+await casFormeRetroaction("sans uid (ancien format visitorId)", ({ uid, ...r }) => ({ ...r, visitorId: "0b6c-uuid" }));
+await casFormeRetroaction("date fournie par le client", (r) => ({ ...r, submittedAt: Timestamp.now() }));
+await casFormeRetroaction("date de création fournie par le client", (r) => ({ ...r, createdAt: Timestamp.now() }));
+await casFormeRetroaction("note 0", (r) => ({ ...r, rating: 0 }));
+await casFormeRetroaction("note 6", (r) => ({ ...r, rating: 6 }));
+await casFormeRetroaction("note en texte", (r) => ({ ...r, rating: "4" }));
+await casFormeRetroaction("commentaire de plus de 500 caractères", (r) => ({ ...r, comment: "a".repeat(501) }));
+await casFormeRetroaction("surveyId vide", (r) => ({ ...r, surveyId: "" }));
+await casFormeRetroaction("courriel d'un autre", (r) => ({ ...r, courriel: etudiantB.courriel }));
+await casFormeRetroaction("sans courriel", ({ courriel, ...r }) => r);
+await casFormeRetroaction("champ supplémentaire (groupe)", (r) => ({ ...r, groupe: "1010" }));
+await casFormeRetroaction("note interne à la création", (r) => ({ ...r, note: "parfait" }));
+await casFormeRetroaction("champ manquant (userAgent)", ({ userAgent, ...r }) => r);
+
+groupe("Rétroactions : enseignants", "tous les enseignants lisent toutes les rétroactions et y ajoutent une note interne seulement");
+await casRetro("prof 1010 liste toutes les rétroactions", PERMIS, () => getDocs(collection(db(profGroupe1010), "retroactions")));
+const sondage = (vu) => query(collection(vu, "retroactions"), where("surveyId", "==", "Rencontre #4 - if"));
+await casRetro("prof 2020 liste les rétroactions d'un sondage (résumé dans le composant)", PERMIS, () => getDocs(sondage(db(profGroupe2020))));
+await casRetro("A liste les rétroactions d'un sondage", REFUSE, () => getDocs(sondage(db(etudiantA))));
+await cas("prof 1010 liste les enseignants de la liste d'autorisation (exclus du résumé)", PERMIS, () =>
+  getDocs(query(collection(db(profGroupe1010), "autorisations"), where("role", "==", "enseignant"))));
+await cas("A liste les enseignants de la liste d'autorisation", REFUSE, () =>
+  getDocs(query(collection(db(etudiantA), "autorisations"), where("role", "==", "enseignant"))));
+await casRetro("prof 2020 lit une rétroaction importée", PERMIS, () => getDoc(retroactionDe(db(profGroupe2020), "retro-importee")));
+await casRetro("prof 1010 ajoute une note interne", PERMIS, () => updateDoc(retroactionDe(db(profGroupe1010), "retro-a"), { note: "Ajouter un exemple" }));
+await casRetro("prof 1010 ajoute une note interne de plus de 2000 caractères", REFUSE, () =>
+  updateDoc(retroactionDe(db(profGroupe1010), "retro-a"), { note: "a".repeat(2001) }));
+await casRetro("prof 1010 change la note d'étoiles", REFUSE, () => updateDoc(retroactionDe(db(profGroupe1010), "retro-a"), { rating: 5 }));
+await casRetro("prof 1010 supprime une rétroaction", REFUSE, () => deleteDoc(retroactionDe(db(profGroupe1010), "retro-a")));
 
 // ── autorisations ──────────────────────────────────────────────────────────────
 

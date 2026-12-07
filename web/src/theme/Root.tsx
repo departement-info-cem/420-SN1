@@ -93,8 +93,6 @@ export default function Root({children}: { children: ReactNode }): JSX.Element {
                     5: "Excellent — merci pour ta lecture attentive !",
                 },
                 allowComment: true,
-                submitUrl:
-                    'https://northamerica-northeast1-cegep-kevin.cloudfunctions.net/collect_retroaction',
             }}
         >
             <CompteProvider>

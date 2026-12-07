@@ -23,6 +23,14 @@ rules_version = '2';
 //   type « consultation-solution » : details { rencontre: int, solution: string } (web/src/components/SolutionsGuidees)
 //   Créé par l'étudiant, jamais modifié ni supprimé, lu par les enseignants dont la liste « groupes » contient
 //   le groupe de l'étudiant.
+// retroactions/{auto} : rétroaction sur une section du cours (web/src/components/Feedback, consultée dans
+//   web/src/components/Retroactions)
+//   { uid, courriel, surveyId, rating: int 1-5, ratingLabel, comment, page, url, queryString, domain, userAgent,
+//     createdAt, updatedAt, submittedAt: timestamp, note?: string (note interne de l'enseignant) }
+//   Le courriel (celui de la session) permet à l'enseignant de savoir qui a répondu.
+//   Créée, modifiée et relue par l'étudiant·e connecté·e (pas par les enseignants) (le composant réaffiche sa rétroaction), lue par tous les
+//   enseignants.
+//   Les documents importés de l'ancienne base (cem-db) ont « visitorId » au lieu de « uid » : lecture seule.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -50,6 +58,10 @@ service cloud.firestore {
 
     function enseignant() {
       return autorise() && get(cheminAutorisation()).data.role == 'enseignant';
+    }
+
+    function etudiant() {
+      return autorise() && get(cheminAutorisation()).data.role == 'etudiant';
     }
 
     // Garder synchronisé avec web/src/components/Compte/config.ts
@@ -222,6 +234,54 @@ service cloud.firestore {
         && evenementValide(request.resource.data.type, request.resource.data.details);
 
       allow get, list: if enseigneA(resource.data.courriel);
+    }
+
+    // Rétroactions : un document par composant <Feedback /> affiché (identifiant automatique créé par le site).
+    // - l'étudiant·e connecté·e crée la sienne (uid et courriel de sa session, heure du serveur); les enseignants
+    //   n'en envoient pas (le composant leur montre un résumé à la place), puis peut la modifier
+    //   (nouvelle note, commentaire) sans changer l'uid ni la date de création;
+    // - elle relit les siennes (requête filtrée sur son uid : le composant réaffiche sa rétroaction précédente),
+    //   jamais celles des autres, et ne les supprime pas;
+    // - tous les enseignants lisent toutes les rétroactions et y ajoutent une note interne (champ « note »).
+    // Garder synchronisé avec web/src/components/Feedback (MAX_CHARS = 500).
+    function retroactionValide(d) {
+      return d.uid == request.auth.uid
+        && d.courriel == courriel()
+        && d.surveyId is string && d.surveyId.size() >= 1 && d.surveyId.size() <= 200
+        && d.rating is int && d.rating >= 1 && d.rating <= 5
+        && d.ratingLabel is string && d.ratingLabel.size() <= 200
+        && d.comment is string && d.comment.size() <= 500
+        && d.page is string && d.page.size() <= 300
+        && d.url is string && d.url.size() <= 1000
+        && d.queryString is string && d.queryString.size() <= 500
+        && d.domain is string && d.domain.size() <= 200
+        && d.userAgent is string && d.userAgent.size() <= 500
+        && d.submittedAt == request.time
+        && d.updatedAt == request.time;
+    }
+
+    match /retroactions/{id} {
+      allow get, list: if enseignant();
+      allow get, list: if autorise() && resource.data.uid == request.auth.uid;
+
+      allow create: if etudiant()
+        && request.resource.data.keys().hasOnly(['uid', 'courriel', 'surveyId', 'rating', 'ratingLabel', 'comment', 'page', 'url',
+             'queryString', 'domain', 'userAgent', 'createdAt', 'updatedAt', 'submittedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'courriel', 'surveyId', 'rating', 'ratingLabel', 'comment', 'page', 'url',
+             'queryString', 'domain', 'userAgent', 'createdAt', 'updatedAt', 'submittedAt'])
+        && retroactionValide(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if etudiant()
+        && resource.data.get('uid', null) == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courriel', 'rating', 'ratingLabel', 'comment',
+             'page', 'url', 'queryString', 'domain', 'userAgent', 'updatedAt', 'submittedAt'])
+        && retroactionValide(request.resource.data);
+
+      allow update: if enseignant()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note'])
+        && request.resource.data.note is string
+        && request.resource.data.note.size() <= 2000;
     }
 
     // Tout le reste est refusé.
