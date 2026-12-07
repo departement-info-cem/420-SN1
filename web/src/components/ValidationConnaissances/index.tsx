@@ -1,4 +1,4 @@
-import React, { JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { JSX, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useProgression, VoileProgression } from "../Progression";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
@@ -98,9 +98,16 @@ export default function ValidationConnaissances({ questionnaire }: { questionnai
 
   const abandonner = () => mettreAJour((s) => ({ ...s, tentative: null }));
 
-  let contenu: JSX.Element;
+  // Sans session, seul l'exercice est flouté : l'en-tête de l'accueil (titre, consigne) reste lisible.
+  const envelopper = (enfants: ReactNode) => (
+    <VoileProgression etat={etat} erreur={erreur} enregistrement={enregistrement} nom="ce questionnaire">
+      {enfants}
+    </VoileProgression>
+  );
+
+  let contenu: ReactNode;
   if (!sauvegarde) {
-    contenu = <p className={styles.chargement}>Chargement du questionnaire…</p>;
+    contenu = envelopper(<p className={styles.chargement}>Chargement du questionnaire…</p>);
   } else if (!sauvegarde.tentative) {
     contenu = (
       <Accueil
@@ -108,6 +115,7 @@ export default function ValidationConnaissances({ questionnaire }: { questionnai
         sauvegarde={sauvegarde}
         onCommencer={() => demarrer(questionnaire.questions, "complet")}
         onEntrainer={(questions) => demarrer(questions, "cible")}
+        envelopperSuite={envelopper}
       />
     );
   } else {
@@ -115,33 +123,31 @@ export default function ValidationConnaissances({ questionnaire }: { questionnai
     const items = tentative.items
       .map((item) => trouverVariante(questionnaire, item))
       .filter((x): x is ItemResolu => x !== null);
-    contenu = tentative.fin ? (
-      <Resultats
-        questionnaire={questionnaire}
-        tentative={tentative}
-        items={items}
-        historique={sauvegarde.historique}
-        onRecommencer={() => demarrer(questionnaire.questions, "complet")}
-        onReprendreRatees={(questions) => demarrer(questions, tentative.cible ? "cible" : "ratees")}
-        onAccueil={abandonner}
-      />
-    ) : (
-      <Passation
-        questionnaire={questionnaire}
-        tentative={tentative}
-        items={items}
-        onModifier={modifierTentative}
-        onCorriger={corriger}
-        onAbandonner={abandonner}
-      />
+    contenu = envelopper(
+      tentative.fin ? (
+        <Resultats
+          questionnaire={questionnaire}
+          tentative={tentative}
+          items={items}
+          historique={sauvegarde.historique}
+          onRecommencer={() => demarrer(questionnaire.questions, "complet")}
+          onReprendreRatees={(questions) => demarrer(questions, tentative.cible ? "cible" : "ratees")}
+          onAccueil={abandonner}
+        />
+      ) : (
+        <Passation
+          questionnaire={questionnaire}
+          tentative={tentative}
+          items={items}
+          onModifier={modifierTentative}
+          onCorriger={corriger}
+          onAbandonner={abandonner}
+        />
+      ),
     );
   }
 
-  return (
-    <VoileProgression etat={etat} erreur={erreur} enregistrement={enregistrement} nom="ce questionnaire">
-      <section className={styles.conteneur}>{contenu}</section>
-    </VoileProgression>
-  );
+  return <section className={styles.conteneur}>{contenu}</section>;
 }
 
 /* ═══════════════════════════════════ Utilitaires ═══════════════════════════════════ */
@@ -283,11 +289,14 @@ function Accueil({
   sauvegarde,
   onCommencer,
   onEntrainer,
+  envelopperSuite,
 }: {
   questionnaire: Questionnaire;
   sauvegarde: Sauvegarde;
   onCommencer: () => void;
   onEntrainer: (questions: QuestionValidation[]) => void;
+  /** Enveloppe tout ce qui suit l'en-tête (voile de connexion). */
+  envelopperSuite: (enfants: ReactNode) => ReactNode;
 }): JSX.Element {
   const questions = questionnaire.questions;
   const notions = questions.filter((q) => !q.defi);
@@ -326,84 +335,88 @@ function Accueil({
         </div>
       </div>
 
-      <div className={styles.stats}>
-        <span className={styles.stat}>
-          <span aria-hidden="true">📝</span> <strong>{nbQuestions}</strong> questions
-        </span>
-        {nbDefis > 0 && (
-          <span className={styles.stat}>
-            <span aria-hidden="true">🏆</span> dont <strong>{nbDefis}</strong> défi{nbDefis > 1 ? "s" : ""}
-          </span>
-        )}
-        <span className={styles.stat}>
-          <span aria-hidden="true">⏱️</span>{" "}
-          {questionnaire.duree ? (
-            <strong>{questionnaire.duree}</strong>
-          ) : (
-            <>
-              environ <strong>{minutes} min</strong>
-            </>
-          )}
-        </span>
-        {avecVariantes && (
-          <span className={styles.stat}>
-            <span aria-hidden="true">🎲</span> <strong>{nbVariantes}</strong> variantes
-          </span>
-        )}
-        {meilleur !== null && (
-          <span className={clsx(styles.stat, styles.statRecord)}>
-            <span aria-hidden="true">🥇</span> record : <strong>{meilleur} %</strong>
-          </span>
-        )}
-      </div>
-
-      {dejaFait && (
-        <div className={styles.maitrise}>
-          <div className={styles.maitriseEntete}>
-            <strong>Notions maîtrisées</strong>
-            <span className={styles.maitriseCompte}>
-              {maitrisees.length} / {notions.length}
+      {envelopperSuite(
+        <>
+          <div className={styles.stats}>
+            <span className={styles.stat}>
+              <span aria-hidden="true">📝</span> <strong>{nbQuestions}</strong> questions
             </span>
+            {nbDefis > 0 && (
+              <span className={styles.stat}>
+                <span aria-hidden="true">🏆</span> dont <strong>{nbDefis}</strong> défi{nbDefis > 1 ? "s" : ""}
+              </span>
+            )}
+            <span className={styles.stat}>
+              <span aria-hidden="true">⏱️</span>{" "}
+              {questionnaire.duree ? (
+                <strong>{questionnaire.duree}</strong>
+              ) : (
+                <>
+                  environ <strong>{minutes} min</strong>
+                </>
+              )}
+            </span>
+            {avecVariantes && (
+              <span className={styles.stat}>
+                <span aria-hidden="true">🎲</span> <strong>{nbVariantes}</strong> variantes
+              </span>
+            )}
+            {meilleur !== null && (
+              <span className={clsx(styles.stat, styles.statRecord)}>
+                <span aria-hidden="true">🥇</span> record : <strong>{meilleur} %</strong>
+              </span>
+            )}
           </div>
-          <div className={styles.jauge} aria-hidden="true">
-            <span style={{ width: `${pctMaitrise}%` }} />
+
+          {dejaFait && (
+            <div className={styles.maitrise}>
+              <div className={styles.maitriseEntete}>
+                <strong>Notions maîtrisées</strong>
+                <span className={styles.maitriseCompte}>
+                  {maitrisees.length} / {notions.length}
+                </span>
+              </div>
+              <div className={styles.jauge} aria-hidden="true">
+                <span style={{ width: `${pctMaitrise}%` }} />
+              </div>
+              <ul className={styles.puces}>
+                {notions.map((q) => {
+                  const etat = sauvegarde.maitrise[q.id];
+                  return (
+                    <li
+                      key={q.id}
+                      className={clsx(styles.puce, etat === true && styles.puceOk, etat === false && styles.puceKo)}
+                      title={etat === undefined ? "Pas encore évaluée" : etat ? "Réussie à la dernière tentative" : "À revoir"}
+                    >
+                      <span aria-hidden="true">{etat === true ? "✓" : etat === false ? "✗" : "•"}</span> {q.notion}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          <details className={styles.regles} open={!dejaFait}>
+            <summary>📋 Règles du jeu</summary>
+            {questionnaire.consignes && <QuestionText texte={questionnaire.consignes} />}
+          </details>
+
+          <div className={styles.ctaZone}>
+            <button className={clsx("button button--primary button--lg", styles.cta)} onClick={onCommencer}>
+              {sauvegarde.historique.length ? "Questionnaire complet 🎓" :"🚀 C'est parti!"}
+            </button>
           </div>
-          <ul className={styles.puces}>
-            {notions.map((q) => {
-              const etat = sauvegarde.maitrise[q.id];
-              return (
-                <li
-                  key={q.id}
-                  className={clsx(styles.puce, etat === true && styles.puceOk, etat === false && styles.puceKo)}
-                  title={etat === undefined ? "Pas encore évaluée" : etat ? "Réussie à la dernière tentative" : "À revoir"}
-                >
-                  <span aria-hidden="true">{etat === true ? "✓" : etat === false ? "✗" : "•"}</span> {q.notion}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+
+          <EntrainementCible
+            notions={notions}
+            maitrise={sauvegarde.maitrise}
+            debloque={completes.length > 0}
+            onCommencer={onEntrainer}
+          />
+
+          <Historique historique={sauvegarde.historique} />
+        </>,
       )}
-
-      <details className={styles.regles} open={!dejaFait}>
-        <summary>📋 Règles du jeu</summary>
-        {questionnaire.consignes && <QuestionText texte={questionnaire.consignes} />}
-      </details>
-
-      <div className={styles.ctaZone}>
-        <button className={clsx("button button--primary button--lg", styles.cta)} onClick={onCommencer}>
-          {sauvegarde.historique.length ? "Questionnaire complet 🎓" :"🚀 C'est parti!"}
-        </button>
-      </div>
-
-      <EntrainementCible
-        notions={notions}
-        maitrise={sauvegarde.maitrise}
-        debloque={completes.length > 0}
-        onCommencer={onEntrainer}
-      />
-
-      <Historique historique={sauvegarde.historique} />
     </div>
   );
 }
@@ -612,7 +625,7 @@ function Historique({ historique }: { historique: EntreeHistorique[] }): JSX.Ele
           );
         })}
       </div>
-      <p className={styles.note}>Ces résultats sont conservés uniquement dans ce navigateur.</p>
+      <p className={styles.note}>Ces résultats sont enregistrés dans ton compte du cours.</p>
     </div>
   );
 }

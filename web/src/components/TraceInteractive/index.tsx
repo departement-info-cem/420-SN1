@@ -97,7 +97,6 @@ export default function TraceInteractive({ trace }: { trace: TraceExercice }): J
     mettreAJour((s) => ({ ...sauvegardeNeuve(s.historique), recopier: s.recopier }));
 
   return (
-    <VoileProgression etat={etat} erreur={erreur} enregistrement={enregistrement} nom="cette trace">
     <section
       className={clsx(styles.conteneur, pleinEcran && styles.pleinEcran)}
       aria-label={`Trace d'exécution interactive : ${trace.titre}`}
@@ -107,32 +106,35 @@ export default function TraceInteractive({ trace }: { trace: TraceExercice }): J
         sauvegarde={sauvegarde}
         pleinEcran={pleinEcran}
         onPleinEcran={() => setPleinEcran((p) => !p)}
+        avecPleinEcran={etat !== "connexion" && etat !== "refuse"}
       />
-      {!sauvegarde ? (
-        <p className={styles.note}>Chargement de la trace…</p>
-      ) : correction ? (
-        <VueCorrection
-          trace={trace}
-          code={code}
-          sauvegarde={sauvegarde}
-          correction={correction}
-          onModifier={() => mettreAJour((s) => ({ ...s, corrigee: false }))}
-          onRecommencer={recommencer}
-          pleinEcran={pleinEcran}
-          onPleinEcran={() => setPleinEcran(true)}
-        />
-      ) : (
-        <Edition
-          trace={trace}
-          code={code}
-          sauvegarde={sauvegarde}
-          mettreAJour={mettreAJour}
-          onValider={valider}
-          onEffacer={recommencer}
-        />
-      )}
+      {/* Sans session, seul l'exercice est flouté : l'en-tête (titre, notions) reste lisible. */}
+      <VoileProgression etat={etat} erreur={erreur} enregistrement={enregistrement} nom="cette trace">
+        {!sauvegarde ? (
+          <p className={styles.note}>Chargement de la trace…</p>
+        ) : correction ? (
+          <VueCorrection
+            trace={trace}
+            code={code}
+            sauvegarde={sauvegarde}
+            correction={correction}
+            onModifier={() => mettreAJour((s) => ({ ...s, corrigee: false }))}
+            onRecommencer={recommencer}
+            pleinEcran={pleinEcran}
+            onPleinEcran={() => setPleinEcran(true)}
+          />
+        ) : (
+          <Edition
+            trace={trace}
+            code={code}
+            sauvegarde={sauvegarde}
+            mettreAJour={mettreAJour}
+            onValider={valider}
+            onEffacer={recommencer}
+          />
+        )}
+      </VoileProgression>
     </section>
-    </VoileProgression>
   );
 }
 
@@ -180,11 +182,14 @@ function Entete({
   sauvegarde,
   pleinEcran,
   onPleinEcran,
+  avecPleinEcran,
 }: {
   trace: TraceExercice;
   sauvegarde: Sauvegarde | null;
   pleinEcran: boolean;
   onPleinEcran: () => void;
+  /** Faux sous le voile de connexion : rien à agrandir. */
+  avecPleinEcran: boolean;
 }): JSX.Element {
   const historique = sauvegarde?.historique ?? [];
   const record = historique.length ? Math.max(...historique.map((h) => h.total)) : null;
@@ -216,16 +221,18 @@ function Entete({
           </ul>
         ) : null}
       </div>
-      <button
-        type="button"
-        className={styles.boutonPleinEcran}
-        onClick={onPleinEcran}
-        title={pleinEcran ? "Quitter le plein écran (Échap)" : "Plein écran : le code et le tableau côte à côte"}
-        aria-pressed={pleinEcran}
-      >
-        {pleinEcran ? "✕" : "⛶"}
-        <span className={styles.srOnly}>{pleinEcran ? "Quitter le plein écran" : "Plein écran"}</span>
-      </button>
+      {avecPleinEcran && (
+        <button
+          type="button"
+          className={styles.boutonPleinEcran}
+          onClick={onPleinEcran}
+          title={pleinEcran ? "Quitter le plein écran (Échap)" : "Plein écran : le code et le tableau côte à côte"}
+          aria-pressed={pleinEcran}
+        >
+          {pleinEcran ? "✕" : "⛶"}
+          <span className={styles.srOnly}>{pleinEcran ? "Quitter le plein écran" : "Plein écran"}</span>
+        </button>
+      )}
     </header>
   );
 }
@@ -497,7 +504,7 @@ function Edition({
               </li>
             </ul>
           </li>
-          <li>Vos réponses sont sauvegardées automatiquement dans ce navigateur.</li>
+          <li>Vos réponses sont sauvegardées automatiquement dans votre compte du cours.</li>
         </ul>
       </details>
 
