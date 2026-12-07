@@ -90,6 +90,7 @@ const sidebars = {
       id: "cours/rencontre4",
       customProps: {
         avancementLabel: "🛠️ TP1", // Affiché sur la tuile de la grille de l'accueil
+        avancement: 0.33, // Progression du TP (0 à 1), barre affichée sur la tuile
         calendrier: {
           "Joris": [
             {"1050": "2026-09-15"},
@@ -111,14 +112,14 @@ const sidebars = {
             {"1040": "2026-09-21"}
           ]
         }
-      },
-      "className": "tp1"
+      }
     },
     {
       type: "doc",
       id: "cours/rencontre5",
       customProps: {
         avancementLabel: "🛠️ TP1", // Affiché sur la tuile de la grille de l'accueil
+        avancement: 0.67, // Progression du TP (0 à 1), barre affichée sur la tuile
         calendrier: {
           "Joris": [
             {"1050": "2026-09-22"},
@@ -140,14 +141,15 @@ const sidebars = {
             {"1040": "2026-09-28"}
           ]
         }
-      },
-      "className": "tp1"
+      }
     },
     {
       type: "doc",
       id: "cours/rencontre6",
       customProps: {
+        tpEnClasse: true, // Cours consacré au TP en classe : tuile verte sur l'accueil
         avancementLabel: "🛠️ TP1", // Affiché sur la tuile de la grille de l'accueil
+        avancement: 1, // Progression du TP (0 à 1), barre affichée sur la tuile
         calendrier: {
           "Joris": [
             {"1050": "2026-09-29"},
@@ -285,6 +287,8 @@ const sidebars = {
       type: "doc",
       id: "cours/rencontre11",
       customProps: {
+        avancementLabel: "🛠️ TP2 - Partie 1", // Affiché sur la tuile de la grille de l'accueil
+        avancement: 0.5, // Progression du TP (0 à 1), barre affichée sur la tuile
         calendrier: {
           "Joris": [
             {"1050": "2026-11-17"},
@@ -312,6 +316,9 @@ const sidebars = {
       type: "doc",
       id: "cours/rencontre12",
       customProps: {
+        tpEnClasse: true, // Cours consacré au TP en classe : tuile verte sur l'accueil
+        avancementLabel: "🛠️ TP2 - Partie 1", // Affiché sur la tuile de la grille de l'accueil
+        avancement: 1, // Progression du TP (0 à 1), barre affichée sur la tuile
         calendrier: {
           "Joris": [
             {"1050": "2026-11-24"},
@@ -395,6 +402,9 @@ const sidebars = {
       type: "doc",
       id: "cours/rencontre15",
       customProps: {
+        tpEnClasse: true, // Cours consacré au TP en classe : tuile verte sur l'accueil
+        avancementLabel: "🛠️ TP2 - Partie 2", // Affiché sur la tuile de la grille de l'accueil
+        avancement: 1, // Progression du TP (0 à 1), barre affichée sur la tuile
         calendrier: {
           "Joris": [
             {"1050": "2026-12-22"},

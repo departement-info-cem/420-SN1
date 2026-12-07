@@ -1,12 +1,18 @@
 ---
 sidebar_position: 1
 slug: /
+title: Programmation en sciences # Titre de l'onglet du navigateur (le titre affiché contient des émojis décoratifs)
 hide_table_of_contents: true
 ---
 
-import useBaseUrl from '@docusaurus/useBaseUrl';
+import ConsignesAccueil from '@site/src/components/ConsignesAccueil';
+import ProchainCours from '@site/src/components/MonGroupe/ProchainCours';
 
-# 👩🏻‍💻👨🏿‍💻🧑🏽‍💻 Programmation 👨🏻‍💻👩🏽‍💻 en sciences 👨🏾‍💻🧑🏼‍💻👩🏿‍💻
+# <span aria-hidden="true">👩🏻‍💻👨🏿‍💻🧑🏽‍💻</span> Programmation <span aria-hidden="true">👨🏻‍💻👩🏽‍💻</span> en sciences <span aria-hidden="true">👨🏾‍💻🧑🏼‍💻👩🏿‍💻</span>
+
+<ProchainCours />
+
+<ConsignesAccueil>
 
 <Row>
 
@@ -46,11 +52,13 @@ Ensuite, vous allez :
 </Column>
 </Row>
 
+</ConsignesAccueil>
+
 <DocsViewer
     tabs={[
     {
         id: "grid",
-        label: "Cours",
+        label: "Cours", // Seule vue : la grille est toujours affichée, sans bouton d'onglet
         icon: "📋",
         component: <MainDocsGrid />,
         // Les titres et les sous-titres sont définis dans les attributs "title" et "description" de chaque document des cours.
@@ -59,54 +67,30 @@ Ensuite, vous allez :
         id: "calendar-prof0",
         label: "Joris", // Modifier pour le nom de l'enseignant
         icon: "📅",
-        component: <MainDocsCalendar professorName="Joris" />, // Doit matcher le nom du professeur qui est dans l'attribut "calendrier" des cours qui sont dans sidebar.js
+        enseignant: "Joris", // Un étudiant connecté ne voit que l'horaire de son enseignant (nom des calendriers de sidebars.js)
+        href: "https://info.cegepmontpetit.ca/joris.deguet/", // Onglet lien : ouvre l'horaire de l'enseignant dans une nouvelle fenêtre
     },
     {
         id: "calendar-prof1",
         label: "Kevin", // Modifier pour le nom de l'enseignant
         icon: "📅",
-        component: <MainDocsCalendar professorName="Kevin" />, // Doit matcher le nom du professeur qui est dans l'attribut "calendrier" des cours qui sont dans sidebar.js
+        enseignant: "Kevin", // Un étudiant connecté ne voit que l'horaire de son enseignant (nom des calendriers de sidebars.js)
+        href: "https://info.cegepmontpetit.ca/kevin.leduc/", // Onglet lien : ouvre l'horaire de l'enseignant dans une nouvelle fenêtre
     },
     {
         id: "calendar-prof2",
         label: "Mathieu",  // Modifier pour le nom de l'enseignant
         icon: "📅",
-        component: <MainDocsCalendar professorName="Mathieu" />, // Doit matcher le nom du professeur qui est dans l'attribut "calendrier" des cours qui sont dans sidebar.js
+        enseignant: "Mathieu", // Un étudiant connecté ne voit que l'horaire de son enseignant (nom des calendriers de sidebars.js)
+        href: "https://info.cegepmontpetit.ca/mathieu.dupont/", // Onglet lien : ouvre l'horaire de l'enseignant dans une nouvelle fenêtre
     },
     //* Ajouter d'autres enseignants ici. Voir sidebar.js pour configurer les calendriers.
-    {
-        id: "calendrier-cegep",
-        label: "Calendrier cégep",
-        icon: <div class="navbar__logo"><img src="/420-SN1/img/logo.svg"/></div>,
-        component:
-        <div>
-            <iframe
-                src={useBaseUrl('/pdf/Calendrier-2026-2027.pdf')}
-                style={{
-                    width: '100%',
-                    aspectRatio: '1 / 1.294',   // hauteur d’une page PDF letter US
-                    border: 'none',
-                }}
-                title="Calendrier du cégep"
-            />
-        </div>
-    },
+    // Le calendrier du cégep et les plans de cours sont dans le menu « Documents » (src/components/PlanDeCoursMenu).
     {
         id: "dispos-labos",
-        label: "Dispos labos",
+        label: "Labos disponibles",
         icon: "🖥️",
-        component:
-        <div>
-            <iframe
-                src={useBaseUrl('/pdf/horairelabos.pdf')}
-                style={{
-                    width: '100%',
-                    aspectRatio: '1 / 1.294',   // hauteur d’une page PDF letter US
-                    border: 'none',
-                }}
-                title="Disponibilités des labos"
-            />
-        </div>
+        href: "https://info.cegepmontpetit.ca/locaux/", // Onglet lien : s'ouvre dans une nouvelle fenêtre
     },
     ]}
     defaultTabId="grid"

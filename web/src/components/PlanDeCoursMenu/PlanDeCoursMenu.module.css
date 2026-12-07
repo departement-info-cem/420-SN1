@@ -6,6 +6,7 @@
 
 /* Bouton identique aux boutons d'onglets de DocsViewer */
 .menuButton {
+  font-family: inherit; /* les <button> n'héritent pas de la police du site */
   background: var(--ifm-color-emphasis-100, #f5f5f5);
   border: 2px solid var(--ifm-color-emphasis-200, #e0e0e0);
   border-radius: 8px;
@@ -42,7 +43,7 @@
 }
 
 .caret {
-  font-size: 0.75rem;
+  font-size: 0.95rem;
   line-height: 1;
 }
 
@@ -63,7 +64,18 @@
   gap: 0.2rem;
 }
 
+.sectionTitre {
+  padding: 0.4rem 0.75rem 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ifm-color-emphasis-600);
+}
+
 .dropdownItem {
+  display: block;
+  text-decoration: none;
   background: transparent;
   border: none;
   border-radius: 6px;
@@ -76,7 +88,9 @@
   white-space: nowrap;
 }
 
-.dropdownItem:hover {
+.dropdownItem:hover,
+.dropdownItem:focus-visible {
+  text-decoration: none;
   background: var(--ifm-color-primary, #25c2a0);
   color: white;
 }
@@ -108,7 +122,8 @@
   color: var(--ifm-font-color-base, #f3f3f3);
 }
 
-[data-theme="dark"] .dropdownItem:hover {
+[data-theme="dark"] .dropdownItem:hover,
+[data-theme="dark"] .dropdownItem:focus-visible {
   background: var(--ifm-color-primary, #5cdbf0);
   color: var(--ifm-color-primary-contrast-background, #003d82);
 }

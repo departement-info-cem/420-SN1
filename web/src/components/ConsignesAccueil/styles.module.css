@@ -1,0 +1,44 @@
+.consignes {
+  margin-bottom: 0.5rem;
+}
+
+.bascule {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 8px;
+  background: var(--ifm-color-emphasis-100);
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bascule:hover {
+  border-color: var(--ifm-color-primary);
+}
+
+/* Contour de focus au clavier, aux couleurs du site */
+.bascule:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.resume {
+  font-weight: 400;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.chevron {
+  margin-left: auto;
+}
+
+/* Attribut posé sur <html> avant l'affichage (voir headTags de docusaurus.config.js) */
+:global(html[data-consignes-repliees]) .contenu {
+  display: none;
+}

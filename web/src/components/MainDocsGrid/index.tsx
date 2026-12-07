@@ -6,6 +6,8 @@ import { useColorMode } from "@docusaurus/theme-common";
 import { usePluginData } from "@docusaurus/useGlobalData";
 import sidebarDocs from "./sidebarDocs";
 import ProgressBar from "./ProgressBar";
+import { useMonGroupe, formaterDateLongue, formaterDateCourte } from "../MonGroupe";
+import { dateDuJour } from "../NavigationRapide/navigationRapide";
 
 // useLayoutEffect ne s'exécute pas au rendu serveur (build) : useEffect évite l'avertissement
 const useIsomorphicLayoutEffect =
@@ -31,6 +33,8 @@ export default function MainDocsGrid() {
     "docusaurus-plugin-docs-metadata"
   ) ?? {}) as { routeBasePath?: string };
   const { colorMode } = useColorMode();
+  // Étudiant connecté : son groupe permet de repérer son prochain cours et ses dates
+  const monGroupe = useMonGroupe();
 
   // Mesure l'infobulle avant l'affichage : si elle dépasse le bas de la fenêtre
   // et qu'il y a plus de place au-dessus, elle s'ouvre vers le haut
@@ -64,6 +68,7 @@ export default function MainDocsGrid() {
         _sidebarProps: entry.customProps,
         _sidebarClassName: entry.className,
         _slug: slug,
+        _sidebarId: entry.id,
       };
     });
     setDocs(docsList);
@@ -77,8 +82,11 @@ export default function MainDocsGrid() {
     history.push(`${baseUrl}${prefix}${slug}`);
   };
 
-  const getBackgroundColor = (className: string): string => {
-    if (className && className.includes("tp")) {
+  // Vert : cours consacré au TP en classe (customProps.tpEnClasse dans sidebars.js).
+  // Les className (ex : remise-tp1) servent aux étiquettes de remise du menu et au lien « Travaux Pratiques ».
+  const getBackgroundColor = (doc: any): string => {
+    const className: string | undefined = doc._sidebarClassName;
+    if (doc._sidebarProps?.tpEnClasse === true) {
       return "var(--remise-tp-bg)";
     }
     if (className && className.includes("examen")) {
@@ -117,6 +125,17 @@ export default function MainDocsGrid() {
   };
 
   return (
+    <>
+    <div className={styles.entete}>
+    <h2 className={styles.titre} id="calendrier-des-rencontres">Calendrier des rencontres</h2>
+    <p className={styles.legende} aria-label="Légende des couleurs des tuiles">
+      <span><span className={`${styles.pastille} ${styles.pastilleTp}`} /> Cours consacré au TP</span>
+      <span><span className={`${styles.pastille} ${styles.pastilleExamen}`} /> Examen</span>
+      {monGroupe?.prochain && (
+        <span><span className={`${styles.pastille} ${styles.pastilleProchain}`} /> Ton prochain cours</span>
+      )}
+    </p>
+    </div>
     <div
       className={
         styles.gridContainer +
@@ -127,6 +146,11 @@ export default function MainDocsGrid() {
     >
       {docs.map((doc, i) => {
         const calendrier = doc._sidebarProps?.calendrier;
+        // Calendrier de l'étudiant connecté : date de son groupe pour ce cours
+        const maDate: string | undefined = monGroupe?.dates[doc._sidebarId];
+        const estProchain = !!monGroupe?.prochain && monGroupe.prochain.id === doc._sidebarId;
+        const estPasse = !!maDate && !estProchain && maDate < (monGroupe?.prochain?.date ?? "9999");
+        const estAujourdhui = estProchain && maDate === dateDuJour();
         const tooltip = doc._sidebarProps?.tooltip;
         // Déterminer la position du tooltip (droite ou gauche)
         let tooltipSide: "left" | "right" = "right";
@@ -139,9 +163,14 @@ export default function MainDocsGrid() {
         return (
           <div
             key={i}
-            className={styles.gridItem}
+            className={
+              styles.gridItem +
+              (estProchain ? ` ${styles.prochain}` : "") +
+              (estPasse ? ` ${styles.passe}` : "")
+            }
+            aria-current={estProchain ? "date" : undefined}
             style={{
-              backgroundColor: getBackgroundColor(doc._sidebarClassName),
+              backgroundColor: getBackgroundColor(doc),
               color: doc._sidebarProps?.color || "inherit",
               position: "relative",
             }}
@@ -164,6 +193,11 @@ export default function MainDocsGrid() {
             }}
           >
             <div>
+              {estProchain && (
+                <span className={styles.etiquetteProchain}>
+                  {estAujourdhui ? "Aujourd'hui" : `Prochain cours · ${formaterDateCourte(maDate!)}`}
+                </span>
+              )}
               <h3>{resolveDocTitle(doc)}</h3>
               <p>{doc?.description || ""}</p>
             </div>
@@ -173,11 +207,10 @@ export default function MainDocsGrid() {
                 <ProgressBar value={doc._sidebarProps.avancement} />
               )}
               <p className={styles.avancement}>
-                {typeof doc?._sidebarProps?.avancementLabel === "string" && (<>
-                  {doc._sidebarProps.avancementLabel}{" "}</>)}
+                {typeof doc?._sidebarProps?.avancementLabel === "string" && doc._sidebarProps.avancementLabel}
+                {/* Rythme suggéré, pas l'avancement réel de l'étudiant */}
                 {typeof doc?._sidebarProps?.avancement === "number" && (
-                  <>
-                    {doc._sidebarProps.avancement * 100}% complété</>)}
+                  <> · viser {Math.round(doc._sidebarProps.avancement * 100)} %</>)}
               </p>
 
 
@@ -197,6 +230,11 @@ export default function MainDocsGrid() {
                 }
               >
                 <strong>Calendrier :</strong>
+                {maDate ? (
+                  <p style={{ margin: 0, whiteSpace: "nowrap" }}>
+                    Groupe {monGroupe!.groupe} : {formaterDateLongue(maDate)}
+                  </p>
+                ) : (
                 <ul style={{ margin: 0, paddingLeft: 16, whiteSpace: "nowrap" }}>
                   {Object.entries(calendrier).map(([nom, groupedate]) => (
                     (groupedate as Array<Record<string, string>>).map((groupeObj, index) => {
@@ -209,11 +247,13 @@ export default function MainDocsGrid() {
                     })
                   ))}
                 </ul>
+                )}
               </div>
             )}
           </div>
         );
       })}
     </div>
+    </>
   );
 }

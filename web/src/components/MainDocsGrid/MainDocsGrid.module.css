@@ -1,7 +1,7 @@
 .gridContainer {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0.5rem;
+  gap: 0.8rem 0.5rem; /* rangées plus espacées : place pour l'étiquette « Prochain cours » */
   margin: 1rem 0;
 }
 
@@ -118,4 +118,94 @@
   right: 100%;
   margin-left: 0;
   margin-right: 8px;
+}
+
+/* En-tête de la grille : titre à gauche, légende à droite */
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.titre {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+/* Légende des couleurs, au-dessus de la grille */
+.legende {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end; /* alignée à droite, au-dessus de la grille qu'elle décrit */
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.legende > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* Mini-tuiles : reproduisent le style des tuiles (fond pâle, contour du prochain cours).
+   Plus larges que hautes pour ne pas ressembler à des cases à cocher. */
+.pastille {
+  display: inline-block;
+  width: 1.1rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  border: 1px solid var(--ifm-color-emphasis-400);
+}
+
+.pastilleTp {
+  background: var(--remise-tp-bg);
+  border-color: color-mix(in srgb, var(--ifm-color-success) 55%, transparent);
+}
+
+.pastilleExamen {
+  background: var(--examen-bg);
+  border-color: color-mix(in srgb, var(--ifm-color-danger) 55%, transparent);
+}
+
+.pastilleProchain {
+  background: transparent;
+  border: 2px solid var(--ifm-color-primary);
+}
+
+/* Étudiant connecté : son prochain cours ressort, les cours passés s'effacent */
+.gridItem.prochain {
+  overflow: visible;
+  border: 2px solid var(--ifm-color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ifm-color-primary) 20%, transparent);
+}
+
+/* À cheval sur la bordure du haut : ne décale pas le titre de la tuile */
+.etiquetteProchain {
+  position: absolute;
+  top: -0.65rem;
+  left: 0.5rem;
+  white-space: nowrap;
+  line-height: 1.3rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--ifm-color-primary);
+  color: var(--ifm-color-primary-contrast-background, #fff);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .etiquetteProchain {
+  color: #1b1b1d;
+}
+
+.gridItem.passe {
+  opacity: 0.55;
+}
+
+.gridItem.passe:hover {
+  opacity: 1;
 }

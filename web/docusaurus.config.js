@@ -24,6 +24,18 @@ const config = {
     deploymentBranch: "gh-pages",
     trailingSlash: false,
 
+    headTags: [
+        {
+            // Consignes de l'accueil repliées aux visites suivantes (src/components/ConsignesAccueil) :
+            // l'attribut est posé avant l'affichage pour éviter qu'elles apparaissent puis disparaissent.
+            tagName: "script",
+            attributes: {},
+            innerHTML:
+                "try{var c=localStorage.getItem('sn1-accueil-consignes');" +
+                "if(c==='vues'||c==='repliees')document.documentElement.setAttribute('data-consignes-repliees','')}catch(e){}",
+        },
+    ],
+
     customFields: {
         // Version hors-ligne (examens) : pas d'exécution de code dans le navigateur (src/theme/CodeBlock).
         horsLigne: process.env.OFFLINE === "1",
