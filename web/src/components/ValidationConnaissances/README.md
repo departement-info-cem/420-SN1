@@ -7,7 +7,8 @@ recommencer autant de fois qu'il ou elle le souhaite : **les questions changent 
 chaque tentative**.
 
 - Aucune donnée personnelle n'est demandée (ni nom, ni matricule).
-- Aucun serveur : tout se passe dans le navigateur de l'étudiant·e.
+- La correction se fait dans le navigateur; la progression est enregistrée dans le compte du cours
+  (Firebase) : il faut être connecté pour faire le questionnaire.
 - Rencontres couvertes : **R02, R03, R04, R05, R09, R10 et R11** (`src/data/validations/rXX.ts`).
   R02 a plusieurs variantes par question ; les autres n'en ont qu'une pour l'instant.
   Tant qu'un questionnaire n'a qu'une variante par question, les messages qui parlent de
@@ -165,17 +166,24 @@ Chaque question du fichier possède plusieurs **variantes** : même notion éval
   sinon un 5 / 5 sur des notions faciles fausserait l'indicateur.
 - Une tentative **abandonnée** n'est pas enregistrée.
 
-### Sauvegarde dans le navigateur
+### Sauvegarde dans le compte de l'étudiant·e (Firebase)
 
-- Clé `localStorage` : `validation-connaissances:<id du questionnaire>`.
+- Il faut être **connecté** : sans session, le questionnaire reste visible, mais flouté et
+  inutilisable, sous une invitation à se connecter (`src/components/Progression`).
+- Document Firestore : `progression/{uid}/questionnaires/{id du questionnaire}`, champ
+  `donnees` = JSON de la sauvegarde (`lireSauvegarde` dans `correction.ts` le revalide à la lecture).
 - Contenu : la tentative en cours (elle survit à un rafraîchissement de la page),
   l'historique des 30 dernières tentatives, le nombre de fois que chaque variante a été
   vue, et la maîtrise de chaque notion.
+- Accès (`firestore.rules`, testé dans `firestore-tests/`) : l'étudiant·e, et en lecture seule
+  les enseignant·e·s qui ont son groupe dans leur liste `groupes`.
+- Envoi regroupé (800 ms après la dernière modification, immédiat si l'onglet est masqué).
 - Si le questionnaire change au point de rendre la tentative en cours invalide (une
   question supprimée, une variante retirée…), cette tentative est simplement abandonnée.
   L'historique est conservé.
-- En navigation privée, ou si le stockage est indisponible, le questionnaire fonctionne
-  quand même, mais rien n'est conservé.
+- Les anciennes sauvegardes du navigateur (`validation-connaissances:<id>`) sont effacées à la
+  connexion, sans transfert.
+- Version hors ligne du site : le questionnaire fonctionne sans session, mais rien n'est conservé.
 
 ### Accessibilité
 
@@ -196,7 +204,7 @@ Le fichier `commun.ts` fournit `l(...)` et les consignes habituelles (`CONSIGNES
 
 ```ts
 const questionnaire: Questionnaire = {
-  id: "r03",                          // unique et stable : c'est la clé de sauvegarde
+  id: "r03",                          // unique et stable : identifiant du document Firestore (lettres, chiffres, - et _)
   titre: "Rencontre 3 · Fonctions, portée et tuples",
   seuilReussite: 90,                  // % à partir duquel on considère la matière maîtrisée
   duree: "20 minutes +",              // facultatif : durée annoncée (sinon estimée)
@@ -330,11 +338,9 @@ afficher le markdown et les blocs de code.
 
 ## 7. Limites connues et pistes
 
-- **Les résultats restent dans le navigateur de l'étudiant·e.** L'enseignant·e ne les voit
-  pas, et ils ne suivent pas l'étudiant·e d'un ordinateur à l'autre. Une fois la connexion
-  au site en place, il suffira de remplacer `lireSauvegarde` / `ecrireSauvegarde`
-  (`correction.ts`) par des appels à un serveur. On pourra alors voir, par exemple, quelles
-  notions résistent au groupe avant le cours.
+- **Pas encore de page de consultation pour l'enseignant·e.** Les règles permettent déjà à
+  l'enseignant·e du groupe de lire (et de lister) les questionnaires d'un étudiant·e; reste à
+  construire la page qui montrerait, par exemple, quelles notions résistent au groupe avant le cours.
 - **La maîtrise ne retient que la dernière réponse** à chaque notion. Conserver les
   3 dernières permettrait d'afficher une tendance (✗ ✗ ✓), une idée évoquée lors de la
   conception de l'entraînement ciblé.

@@ -12,6 +12,10 @@
  * - aideMemoires/{uid} (aide-mémoire personnalisé, ../web/src/components/AideMemoire) :
  *   EXIGENCE DE L'ENSEIGNANT : seuls l'étudiant et les enseignants qui ont son groupe dans leur liste « groupes »
  *   peuvent lire sa feuille. Les enseignants ne la modifient pas. Personne ne peut lister la collection.
+ * - progression/{uid} et ses sous-collections questionnaires/{id} et traces/{id} (questionnaires d'auto-validation
+ *   et traces interactives, ../web/src/components/Progression) : MÊME EXIGENCE que l'aide-mémoire. La fiche
+ *   progression/{uid} garde le courriel de la session; les règles des exercices le relisent pour trouver le groupe.
+ *   Un enseignant du groupe peut aussi lister les exercices de l'étudiant (page de consultation à venir).
  * - Loi 25 : chacun peut supprimer ses propres données, même après son retrait de la liste.
  *
  * SI UN TEST ÉCHOUE après une modification de firestore.rules : vérifier d'abord la règle. Un test ne se change
@@ -27,6 +31,8 @@
  *   générale; le site le revalide à la lecture (normaliser dans web/src/components/AideMemoire/stockage.ts).
  * - La fonction de blocage (functions/index.js) : l'émulateur d'authentification n'est pas utilisé.
  * - Les profils : seulement deux cas de non-régression (lecture par un enseignant, refus entre étudiants).
+ * - Le contenu des exercices (JSON dans « donnees ») : revalidé par le site à la lecture (lireSauvegarde dans
+ *   correction.ts de ValidationConnaissances et de TraceInteractive).
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -82,6 +88,15 @@ async function initialiser() {
     await feuille(etudiantAutreGroupe);
     await feuille(profGroupe1010);
     await feuille(etudiantRetire); // feuille créée avant son retrait de la liste
+    // Progression : fiche (courriel) + un questionnaire et une trace
+    const progression = async (p) => {
+      await setDoc(doc(db, "progression", p.uid), { courriel: p.courriel, majLe: t });
+      await setDoc(doc(db, "progression", p.uid, "questionnaires", "r02"), { version: 1, donnees: "{}", modifieLe: 1, majLe: t });
+      await setDoc(doc(db, "progression", p.uid, "traces", "trace-script"), { version: 1, donnees: "{}", modifieLe: 1, majLe: t });
+    };
+    await progression(etudiantA);
+    await progression(etudiantAutreGroupe);
+    await progression(etudiantRetire);
   });
 }
 
@@ -201,6 +216,107 @@ await cas("étudiant retiré de la liste lit sa feuille", REFUSE, () => getDoc(f
 await cas("étudiant retiré de la liste modifie sa feuille", REFUSE, () =>
   setDoc(feuilleDe(db(etudiantRetire), etudiantRetire), feuilleValide(etudiantRetire.courriel)));
 await cas("étudiant retiré de la liste supprime sa feuille (loi 25)", PERMIS, () => deleteDoc(feuilleDe(db(etudiantRetire), etudiantRetire)));
+
+// ── progression (questionnaires et traces) ────────────────────────────────────
+
+const ficheDe = (vu, proprietaire) => doc(vu, "progression", proprietaire.uid);
+const exerciceDe = (vu, proprietaire, type = "questionnaires", id = "r02") =>
+  doc(vu, "progression", proprietaire.uid, type, id);
+const exercicesDe = (vu, proprietaire, type = "questionnaires") => collection(vu, "progression", proprietaire.uid, type);
+/** Fiche et exercice valides, tels que le site les enregistre (enregistrerProgression dans services.ts). */
+const ficheValide = (courriel, changements = {}) => ({ courriel, majLe: serverTimestamp(), ...changements });
+const exerciceValide = (changements = {}) => ({
+  version: 1,
+  donnees: JSON.stringify({ version: 1, tentative: null, historique: [], vues: {}, maitrise: {} }),
+  modifieLe: Date.now(),
+  majLe: serverTimestamp(),
+  ...changements,
+});
+
+/** Refus d'un exercice mal formé, avec témoin (même principe que casForme). */
+async function casFormeExercice(nom, modifier, type = "questionnaires", id = "r02") {
+  await cas(nom, REFUSE, async () => {
+    await assertSucceeds(setDoc(exerciceDe(db(etudiantA), etudiantA, type, "temoin"), exerciceValide())); // témoin
+    return setDoc(exerciceDe(db(etudiantA), etudiantA, type, id), modifier(exerciceValide()));
+  });
+}
+
+groupe("Progression : propriétaire", "l'étudiant gère sa fiche, ses questionnaires et ses traces");
+await cas("A lit sa fiche", PERMIS, () => getDoc(ficheDe(db(etudiantA), etudiantA)));
+await cas("A lit un questionnaire", PERMIS, () => getDoc(exerciceDe(db(etudiantA), etudiantA)));
+await cas("A lit une trace", PERMIS, () => getDoc(exerciceDe(db(etudiantA), etudiantA, "traces", "trace-script")));
+await cas("A liste ses traces", PERMIS, () => getDocs(exercicesDe(db(etudiantA), etudiantA, "traces")));
+await cas("B lit un questionnaire pas encore fait", PERMIS, () => getDoc(exerciceDe(db(etudiantB), etudiantB)));
+await cas("B crée sa fiche puis un questionnaire", PERMIS, async () => {
+  await assertSucceeds(setDoc(ficheDe(db(etudiantB), etudiantB), ficheValide(etudiantB.courriel)));
+  return setDoc(exerciceDe(db(etudiantB), etudiantB), exerciceValide());
+});
+await cas("A enregistre une trace", PERMIS, () => setDoc(exerciceDe(db(etudiantA), etudiantA, "traces", "portee-locale"), exerciceValide()));
+await cas("A supprime un questionnaire", PERMIS, () => deleteDoc(exerciceDe(db(etudiantA), etudiantA)));
+await cas("A supprime sa fiche", PERMIS, () => deleteDoc(ficheDe(db(etudiantA), etudiantA)));
+
+groupe(
+  "Progression : forme",
+  "le courriel de la fiche doit être celui de la session; exercices : type, identifiant, champs et taille contrôlés",
+);
+await cas("fiche avec le courriel d'un étudiant d'un autre groupe (s'y rattacher)", REFUSE, async () => {
+  await assertSucceeds(setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.courriel))); // témoin
+  return setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantAutreGroupe.courriel));
+});
+await cas("fiche avec un champ supplémentaire (ex. groupe)", REFUSE, async () => {
+  await assertSucceeds(setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.courriel))); // témoin
+  return setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.courriel, { groupe: "2020" }));
+});
+await casFormeExercice("sous-collection inconnue (autre que questionnaires et traces)", (e) => e, "notes", "r02");
+await casFormeExercice("identifiant avec des caractères interdits", (e) => e, "questionnaires", "r02 copie!");
+await casFormeExercice("donnees n'est pas une chaîne (objet)", (e) => ({ ...e, donnees: { tentative: null } }));
+await casFormeExercice("donnees de plus de 100 000 caractères", (e) => ({ ...e, donnees: "x".repeat(100001) }));
+await cas("donnees de 100 000 caractères (borne permise)", PERMIS, () =>
+  setDoc(exerciceDe(db(etudiantA), etudiantA), exerciceValide({ donnees: "x".repeat(100000) })));
+await casFormeExercice("champ supplémentaire (ex. courriel)", (e) => ({ ...e, courriel: etudiantA.courriel }));
+await casFormeExercice("version 2", (e) => ({ ...e, version: 2 }));
+await casFormeExercice("majLe fourni par le client", (e) => ({ ...e, majLe: Timestamp.now() }));
+await casFormeExercice("modifieLe décimal", (e) => ({ ...e, modifieLe: 1.5 }));
+
+groupe("Progression : autres étudiants", "personne d'autre que le propriétaire et les enseignants de son groupe");
+await cas("B (même groupe) lit la fiche de A", REFUSE, () => getDoc(ficheDe(db(etudiantB), etudiantA)));
+await cas("B (même groupe) lit un questionnaire de A", REFUSE, () => getDoc(exerciceDe(db(etudiantB), etudiantA)));
+await cas("B (même groupe) liste les traces de A", REFUSE, () => getDocs(exercicesDe(db(etudiantB), etudiantA, "traces")));
+await cas("B écrit un questionnaire de A", REFUSE, () => setDoc(exerciceDe(db(etudiantB), etudiantA), exerciceValide()));
+await cas("B remplace la fiche de A par son courriel", REFUSE, () => setDoc(ficheDe(db(etudiantB), etudiantA), ficheValide(etudiantB.courriel)));
+await cas("B supprime une trace de A", REFUSE, () => deleteDoc(exerciceDe(db(etudiantB), etudiantA, "traces", "trace-script")));
+await cas("A liste la collection progression", REFUSE, () => getDocs(collection(db(etudiantA), "progression")));
+
+groupe("Progression : enseignants", "exigence : lecture seule, et seulement pour les groupes de sa liste « groupes »");
+await cas("prof 1010 lit la fiche de A", PERMIS, () => getDoc(ficheDe(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 lit un questionnaire de A", PERMIS, () => getDoc(exerciceDe(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 liste les traces de A", PERMIS, () => getDocs(exercicesDe(db(profGroupe1010), etudiantA, "traces")));
+await cas("prof 1010 lit un questionnaire d'un étudiant du groupe 2020", REFUSE, () =>
+  getDoc(exerciceDe(db(profGroupe1010), etudiantAutreGroupe)));
+await cas("prof 1010 liste les questionnaires d'un étudiant du groupe 2020", REFUSE, () =>
+  getDocs(exercicesDe(db(profGroupe1010), etudiantAutreGroupe)));
+await cas("prof 2020 lit une trace d'un étudiant du groupe 2020", PERMIS, () =>
+  getDoc(exerciceDe(db(profGroupe2020), etudiantAutreGroupe, "traces", "trace-script")));
+await cas("prof à l'ancien format (groupe 1010, sans « groupes ») lit un questionnaire de A", REFUSE, () =>
+  getDoc(exerciceDe(db(profAncienFormat), etudiantA)));
+await cas("prof 1010 modifie un questionnaire de A", REFUSE, () => setDoc(exerciceDe(db(profGroupe1010), etudiantA), exerciceValide()));
+await cas("prof 1010 supprime une trace de A", REFUSE, () => deleteDoc(exerciceDe(db(profGroupe1010), etudiantA, "traces", "trace-script")));
+await cas("prof 1010 liste la collection progression", REFUSE, () => getDocs(collection(db(profGroupe1010), "progression")));
+await cas("prof 1010 lit un exercice de B, sans fiche", REFUSE, () => getDoc(exerciceDe(db(profGroupe1010), etudiantB)));
+
+groupe("Progression : sans session valide", "la revendication « courriel » et la liste d'autorisation sont exigées");
+await cas("visiteur anonyme lit un questionnaire de A", REFUSE, () =>
+  getDoc(exerciceDe(env.unauthenticatedContext().firestore(), etudiantA)));
+await cas("session de A avec une adresse hors du Cégep", REFUSE, () =>
+  getDoc(exerciceDe(env.authenticatedContext(etudiantA.uid, { courriel: "etudiant.a@gmail.com" }).firestore(), etudiantA)));
+await cas("étudiant retiré de la liste lit sa trace", REFUSE, () =>
+  getDoc(exerciceDe(db(etudiantRetire), etudiantRetire, "traces", "trace-script")));
+await cas("étudiant retiré de la liste enregistre un questionnaire", REFUSE, () =>
+  setDoc(exerciceDe(db(etudiantRetire), etudiantRetire), exerciceValide()));
+await cas("étudiant retiré de la liste supprime sa trace et sa fiche (loi 25)", PERMIS, async () => {
+  await assertSucceeds(deleteDoc(exerciceDe(db(etudiantRetire), etudiantRetire, "traces", "trace-script")));
+  return deleteDoc(ficheDe(db(etudiantRetire), etudiantRetire));
+});
 
 // ── autorisations ──────────────────────────────────────────────────────────────
 

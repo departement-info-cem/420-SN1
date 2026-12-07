@@ -1,4 +1,5 @@
-import React, { JSX, useEffect, useMemo, useRef, useState } from "react";
+import React, { JSX, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useProgression, VoileProgression } from "../Progression";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import CodeBlock from "@theme/CodeBlock";
@@ -6,7 +7,6 @@ import QuestionText from "../Quiz/QuestionText";
 import type { Questionnaire, QuestionValidation, Variante } from "./types";
 import {
   diagnostic,
-  ecrireSauvegarde,
   estCorrecte,
   formaterDuree,
   lireSauvegarde,
@@ -39,28 +39,21 @@ interface ItemResolu {
  * - Une variante différente de chaque question est tirée à chaque tentative.
  * - Aucune réponse n'est révélée avant la correction ; ensuite : résultat,
  *   explication de chaque bonne réponse, justification de la question et lien vers la matière.
- * - La tentative en cours, l'historique et les notions maîtrisées sont conservés dans le navigateur.
+ * - La tentative en cours, l'historique et les notions maîtrisées sont enregistrés dans le compte de l'étudiant
+ *   (Firebase, voir src/components/Progression); sans session, le questionnaire est flouté sous une invitation
+ *   à se connecter.
  *
  * Usage (MDX) :
  *   import r02 from "@site/src/data/validations/r02";
  *   <ValidationConnaissances questionnaire={r02} />
  */
 export default function ValidationConnaissances({ questionnaire }: { questionnaire: Questionnaire }): JSX.Element {
-  const [sauvegarde, setSauvegarde] = useState<Sauvegarde | null>(null);
-
-  // Le stockage du navigateur n'est accessible qu'après le rendu côté client.
-  useEffect(() => {
-    setSauvegarde(lireSauvegarde(questionnaire));
-  }, [questionnaire]);
-
-  const mettreAJour = (modif: (s: Sauvegarde) => Sauvegarde) => {
-    setSauvegarde((courante) => {
-      if (!courante) return courante;
-      const suivante = modif(courante);
-      ecrireSauvegarde(questionnaire, suivante);
-      return suivante;
-    });
-  };
+  const analyser = useCallback((brut: string | null) => lireSauvegarde(questionnaire, brut), [questionnaire]);
+  const { sauvegarde, mettreAJour, etat, erreur, enregistrement } = useProgression<Sauvegarde>({
+    type: "questionnaires",
+    id: questionnaire.id,
+    analyser,
+  });
 
   /** complet : tout le questionnaire ; ratees : reprise des notions ratées ; cible : notions choisies. */
   const demarrer = (questions: QuestionValidation[], mode: Mode) =>
@@ -144,7 +137,11 @@ export default function ValidationConnaissances({ questionnaire }: { questionnai
     );
   }
 
-  return <section className={styles.conteneur}>{contenu}</section>;
+  return (
+    <VoileProgression etat={etat} erreur={erreur} enregistrement={enregistrement} nom="ce questionnaire">
+      <section className={styles.conteneur}>{contenu}</section>
+    </VoileProgression>
+  );
 }
 
 /* ═══════════════════════════════════ Utilitaires ═══════════════════════════════════ */

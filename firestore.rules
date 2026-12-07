@@ -13,6 +13,11 @@ rules_version = '2';
 //   { courriel, version: 1, sections: [{ id, theme, elements: [{ ref, masques, note, demi }] }], modifieLe: int,
 //     majLe: timestamp }
 //   Lu par l'étudiant et par les enseignants dont la liste « groupes » contient le groupe de l'étudiant.
+// progression/{uid} : fiche de progression de l'étudiant, { courriel, majLe: timestamp }
+//   progression/{uid}/questionnaires/{id} : questionnaire d'auto-validation (web/src/components/ValidationConnaissances)
+//   progression/{uid}/traces/{id} : trace d'exécution interactive (web/src/components/TraceInteractive)
+//   { version: 1, donnees: string (JSON de la sauvegarde du composant), modifieLe: int, majLe: timestamp }
+//   Lus par l'étudiant et par les enseignants dont la liste « groupes » contient le groupe de l'étudiant.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -137,6 +142,51 @@ service cloud.firestore {
 
       // Droit à l'effacement : même une personne retirée de la liste peut supprimer sa feuille.
       allow delete: if connecte() && uid == request.auth.uid;
+    }
+
+    // Progression (questionnaires d'auto-validation et traces d'exécution interactives) :
+    // - le propriétaire la lit et la modifie;
+    // - un enseignant la lit (lecture seule) s'il a le groupe de l'étudiant dans sa liste « groupes »;
+    // - personne d'autre.
+    // La fiche progression/{uid} conserve le courriel de la session du propriétaire : les règles des exercices
+    // le relisent pour retrouver le groupe de l'étudiant. Comme il dépend seulement du chemin (uid), un enseignant
+    // peut aussi lister les exercices d'un étudiant (page de consultation à venir).
+    function courrielProgression(uid) {
+      return get(/databases/$(database)/documents/progression/$(uid)).data.courriel;
+    }
+
+    match /progression/{uid} {
+      allow get: if autorise() && uid == request.auth.uid;
+      allow get: if enseigneA(resource.data.courriel);
+
+      allow create, update: if autorise() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['courriel', 'majLe'])
+        && request.resource.data.keys().hasAll(['courriel', 'majLe'])
+        && request.resource.data.courriel == courriel()
+        && request.resource.data.majLe == request.time;
+
+      // Droit à l'effacement : même une personne retirée de la liste peut supprimer sa fiche.
+      allow delete: if connecte() && uid == request.auth.uid;
+
+      // Le contenu (JSON) est revalidé par le site à la lecture (lireSauvegarde dans correction.ts de chaque
+      // composant) : les règles vérifient la forme et la taille du document.
+      match /{type}/{id} {
+        allow get, list: if autorise() && uid == request.auth.uid && type in ['questionnaires', 'traces'];
+        allow get, list: if type in ['questionnaires', 'traces'] && enseigneA(courrielProgression(uid));
+
+        allow create, update: if autorise() && uid == request.auth.uid
+          && type in ['questionnaires', 'traces']
+          && id.matches('^[A-Za-z0-9_-]{1,80}$')
+          && request.resource.data.keys().hasOnly(['version', 'donnees', 'modifieLe', 'majLe'])
+          && request.resource.data.keys().hasAll(['version', 'donnees', 'modifieLe', 'majLe'])
+          && request.resource.data.version == 1
+          && request.resource.data.donnees is string
+          && request.resource.data.donnees.size() <= 100000
+          && request.resource.data.modifieLe is int
+          && request.resource.data.majLe == request.time;
+
+        allow delete: if connecte() && uid == request.auth.uid;
+      }
     }
 
     // Tout le reste est refusé.

@@ -4,7 +4,14 @@ Composant qui permet à l'étudiant·e de compléter un **tableau de trace d'ex�
 dans le site, de le faire corriger, puis de **lancer le code** pour voir l'exécution pas à pas
 pendant que son tableau est corrigé au fur et à mesure.
 
-- Aucune donnée personnelle, aucun serveur : tout se passe dans le navigateur (sauvegarde locale).
+- La correction et l'exécution se font dans le navigateur. La trace en cours et l'historique sont
+  enregistrés dans le compte du cours (Firebase) : `progression/{uid}/traces/{id de la trace}`,
+  champ `donnees` = JSON de la sauvegarde, revalidé par `lireSauvegarde` (`correction.ts`).
+  Il faut être **connecté** : sans session, la trace reste visible, mais floutée et inutilisable,
+  sous une invitation à se connecter (`src/components/Progression`). Accès : l'étudiant·e, et en lecture
+  seule les enseignant·e·s qui ont son groupe dans leur liste `groupes` (`firestore.rules`, testé dans
+  `firestore-tests/`). Les anciennes sauvegardes du navigateur sont effacées à la connexion; dans la
+  version hors ligne du site, la trace fonctionne sans session, mais rien n'est conservé.
 - Les conventions sont celles de la recette [Produire une trace](/recettes/produire-une-trace)
   et des solutionnaires PDF (cases barrées, ligne d'appel notée deux fois, etc.).
 - Rencontres déjà couvertes (activités à faire à la maison) : **R01** (`src/data/traces/r01.ts`, 2 traces + l'exemple

@@ -834,8 +834,6 @@ export interface Sauvegarde {
   debut: number;
 }
 
-const cle = (trace: TraceExercice) => `trace-interactive:${trace.id}`;
-
 export const sauvegardeNeuve = (historique: EntreeHistorique[] = []): Sauvegarde => ({
   version: 2,
   portees: [porteeVide("globale")],
@@ -847,9 +845,12 @@ export const sauvegardeNeuve = (historique: EntreeHistorique[] = []): Sauvegarde
   debut: Date.now(),
 });
 
-export function lireSauvegarde(trace: TraceExercice): Sauvegarde {
+/**
+ * Sauvegarde à partir du JSON enregistré dans Firebase (progression/{uid}/traces/{id}, voir
+ * src/components/Progression). null ou contenu invalide : trace neuve.
+ */
+export function lireSauvegarde(brut: string | null): Sauvegarde {
   try {
-    const brut = window.localStorage.getItem(cle(trace));
     if (!brut) return sauvegardeNeuve();
     const s = JSON.parse(brut) as Sauvegarde;
     if (s.version !== 2 || !Array.isArray(s.lignes) || !Array.isArray(s.portees)) return sauvegardeNeuve();
@@ -858,14 +859,6 @@ export function lireSauvegarde(trace: TraceExercice): Sauvegarde {
     return { ...sauvegardeNeuve(), ...s };
   } catch {
     return sauvegardeNeuve();
-  }
-}
-
-export function ecrireSauvegarde(trace: TraceExercice, s: Sauvegarde) {
-  try {
-    window.localStorage.setItem(cle(trace), JSON.stringify(s));
-  } catch {
-    /* stockage plein ou désactivé : tant pis */
   }
 }
 

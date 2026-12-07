@@ -1,4 +1,5 @@
 import React, { JSX, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useProgression, VoileProgression } from "../Progression";
 import { createPortal, flushSync } from "react-dom";
 import clsx from "clsx";
 import type { TraceExercice } from "./types";
@@ -7,7 +8,6 @@ import {
   colonnesDe,
   colonnesSaisies,
   corriger,
-  ecrireSauvegarde,
   fonctionsDuCode,
   formaterPoints,
   ligneAttendue,
@@ -54,19 +54,13 @@ import styles from "./styles.module.css";
  */
 export default function TraceInteractive({ trace }: { trace: TraceExercice }): JSX.Element {
   const code = useMemo(() => nettoyerCode(trace.code), [trace]);
-  const [sauvegarde, setSauvegarde] = useState<Sauvegarde | null>(null);
   const [pleinEcran, setPleinEcran] = useState(false);
-
-  // Le stockage du navigateur n'est accessible qu'après le rendu côté client.
-  useEffect(() => setSauvegarde(lireSauvegarde(trace)), [trace]);
-
-  const mettreAJour = (modif: (s: Sauvegarde) => Sauvegarde) =>
-    setSauvegarde((courante) => {
-      if (!courante) return courante;
-      const suivante = modif(courante);
-      ecrireSauvegarde(trace, suivante);
-      return suivante;
-    });
+  // Enregistrée dans le compte de l'étudiant (Firebase, voir src/components/Progression).
+  const { sauvegarde, mettreAJour, etat, erreur, enregistrement } = useProgression<Sauvegarde>({
+    type: "traces",
+    id: trace.id,
+    analyser: lireSauvegarde,
+  });
 
   // Plein écran : Échap pour quitter, la page derrière ne défile plus.
   useEffect(() => {
@@ -103,6 +97,7 @@ export default function TraceInteractive({ trace }: { trace: TraceExercice }): J
     mettreAJour((s) => ({ ...sauvegardeNeuve(s.historique), recopier: s.recopier }));
 
   return (
+    <VoileProgression etat={etat} erreur={erreur} enregistrement={enregistrement} nom="cette trace">
     <section
       className={clsx(styles.conteneur, pleinEcran && styles.pleinEcran)}
       aria-label={`Trace d'exécution interactive : ${trace.titre}`}
@@ -137,6 +132,7 @@ export default function TraceInteractive({ trace }: { trace: TraceExercice }): J
         />
       )}
     </section>
+    </VoileProgression>
   );
 }
 

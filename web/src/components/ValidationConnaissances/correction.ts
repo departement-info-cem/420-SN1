@@ -91,11 +91,13 @@ export interface Sauvegarde {
 }
 
 const sauvegardeVide = (): Sauvegarde => ({ version: 1, tentative: null, historique: [], vues: {}, maitrise: {} });
-const cle = (id: string) => `validation-connaissances:${id}`;
 
-export function lireSauvegarde(questionnaire: Questionnaire): Sauvegarde {
+/**
+ * Sauvegarde à partir du JSON enregistré dans Firebase (progression/{uid}/questionnaires/{id}, voir
+ * src/components/Progression). null ou contenu invalide : sauvegarde vide.
+ */
+export function lireSauvegarde(questionnaire: Questionnaire, brut: string | null): Sauvegarde {
   try {
-    const brut = window.localStorage.getItem(cle(questionnaire.id));
     if (!brut) return sauvegardeVide();
     const s = JSON.parse(brut) as Sauvegarde;
     if (s.version !== 1) return sauvegardeVide();
@@ -106,14 +108,6 @@ export function lireSauvegarde(questionnaire: Questionnaire): Sauvegarde {
     return { ...sauvegardeVide(), ...s };
   } catch {
     return sauvegardeVide();
-  }
-}
-
-export function ecrireSauvegarde(questionnaire: Questionnaire, sauvegarde: Sauvegarde): void {
-  try {
-    window.localStorage.setItem(cle(questionnaire.id), JSON.stringify(sauvegarde));
-  } catch {
-    // Stockage indisponible (navigation privée, quota) : le questionnaire fonctionne quand même.
   }
 }
 

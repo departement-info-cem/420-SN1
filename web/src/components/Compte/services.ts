@@ -172,3 +172,54 @@ export function enregistrerAideMemoire(uid: string, courriel: string, donnees: D
     majLe: serverTimestamp(),
   });
 }
+
+// ── Progression : questionnaires d'auto-validation et traces interactives (src/components/Progression) ──
+
+/** Sous-collection de progression/{uid} (garder synchronisé avec firestore.rules). */
+export type TypeProgression = "questionnaires" | "traces";
+
+/**
+ * Suit un exercice de la personne connectée : progression/{uid}/{type}/{id}.
+ * `donnees` (le JSON de la sauvegarde du composant) est null si l'exercice n'a jamais été enregistré;
+ * `enAttente` signale l'écho local d'une écriture pas encore confirmée par le serveur.
+ */
+export function ecouterProgression(
+  uid: string,
+  type: TypeProgression,
+  id: string,
+  rappel: (donnees: string | null, enAttente: boolean) => void,
+  erreur: (erreur: unknown) => void,
+): () => void {
+  return onSnapshot(
+    doc(db, "progression", uid, type, id),
+    (snap) => {
+      const donnees = snap.exists() ? snap.data().donnees : null;
+      rappel(typeof donnees === "string" ? donnees : null, snap.metadata.hasPendingWrites);
+    },
+    erreur,
+  );
+}
+
+// La fiche progression/{uid} (courriel de la session) est écrite une fois par session : les règles s'en
+// servent pour retrouver le groupe de l'étudiant quand un enseignant lit ses exercices.
+const fichesEcrites = new Set<string>();
+
+export async function enregistrerProgression(
+  uid: string,
+  courriel: string,
+  type: TypeProgression,
+  id: string,
+  donnees: string,
+): Promise<void> {
+  const cleFiche = `${uid}:${courriel}`;
+  if (!fichesEcrites.has(cleFiche)) {
+    await setDoc(doc(db, "progression", uid), { courriel, majLe: serverTimestamp() });
+    fichesEcrites.add(cleFiche);
+  }
+  await setDoc(doc(db, "progression", uid, type, id), {
+    version: 1,
+    donnees,
+    modifieLe: Date.now(),
+    majLe: serverTimestamp(),
+  });
+}

@@ -1,0 +1,59 @@
+.conteneur {
+  position: relative;
+}
+
+/* Exercice visible mais inutilisable sans session */
+.floute {
+  filter: blur(3px);
+  opacity: 0.6;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* La carte reste près du haut : certains exercices (traces) sont très hauts */
+.voile {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 2.5rem 1rem 1rem;
+}
+
+.carte {
+  max-width: 34rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 12px;
+  background: var(--ifm-background-surface-color);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  text-align: center;
+}
+
+.carte p {
+  margin-bottom: 0.75rem;
+}
+
+.icone {
+  font-size: 1.75rem;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+
+.titre {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.erreur,
+.avertissement {
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  background: var(--ifm-color-warning-contrast-background);
+  color: var(--ifm-color-warning-contrast-foreground);
+}
+
+.avertissement {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
