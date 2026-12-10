@@ -4,6 +4,7 @@ import {FeedbackProvider} from '../components/Feedback/FeedbackContext';
 import {AideMemoireProvider} from '../components/AideMemoire/AideMemoireContext';
 import BadgeMenu from '../components/AideMemoire/BadgeMenu';
 import {CompteProvider} from '../components/Compte/CompteContext';
+import {ExercicesProvider} from '../components/Exercices/ExercicesContext';
 import {useHistory, useLocation} from '@docusaurus/router';
 
 /**
@@ -96,12 +97,14 @@ export default function Root({children}: { children: ReactNode }): JSX.Element {
             }}
         >
             <CompteProvider>
-                <AideMemoireProvider>
-                    <BadgeMenu/>
-                    <ScrollToHashAfterTabs/>
-                    <ScrollToTopOnTabSelection/>
-                    {children}
-                </AideMemoireProvider>
+                <ExercicesProvider>
+                    <AideMemoireProvider>
+                        <BadgeMenu/>
+                        <ScrollToHashAfterTabs/>
+                        <ScrollToTopOnTabSelection/>
+                        {children}
+                    </AideMemoireProvider>
+                </ExercicesProvider>
             </CompteProvider>
         </FeedbackProvider>
     );

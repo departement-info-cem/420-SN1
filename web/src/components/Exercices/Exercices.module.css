@@ -1,0 +1,105 @@
+/* Couleurs d'état : valeurs claires par défaut, variantes sombres plus bas (contraste vérifié dans les deux modes). */
+.carte {
+  --ex-parfait: #1b7a3d;
+  --ex-parfait-fond: #e3f4e8;
+  --ex-ameliorer: #8a5a00;
+  --ex-ameliorer-fond: #fdf0d2;
+  --ex-erreur: #b3261e;
+  --ex-erreur-fond: #fbe4e2;
+  --ex-neutre: #5b6068;
+  --ex-neutre-fond: #e8eaed;
+  --ex-acquise: #1b7a3d;
+  --ex-revoir: #a14a00;
+  --ex-bord: var(--ifm-color-emphasis-300);
+}
+[data-theme="dark"] .carte {
+  --ex-parfait: #6fd18f;
+  --ex-parfait-fond: #173a24;
+  --ex-ameliorer: #f2c15c;
+  --ex-ameliorer-fond: #3d300f;
+  --ex-erreur: #ff8a80;
+  --ex-erreur-fond: #451b18;
+  --ex-neutre: #b4b9c2;
+  --ex-neutre-fond: #2c2f36;
+  --ex-acquise: #6fd18f;
+  --ex-revoir: #ffb066;
+}
+
+/* ── Barre de progression globale (écran 1) et par rencontre (écran 2) ── */
+.barre {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--ex-neutre-fond);
+}
+.barreFine { height: 6px; border-radius: 3px; }
+.seg { height: 100%; }
+.segParfait { background: var(--ex-parfait); }
+.segAmeliorer { background: var(--ex-ameliorer); }
+.segErreur { background: var(--ex-erreur); }
+
+.resume { margin: 0 0 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--ex-bord); border-radius: 10px; }
+.resumeEntete { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.resumeTitre { font-weight: 600; }
+.resumeLien { font-size: 0.875rem; }
+.legende { display: flex; gap: 0.4rem 1rem; flex-wrap: wrap; margin: 0.6rem 0 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--ifm-color-emphasis-800); }
+.legende li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.pastille { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+/* ── Entête d'un exercice (statut + notions + comparaison) ── */
+.exercice { margin: 0 0 0.35rem; padding: 0.55rem 0.75rem; border: 1px solid var(--ex-bord); border-radius: 8px; font-size: 0.875rem; }
+.exerciceLigne { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.badge { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; font-weight: 600; font-size: 0.8125rem; }
+.badgeParfait { color: var(--ex-parfait); background: var(--ex-parfait-fond); }
+.badgeAmeliorer { color: var(--ex-ameliorer); background: var(--ex-ameliorer-fond); }
+.badgeErreur { color: var(--ex-erreur); background: var(--ex-erreur-fond); }
+.badgeNeutre { color: var(--ex-neutre); background: var(--ex-neutre-fond); }
+.espace { flex: 1; }
+.notions { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.5rem; padding: 0; list-style: none; }
+.notion { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.05rem 0.5rem; border-radius: 6px; border: 1px solid var(--ex-bord); font-size: 0.8125rem; }
+.notionAcquise { border-color: var(--ex-acquise); }
+.notionRevoir { border-color: var(--ex-revoir); border-style: dashed; }
+.notionAVenir, .notionNonDemontree { color: var(--ex-neutre); }
+.note { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); }
+.remarque { margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--ifm-color-primary); background: var(--ifm-color-emphasis-100); border-radius: 0 6px 6px 0; }
+.lien { background: none; border: 0; padding: 0; font: inherit; color: var(--ifm-link-color); cursor: pointer; text-decoration: underline; }
+
+/* ── Dialogue de comparaison (écran 3) ── */
+.fond { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 400; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.dialogue { background: var(--ifm-background-color); color: var(--ifm-font-color-base); width: min(1100px, 100%); max-height: 92vh; overflow: auto; border-radius: 12px; padding: 1.25rem 1.5rem; border: 1px solid var(--ex-bord); }
+.dialogueEntete { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.dialogueEntete h2 { margin: 0 0 0.25rem; font-size: 1.25rem; }
+.fermer { font-size: 1.5rem; line-height: 1; background: none; border: 0; cursor: pointer; color: inherit; padding: 0.25rem 0.5rem; }
+.colonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+@media (max-width: 800px) { .colonnes { grid-template-columns: 1fr; } }
+.colonne h3 { font-size: 1rem; margin: 0 0 0.4rem; }
+.code { margin: 0; padding: 0.75rem; overflow: auto; max-height: 340px; border-radius: 8px; background: var(--ifm-code-background); font-family: var(--ifm-font-family-monospace); font-size: 0.8125rem; line-height: 1.5; white-space: pre; border: 1px solid var(--ex-bord); }
+.vide { margin: 0; padding: 0.75rem; border: 1px dashed var(--ex-bord); border-radius: 8px; color: var(--ifm-color-emphasis-700); font-size: 0.875rem; }
+.listeNotions { margin: 0.5rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; }
+.listeNotions li { padding: 0.5rem 0.75rem; border: 1px solid var(--ex-bord); border-radius: 8px; }
+.listeNotions strong { display: block; }
+.justification { font-size: 0.875rem; color: var(--ifm-color-emphasis-800); }
+
+/* ── Consentement (écran 7) ── */
+.consentement { max-width: 760px; }
+.choix { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0; }
+.invite { margin: 0 0 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--ifm-color-primary); border-radius: 10px; background: var(--ifm-color-emphasis-100); }
+.invite p { margin: 0 0 0.6rem; }
+
+/* ── Suivi enseignant (écrans 8 et 9) ── */
+.pageSuivi { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.tableau { overflow-x: auto; margin: 1rem 0; }
+.tableau table { width: 100%; border-collapse: collapse; font-size: 0.875rem; display: table; }
+.tableau th, .tableau td { padding: 0.4rem 0.6rem; border: 1px solid var(--ex-bord); text-align: left; vertical-align: middle; }
+.tableau thead th { position: sticky; top: 0; background: var(--ifm-background-color); }
+.tableau tbody th { font-weight: 500; white-space: nowrap; }
+.tableau td { min-width: 3.5rem; }
+.tableau tfoot th, .tableau tfoot td { font-weight: 600; background: var(--ifm-color-emphasis-100); }
+.enteteExercice { display: inline-block; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.marqueErreur { color: var(--ex-erreur); font-weight: 700; }
+.marqueAttente { color: var(--ex-ameliorer); }
+
+/* ── Mini-barre du menu de gauche (écran 2) ── */
+.barreMenu { position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.25rem; display: block; pointer-events: none; }
+.barreMenu > div { height: 4px; border-radius: 2px; }

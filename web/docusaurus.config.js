@@ -4,6 +4,7 @@ import { themes } from "prism-react-renderer";
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import aideMemoireRemark from './plugins/aide-memoire/remark.js';
+import exercicesRemark from './plugins/exercices/remark.js';
 
 const siteConfig = require("./config");
 
@@ -82,8 +83,8 @@ const config = {
                     routeBasePath: "/",
                     // editUrl: `https://github.com/departement-info-cem/${siteConfig.nomUrl}/tree/main/web`,
                     // Identifiants des blocs épinglables dans l'aide-mémoire (plugins/aide-memoire)
-                    beforeDefaultRemarkPlugins: [aideMemoireRemark.avant],
-                    remarkPlugins: [remarkMath, aideMemoireRemark.apres],
+                    beforeDefaultRemarkPlugins: [aideMemoireRemark.avant, exercicesRemark.avant],
+                    remarkPlugins: [remarkMath, aideMemoireRemark.apres, exercicesRemark.apres],
                     rehypePlugins: [rehypeKatex],
                     admonitions: {
                         keywords: ['note-nt', 'info-nt', 'tip-nt', 'warning-nt', 'danger-nt'],
@@ -136,6 +137,13 @@ const config = {
     plugins: [
         [
             require.resolve("./plugins/docs-metadata"),
+            {
+                docsDir: "docs/01-cours",
+            },
+        ],
+        [
+            // Catalogue des exercices (titre, notions visées) extrait des pages du cours
+            require.resolve("./plugins/exercices"),
             {
                 docsDir: "docs/01-cours",
             },

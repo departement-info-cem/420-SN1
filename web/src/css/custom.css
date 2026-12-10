@@ -851,3 +851,9 @@ html.am-badge-pulse :is(.navbar__link, .menu__link)[href$="/aidememoire/mon-aide
 .bouton-theme-navbar {
   margin: 0 0.25rem;
 }
+
+/* Menu de gauche : place pour la mini-barre des exercices (src/theme/DocSidebarItem/Link) */
+.avec-barre-exercices .menu__link {
+  position: relative;
+  padding-bottom: 0.9rem;
+}

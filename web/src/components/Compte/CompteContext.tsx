@@ -28,6 +28,8 @@ export interface EtatCompte {
   courriel?: string;
   role?: Role;
   groupe?: string;
+  /** Groupes de l'enseignant (suivi des exercices). */
+  groupes?: string[];
   /** null : l'étudiant n'a pas encore créé son profil. */
   profil?: Profil | null;
   horsLigne: boolean;
@@ -87,6 +89,7 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
           courriel,
           role: autorisation.role,
           groupe: autorisation.groupe,
+          groupes: autorisation.groupes,
           profil,
         });
       });

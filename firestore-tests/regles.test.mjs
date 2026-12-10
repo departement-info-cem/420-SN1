@@ -16,6 +16,13 @@
  *   et traces interactives, ../web/src/components/Progression) : MÊME EXIGENCE que l'aide-mémoire. La fiche
  *   progression/{uid} garde le courriel de la session; les règles des exercices le relisent pour trouver le groupe.
  *   Un enseignant du groupe peut aussi lister les exercices de l'étudiant (page de consultation à venir).
+ * - progression/{uid}/exercices/{id} (état des exercices de programmation, ../web/src/components/Exercices) :
+ *   ÉCRIT PAR LE SERVEUR SEULEMENT (SDK Admin, qui contourne les règles; non simulé ici, on le remplace par une écriture
+ *   avec les règles désactivées). EXIGENCE : l'étudiant lit les siens et peut les supprimer (loi 25), mais ne
+ *   s'attribue jamais un statut; seuls les enseignants du groupe les lisent. Un enseignant retrouve le uid d'un étudiant
+ *   de son groupe par une requête filtrée sur le courriel de la fiche progression/{uid}, jamais en listant tout.
+ * - consentements/{uid} (consentement à l'IAG, ../web/src/components/Consentement) : l'étudiant le crée, le retire
+ *   (retroactionIag à false) et le supprime; seuls les enseignants de son groupe le lisent.
  * - journalisation/{auto} (journal des actions, ex. consultation d'une solution guidée, ../web/src/components/SolutionsGuidees) :
  *   EXIGENCE DE L'ENSEIGNANT : l'étudiant crée ses propres événements (uid, courriel et heure fidèles); personne ne
  *   les modifie ni ne les supprime; seuls les enseignants qui ont son groupe dans leur liste « groupes » les lisent.
@@ -104,6 +111,19 @@ async function initialiser() {
       await setDoc(doc(db, "progression", p.uid), { courriel: p.courriel, majLe: t });
       await setDoc(doc(db, "progression", p.uid, "questionnaires", "r02"), { version: 1, donnees: "{}", modifieLe: 1, majLe: t });
       await setDoc(doc(db, "progression", p.uid, "traces", "trace-script"), { version: 1, donnees: "{}", modifieLe: 1, majLe: t });
+      // Écrit par le serveur (SDK Admin) : les règles sont désactivées ici, comme pour lui.
+      await setDoc(doc(db, "progression", p.uid, "exercices", "r05_cible"), {
+        rencontre: 5,
+        statut: "a-ameliorer",
+        statutLe: t,
+        notions: [
+          { id: "while", etat: "acquise" },
+          { id: "condition-arret", etat: "a-revoir", justification: "Le test est dans un break." },
+          { id: "initialisation", etat: "non-demontree" },
+        ],
+        remarqueEtat: "validee",
+        remarque: "Essaie de placer la condition d'arrêt dans le while.",
+      });
     };
     await progression(etudiantA);
     await progression(etudiantAutreGroupe);
@@ -117,6 +137,7 @@ async function initialiser() {
         date: t,
         details: { rencontre: 2, solution: "r02-question-de-gravite" },
       });
+    await setDoc(doc(db, "consentements", etudiantA.uid), { courriel: etudiantA.courriel, version: 1, retroactionIag: true, decideLe: t, majLe: t });
     await evenement(etudiantA, "evenement-a");
     await evenement(etudiantAutreGroupe, "evenement-c");
   });
@@ -530,6 +551,198 @@ await casRetro("prof 1010 ajoute une note interne de plus de 2000 caractères", 
   updateDoc(retroactionDe(db(profGroupe1010), "retro-a"), { note: "a".repeat(2001) }));
 await casRetro("prof 1010 change la note d'étoiles", REFUSE, () => updateDoc(retroactionDe(db(profGroupe1010), "retro-a"), { rating: 5 }));
 await casRetro("prof 1010 supprime une rétroaction", REFUSE, () => deleteDoc(retroactionDe(db(profGroupe1010), "retro-a")));
+
+// ── exercices (écrits par le serveur) ────────────────────────────────────────
+
+const exerciceServeurDe = (vu, p, id = "r05_cible") => doc(vu, "progression", p.uid, "exercices", id);
+const exercicesServeurDe = (vu, p) => collection(vu, "progression", p.uid, "exercices");
+const ficheParCourriel = (vu, p) => query(collection(vu, "progression"), where("courriel", "==", p.courriel));
+/** Document tel que le serveur l'écrit : un client ne doit jamais pouvoir en créer un. */
+const exerciceServeurValide = () => ({ rencontre: 5, statut: "parfait", statutLe: serverTimestamp(), notions: [], remarqueEtat: "aucune" });
+/** Témoin : la lecture du même exercice par son propriétaire réussit, donc le refus qui suit vient bien de l'écriture. */
+const temoinLecture = (p = etudiantA) => assertSucceeds(getDoc(exerciceServeurDe(db(p), p)));
+
+groupe("Exercices : étudiant", "il lit ses exercices et peut les supprimer, mais ne s'attribue jamais un statut");
+await cas("A lit un de ses exercices", PERMIS, () => getDoc(exerciceServeurDe(db(etudiantA), etudiantA)));
+await cas("A liste ses exercices", PERMIS, () => getDocs(exercicesServeurDe(db(etudiantA), etudiantA)));
+await cas("A s'attribue un statut « parfait » (nouvel exercice)", REFUSE, async () => {
+  await temoinLecture();
+  return setDoc(exerciceServeurDe(db(etudiantA), etudiantA, "r05_devine"), exerciceServeurValide());
+});
+await cas("A remplace son exercice par un statut « parfait »", REFUSE, async () => {
+  await temoinLecture();
+  return setDoc(exerciceServeurDe(db(etudiantA), etudiantA), exerciceServeurValide());
+});
+await cas("A modifie le statut de son exercice", REFUSE, async () => {
+  await temoinLecture();
+  return updateDoc(exerciceServeurDe(db(etudiantA), etudiantA), { statut: "parfait" });
+});
+await cas("A supprime son exercice (loi 25)", PERMIS, () => deleteDoc(exerciceServeurDe(db(etudiantA), etudiantA)));
+await cas("A supprime l'exercice d'un étudiant du groupe 2020", REFUSE, async () => {
+  await temoinLecture();
+  return deleteDoc(exerciceServeurDe(db(etudiantA), etudiantAutreGroupe));
+});
+await cas("B (même groupe) lit un exercice de A", REFUSE, async () => {
+  await temoinLecture();
+  return getDoc(exerciceServeurDe(db(etudiantB), etudiantA));
+});
+await cas("B (même groupe) liste les exercices de A", REFUSE, async () => {
+  await temoinLecture();
+  return getDocs(exercicesServeurDe(db(etudiantB), etudiantA));
+});
+await cas("étudiant retiré de la liste lit son exercice", REFUSE, async () => {
+  await temoinLecture();
+  return getDoc(exerciceServeurDe(db(etudiantRetire), etudiantRetire));
+});
+await cas("visiteur anonyme lit un exercice de A", REFUSE, async () => {
+  await temoinLecture();
+  return getDoc(exerciceServeurDe(env.unauthenticatedContext().firestore(), etudiantA));
+});
+
+groupe("Exercices : enseignants", "lecture seule, pour les groupes de leur liste; le uid se retrouve par le courriel de la fiche");
+await cas("prof 1010 lit un exercice de A", PERMIS, () => getDoc(exerciceServeurDe(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 liste les exercices de A", PERMIS, () => getDocs(exercicesServeurDe(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 lit un exercice d'un étudiant du groupe 2020", REFUSE, async () => {
+  await assertSucceeds(getDoc(exerciceServeurDe(db(profGroupe2020), etudiantAutreGroupe))); // témoin
+  return getDoc(exerciceServeurDe(db(profGroupe1010), etudiantAutreGroupe));
+});
+await cas("prof 1010 liste les exercices d'un étudiant du groupe 2020", REFUSE, async () => {
+  await assertSucceeds(getDocs(exercicesServeurDe(db(profGroupe2020), etudiantAutreGroupe))); // témoin
+  return getDocs(exercicesServeurDe(db(profGroupe1010), etudiantAutreGroupe));
+});
+await cas("prof 1010 modifie le statut d'un exercice de A", REFUSE, async () => {
+  await assertSucceeds(getDoc(exerciceServeurDe(db(profGroupe1010), etudiantA))); // témoin
+  return updateDoc(exerciceServeurDe(db(profGroupe1010), etudiantA), { statut: "parfait" });
+});
+await cas("prof 1010 crée un exercice pour A", REFUSE, async () => {
+  await assertSucceeds(getDoc(exerciceServeurDe(db(profGroupe1010), etudiantA))); // témoin
+  return setDoc(exerciceServeurDe(db(profGroupe1010), etudiantA, "r05_devine"), exerciceServeurValide());
+});
+await cas("prof 1010 supprime un exercice de A", REFUSE, async () => {
+  await assertSucceeds(getDoc(exerciceServeurDe(db(profGroupe1010), etudiantA))); // témoin
+  return deleteDoc(exerciceServeurDe(db(profGroupe1010), etudiantA));
+});
+await cas("prof à l'ancien format (groupe 1010, sans « groupes ») lit un exercice de A", REFUSE, async () => {
+  await assertSucceeds(getDoc(exerciceServeurDe(db(profGroupe1010), etudiantA))); // témoin
+  return getDoc(exerciceServeurDe(db(profAncienFormat), etudiantA));
+});
+await cas("prof 1010 retrouve la fiche de A par son courriel", PERMIS, () => getDocs(ficheParCourriel(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 retrouve la fiche d'un étudiant du groupe 2020 par son courriel", REFUSE, async () => {
+  await assertSucceeds(getDocs(ficheParCourriel(db(profGroupe2020), etudiantAutreGroupe))); // témoin
+  return getDocs(ficheParCourriel(db(profGroupe1010), etudiantAutreGroupe));
+});
+await cas("B (étudiant) cherche la fiche de A par son courriel", REFUSE, async () => {
+  await assertSucceeds(getDocs(ficheParCourriel(db(profGroupe1010), etudiantA))); // témoin
+  return getDocs(ficheParCourriel(db(etudiantB), etudiantA));
+});
+
+// ── consentements ──────────────────────────────────────────────────────────────
+
+const consentementDe = (vu, p) => doc(vu, "consentements", p.uid);
+/** Consentement valide, tel que le site l'enregistre (enregistrerConsentement dans services.ts). */
+const consentementValide = (courriel, changements = {}) => ({
+  courriel,
+  version: 1,
+  retroactionIag: true,
+  decideLe: serverTimestamp(),
+  majLe: serverTimestamp(),
+  ...changements,
+});
+
+/** Refus d'un consentement mal formé, avec témoin : B enregistre d'abord un consentement valide. */
+async function casFormeConsentement(nom, modifier) {
+  await cas(nom, REFUSE, async () => {
+    const ref = consentementDe(db(etudiantB), etudiantB);
+    await assertSucceeds(setDoc(ref, consentementValide(etudiantB.courriel))); // témoin
+    return setDoc(ref, modifier(consentementValide(etudiantB.courriel)));
+  });
+}
+
+groupe("Consentements : étudiant", "il crée, retire et supprime son propre consentement");
+await cas("A lit son consentement", PERMIS, () => getDoc(consentementDe(db(etudiantA), etudiantA)));
+await cas("B lit son consentement pas encore créé", PERMIS, () => getDoc(consentementDe(db(etudiantB), etudiantB)));
+await cas("B enregistre son consentement", PERMIS, () => setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.courriel)));
+await cas("B refuse (retroactionIag à false)", PERMIS, () =>
+  setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.courriel, { retroactionIag: false })));
+await cas("A retire son consentement", PERMIS, () =>
+  setDoc(consentementDe(db(etudiantA), etudiantA), consentementValide(etudiantA.courriel, { retroactionIag: false })));
+await cas("A supprime son consentement", PERMIS, () => deleteDoc(consentementDe(db(etudiantA), etudiantA)));
+
+groupe("Consentements : forme", "courriel et heures fidèles à la session; champs et types contrôlés");
+await casFormeConsentement("courriel d'un autre étudiant", (c) => ({ ...c, courriel: etudiantA.courriel }));
+await casFormeConsentement("champ supplémentaire (ex. groupe)", (c) => ({ ...c, groupe: "1010" }));
+await casFormeConsentement("retroactionIag en texte", (c) => ({ ...c, retroactionIag: "oui" }));
+await casFormeConsentement("retroactionIag manquant", ({ retroactionIag, ...c }) => c);
+await casFormeConsentement("version 2", (c) => ({ ...c, version: 2 }));
+await casFormeConsentement("decideLe fourni par le client (doit être l'heure du serveur)", (c) => ({ ...c, decideLe: Timestamp.now() }));
+await casFormeConsentement("majLe fourni par le client", (c) => ({ ...c, majLe: Timestamp.now() }));
+
+groupe("Consentements : autres personnes", "seuls les enseignants du groupe de l'étudiant le lisent, en lecture seule");
+await cas("prof 1010 lit le consentement de A", PERMIS, () => getDoc(consentementDe(db(profGroupe1010), etudiantA)));
+await cas("prof 2020 lit le consentement de A", REFUSE, async () => {
+  await assertSucceeds(getDoc(consentementDe(db(profGroupe1010), etudiantA))); // témoin
+  return getDoc(consentementDe(db(profGroupe2020), etudiantA));
+});
+await cas("B (même groupe) lit le consentement de A", REFUSE, async () => {
+  await assertSucceeds(getDoc(consentementDe(db(etudiantA), etudiantA))); // témoin
+  return getDoc(consentementDe(db(etudiantB), etudiantA));
+});
+await cas("B enregistre un consentement au nom de A", REFUSE, async () => {
+  await assertSucceeds(setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.courriel))); // témoin
+  return setDoc(consentementDe(db(etudiantB), etudiantA), consentementValide(etudiantA.courriel));
+});
+await cas("prof 1010 modifie le consentement de A", REFUSE, async () => {
+  await assertSucceeds(getDoc(consentementDe(db(profGroupe1010), etudiantA))); // témoin
+  return setDoc(consentementDe(db(profGroupe1010), etudiantA), consentementValide(etudiantA.courriel, { retroactionIag: false }));
+});
+await cas("prof 1010 supprime le consentement de A", REFUSE, async () => {
+  await assertSucceeds(getDoc(consentementDe(db(profGroupe1010), etudiantA))); // témoin
+  return deleteDoc(consentementDe(db(profGroupe1010), etudiantA));
+});
+await cas("visiteur anonyme enregistre un consentement", REFUSE, async () => {
+  await assertSucceeds(setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.courriel))); // témoin
+  return setDoc(consentementDe(env.unauthenticatedContext().firestore(), etudiantB), consentementValide(etudiantB.courriel));
+});
+await cas("étudiant retiré de la liste enregistre un consentement", REFUSE, async () => {
+  await assertSucceeds(setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.courriel))); // témoin
+  return setDoc(consentementDe(db(etudiantRetire), etudiantRetire), consentementValide(etudiantRetire.courriel));
+});
+await cas("étudiant retiré de la liste supprime son consentement (loi 25)", PERMIS, async () => {
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), "consentements", etudiantRetire.uid), { courriel: etudiantRetire.courriel, version: 1, retroactionIag: true, decideLe: Timestamp.now(), majLe: Timestamp.now() }));
+  return deleteDoc(consentementDe(db(etudiantRetire), etudiantRetire));
+});
+
+// ── journalisation : comparaison avec la solution possible ───────────────────
+
+const evenementComparaison = (p, details = { rencontre: 5, exercice: "r05_cible" }) => ({ ...evenementValide(p), type: "consultation-comparaison", details });
+
+groupe("Journalisation : comparaison", "ouvrir la comparaison avec la solution possible est journalisé, avec un exercice bien formé");
+await cas("A journalise l'ouverture d'une comparaison", PERMIS, () => setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA)));
+await cas("événement de comparaison avec une majuscule dans l'exercice", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA, { rencontre: 5, exercice: "R05_Cible" }));
+});
+await cas("événement de comparaison avec un exercice de plus de 80 caractères", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA, { rencontre: 5, exercice: "a".repeat(81) }));
+});
+await cas("événement de comparaison avec un champ supplémentaire", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA, { rencontre: 5, exercice: "r05_cible", solution: "x" }));
+});
+await cas("événement de comparaison avec les détails d'une solution guidée", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA, { rencontre: 5, solution: "r05-x" }));
+});
+await cas("événement de solution guidée avec les détails d'une comparaison", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementValide(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementValide(etudiantA, { details: { rencontre: 5, exercice: "r05_cible" } }));
+});
+await cas("prof 1010 lit les événements de comparaison de A", PERMIS, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA)));
+  return getDocs(journalDe(db(profGroupe1010), etudiantA));
+});
 
 // ── autorisations ──────────────────────────────────────────────────────────────
 

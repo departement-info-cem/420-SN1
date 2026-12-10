@@ -6,6 +6,7 @@ import { useColorMode } from "@docusaurus/theme-common";
 import { usePluginData } from "@docusaurus/useGlobalData";
 import sidebarDocs from "./sidebarDocs";
 import ProgressBar from "./ProgressBar";
+import ResumeGlobal from "../Exercices/ResumeGlobal";
 import { useMonGroupe, formaterDateLongue, formaterDateCourte } from "../MonGroupe";
 import { dateDuJour } from "../NavigationRapide/navigationRapide";
 
@@ -126,6 +127,7 @@ export default function MainDocsGrid() {
 
   return (
     <>
+    <ResumeGlobal />
     <div className={styles.entete}>
     <h2 className={styles.titre} id="calendrier-des-rencontres">Calendrier des rencontres</h2>
     <p className={styles.legende} aria-label="Légende des couleurs des tuiles">

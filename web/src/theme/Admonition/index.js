@@ -1,6 +1,7 @@
 import React from 'react';
 import Admonition from '@theme-original/Admonition';
 import BlocEpinglable from '@site/src/components/AideMemoire/BoutonEpingler';
+import EtatExercice from '@site/src/components/Exercices/EtatExercice';
 
 function AdmonitionTypee(props) {
   // Types "no title"
@@ -23,14 +24,21 @@ function AdmonitionTypee(props) {
   return <Admonition {...props} />;
 }
 
-export default function AdmonitionWrapper({amId, ...props}) {
+export default function AdmonitionWrapper({amId, exerciceId, ...props}) {
   // amId : bloc épinglable dans l'aide-mémoire (ajouté par plugins/aide-memoire/remark.js)
-  if (!amId) {
-    return <AdmonitionTypee {...props} />;
-  }
-  return (
+  // exerciceId : bloc « Exercice - … » (ajouté par plugins/exercices/remark.js) : état de l'exercice au-dessus du bloc
+  const contenu = !amId ? (
+    <AdmonitionTypee {...props} />
+  ) : (
     <BlocEpinglable amId={amId} type="admonition">
       <AdmonitionTypee {...props} />
     </BlocEpinglable>
+  );
+  if (!exerciceId) return contenu;
+  return (
+    <>
+      <EtatExercice exerciceId={exerciceId} />
+      {contenu}
+    </>
   );
 }

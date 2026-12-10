@@ -1,0 +1,205 @@
+/**
+ * Tests des calculs purs des exercices. Lancer : « npm run test:exercices » (dans web/).
+ * Node 22 exécute directement le TypeScript sans dépendance (--experimental-strip-types).
+ */
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  compter,
+  compterParRencontre,
+  lectureNotions,
+  pourcentParfaits,
+  remarqueVisible,
+  remarquesEnAttente,
+  rencontresDe,
+} from "./calculs.ts";
+import { normaliserExercice } from "./normaliser.ts";
+import { identifiant, libelleEtudiant, lignesGroupe, matriceRencontre, totalGroupe, totalRencontre } from "./groupe.ts";
+
+const catalogue = [
+  { id: "r02_a", rencontre: 2, titre: "A", notions: [{ id: "f-strings", label: "f-strings" }] },
+  {
+    id: "r05_cible",
+    rencontre: 5,
+    titre: "Cible",
+    notions: [
+      { id: "while", label: "while" },
+      { id: "condition-d-arret", label: "condition d'arrêt" },
+      { id: "initialisation", label: "initialisation" },
+    ],
+  },
+  { id: "r05_devine", rencontre: 5, titre: "Devine", notions: [{ id: "input", label: "input()" }] },
+  { id: "r05_stats", rencontre: 5, titre: "Statistiques", notions: [] },
+];
+
+const doc = (statut, extra = {}) => ({ rencontre: 5, statut, statutLe: 0, notions: [], remarqueEtat: "aucune", ...extra });
+
+test("compter : un exercice sans document est non commencé", () => {
+  const exercices = new Map([
+    ["r02_a", doc("parfait", { rencontre: 2 })],
+    ["r05_cible", doc("a-ameliorer")],
+    ["r05_devine", doc("erreur")],
+  ]);
+  assert.deepEqual(compter(catalogue, exercices), { parfait: 1, "a-ameliorer": 1, erreur: 1, "non-commence": 1, total: 4 });
+});
+
+test("compter : sans aucun document, tout est non commencé", () => {
+  assert.deepEqual(compter(catalogue, new Map()), { parfait: 0, "a-ameliorer": 0, erreur: 0, "non-commence": 4, total: 4 });
+});
+
+test("compter : un document d'un exercice absent du catalogue est ignoré", () => {
+  const c = compter(catalogue, new Map([["r99_inconnu", doc("parfait")]]));
+  assert.equal(c.parfait, 0);
+  assert.equal(c.total, 4);
+});
+
+test("rencontresDe et compterParRencontre", () => {
+  assert.deepEqual(rencontresDe(catalogue), [2, 5]);
+  const exercices = new Map([["r05_cible", doc("parfait")]]);
+  const parRencontre = compterParRencontre(catalogue, exercices);
+  assert.equal(parRencontre[5].parfait, 1);
+  assert.equal(parRencontre[5].total, 3);
+  assert.equal(parRencontre[2]["non-commence"], 1);
+});
+
+test("pourcentParfaits : arrondi, et 0 sans exercice", () => {
+  assert.equal(pourcentParfaits({ parfait: 1, "a-ameliorer": 0, erreur: 0, "non-commence": 2, total: 3 }), 33);
+  assert.equal(pourcentParfaits({ parfait: 2, "a-ameliorer": 0, erreur: 0, "non-commence": 1, total: 3 }), 67);
+  assert.equal(pourcentParfaits({ parfait: 0, "a-ameliorer": 0, erreur: 0, "non-commence": 0, total: 0 }), 0);
+});
+
+test("lectureNotions : sans document, toutes les notions sont à venir", () => {
+  const lecture = lectureNotions(catalogue[1], undefined);
+  assert.deepEqual(lecture.map((n) => n.etat), ["a-venir", "a-venir", "a-venir"]);
+});
+
+test("lectureNotions : document sans verdict, les notions sont à venir (pas des échecs)", () => {
+  const lecture = lectureNotions(catalogue[1], doc("a-ameliorer"));
+  assert.deepEqual(lecture.map((n) => n.etat), ["a-venir", "a-venir", "a-venir"]);
+});
+
+test("lectureNotions : verdicts, et notion absente des verdicts = non démontrée", () => {
+  const d = doc("a-ameliorer", {
+    notions: [
+      { id: "while", etat: "acquise" },
+      { id: "condition-d-arret", etat: "a-revoir", justification: "Le test est dans un break." },
+    ],
+  });
+  const lecture = lectureNotions(catalogue[1], d);
+  assert.deepEqual(lecture.map((n) => n.etat), ["acquise", "a-revoir", "non-demontree"]);
+  assert.equal(lecture[1].justification, "Le test est dans un break.");
+});
+
+test("lectureNotions : un verdict d'une notion hors catalogue est ignoré", () => {
+  const d = doc("parfait", { notions: [{ id: "while", etat: "acquise" }, { id: "inconnue", etat: "a-revoir" }] });
+  assert.equal(lectureNotions(catalogue[1], d).length, 3);
+});
+
+test("remarqueVisible : seulement une fois validée", () => {
+  assert.equal(remarqueVisible(doc("a-ameliorer", { remarqueEtat: "validee", remarque: "Bravo." })), "Bravo.");
+  assert.equal(remarqueVisible(doc("a-ameliorer", { remarqueEtat: "en-attente", remarque: "Brouillon" })), null);
+  assert.equal(remarqueVisible(doc("a-ameliorer", { remarqueEtat: "validee" })), null);
+  assert.equal(remarqueVisible(undefined), null);
+});
+
+test("remarquesEnAttente", () => {
+  const exercices = new Map([
+    ["a", doc("erreur", { remarqueEtat: "en-attente" })],
+    ["b", doc("parfait")],
+    ["c", doc("a-ameliorer", { remarqueEtat: "en-attente" })],
+  ]);
+  assert.equal(remarquesEnAttente(exercices), 2);
+});
+
+test("normaliserExercice : document conforme", () => {
+  const n = normaliserExercice({
+    rencontre: 5,
+    statut: "a-ameliorer",
+    statutLe: { toMillis: () => 1700000000000 },
+    notions: [{ id: "while", etat: "acquise" }],
+    remarqueEtat: "validee",
+    remarque: "Essaie la condition dans le while.",
+    codeEtudiant: "x = 1",
+    solutionPossible: "y = 2",
+  });
+  assert.equal(n.statut, "a-ameliorer");
+  assert.equal(n.statutLe, 1700000000000);
+  assert.equal(n.remarque, "Essaie la condition dans le while.");
+  assert.equal(n.codeEtudiant, "x = 1");
+});
+
+test("normaliserExercice : forme inattendue", () => {
+  assert.equal(normaliserExercice(null), null);
+  assert.equal(normaliserExercice({ rencontre: 5, statut: "genial" }), null);
+  assert.equal(normaliserExercice({ rencontre: "5", statut: "parfait" }), null);
+  assert.equal(normaliserExercice({ statut: "parfait" }), null);
+});
+
+test("normaliserExercice : jamais de remarque non validée, verdicts invalides écartés", () => {
+  const n = normaliserExercice({
+    rencontre: 5,
+    statut: "erreur",
+    remarqueEtat: "en-attente",
+    remarque: "Brouillon d'IAG",
+    notions: [{ id: "while", etat: "genial" }, { etat: "acquise" }, { id: "for", etat: "a-revoir" }],
+  });
+  assert.equal(n.remarque, undefined);
+  assert.deepEqual(n.notions, [{ id: "for", etat: "a-revoir" }]);
+});
+
+test("normaliserExercice : états inconnus ramenés à des valeurs sûres", () => {
+  const n = normaliserExercice({ rencontre: 5, statut: "parfait", remarqueEtat: "autre" });
+  assert.equal(n.remarqueEtat, "aucune");
+  assert.deepEqual(n.notions, []);
+});
+
+test("normaliserExercice : justifications conservées seulement si la remarque est validée", () => {
+  const brut = (etat) => ({
+    rencontre: 5,
+    statut: "a-ameliorer",
+    remarqueEtat: etat,
+    notions: [{ id: "while", etat: "a-revoir", justification: "Texte de l'IAG." }],
+  });
+  assert.equal(normaliserExercice(brut("validee")).notions[0].justification, "Texte de l'IAG.");
+  assert.equal(normaliserExercice(brut("en-attente")).notions[0].justification, undefined);
+  assert.equal(normaliserExercice(brut("aucune")).notions[0].justification, undefined);
+  assert.equal(normaliserExercice(brut("en-attente")).notions[0].etat, "a-revoir");
+});
+
+const etudiant = (courriel, exercices, extra = {}) => ({ courriel, exercices: new Map(exercices), ...extra });
+
+test("identifiant et libellé d'un étudiant", () => {
+  assert.equal(identifiant("1234567@cegepmontpetit.ca"), "1234567");
+  assert.equal(libelleEtudiant({ courriel: "1234567@x.ca" }), "1234567");
+  assert.equal(libelleEtudiant({ courriel: "1234567@x.ca", surnom: "Lynx" }), "Lynx · 1234567");
+});
+
+test("lignesGroupe, totalGroupe et totalRencontre", () => {
+  const etudiants = [
+    etudiant("2@x.ca", [["r05_cible", doc("parfait")], ["r05_devine", doc("parfait")]], { surnom: "Zèbre" }),
+    etudiant("1@x.ca", [["r02_a", doc("erreur", { rencontre: 2 })]], { surnom: "Aigle" }),
+    etudiant("3@x.ca", []),
+  ];
+  const lignes = lignesGroupe(catalogue, etudiants);
+  assert.deepEqual(lignes.map((l) => l.etudiant.courriel), ["3@x.ca", "1@x.ca", "2@x.ca"]);
+  assert.equal(lignes[2].global.parfait, 2);
+  assert.equal(lignes[1].parRencontre[2].erreur, 1);
+  const total = totalGroupe(lignes);
+  assert.equal(total.total, 12);
+  assert.equal(total.parfait, 2);
+  assert.equal(total.erreur, 1);
+  assert.equal(total["non-commence"], 9);
+  assert.equal(totalRencontre(lignes, 5).parfait, 2);
+  assert.equal(totalRencontre(lignes, 5).total, 9);
+});
+
+test("matriceRencontre : statuts et remarques en attente", () => {
+  const etudiants = [etudiant("1@x.ca", [["r05_cible", doc("a-ameliorer", { remarqueEtat: "en-attente" })]])];
+  const m = matriceRencontre(catalogue, etudiants, 5);
+  assert.deepEqual(m.exercices.map((e) => e.id), ["r05_cible", "r05_devine", "r05_stats"]);
+  assert.deepEqual(m.lignes[0].cellules, [
+    { statut: "a-ameliorer", enAttente: true },
+    { statut: "non-commence", enAttente: false },
+    { statut: "non-commence", enAttente: false },
+  ]);
+});

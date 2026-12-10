@@ -18,9 +18,22 @@ rules_version = '2';
 //   progression/{uid}/traces/{id} : trace d'exécution interactive (web/src/components/TraceInteractive)
 //   { version: 1, donnees: string (JSON de la sauvegarde du composant), modifieLe: int, majLe: timestamp }
 //   Lus par l'étudiant et par les enseignants dont la liste « groupes » contient le groupe de l'étudiant.
+//   progression/{uid}/exercices/{id} : état d'un exercice de programmation (web/src/components/Exercices),
+//   id = nom du fichier sans « .py » (ex. r05_cible). ÉCRIT PAR LE SERVEUR SEULEMENT (SDK Admin, qui contourne
+//   ces règles) : aucun client ne peut s'attribuer un statut. Lu comme les questionnaires et les traces.
+//   { rencontre: int, statut: « parfait » | « a-ameliorer » | « erreur », statutLe: timestamp,
+//     notions: [{ id, etat: « acquise » | « a-revoir » | « non-demontree », justification? }],
+//     remarqueEtat: « aucune » | « en-attente » | « validee »,
+//     remarque?: string (seulement une fois validée par l'enseignant : jamais de texte non validé dans ce document),
+//     codeEtudiant?: string, solutionPossible?: string }
+// consentements/{uid} : consentement à l'utilisation de l'IAG (web/src/components/Consentement)
+//   { courriel, version: 1, retroactionIag: bool, decideLe: timestamp, majLe: timestamp }
+//   Créé, modifié (retrait compris) et supprimé par l'étudiant; lu par les enseignants de son groupe.
 // journalisation/{auto} : journal des actions des étudiants (web/src/components/Compte/services.ts, journaliser)
 //   { type, uid, courriel, date: timestamp, details: map selon le type }
 //   type « consultation-solution » : details { rencontre: int, solution: string } (web/src/components/SolutionsGuidees)
+//   type « consultation-comparaison » : details { rencontre: int, exercice: string } (web/src/components/Exercices,
+//     ouverture de la comparaison avec la solution possible)
 //   Créé par l'étudiant, jamais modifié ni supprimé, lu par les enseignants dont la liste « groupes » contient
 //   le groupe de l'étudiant.
 // retroactions/{auto} : rétroaction sur une section du cours (web/src/components/Feedback, consultée dans
@@ -174,7 +187,9 @@ service cloud.firestore {
 
     match /progression/{uid} {
       allow get: if autorise() && uid == request.auth.uid;
-      allow get: if enseigneA(resource.data.courriel);
+      // « list » : une requête filtrée sur le courriel (where("courriel", "==", …)) permet à un enseignant de retrouver
+      // le uid d'un étudiant de son groupe, sans lister toute la collection.
+      allow get, list: if enseigneA(resource.data.courriel);
 
       allow create, update: if autorise() && uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['courriel', 'majLe'])
@@ -188,8 +203,9 @@ service cloud.firestore {
       // Le contenu (JSON) est revalidé par le site à la lecture (lireSauvegarde dans correction.ts de chaque
       // composant) : les règles vérifient la forme et la taille du document.
       match /{type}/{id} {
-        allow get, list: if autorise() && uid == request.auth.uid && type in ['questionnaires', 'traces'];
-        allow get, list: if type in ['questionnaires', 'traces'] && enseigneA(courrielProgression(uid));
+        // « exercices » : lecture seulement (écrit par le serveur, voir l'en-tête); aucune règle d'écriture ci-dessous.
+        allow get, list: if autorise() && uid == request.auth.uid && type in ['questionnaires', 'traces', 'exercices'];
+        allow get, list: if type in ['questionnaires', 'traces', 'exercices'] && enseigneA(courrielProgression(uid));
 
         allow create, update: if autorise() && uid == request.auth.uid
           && type in ['questionnaires', 'traces']
@@ -206,6 +222,28 @@ service cloud.firestore {
       }
     }
 
+    // Consentement à l'utilisation de l'IAG : un document par étudiant.
+    // - l'étudiant le crée, le modifie (accepter ou retirer son consentement) et le supprime;
+    // - un enseignant le lit (lecture seule) s'il a le groupe de l'étudiant dans sa liste « groupes »;
+    // - personne d'autre. Le serveur (SDK Admin) le relit avant d'envoyer du code à un outil d'IAG.
+    // Le courriel enregistré est celui de la session : il sert à retrouver le groupe.
+    match /consentements/{uid} {
+      allow get: if autorise() && uid == request.auth.uid;
+      allow get: if enseigneA(resource.data.courriel);
+
+      allow create, update: if autorise() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['courriel', 'version', 'retroactionIag', 'decideLe', 'majLe'])
+        && request.resource.data.keys().hasAll(['courriel', 'version', 'retroactionIag', 'decideLe', 'majLe'])
+        && request.resource.data.courriel == courriel()
+        && request.resource.data.version == 1
+        && request.resource.data.retroactionIag is bool
+        && request.resource.data.decideLe == request.time
+        && request.resource.data.majLe == request.time;
+
+      // Droit à l'effacement : même une personne retirée de la liste peut supprimer son consentement.
+      allow delete: if connecte() && uid == request.auth.uid;
+    }
+
     // Journalisation : un document par événement (identifiant automatique).
     // - l'étudiant crée ses propres événements (uid et courriel de sa session, heure du serveur);
     // - personne ne les modifie ni ne les supprime : le journal reste fidèle;
@@ -215,13 +253,21 @@ service cloud.firestore {
     // Nouveau type d'événement : l'ajouter à evenementValide, avec la forme de ses détails, et aux tests.
     function evenementValide(type, details) {
       return details is map
-        && type == 'consultation-solution'
-        && details.keys().hasOnly(['rencontre', 'solution'])
-        && details.keys().hasAll(['rencontre', 'solution'])
+        && details.keys().hasAll(['rencontre'])
         && details.rencontre is int
         && details.rencontre >= 1 && details.rencontre <= 15
-        && details.solution is string
-        && details.solution.matches('^[a-z0-9-]{1,80}$');
+        && (
+          (type == 'consultation-solution'
+            && details.keys().hasOnly(['rencontre', 'solution'])
+            && details.keys().hasAll(['rencontre', 'solution'])
+            && details.solution is string
+            && details.solution.matches('^[a-z0-9-]{1,80}$'))
+          || (type == 'consultation-comparaison'
+            && details.keys().hasOnly(['rencontre', 'exercice'])
+            && details.keys().hasAll(['rencontre', 'exercice'])
+            && details.exercice is string
+            && details.exercice.matches('^[a-z0-9_]{1,80}$'))
+        );
     }
 
     match /journalisation/{evenement} {

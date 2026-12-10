@@ -1,0 +1,142 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
+import { usePluginData } from "@docusaurus/useGlobalData";
+import { chargerServices, useCompte } from "../Compte/CompteContext";
+import type { Consentement, ExerciceCatalogue, ExerciceDoc } from "./types";
+
+/**
+ * État des exercices de la personne connectée (étudiant) : un seul abonnement Firestore pour tout le site.
+ * - statuts : toujours (ils viennent des tests, pas de l'IAG);
+ * - notions, remarques, comparaison : seulement si la personne a consenti à la rétroaction IAG.
+ */
+export interface EtatExercices {
+  catalogue: ExerciceCatalogue[];
+  /** Étudiant connecté dont les exercices sont suivis. */
+  actif: boolean;
+  chargement: boolean;
+  erreur: boolean;
+  exercices: ReadonlyMap<string, ExerciceDoc>;
+  /** undefined : lecture en cours; null : aucune décision enregistrée. */
+  consentement: Consentement | null | undefined;
+  /** Rétroaction IAG acceptée. */
+  iag: boolean;
+  decider: (retroactionIag: boolean) => Promise<void>;
+  retirerDecision: () => Promise<void>;
+  journaliserComparaison: (rencontre: number, exercice: string) => void;
+}
+
+const VIDE: ReadonlyMap<string, ExerciceDoc> = new Map();
+
+const defaut: EtatExercices = {
+  catalogue: [],
+  actif: false,
+  chargement: false,
+  erreur: false,
+  exercices: VIDE,
+  consentement: undefined,
+  iag: false,
+  decider: async () => {},
+  retirerDecision: async () => {},
+  journaliserComparaison: () => {},
+};
+
+const Contexte = createContext<EtatExercices>(defaut);
+
+export function ExercicesProvider({ children }: { children: ReactNode }): JSX.Element {
+  const compte = useCompte();
+  const donnees = (usePluginData("docusaurus-plugin-exercices") ?? {}) as { exercices?: ExerciceCatalogue[] };
+  const catalogue = useMemo(() => donnees.exercices ?? [], [donnees.exercices]);
+
+  const actif = compte.statut === "connecte" && compte.role === "etudiant" && !!compte.uid;
+  const { uid, courriel } = compte;
+
+  const [exercices, setExercices] = useState<ReadonlyMap<string, ExerciceDoc>>(VIDE);
+  const [chargement, setChargement] = useState(false);
+  const [erreur, setErreur] = useState(false);
+  const [consentement, setConsentement] = useState<Consentement | null | undefined>(undefined);
+
+  useEffect(() => {
+    if (!actif || !uid) {
+      setExercices(VIDE);
+      setConsentement(undefined);
+      setChargement(false);
+      return;
+    }
+    let annule = false;
+    let arreter = () => {};
+    setChargement(true);
+    setErreur(false);
+    void chargerServices().then((services) => {
+      if (annule) return;
+      arreter = services.ecouterExercices(
+        uid,
+        (liste) => {
+          setExercices(liste);
+          setChargement(false);
+        },
+        () => {
+          setErreur(true);
+          setChargement(false);
+        },
+      );
+      services
+        .lireConsentement(uid)
+        .then((c) => !annule && setConsentement(c))
+        .catch(() => !annule && setConsentement(null));
+    });
+    return () => {
+      annule = true;
+      arreter();
+    };
+  }, [actif, uid]);
+
+  const decider = useCallback(
+    async (retroactionIag: boolean) => {
+      if (!uid || !courriel) return;
+      const services = await chargerServices();
+      await services.enregistrerConsentement(uid, courriel, retroactionIag);
+      setConsentement({ retroactionIag, decideLe: Date.now() });
+    },
+    [uid, courriel],
+  );
+
+  const retirerDecision = useCallback(async () => {
+    if (!uid) return;
+    const services = await chargerServices();
+    await services.supprimerConsentement(uid);
+    setConsentement(null);
+  }, [uid]);
+
+  const journaliserComparaison = useCallback(
+    (rencontre: number, exercice: string) => {
+      if (!uid || !courriel) return;
+      // Journalisation silencieuse : un échec ne doit jamais empêcher de consulter la comparaison.
+      void chargerServices()
+        .then((s) => s.journaliser(uid, courriel, { type: "consultation-comparaison", details: { rencontre, exercice } }))
+        .catch(() => {});
+    },
+    [uid, courriel],
+  );
+
+  const valeur = useMemo<EtatExercices>(
+    () => ({
+      catalogue,
+      actif,
+      chargement,
+      erreur,
+      exercices,
+      consentement,
+      iag: consentement?.retroactionIag === true,
+      decider,
+      retirerDecision,
+      journaliserComparaison,
+    }),
+    [catalogue, actif, chargement, erreur, exercices, consentement, decider, retirerDecision, journaliserComparaison],
+  );
+
+  return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
+}
+
+export function useExercices(): EtatExercices {
+  return useContext(Contexte);
+}

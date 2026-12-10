@@ -18,6 +18,7 @@ import {
   collection,
   doc,
   getDoc,
+  deleteDoc,
   getDocs,
   getFirestore,
   onSnapshot,
@@ -27,6 +28,8 @@ import {
   updateDoc,
   where,
 } from "firebase/firestore";
+import { normaliserExercice } from "../Exercices/normaliser";
+import type { Consentement, ExerciceDoc } from "../Exercices/types";
 import {
   firebaseConfig,
   type Autorisation,
@@ -236,10 +239,15 @@ export async function enregistrerProgression(
  * Événements journalisés dans journalisation/{auto} (lus par les enseignants du groupe, voir firestore.rules).
  * Nouveau type : l'ajouter ici et dans evenementValide (firestore.rules), avec ses tests.
  */
-export type Evenement = {
-  type: "consultation-solution";
-  details: { rencontre: number; solution: string };
-};
+export type Evenement =
+  | {
+      type: "consultation-solution";
+      details: { rencontre: number; solution: string };
+    }
+  | {
+      type: "consultation-comparaison";
+      details: { rencontre: number; exercice: string };
+    };
 
 export async function journaliser(uid: string, courriel: string, evenement: Evenement): Promise<void> {
   await addDoc(collection(db, "journalisation"), {
@@ -249,6 +257,105 @@ export async function journaliser(uid: string, courriel: string, evenement: Even
     date: serverTimestamp(),
     details: evenement.details,
   });
+}
+
+// ── Exercices de programmation (src/components/Exercices) ─────────────────────────
+
+/**
+ * Suit tous les exercices de la personne connectée : progression/{uid}/exercices/{id}.
+ * Les documents sont écrits par le serveur (jamais par le site, voir firestore.rules); un document non conforme
+ * est ignoré (l'exercice apparaît alors comme non commencé).
+ */
+export function ecouterExercices(
+  uid: string,
+  rappel: (exercices: Map<string, ExerciceDoc>) => void,
+  erreur: (erreur: unknown) => void,
+): () => void {
+  return onSnapshot(
+    collection(db, "progression", uid, "exercices"),
+    (snap) => rappel(exercicesDe(snap.docs)),
+    erreur,
+  );
+}
+
+function exercicesDe(docs: { id: string; data: () => unknown }[]): Map<string, ExerciceDoc> {
+  const exercices = new Map<string, ExerciceDoc>();
+  for (const d of docs) {
+    const exercice = normaliserExercice(d.data());
+    if (exercice) exercices.set(d.id, exercice);
+  }
+  return exercices;
+}
+
+/** Exercices d'un étudiant, pour un enseignant de son groupe (uid : voir trouverUidEtudiant). */
+export async function lireExercicesEtudiant(uid: string): Promise<Map<string, ExerciceDoc>> {
+  const snap = await getDocs(collection(db, "progression", uid, "exercices"));
+  return exercicesDe(snap.docs);
+}
+
+/**
+ * uid d'un étudiant à partir de son courriel (fiche progression/{uid}, écrite à sa première sauvegarde).
+ * null : l'étudiant n'a encore rien enregistré. Réservé aux enseignants de son groupe (firestore.rules).
+ */
+export async function trouverUidEtudiant(courriel: string): Promise<string | null> {
+  const snap = await getDocs(query(collection(db, "progression"), where("courriel", "==", courriel)));
+  return snap.docs[0]?.id ?? null;
+}
+
+export interface EtudiantDuGroupe {
+  courriel: string;
+  groupe: string;
+  /** Absent tant que l'étudiant ne s'est jamais connecté et n'a pas créé son profil. */
+  uid?: string;
+  surnom?: string;
+}
+
+/**
+ * Étudiants des groupes donnés (autorisations/{courriel}, rôle étudiant), avec l'uid et le surnom de leur profil
+ * quand il existe. Réservé aux enseignants (firestore.rules : lecture de autorisations et profils).
+ */
+export async function lireEtudiantsDesGroupes(groupes: string[]): Promise<EtudiantDuGroupe[]> {
+  const [autorisations, profils] = await Promise.all([
+    getDocs(query(collection(db, "autorisations"), where("role", "==", "etudiant"))),
+    getDocs(collection(db, "profils")),
+  ]);
+  const profilParCourriel = new Map<string, { uid: string; surnom?: string }>();
+  profils.forEach((p) => {
+    const d = p.data();
+    if (typeof d.courriel === "string") profilParCourriel.set(d.courriel, { uid: p.id, surnom: typeof d.surnom === "string" ? d.surnom : undefined });
+  });
+  const etudiants: EtudiantDuGroupe[] = [];
+  autorisations.forEach((a) => {
+    const groupe = a.data().groupe;
+    if (typeof groupe !== "string" || !groupes.includes(groupe)) return;
+    etudiants.push({ courriel: a.id, groupe, ...profilParCourriel.get(a.id) });
+  });
+  return etudiants;
+}
+
+// ── Consentement à la rétroaction IAG (consentements/{uid}) ────────────────────────
+
+export async function lireConsentement(uid: string): Promise<Consentement | null> {
+  const snap = await getDoc(doc(db, "consentements", uid));
+  if (!snap.exists()) return null;
+  const d = snap.data();
+  if (typeof d.retroactionIag !== "boolean") return null;
+  return { retroactionIag: d.retroactionIag, decideLe: typeof d.decideLe?.toMillis === "function" ? d.decideLe.toMillis() : 0 };
+}
+
+export function enregistrerConsentement(uid: string, courriel: string, retroactionIag: boolean): Promise<void> {
+  return setDoc(doc(db, "consentements", uid), {
+    courriel,
+    version: 1,
+    retroactionIag,
+    decideLe: serverTimestamp(),
+    majLe: serverTimestamp(),
+  });
+}
+
+/** Retirer sa décision (droit à l'effacement) : la personne sera de nouveau invitée à choisir. */
+export function supprimerConsentement(uid: string): Promise<void> {
+  return deleteDoc(doc(db, "consentements", uid));
 }
 
 // ── Rétroactions (src/components/Feedback, consultées dans src/components/Retroactions) ──────────────
