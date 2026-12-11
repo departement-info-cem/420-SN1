@@ -1,4 +1,4 @@
-VERSION = "1.0.9"
+VERSION = "1.0.10"
 
 """
 autocorrection.py — Validation automatique du TP2 : Analyse de données
@@ -253,6 +253,7 @@ Fraxinus pennsylvanica 'Prairie Spire'
 Fraxinus pennsylvanica 'Summit'
 Fraxinus quadrangulata
 Ginkgo biloba
+Ginkgo biloba 'Gold Spires'
 Ginkgo biloba 'Magyar'
 Ginkgo biloba 'Princeton Sentry'
 Ginkgo biloba Autumn Gold
@@ -511,6 +512,7 @@ Tilia
 Tilia 'Flavescens Glenleven'
 Tilia 'Flavescens Sheridan hybrids'
 Tilia americana
+Tilia americana ' Legend '
 Tilia americana 'American Sentry'
 Tilia americana 'Boulevard'
 Tilia americana 'Nova'
@@ -608,7 +610,7 @@ thuya occidentalis 'Nigra'""".splitlines(),
         "valeur"       : 44,
         "type_attendu" : int,
         "cas"          : [
-            ("Parc Jean-Marc-Gauthier", 26),
+            ("Parc Jean-Marc-Gauthier", 27),
             ("Parc De Beaumont", 32),
             ("Parc Bardy", 44),
             ("Parc-école de Stadacona", 6)
