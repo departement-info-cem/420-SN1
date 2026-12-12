@@ -1,0 +1,185 @@
+/* Laboratoire de l'ordre des opérations. */
+
+.labo {
+  --lb-bord: var(--ifm-color-emphasis-300);
+  --lb-vert: #16a34a;
+  --lb-rouge: #dc2626;
+  --lb-orange: #d97706;
+  border: 1px solid var(--lb-bord);
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  margin: 1rem 0 1.5rem;
+  background: var(--ifm-background-surface-color);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 6%);
+}
+
+[data-theme="dark"] .labo {
+  --lb-vert: #4ade80;
+  --lb-rouge: #f87171;
+  --lb-orange: #fbbf24;
+}
+
+.consigne {
+  margin-bottom: 0.9rem;
+}
+
+.colonnes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .colonnes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.etapes {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.etape {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--lb-bord);
+  border-left-width: 5px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 0 !important;
+}
+
+.type_filtre { border-left-color: #0ea5e9; }
+.type_tri { border-left-color: #a855f7; }
+.type_colonnes { border-left-color: #14b8a6; }
+.type_head { border-left-color: #f59e0b; }
+
+.etapeChoisie {
+  box-shadow: 0 0 0 2px var(--ifm-color-primary);
+}
+
+.etapeErreur {
+  border-color: var(--lb-rouge);
+  background: color-mix(in srgb, var(--lb-rouge) 10%, transparent);
+}
+
+.etapeIgnoree {
+  opacity: 0.5;
+}
+
+.corps {
+  flex: 1;
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  text-align: left;
+  padding: 0.45rem 0.6rem;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.numero {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+  background: var(--ifm-color-emphasis-200);
+}
+
+.apercu {
+  display: block;
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+.fleches {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--lb-bord);
+}
+
+.fleches button {
+  flex: 1;
+  width: 2.2rem;
+  border: none;
+  background: var(--ifm-color-emphasis-100);
+  color: inherit;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.fleches button + button {
+  border-top: 1px solid var(--lb-bord);
+}
+
+.fleches button:hover:not(:disabled) {
+  background: var(--ifm-color-emphasis-300);
+}
+
+.fleches button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.code :global(.theme-code-block) {
+  margin-bottom: 0;
+}
+
+.verdict {
+  margin: 1rem 0 0.25rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  border-left: 5px solid;
+}
+
+.succes {
+  border-color: var(--lb-vert);
+  background: color-mix(in srgb, var(--lb-vert) 12%, transparent);
+}
+
+.erreur {
+  border-color: var(--lb-rouge);
+  background: color-mix(in srgb, var(--lb-rouge) 10%, transparent);
+}
+
+.piege {
+  border-color: var(--lb-orange);
+  background: color-mix(in srgb, var(--lb-orange) 12%, transparent);
+}
+
+/* Glisser-déposer */
+.etape[draggable="true"] {
+  cursor: grab;
+}
+
+.poignee {
+  display: flex;
+  align-items: center;
+  padding: 0 0.15rem 0 0.4rem;
+  font-size: 1.1rem;
+  opacity: 0.45;
+  cursor: grab;
+  user-select: none;
+}
+
+.etapeSaisie {
+  opacity: 0.4;
+}
+
+.etapeCible {
+  box-shadow: 0 0 0 2px var(--ifm-color-primary), 0 -4px 0 0 var(--ifm-color-primary);
+}

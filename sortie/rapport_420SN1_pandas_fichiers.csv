@@ -1,0 +1,71 @@
+﻿domaine;fonction;type;signature;occurrences;exercices;occ_enonces_exercice;occ_cours;occ_ressources;dont_a_verifier
+pandas;Sélection / filtrage par crochets;opération;signature non vérifiée;145;4;0;145;0;6
+fichiers;open;fonction;open(file, mode='r', buffering=-1, encoding=None, errors=None, newline=None, closefd=True, opener=None);24;4;0;20;4;0
+fichiers;open(..., encoding=...);paramètre;signature non vérifiée;24;4;0;20;4;0
+fichiers;with open(...) as;construction;signature non vérifiée;23;4;0;19;4;0
+fichiers;"open — mode ""r""";mode;signature non vérifiée;13;2;0;13;0;0
+fichiers;fichier.write();méthode (fichier);TextIOWrapper.write(self, text, /);10;4;0;8;2;0
+pandas;.head();méthode;DataFrame.head(self, n: 'int' = 5) -> 'Self';10;2;0;10;0;0
+pandas;.groupby();méthode;DataFrame.groupby(self, by=None, axis: 'Axis | lib.NoDefault' = <no_default>, level: 'IndexLabel | None' = None, as_index: 'bool' = True, sort: 'bool' = True, group_keys: 'bool' = True, observed: 'bool | lib.NoDefault' = <no_default>, dropna: 'bool' = True) -> 'DataFrameGroupBy';8;3;0;8;0;0
+pandas;.sort_values();méthode;DataFrame.sort_values(self, by: 'IndexLabel', *, axis: 'Axis' = 0, ascending: 'bool | list[bool] | tuple[bool, ...]' = True, inplace: 'bool' = False, kind: 'SortKind' = 'quicksort', na_position: 'str' = 'last', ignore_index: 'bool' = False, key: 'ValueKeyFunc | None' = None) -> 'DataFrame | None';8;2;0;8;0;0
+fichiers;plt.savefig;fonction (matplotlib);plt.savefig(*args, **kwargs) -> 'None';8;1;0;8;0;0
+fichiers;"open — mode ""w""";mode;signature non vérifiée;7;4;0;4;3;0
+pandas;pd.read_csv;fonction;"pd.read_csv(filepath_or_buffer: 'FilePath | ReadCsvBuffer[bytes] | ReadCsvBuffer[str]', *, sep: 'str | None | lib.NoDefault' = <no_default>, delimiter: 'str | None | lib.NoDefault' = None, header: ""int | Sequence[int] | None | Literal['infer']"" = 'infer', names: 'Sequence[Hashable] | None | lib.NoDefault' = <no_default>, index_col: 'IndexLabel | Literal[False] | None' = None, usecols: 'UsecolsArgType' = None, dtype: 'DtypeArg | None' = None, engine: 'CSVEngine | None' = None, converters: 'Mapping[Hashable, Callable] | None' = None, true_values: 'list | None' = None, false_values: 'list | None' = None, skipinitialspace: 'bool' = False, skiprows: 'list[int] | int | Callable[[Hashable], bool] | None' = None, skipfooter: 'int' = 0, nrows: 'int | None' = None, na_values: 'Hashable | Iterable[Hashable] | Mapping[Hashable, Iterable[Hashable]] | None' = None, keep_default_na: 'bool' = True, na_filter: 'bool' = True, verbose: 'bool | lib.NoDefault' = <no_default>, skip_blank_lines: 'bool' = True, parse_dates: 'bool | Sequence[Hashable] | None' = None, infer_datetime_format: 'bool | lib.NoDefault' = <no_default>, keep_date_col: 'bool | lib.NoDefault' = <no_default>, date_parser: 'Callable | lib.NoDefault' = <no_default>, date_format: 'str | dict[Hashable, str] | None' = None, dayfirst: 'bool' = False, cache_dates: 'bool' = True, iterator: 'bool' = False, chunksize: 'int | None' = None, compression: 'CompressionOptions' = 'infer', thousands: 'str | None' = None, decimal: 'str' = '.', lineterminator: 'str | None' = None, quotechar: 'str' = '""', quoting: 'int' = 0, doublequote: 'bool' = True, escapechar: 'str | None' = None, comment: 'str | None' = None, encoding: 'str | None' = None, encoding_errors: 'str | None' = 'strict', dialect: 'str | csv.Dialect | None' = None, on_bad_lines: 'str' = 'error', delim_whitespace: 'bool | lib.NoDefault' = <no_default>, low_memory: 'bool' = True, memory_map: 'bool' = False, float_precision: ""Literal['high', 'legacy'] | None"" = None, storage_options: 'StorageOptions | None' = None, dtype_backend: 'DtypeBackend | lib.NoDefault' = <no_default>) -> 'DataFrame | TextFileReader'";7;3;0;7;0;0
+pandas;.dropna();méthode;DataFrame.dropna(self, *, axis: 'Axis' = 0, how: 'AnyAll | lib.NoDefault' = <no_default>, thresh: 'int | lib.NoDefault' = <no_default>, subset: 'IndexLabel | None' = None, inplace: 'bool' = False, ignore_index: 'bool' = False) -> 'DataFrame | None';6;2;0;6;0;0
+pandas;pd.DataFrame;fonction;pd.DataFrame(data=None, index: 'Axes | None' = None, columns: 'Axes | None' = None, dtype: 'Dtype | None' = None, copy: 'bool | None' = None) -> 'None';6;2;1;5;0;0
+pandas;.isin();méthode;DataFrame.isin(self, values: 'Series | DataFrame | Sequence | Mapping') -> 'DataFrame';6;1;0;6;0;0
+fichiers;fichier.read();méthode (fichier);TextIOWrapper.read(self, size=-1, /);6;1;0;6;0;0
+pandas;.mean();méthode;DataFrame.mean(self, axis: 'Axis | None' = 0, skipna: 'bool' = True, numeric_only: 'bool' = False, **kwargs);5;2;0;5;0;0
+pandas;.iloc[...];indexeur;propriété DataFrame.iloc (pas de signature);4;1;0;4;0;0
+pandas;.shape;attribut;propriété DataFrame.shape (pas de signature);4;1;0;4;0;0
+pandas;.agg();méthode;DataFrame.agg(self, func=None, axis: 'Axis' = 0, *args, **kwargs);3;2;0;3;0;0
+fichiers;fichier.readlines();méthode (fichier);TextIOWrapper.readlines(self, hint=-1, /);3;2;0;2;1;0
+fichiers;os.path.abspath;fonction;os.path.abspath(path);3;2;0;0;3;0
+pandas;.count();méthode;DataFrame.count(self, axis: 'Axis' = 0, numeric_only: 'bool' = False);3;1;0;3;0;0
+pandas;.fillna();méthode;DataFrame.fillna(self, value: 'Hashable | Mapping | Series | DataFrame | None' = None, *, method: 'FillnaOptions | None' = None, axis: 'Axis | None' = None, inplace: 'bool_t' = False, limit: 'int | None' = None, downcast: 'dict | None | lib.NoDefault' = <no_default>) -> 'Self | None';3;1;0;3;0;0
+fichiers;np.load;fonction (NumPy);np.load(file, mmap_mode=None, allow_pickle=False, fix_imports=True, encoding='ASCII', *, max_header_size=10000);3;1;1;2;0;0
+fichiers;"open — mode ""a""";mode;signature non vérifiée;3;1;0;3;0;0
+pandas;.info();méthode;DataFrame.info(self, verbose: 'bool | None' = None, buf: 'WriteBuffer[str] | None' = None, max_cols: 'int | None' = None, memory_usage: 'bool | str | None' = None, show_counts: 'bool | None' = None) -> 'None';2;2;0;2;0;0
+pandas;.describe();méthode;DataFrame.describe(self, percentiles=None, include=None, exclude=None) -> 'Self';2;1;0;2;0;0
+pandas;.dtypes;attribut;propriété DataFrame.dtypes (pas de signature);2;1;0;2;0;0
+pandas;.items();méthode;DataFrame.items(self) -> 'Iterable[tuple[Hashable, Series]]';2;1;0;2;0;0
+pandas;.iterrows();méthode;DataFrame.iterrows(self) -> 'Iterable[tuple[Hashable, Series]]';2;1;0;2;0;0
+pandas;.loc[...];indexeur;propriété DataFrame.loc (pas de signature);2;1;0;2;0;0
+pandas;.pivot_table();méthode;DataFrame.pivot_table(self, values=None, index=None, columns=None, aggfunc: 'AggFuncType' = 'mean', fill_value=None, margins: 'bool' = False, dropna: 'bool' = True, margins_name: 'Level' = 'All', observed: 'bool | lib.NoDefault' = <no_default>, sort: 'bool' = True) -> 'DataFrame';2;1;0;2;0;0
+pandas;.sum();méthode;DataFrame.sum(self, axis: 'Axis | None' = 0, skipna: 'bool' = True, numeric_only: 'bool' = False, min_count: 'int' = 0, **kwargs);2;1;0;2;0;0
+pandas;.tolist();méthode;Series.tolist(self);2;1;0;2;0;0
+fichiers;open(..., newline=...);paramètre;signature non vérifiée;2;1;0;0;2;0
+pandas;pd.set_option;fonction;pd.set_option(*args, **kwds) -> 'T';2;1;0;2;0;0
+pandas;.apply();méthode;"DataFrame.apply(self, func: 'AggFuncType', axis: 'Axis' = 0, raw: 'bool' = False, result_type: ""Literal['expand', 'reduce', 'broadcast'] | None"" = None, args=(), by_row: ""Literal[False, 'compat']"" = 'compat', engine: ""Literal['python', 'numba']"" = 'python', engine_kwargs: 'dict[str, bool] | None' = None, **kwargs)";1;1;0;1;0;0
+pandas;.astype();méthode;DataFrame.astype(self, dtype, copy: 'bool_t | None' = None, errors: 'IgnoreRaise' = 'raise') -> 'Self';1;1;0;1;0;0
+pandas;.at[...];indexeur;propriété DataFrame.at (pas de signature);1;1;0;1;0;0
+pandas;.boxplot();méthode;DataFrame.boxplot(self: 'DataFrame', column=None, by=None, ax=None, fontsize: 'int | None' = None, rot: 'int' = 0, grid: 'bool' = True, figsize: 'tuple[float, float] | None' = None, layout=None, return_type=None, backend=None, **kwargs);1;1;0;1;0;0
+pandas;.columns;attribut;propriété DataFrame.columns (pas de signature);1;1;0;1;0;0
+pandas;.drop_duplicates();méthode;DataFrame.drop_duplicates(self, subset: 'Hashable | Sequence[Hashable] | None' = None, *, keep: 'DropKeep' = 'first', inplace: 'bool' = False, ignore_index: 'bool' = False) -> 'DataFrame | None';1;1;0;1;0;0
+pandas;.hist();méthode;DataFrame.hist(data: 'DataFrame', column: 'IndexLabel | None' = None, by=None, grid: 'bool' = True, xlabelsize: 'int | None' = None, xrot: 'float | None' = None, ylabelsize: 'int | None' = None, yrot: 'float | None' = None, ax=None, sharex: 'bool' = False, sharey: 'bool' = False, figsize: 'tuple[int, int] | None' = None, layout: 'tuple[int, int] | None' = None, bins: 'int | Sequence[int]' = 10, backend: 'str | None' = None, legend: 'bool' = False, **kwargs);1;1;0;1;0;0
+pandas;.iat[...];indexeur;propriété DataFrame.iat (pas de signature);1;1;0;1;0;0
+pandas;.isnull();méthode;DataFrame.isnull(self) -> 'DataFrame';1;1;0;1;0;0
+pandas;.map();méthode;DataFrame.map(self, func: 'PythonFuncType', na_action: 'str | None' = None, **kwargs) -> 'DataFrame';1;1;0;1;0;0
+pandas;.max();méthode;DataFrame.max(self, axis: 'Axis | None' = 0, skipna: 'bool' = True, numeric_only: 'bool' = False, **kwargs);1;1;0;1;0;0
+pandas;.median();méthode;DataFrame.median(self, axis: 'Axis | None' = 0, skipna: 'bool' = True, numeric_only: 'bool' = False, **kwargs);1;1;0;1;0;0
+pandas;.min();méthode;DataFrame.min(self, axis: 'Axis | None' = 0, skipna: 'bool' = True, numeric_only: 'bool' = False, **kwargs);1;1;0;1;0;0
+pandas;.nunique();méthode;DataFrame.nunique(self, axis: 'Axis' = 0, dropna: 'bool' = True) -> 'Series';1;1;0;1;0;0
+pandas;.plot();méthode;DataFrame.plot(data: 'Series | DataFrame') -> 'None';1;1;0;1;0;0
+pandas;.str.contains();méthode (accesseur);signature non vérifiée;1;1;0;1;0;0
+pandas;.str.len();méthode (accesseur);signature non vérifiée;1;1;0;1;0;0
+pandas;.str.startswith();méthode (accesseur);signature non vérifiée;1;1;0;1;0;0
+pandas;.to_csv();méthode;"DataFrame.to_csv(self, path_or_buf: 'FilePath | WriteBuffer[bytes] | WriteBuffer[str] | None' = None, *, sep: 'str' = ',', na_rep: 'str' = '', float_format: 'str | Callable | None' = None, columns: 'Sequence[Hashable] | None' = None, header: 'bool_t | list[str]' = True, index: 'bool_t' = True, index_label: 'IndexLabel | None' = None, mode: 'str' = 'w', encoding: 'str | None' = None, compression: 'CompressionOptions' = 'infer', quoting: 'int | None' = None, quotechar: 'str' = '""', lineterminator: 'str | None' = None, chunksize: 'int | None' = None, date_format: 'str | None' = None, doublequote: 'bool_t' = True, escapechar: 'str | None' = None, decimal: 'str' = '.', errors: 'OpenFileErrors' = 'strict', storage_options: 'StorageOptions | None' = None) -> 'str | None'";1;1;0;1;0;0
+pandas;.unique();méthode;Series.unique(self) -> 'ArrayLike';1;1;0;1;0;0
+pandas;.value_counts();méthode;DataFrame.value_counts(self, subset: 'IndexLabel | None' = None, normalize: 'bool' = False, sort: 'bool' = True, ascending: 'bool' = False, dropna: 'bool' = True) -> 'Series';1;1;0;1;0;0
+pandas;.values;attribut;propriété DataFrame.values (pas de signature);1;1;0;1;0;0
+fichiers;csv.reader;fonction;signature non vérifiée;1;1;0;1;0;0
+fichiers;fichier.close();méthode (fichier);TextIOWrapper.close(self, /);1;1;0;1;0;0
+fichiers;fichier.writelines();méthode (fichier);TextIOWrapper.writelines(self, lines, /);1;1;0;0;1;0
+fichiers;json.dump;fonction;json.dump(obj, fp, *, skipkeys=False, ensure_ascii=True, check_circular=True, allow_nan=True, cls=None, indent=None, separators=None, default=None, sort_keys=False, **kw);1;1;0;1;0;0
+fichiers;json.load;fonction;json.load(fp, *, cls=None, object_hook=None, parse_float=None, parse_int=None, parse_constant=None, object_pairs_hook=None, **kw);1;1;0;1;0;0
+fichiers;np.genfromtxt;fonction (NumPy);"np.genfromtxt(fname, dtype=<class 'float'>, comments='#', delimiter=None, skip_header=0, skip_footer=0, converters=None, missing_values=None, filling_values=None, usecols=None, names=None, excludelist=None, deletechars="" !#$%&'()*+,-./:;<=>?@[\\]^{|}~"", replace_space='_', autostrip=False, case_sensitive=True, defaultfmt='f%i', unpack=None, usemask=False, loose=True, invalid_raise=True, max_rows=None, encoding=None, *, ndmin=0, like=None)";1;1;0;1;0;0
+fichiers;np.save;fonction (NumPy);np.save(file, arr, allow_pickle=True, fix_imports=<no value>);1;1;0;1;0;0
+fichiers;open — mode par défaut (omis);mode;signature non vérifiée;1;1;0;0;1;0
+fichiers;os.path.dirname;fonction;os.path.dirname(p);1;1;0;0;1;0
+fichiers;os.path.isfile;fonction;os.path.isfile(path);1;1;0;0;1;0
+fichiers;os.path.join;fonction;os.path.join(path, *paths);1;1;0;0;1;0

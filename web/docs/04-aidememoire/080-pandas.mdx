@@ -5,13 +5,14 @@ hide_table_of_contents: true
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 import AideMemoirePandasExplorer from '@site/docs/_components/AideMemoirePandasExplorer.mdx';
-import AideMemoirePandasFiltrerTrier from '@site/docs/_components/AideMemoirePandasFiltrerTrier.mdx';
+import AideMemoirePandasFiltrer from '@site/docs/_components/AideMemoirePandasFiltrer.mdx';
+import AideMemoirePandasTrier from '@site/docs/_components/AideMemoirePandasTrier.mdx';
+import AideMemoirePandasOrdre from '@site/docs/_components/AideMemoirePandasOrdre.mdx';
 import AideMemoirePandasSelectionner from '@site/docs/_components/AideMemoirePandasSelectionner.mdx';
 import AideMemoirePandasParcourir from '@site/docs/_components/AideMemoirePandasParcourir.mdx';
 import AideMemoirePandasNettoyer from '@site/docs/_components/AideMemoirePandasNettoyer.mdx';
 import AideMemoirePandasTransformer from '@site/docs/_components/AideMemoirePandasTransformer.mdx';
 import AideMemoirePandasStatistiques from '@site/docs/_components/AideMemoirePandasStatistiques.mdx';
-import AideMemoirePandasExporter from '@site/docs/_components/AideMemoirePandasExporter.mdx';
 import AideMemoirePandasVisualiser from '@site/docs/_components/AideMemoirePandasVisualiser.mdx';
 
 # 🐼 Pandas
@@ -28,9 +29,15 @@ import AideMemoirePandasVisualiser from '@site/docs/_components/AideMemoirePanda
 
 </TabItem>
 
-<TabItem value="filtrer" label="Filtrer et trier">
+<TabItem value="filtrer" label="Filtrer">
 
-<AideMemoirePandasFiltrerTrier />
+<AideMemoirePandasFiltrer />
+
+</TabItem>
+
+<TabItem value="trier" label="Trier">
+
+<AideMemoirePandasTrier />
 
 </TabItem>
 
@@ -43,6 +50,12 @@ import AideMemoirePandasVisualiser from '@site/docs/_components/AideMemoirePanda
 <TabItem value="parcourir" label="Parcourir">
 
 <AideMemoirePandasParcourir />
+
+</TabItem>
+
+<TabItem value="ordre" label="Combiner">
+
+<AideMemoirePandasOrdre />
 
 </TabItem>
 
@@ -61,12 +74,6 @@ import AideMemoirePandasVisualiser from '@site/docs/_components/AideMemoirePanda
 <TabItem value="statistiques" label="Statistiques">
 
 <AideMemoirePandasStatistiques />
-
-</TabItem>
-
-<TabItem value="exporter" label="Exporter">
-
-<AideMemoirePandasExporter />
 
 </TabItem>
 

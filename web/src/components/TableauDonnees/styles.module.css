@@ -1,0 +1,227 @@
+/* Tableau de données : mode Data de PyCharm ou affichage d'un DataFrame. */
+
+.figure {
+  --td-vrai: #16a34a;
+  --td-faux: #dc2626;
+  --td-accent: var(--ifm-color-primary);
+  --td-accent-doux: color-mix(in srgb, var(--td-accent) 16%, transparent);
+  --td-bord: var(--ifm-color-emphasis-300);
+  margin: 0.75rem 0 1.25rem;
+}
+
+[data-theme="dark"] .figure {
+  --td-vrai: #4ade80;
+  --td-faux: #f87171;
+}
+
+.cadre {
+  border: 1px solid var(--td-bord);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ifm-background-surface-color);
+}
+
+/* Le mode Data de PyCharm est sombre (thème Darcula / New UI). */
+.cadreData {
+  --ifm-background-surface-color: #1e1f22;
+  --td-texte: #bcbec4;
+  --td-bord: #393b40;
+  --td-accent: #3574f0;
+  color: var(--td-texte);
+  background: #1e1f22;
+}
+
+.cadrePandas {
+  --td-texte: var(--ifm-font-color-base);
+  /* Comme print(df) : le tableau prend la largeur de son contenu, pas toute la page. */
+  width: fit-content;
+  max-width: 100%;
+}
+
+.cadrePandas .tableau {
+  width: auto;
+}
+
+.tableau thead th.enteteNombre {
+  text-align: right;
+}
+
+.barre {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid var(--td-bord);
+  font-size: 0.8rem;
+}
+
+.cadreData .barre {
+  background: #2b2d30;
+}
+
+.onglet {
+  font-family: var(--ifm-font-family-monospace);
+  font-weight: 600;
+}
+
+.dimensions {
+  opacity: 0.7;
+}
+
+.defilement {
+  overflow-x: auto;
+}
+
+.tableau {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.tableau th,
+.tableau td {
+  border: none;
+  border-bottom: 1px solid var(--td-bord);
+  padding: 0.3rem 0.6rem;
+  white-space: nowrap;
+  background: transparent;
+  transition: opacity 0.2s;
+}
+
+.tableau tr {
+  background: transparent !important;
+  border: none;
+}
+
+.tableau thead th {
+  font-weight: 700;
+  text-align: left;
+  border-bottom: 2px solid var(--td-bord);
+}
+
+.gouttiere {
+  width: 1%;
+  text-align: right !important;
+  font-weight: 600;
+  opacity: 0.55;
+  border-right: 1px solid var(--td-bord) !important;
+}
+
+.nombre {
+  text-align: right;
+}
+
+.texte {
+  text-align: left;
+}
+
+.icones {
+  margin-left: 0.4rem;
+  font-weight: 400;
+  opacity: 0.6;
+  letter-spacing: 0.15rem;
+}
+
+.iconeActive {
+  color: var(--td-accent);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.active {
+  color: var(--td-accent);
+}
+
+.celluleActive {
+  background: var(--td-accent-doux) !important;
+}
+
+.colMasque {
+  text-align: center !important;
+  border-right: 2px dashed var(--td-bord) !important;
+  font-weight: 700;
+}
+
+.colMasque code {
+  font-size: 0.72rem;
+}
+
+.vrai {
+  color: var(--td-vrai);
+}
+
+.faux {
+  color: var(--td-faux);
+}
+
+.retiree td:not(.colMasque),
+.retiree th {
+  opacity: 0.35;
+  text-decoration: line-through;
+}
+
+.estompee {
+  opacity: 0.25;
+}
+
+.gardee {
+  background: var(--td-accent-doux) !important;
+}
+
+.vide {
+  text-align: center !important;
+  font-style: italic;
+  opacity: 0.7;
+}
+
+.pied {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border-top: 1px solid var(--td-bord);
+  background: #2b2d30;
+  font-size: 0.75rem;
+}
+
+.pied span {
+  padding: 0.1rem 0.6rem;
+  border-radius: 4px;
+}
+
+.piedActif {
+  outline: 2px solid var(--td-accent);
+}
+
+.legende {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  opacity: 0.85;
+  text-align: center;
+}
+
+/* Parcours ligne par ligne (iterrows) */
+.ligneActive th,
+.ligneActive td {
+  background: var(--td-accent-doux) !important;
+  font-weight: 700;
+}
+
+.ligneActive th {
+  opacity: 1;
+  color: var(--td-accent);
+}
+
+.ligneFaite td,
+.ligneFaite th {
+  opacity: 0.45;
+}
+
+.celluleLue {
+  outline: 2px solid var(--td-accent);
+  outline-offset: -2px;
+}

@@ -1,0 +1,16 @@
+import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
+
+| Opération | Syntaxe | Description |
+|---|---|---|
+| Importer Pandas | <C><K>import</K> pandas <K>as</K> pd</C> | Convention universelle |
+| Masque (True / False) | <C>masque = df[<S>"etat"</S>] == <S>"Gaz"</S></C> | Une réponse vrai / faux **pour chaque ligne** |
+| Appliquer le masque | <C>df_gaz = df[masque]</C> | Garde les lignes où le masque vaut <C><K>True</K></C> |
+| Filtre en une ligne | <C>df_gaz = df[df[<S>"etat"</S>] == <S>"Gaz"</S>]</C> | Masque et filtre en une seule instruction |
+| Filtre numérique | <C>df_lourds = df[df[<S>"masse_atomique"</S>] > <N>50</N>]</C> | Opérateurs <C>==</C> <C>!=</C> <C>&lt;</C> <C>&lt;=</C> <C>&gt;</C> <C>&gt;=</C> |
+| Filtre **ET** | <C>df_gaz_lourds = df[(df[<S>"etat"</S>] == <S>"Gaz"</S>) & (df[<S>"masse_atomique"</S>] > <N>20</N>)]</C> | Les deux conditions vraies, **parenthèses obligatoires** |
+| Filtre **ET** en plusieurs étapes | <C>masque_gaz = df[<S>"etat"</S>] == <S>"Gaz"</S></C> <br/> <C>masque_lourd = df[<S>"masse_atomique"</S>] > <N>20</N></C> <br/> <C>df_gaz_lourds = df[masque_gaz & masque_lourd]</C> | Même résultat : **un masque par condition** <br/> Plus simple à déboguer |
+| Filtre **OU** | <C>df_extremes = df[(df[<S>"etat"</S>] == <S>"Liquide"</S>) \| (df[<S>"point_fusion_C"</S>] > <N>1000</N>)]</C> | Au moins une condition vraie |
+| Filtre **OU** en plusieurs étapes | <C>masque_liquide = df[<S>"etat"</S>] == <S>"Liquide"</S></C> <br/> <C>masque_chaud = df[<S>"point_fusion_C"</S>] > <N>1000</N></C> <br/> <C>df_extremes = df[masque_liquide \| masque_chaud]</C> | Même résultat, un masque par condition |
+| Filtre liste | <C>df_hal_nobles = df[df[<S>"famille"</S>].<F>isin</F>([<S>"Halogène"</S>, <S>"Gaz noble"</S>])]</C> | Valeur parmi une liste |
+| Filtre texte | <C>df_metaux = df[df[<S>"famille"</S>].str.<F>contains</F>(<S>"Métal"</S>)]</C> | Le texte contient une sous-chaîne |
+| Compter les lignes gardées | <C>nb_gaz = <F>len</F>(df_gaz)</C> | Nombre de lignes du résultat |

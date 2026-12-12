@@ -1,6 +1,6 @@
 ---
 title: 11 - 🐼 Pandas
-description: Intro, Explorer, Filtrer / Trier, Sélectionner, Parcourir, Nettoyer, Transformer, Statistiques, Exporter, Visualiser
+description: Intro, Explorer, Filtrer, Trier, Sélectionner, Parcourir, Combiner, Nettoyer, Transformer, Statistiques, Visualiser
 hide_table_of_contents: true
 ---
 
@@ -19,14 +19,18 @@ import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/Messa
 import Feedback from "../../src/components/Feedback";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 import AideMemoirePandasExplorer from '@site/docs/_components/AideMemoirePandasExplorer.mdx';
-import AideMemoirePandasFiltrerTrier from '@site/docs/_components/AideMemoirePandasFiltrerTrier.mdx';
+import AideMemoirePandasFiltrer from '@site/docs/_components/AideMemoirePandasFiltrer.mdx';
+import AideMemoirePandasTrier from '@site/docs/_components/AideMemoirePandasTrier.mdx';
+import AideMemoirePandasOrdre from '@site/docs/_components/AideMemoirePandasOrdre.mdx';
 import AideMemoirePandasSelectionner from '@site/docs/_components/AideMemoirePandasSelectionner.mdx';
 import AideMemoirePandasParcourir from '@site/docs/_components/AideMemoirePandasParcourir.mdx';
 import AideMemoirePandasNettoyer from '@site/docs/_components/AideMemoirePandasNettoyer.mdx';
 import AideMemoirePandasTransformer from '@site/docs/_components/AideMemoirePandasTransformer.mdx';
 import AideMemoirePandasStatistiques from '@site/docs/_components/AideMemoirePandasStatistiques.mdx';
-import AideMemoirePandasExporter from '@site/docs/_components/AideMemoirePandasExporter.mdx';
 import AideMemoirePandasVisualiser from '@site/docs/_components/AideMemoirePandasVisualiser.mdx';
+import TableauDonnees from "@site/src/components/TableauDonnees";
+import LaboOrdre from "@site/src/components/TableauDonnees/LaboOrdre";
+import ParcoursLignes from "@site/src/components/TableauDonnees/ParcoursLignes";
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import validationR11 from "@site/src/data/validations/r11";
 
@@ -68,14 +72,17 @@ import validationR11 from "@site/src/data/validations/r11";
         | Étape | Ce qu’on fait | Onglet |
         |---|---|---|
         | 📥 Charger | Importer un fichier CSV dans un DataFrame | **Explorer** |
-        | 🔍 Filtrer | Filtrer et trier les données | **Filtrer / Trier** |
-        | 🎯 Sélectionner | Choisir des colonnes ou des lignes | **Sélectionner** |
-        | 🔁 Parcourir | Itérer sur les lignes ou colonnes | **Parcourir** |
+        | 🔍 Filtrer | Garder seulement les **lignes** qui respectent une condition | **Filtrer** |
+        | 🔃 Trier | Changer l'**ordre** des lignes | **Trier** |
+        | 🎯 Sélectionner | Choisir des **colonnes**, ou les *n* premières lignes | **Sélectionner** |
+        | 🔁 Parcourir | Passer sur chaque ligne pour l'afficher | **Parcourir** |
+        | 🧭 Combiner | Enchaîner ces opérations **dans le bon ordre** | **Combiner** |
         | 🧹 Nettoyer | Gérer les valeurs manquantes et les doublons | **Nettoyer** |
         | 🧮 Transformer | Créer de nouvelles colonnes | **Transformer** |
-        | 📊 Analyser | Calculer des statistiques, regrouper | **Statistiques** |
-        | 📤 Exporter | Enregistrer un DataFrame dans un fichier CSV | **Exporter** |
+        | 📊 Analyser | Calculer des statistiques | **Statistiques** |
         | 📈 Visualiser | Tracer des graphiques | **Visualiser** |
+
+        Pour les opérations de base (Filtrer, Trier, Sélectionner, Parcourir), on part de ce qu'on connait : on fait d'abord l'opération **à la main** dans le mode Data de PyCharm, souvent **en Python** sans Pandas, et enfin **avec Pandas**.
 
         :::
 
@@ -149,17 +156,28 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Pandas permet de charger un fichier CSV en une seule ligne avec `pd.read_csv()`, qui retourne directement un **DataFrame** prêt à être exploré.
 
-        Le fichier <a href={useBaseUrl('/ressources/csv/tips_dataset.csv')} download="tips_dataset.csv">tips_dataset.csv</a> regroupe des données collectées dans un restaurant : pour chaque repas, on y retrouve le montant de la facture, le pourboire laissé, le jour, le moment de la journée, la taille du groupe, et quelques informations sur le serveur.
+        Le fichier <a href={useBaseUrl('/ressources/csv/elements.csv')} download="elements.csv">elements.csv</a> contient de vraies données sur 41 éléments chimiques (les éléments 1 à 36, plus quelques éléments connus comme l'argent, l'or, le mercure, le plomb et l'uranium) :
+
+        | Colonne | Contenu | Exemple |
+        |---|---|---|
+        | `numero` | numéro atomique | `26` |
+        | `symbole` | symbole chimique | `"Fe"` |
+        | `nom` | nom en français | `"Fer"` |
+        | `masse_atomique` | masse atomique (u) | `55.845` |
+        | `etat` | état à 25 °C : `"Solide"`, `"Liquide"` ou `"Gaz"` | `"Solide"` |
+        | `famille` | famille du tableau périodique | `"Métal de transition"` |
+        | `point_fusion_C` | température de fusion (°C), vide si l'élément ne fond pas à pression normale | `1538.0` |
+        | `electronegativite` | électronégativité (échelle de Pauling), vide pour certains gaz nobles | `1.83` |
 
         Téléchargez-le, placez-le à la racine d'un projet PyCharm, puis chargez-le :
 
         ```python
         import pandas as pd
 
-        df = pd.read_csv('tips_dataset.csv')  # → retourne un DataFrame
+        df = pd.read_csv("elements.csv")  # → retourne un DataFrame
         ```
 
-        Ces données serviront à illustrer toutes les opérations qui suivent! 🎯
+        Ces données serviront à illustrer la plupart des opérations qui suivent! 🎯
 
         :::
 
@@ -176,13 +194,17 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Résultat :
         ```
-           total_bill   tip     sex smoker  day    time  size
-        0       16.99  1.01  Female     No  Sun  Dinner     2
-        1       10.34  1.66    Male     No  Sun  Dinner     3
-        2       21.01  3.50    Male     No  Sun  Dinner     3
-        3       23.68  3.31    Male     No  Sun  Dinner     2
-        4       24.59  3.61  Female     No  Sun  Dinner     4
+           numero symbole        nom  masse_atomique    etat                 famille  point_fusion_C  electronegativite
+        0       1       H  Hydrogène          1.0080     Gaz               Non-métal         -259.16               2.20
+        1       2      He     Hélium          4.0026     Gaz               Gaz noble             NaN                NaN
+        2       3      Li    Lithium          6.9400  Solide           Métal alcalin          180.50               0.98
+        3       4      Be  Béryllium          9.0122  Solide  Métal alcalino-terreux         1287.00               1.57
+        4       5       B       Bore         10.8100  Solide              Métalloïde         2076.00               2.04
         ```
+
+        `NaN` (*Not a Number*) indique une **valeur manquante** : la case était vide dans le fichier CSV. L'hélium, par exemple, ne devient pas solide à pression normale : il n'a donc pas de point de fusion dans ce fichier.
+
+        👉 Ici, `head()` sert à **regarder** les données. Pour **garder** les *n* premières lignes dans un résultat (par exemple *les 3 éléments les plus lourds*), voir [**Garder les n premières lignes : head()**](/cours/rencontre11?onglet=pandasselectionner#selectionner-head) dans l'onglet Sélectionner.
 
         :::
 
@@ -207,9 +229,9 @@ import validationR11 from "@site/src/data/validations/r11";
         C'est la façon la plus rapide de connaître la taille d'un DataFrame.
 
         ```python
-        print(df.shape)        # → (244, 7)
-        print(df.shape[0])     # → 244  (nombre de lignes)
-        print(df.shape[1])     # → 7    (nombre de colonnes)
+        print(df.shape)        # → (41, 8)
+        print(df.shape[0])     # → 41  (nombre de lignes)
+        print(df.shape[1])     # → 8   (nombre de colonnes)
         ```
 
         :::
@@ -221,8 +243,8 @@ import validationR11 from "@site/src/data/validations/r11";
         `len(df)` est une alternative à `df.shape[0]` pour obtenir uniquement le nombre de lignes.
 
         ```python
-        print(len(df))      # → 244
-        print(df.shape[0])  # → 244  (même résultat)
+        print(len(df))      # → 41
+        print(df.shape[0])  # → 41  (même résultat)
         ```
 
         :::
@@ -234,7 +256,8 @@ import validationR11 from "@site/src/data/validations/r11";
         `df.columns` retourne les noms des colonnes. On appelle `.tolist()` pour obtenir une liste Python ordinaire.
 
         ```python
-        print(df.columns.tolist()) # → ['total_bill', 'tip', 'sex', 'smoker', 'day', 'time', 'size']
+        print(df.columns.tolist())
+        # → ['numero', 'symbole', 'nom', 'masse_atomique', 'etat', 'famille', 'point_fusion_C', 'electronegativite']
         ```
 
         :::
@@ -249,7 +272,7 @@ import validationR11 from "@site/src/data/validations/r11";
         |---|---|---|
         | <C>int64</C> | <C><B>int</B></C> | Nombre entier |
         | <C>float64</C> | <C><B>float</B></C> | Nombre décimal |
-        | <C>object</C> | <C><B>str</B></C> | Texte (chaîne de caractères) |
+        | <C>str</C> | <C><B>str</B></C> | Texte (chaîne de caractères) |
         | <C>bool</C> | <C><B>bool</B></C> | Valeur booléenne (<C><K>True</K></C> / <C><K>False</K></C>) |
 
         :::
@@ -266,13 +289,14 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Résultat :
         ```
-        total_bill    float64
-        tip           float64
-        sex               str
-        smoker            str
-        day               str
-        time              str
-        size            int64
+        numero                 int64
+        symbole                  str
+        nom                      str
+        masse_atomique       float64
+        etat                     str
+        famille                  str
+        point_fusion_C       float64
+        electronegativite    float64
         dtype: object
         ```
 
@@ -292,26 +316,27 @@ import validationR11 from "@site/src/data/validations/r11";
         Résultat :
         ```
         <class 'pandas.DataFrame'>
-        RangeIndex: 244 entries, 0 to 243
-        Data columns (total 7 columns):
-         #   Column      Non-Null Count  Dtype
-        ---  ------      --------------  -----
-         0   total_bill  244 non-null    float64
-         1   tip         244 non-null    float64
-         2   sex         244 non-null    str
-         3   smoker      244 non-null    str
-         4   day         244 non-null    str
-         5   time        244 non-null    str
-         6   size        244 non-null    int64
-        dtypes: float64(2), int64(1), str(4)
-        memory usage: 13.5 KB
+        RangeIndex: 41 entries, 0 to 40
+        Data columns (total 8 columns):
+         #   Column             Non-Null Count  Dtype
+        ---  ------             --------------  -----
+         0   numero             41 non-null     int64
+         1   symbole            41 non-null     str
+         2   nom                41 non-null     str
+         3   masse_atomique     41 non-null     float64
+         4   etat               41 non-null     str
+         5   famille            41 non-null     str
+         6   point_fusion_C     38 non-null     float64
+         7   electronegativite  38 non-null     float64
+        dtypes: float64(3), int64(1), str(4)
+        memory usage: 2.7 KB
         ```
 
-        - <C>RangeIndex: 244 entries</C> — 244 lignes, indexées de 0 à 243
-        - <C>float64</C> — nombre décimal, aucune valeur manquante (<C>244 non-null</C>)
-        - <C>object</C> — texte (<C>str</C> en Python)
-        - <C>int64</C> — nombre entier
-        - <C>dtypes: float64(2), int64(1), object(3)</C> — résumé des types présents dans le DataFrame
+        - <C>RangeIndex: 41 entries</C> — 41 lignes, indexées de 0 à 40
+        - <C>41 non-null</C> — aucune valeur manquante dans cette colonne
+        - <C>38 non-null</C> — 3 valeurs manquantes (41 − 38) : 3 éléments n'ont pas de point de fusion (He, C, As) et 3 n'ont pas d'électronégativité (He, Ne, Ar)
+        - <C>str</C> — texte, <C>float64</C> — nombre décimal, <C>int64</C> — nombre entier
+        - <C>dtypes: float64(3), int64(1), str(4)</C> — résumé des types présents dans le DataFrame
 
         :::
 
@@ -327,21 +352,21 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Résultat :
         ```
-               total_bill         tip        size
-        count  244.000000  244.000000  244.000000
-        mean    19.785943    2.998279    2.569672
-        std      8.902412    1.383638    0.951100
-        min      3.070000    1.000000    1.000000
-        25%     13.347500    2.000000    2.000000
-        50%     17.795000    2.900000    2.000000
-        75%     24.127500    3.562500    3.000000
-        max     50.810000   10.000000    6.000000
+                  numero  masse_atomique  point_fusion_C  electronegativite
+        count  41.000000       41.000000       38.000000          38.000000
+        mean   25.512195       58.454678      650.494737           2.023684
+        std    22.112352       56.739443      740.659937           0.713951
+        min     1.000000        1.008000     -259.160000           0.820000
+        25%    11.000000       22.990000        2.040000           1.580000
+        50%    21.000000       44.956000      534.765000           1.905000
+        75%    31.000000       69.723000     1276.750000           2.487500
+        max    92.000000      238.030000     2076.000000           3.980000
         ```
 
-        - <C>count</C> — nombre de valeurs non-nulles
+        - <C>count</C> — nombre de valeurs non-nulles (38 pour les colonnes qui ont des `NaN`)
         - <C>mean</C> — moyenne
         - <C>std</C> — écart-type (mesure la dispersion des valeurs)
-        - <C>min</C> / <C>max</C> — valeur minimale et maximale
+        - <C>min</C> / <C>max</C> — valeur minimale et maximale (de −259.16 °C pour l'hydrogène à 2076 °C pour le bore)
         - <C>25%</C> / <C>50%</C> / <C>75%</C> — quartiles (50% = médiane)
 
         ::::
@@ -352,38 +377,38 @@ import validationR11 from "@site/src/data/validations/r11";
 
         :::note 💡 Astuce PyCharm : explorer un CSV visuellement
 
-        Avant d'écrire du code, on peut explorer un fichier CSV directement dans PyCharm en faisant un **double-clic** dessus. Deux modes sont disponibles en bas de l'éditeur : **Mode Text** (contenu brut) et **Mode Data** (tableau interactif avec filtre, tri et recherche).
+        Avant d'écrire du code, on peut explorer un fichier CSV directement dans PyCharm en faisant un **double-clic** dessus. Deux modes sont disponibles en bas de l'éditeur :
 
-        <Row>
-          <Column size={6}>
-            <div style={{ textAlign: "center" }}>
-              <img
-                src={require('/img/cours/R11-lecturecsv-mode-text.png').default}
-                alt="Mode Text dans PyCharm"
-                style={{ maxWidth: '100%', height: 'auto' }}
-              />
-              <p><strong>Mode Text</strong> - affichage brut du fichier</p>
-            </div>
-          </Column>
-          <Column size={6}>
-            <div style={{ textAlign: "center" }}>
-              <img
-                src={require('/img/cours/R11-lecturecsv-mode-data.png').default}
-                alt="Mode Data dans PyCharm"
-                style={{ maxWidth: '100%', height: 'auto' }}
-              />
-              <p><strong>Mode Data</strong> - affichage tabulaire interactif</p>
-            </div>
-          </Column>
-        </Row>
+        - **Mode Text** : le contenu brut du fichier, tel qu'il est écrit;
+        - **Mode Data** : un tableau interactif, avec un filtre (⛛) et un tri (⇅) sur chaque colonne.
 
-        <br />
+        Voici l'extrait <a href={useBaseUrl('/ressources/csv/elements_extrait.csv')} download="elements_extrait.csv">elements_extrait.csv</a> (8 éléments) dans les deux modes :
+
+        **Mode Text**
+
+        ```
+        numero,symbole,nom,masse_atomique,etat,famille,point_fusion_C,electronegativite
+        1,H,Hydrogène,1.008,Gaz,Non-métal,-259.16,2.2
+        8,O,Oxygène,15.999,Gaz,Non-métal,-218.79,3.44
+        11,Na,Sodium,22.99,Solide,Métal alcalin,97.79,0.93
+        17,Cl,Chlore,35.45,Gaz,Halogène,-101.5,3.16
+        18,Ar,Argon,39.948,Gaz,Gaz noble,-189.34,
+        26,Fe,Fer,55.845,Solide,Métal de transition,1538.0,1.83
+        35,Br,Brome,79.904,Liquide,Halogène,-7.2,2.96
+        80,Hg,Mercure,200.59,Liquide,Métal de transition,-38.83,2.0
+        ```
+
+        **Mode Data**
+
+        <TableauDonnees vue="data" />
+
+        Les onglets **Filtrer** et **Trier** montrent comment utiliser le mode Data pour comprendre ces opérations avant de les coder.
 
         ⚠️ PyCharm (comme Excel, limité à ~1 million de lignes) n'affiche pas nécessairement toutes les lignes pour des raisons de performance. C'est précisément pourquoi Pandas est indispensable : il peut traiter des fichiers de plusieurs millions de lignes sans limitation.
 
         :::
 
-        ---
+                ---
 
         ::::note 📋 AIDE-MÉMOIRE : Explorer un DataFrame
 
@@ -395,435 +420,815 @@ import validationR11 from "@site/src/data/validations/r11";
     </TabItem>
 
 
-    <TabItem value="pandasfiltrer" label="Filtrer / Trier">
+    <TabItem value="pandasfiltrer" label="Filtrer">
 
-        :::info 🔍 Qu'est-ce qu'un filtre ?
+        :::tip 🎯 Filtrer, en une phrase
 
-        Filtrer un DataFrame, c'est **ne garder que les lignes qui satisfont une condition**, comme un tamis qui laisse passer certaines données et en retient d'autres.
+        **Filtrer, c'est garder seulement les lignes qui respectent une condition.**
 
-        Par exemple, sur un DataFrame de 244 repas dans un restaurant, on pourrait vouloir garder seulement :
-        - les repas où le pourboire laissé dépasse 5 $
-        - les repas du dimanche soir
-        - les repas avec un groupe de plus de 4 personnes
+        Pensez à un tamis : chaque ligne du tableau passe devant la même question, par exemple *« Cet élément est-il un gaz? »*.
+        - Si la réponse est **oui**, la ligne est **gardée**.
+        - Si la réponse est **non**, la ligne est **retirée**.
 
-        Le résultat est toujours un **nouveau DataFrame**. Le DataFrame original `df` n'est pas modifié, et c'est pourquoi on va généralement stocker le résultat dans une nouvelle variable :
-        ```python
-        df_gros_pourboires = df[df["tip"] > 5]
-        ```
+        Un filtre ne touche **jamais aux colonnes** : il retire seulement des lignes. Après un filtre, on a donc **autant ou moins de lignes**, et **exactement les mêmes colonnes**.
 
         :::
 
         ---
 
-        ::::info 🔬 Comment Pandas applique un filtre
+        :::info 🧪 Données utilisées dans les onglets Filtrer, Trier, Sélectionner, Parcourir et Combiner
 
-        Quand on écrit `df[df["tip"] > 5]`, Pandas effectue deux étapes :
-
-        1. `df["tip"] > 5` produit une **série de booléens** : `True` pour chaque ligne où le pourboire dépasse 5, `False` sinon
-        2. `df[...]` ne conserve que les lignes où la valeur est `True`
-
-        :::note 💡 On a déjà vu ce principe avec NumPy
-        C'est exactement la même logique que les **masques** booléens vus à la [rencontre 10](/cours/rencontre10?onglet=numpy-conditions) : `t[t > 5]` en NumPy et `df[df["tip"] > 5]` en Pandas utilisent le même mécanisme. La seule différence : NumPy filtre des valeurs dans un tableau, Pandas filtre des lignes dans un DataFrame.
-
-        Par exemple, on pourrait très bien d'abord créer le masque booléen, puis ensuite l'appliquer :
+        Pour que les exemples tiennent à l'écran, on utilise un **extrait de 8 éléments** du fichier `elements.csv` présenté dans l'onglet [**Explorer**](/cours/rencontre11?onglet=pandas) : <a href={useBaseUrl('/ressources/csv/elements_extrait.csv')} download="elements_extrait.csv">elements_extrait.csv</a>. Téléchargez-le et placez-le à la racine de votre projet PyCharm (recette [**Ajouter un fichier au projet**](/recettes/ajouter-fichier-projet)) : vous pourrez refaire chaque exemple et obtenir **exactement** les mêmes résultats.
 
         ```python
-        masque = df["tip"] > 5
-        df_gros_pourboires = df[masque]
+        import pandas as pd
+
+        df = pd.read_csv("elements_extrait.csv")
         ```
+
+        <TableauDonnees vue="data" legende="Le fichier elements_extrait.csv ouvert dans PyCharm, en mode Data." />
+
         :::
 
-        Mais en général, on combine les deux étapes en une seule ligne pour plus de concision :
+        ---
 
-        ```python
-        df_gros_pourboires = df[df["tip"] > 5]
-        print(df_gros_pourboires)
+        ## 1️⃣ À la main : le mode Data de PyCharm
+
+        ::::info 👀 Filtrer sans écrire une ligne de code
+
+        **Question :** *Quels éléments sont des gaz à 25 °C?*
+
+        1. Dans PyCharm, double-cliquez sur `elements_extrait.csv`, puis choisissez l'onglet **Data** en bas de l'éditeur ([voir l'onglet Explorer](/cours/rencontre11?onglet=pandas#explorer-csv-pycharm)).
+        2. Cliquez sur l'icône d'**entonnoir** ⛛ à côté du nom de la colonne `etat`.
+        3. Ne cochez que la valeur `Gaz`.
+
+        Ce que vous faites dans votre tête, pour **chaque ligne**, c'est vous poser la question *« est-ce que `etat` vaut `Gaz`? »* :
+
+        <TableauDonnees vue="data" operation={{type: "filtre", conditions: [{colonne: "etat", op: "==", valeur: "Gaz"}]}} montrer="effet" legende="Chaque ligne reçoit une réponse. Les lignes « non » disparaissent de l'affichage." />
+
+        <TableauDonnees vue="data" operation={{type: "filtre", conditions: [{colonne: "etat", op: "==", valeur: "Gaz"}]}} legende="Le résultat : il reste 4 lignes, avec toutes les colonnes." />
+
+        :::note 🤔 Pourquoi ne pas toujours faire ça à la main?
+        Avec 8 lignes, c'est facile. Avec un fichier de 50 000 mesures, une analyse à refaire chaque semaine ou un TP à remettre, il faut que l'opération soit **écrite**, **répétable** et **vérifiable** : c'est le rôle du code.
+        :::
+
+        ::::
+
+        ---
+
+        ## 2️⃣ Sans Pandas : en Python, avec ce qu'on connait déjà
+
+        ::::info 🐍 Le même filtre avec une boucle `for` et un `if`
+
+        Un fichier CSV est un simple fichier texte : chaque ligne contient des valeurs séparées par des virgules. `ligne.split(",")` découpe une ligne en **liste** de valeurs. Pour filtrer, il suffit d'ajouter un `if` dans la boucle ([`for` + `if`, rencontre 5](/cours/rencontre5?onglet=forif)) : c'est **exactement** la question qu'on se posait dans le mode Data.
+
+        Pour pouvoir l'exécuter pas à pas dans le navigateur, les lignes du fichier sont écrites directement dans une liste (chaque chaîne est une ligne du fichier) :
+
+        ```python showLineNumbers executable
+        lignes_du_fichier = [
+            "1,H,Hydrogène,1.008,Gaz,Non-métal,-259.16,2.2",
+            "8,O,Oxygène,15.999,Gaz,Non-métal,-218.79,3.44",
+            "11,Na,Sodium,22.99,Solide,Métal alcalin,97.79,0.93",
+            "17,Cl,Chlore,35.45,Gaz,Halogène,-101.5,3.16",
+            "18,Ar,Argon,39.948,Gaz,Gaz noble,-189.34,",
+            "26,Fe,Fer,55.845,Solide,Métal de transition,1538.0,1.83",
+            "35,Br,Brome,79.904,Liquide,Halogène,-7.2,2.96",
+            "80,Hg,Mercure,200.59,Liquide,Métal de transition,-38.83,2.0",
+        ]
+
+        gaz = []                            # les lignes gardées
+        for ligne in lignes_du_fichier:     # on passe chaque ligne...
+            valeurs = ligne.split(",")
+            etat = valeurs[4]               # ...on regarde la colonne etat (5e valeur)...
+            if etat == "Gaz":               # ...on pose la question...
+                gaz.append(valeurs[2])      # ...et on garde la ligne si la réponse est oui
+
+        print(gaz)
         ```
 
         Résultat :
         ```
-             total_bill    tip     sex smoker   day    time  size
-        23        39.42   7.58    Male     No   Sat  Dinner     4
-        44        30.40   5.60    Male     No   Sun  Dinner     4
-        47        32.40   6.00    Male     No   Sun  Dinner     4
-        52        34.81   5.20  Female     No   Sun  Dinner     4
-        59        48.27   6.73    Male     No   Sat  Dinner     4
-        ...
+        ['Hydrogène', 'Oxygène', 'Chlore', 'Argon']
         ```
+
+        <details>
+            <summary>La même chose en lisant le vrai fichier</summary>
+
+            ```python
+            gaz = []
+            with open("elements_extrait.csv", "r", encoding="utf-8") as fichier:
+                next(fichier)                   # sauter la ligne d'en-tête (noms des colonnes)
+                for ligne in fichier:
+                    valeurs = ligne.strip().split(",")
+                    if valeurs[4] == "Gaz":
+                        gaz.append(valeurs[2])
+            print(gaz)
+            ```
+
+        </details>
+
+        Ça fonctionne, mais il faut tout gérer soi-même : se souvenir que `etat` est la 5e valeur (`valeurs[4]`), convertir le texte en nombre pour comparer une masse, etc.
 
         ::::
 
         ---
 
-        :::info 🔢 Filtre simple
+        ## 3️⃣ Avec Pandas
 
-        Un filtre simple compare les valeurs d'une colonne à une valeur de référence. On peut utiliser les opérateurs de comparaison habituels.
+        ::::info 🐼 Le même filtre en une ligne
 
-        ```python
-        # Comparaison numérique
-        df_gros_pourboires  = df[df["tip"] > 5]              # pourboire supérieur à 5 $
-        df_petites_tables   = df[df["size"] <= 2]            # tables de 1 ou 2 personnes
-        df_facture_exacte   = df[df["total_bill"] == 16.99]  # montant exact
+        ```python showLineNumbers
+        import pandas as pd
 
-        # Comparaison sur du texte (égalité exacte)
-        df_souper           = df[df["time"] == "Dinner"]     # repas du soir seulement
-        df_non_fumeurs      = df[df["smoker"] == "No"]       # tables non-fumeurs
-        df_samedi           = df[df["day"] == "Sat"]         # repas du samedi
+        df = pd.read_csv("elements_extrait.csv")
+        df_gaz = df[df["etat"] == "Gaz"]
+        print(df_gaz)
         ```
 
-        :::
-
-        ---
-
-        :::info 🔤 Filtre texte
-
-        Pour filtrer sur le contenu d'une colonne textuelle, Pandas offre des méthodes `.str.`. \
-        Elles sont utiles quand on veut chercher une sous-chaîne plutôt que vérifier une égalité exacte.
-
-        ```python
-        df_jours_th    = df[df["day"].str.contains("Th")]   # "Thur" contient "Th"
-        df_jours_longs = df[df["day"].str.len() > 3]        # "Thur" a 4 caractères, "Fri" en a 3
-        df_majuscule_f = df[df["sex"].str.startswith("F")]  # "Female" commence par "F"
+        Résultat :
+        ```
+           numero symbole        nom  masse_atomique etat    famille  point_fusion_C  electronegativite
+        0       1       H  Hydrogène           1.008  Gaz  Non-métal         -259.16               2.20
+        1       8       O    Oxygène          15.999  Gaz  Non-métal         -218.79               3.44
+        3      17      Cl     Chlore          35.450  Gaz   Halogène         -101.50               3.16
+        4      18      Ar      Argon          39.948  Gaz  Gaz noble         -189.34                NaN
         ```
 
-        :::
+        Pandas fait **la même chose** que la boucle : il pose la question à chaque ligne et garde celles qui répondent oui. La boucle existe toujours, mais c'est Pandas qui l'écrit pour nous.
 
-        ---
-
-        ::::info 🔗 Filtre ET / OU
-
-        On peut combiner plusieurs conditions avec `&` (ET) et `|` (OU). Chaque condition doit être entre parenthèses (comme avec NumPy).
-
-        ```python
-        # & : les deux conditions doivent être vraies
-        df_dimanche_souper     = df[(df["day"] == "Sun") & (df["time"] == "Dinner")]
-        df_fumeurs_genereux    = df[(df["smoker"] == "Yes") & (df["tip"] > 4)]
-
-        # | : au moins une des conditions doit être vraie
-        df_extremes_facture    = df[(df["total_bill"] < 5) | (df["total_bill"] > 45)]
-        df_repas_courts        = df[(df["time"] == "Lunch") | (df["size"] == 1)]
-        ```
-
-        :::warning ⚠️ Parenthèses obligatoires
-        Sans parenthèses autour de chaque condition, Python interprète mal l'expression et génère une erreur. Écris toujours `(cond1) & (cond2)`, jamais `cond1 & cond2`. C'est la même règle que pour les masques booléens en NumPy : les parenthèses sont nécessaires lorsque plusieurs conditions sont combinées.
+        :::note 👀 Les numéros d'index ne sont pas renumérotés
+        Le résultat contient les lignes `0, 1, 3, 4` : l'index indique **d'où vient** chaque ligne dans le DataFrame de départ. Les lignes `2, 5, 6, 7` ont été retirées.
         :::
 
         ::::
 
         ---
 
-        ::::info 📋 Filtre liste
+        ::::info 🔬 Lire un filtre de l'intérieur vers l'extérieur
 
-        Quand on veut filtrer sur plusieurs valeurs d'une même colonne, `isin()` est plus lisible qu'une suite de `|`.
+        L'instruction `df[df["etat"] == "Gaz"]` fait peur au début, à cause des crochets imbriqués. On la lit **de l'intérieur vers l'extérieur**, en 3 morceaux :
+
+        | | Morceau | Ce que ça donne | Dans le mode Data | En Python sans Pandas |
+        |---|---|---|---|---|
+        | ① | `df["etat"]` | la **colonne** `etat` | la colonne où on clique sur ⛛ | `valeurs[4]` |
+        | ② | `df["etat"] == "Gaz"` | un **masque** : une réponse `True` / `False` pour chaque ligne | cocher `Gaz` | `if etat == "Gaz":` |
+        | ③ | `df[ masque ]` | un **nouveau DataFrame** avec seulement les lignes `True` | l'affichage filtré | `gaz.append(...)` |
+
+        On peut d'ailleurs écrire les morceaux ② et ③ sur deux lignes. C'est plus long, mais plus facile à comprendre et à déboguer :
 
         ```python
-        # Garder seulement les repas du jeudi et du vendredi
-        df_jours_semaine = df[df["day"].isin(["Thur", "Fri"])]
-
-        # Garder seulement les grandes tables (4, 5 ou 6 personnes)
-        df_grandes_tables = df[df["size"].isin([4, 5, 6])]
+        masque = df["etat"] == "Gaz"   # ② une réponse True / False par ligne
+        df_gaz = df[masque]            # ③ on garde les lignes où le masque vaut True
         ```
 
-        :::note 💡 `isin()` vs `|`
-        `df[df["day"].isin(["Thur", "Fri"])]` est équivalent à `df[(df["day"] == "Thur") | (df["day"] == "Fri")]`, mais beaucoup plus lisible quand la liste grandit.
+        <TableauDonnees operation={{type: "filtre", conditions: [{colonne: "etat", op: "==", valeur: "Gaz"}]}} montrer="effet" legende="La colonne de droite est le masque : df[masque] garde seulement les lignes True." />
+
+        :::note 💡 On a déjà vu ce principe avec NumPy
+        C'est le même mécanisme que les [masques booléens de la rencontre 10](/cours/rencontre10?onglet=numpy-conditions) : `t[t > 5]` en NumPy, `df[df["col"] > 5]` en Pandas. La seule différence : NumPy garde des **valeurs**, Pandas garde des **lignes entières**.
         :::
 
         ::::
 
         ---
 
-        :::info 🔃 Trier les données
+        :::info 🔢 Les conditions possibles
 
-        Trier un DataFrame, c'est **réordonner ses lignes selon les valeurs d'une ou plusieurs colonnes**. \
-        Par défaut, Pandas trie en ordre croissant (du plus petit au plus grand, ou de A à Z). On peut inverser cet ordre avec `ascending=False`.
-
-        `sort_values()` retourne un **nouveau DataFrame** trié. Le *DataFrame* original n'est pas modifié.
+        On peut utiliser tous les opérateurs de comparaison vus à la [rencontre 4](/cours/rencontre4?onglet=expressions) :
 
         ```python
-        df_trie1 = df.sort_values(by="total_bill")              # → ordre croissant par défaut
-        df_trie2 = df.sort_values(by="tip", ascending=False)    # → ordre décroissant
-        df_trie3 = df.sort_values(by=["day", "total_bill"])     # → tri sur 2 colonnes
+        df_lourds   = df[df["masse_atomique"] > 50]       # masse supérieure à 50 u     → Fe, Br, Hg
+        df_solides  = df[df["point_fusion_C"] > 0]        # solides à 0 °C               → Na, Fe
+        df_liquides = df[df["etat"] == "Liquide"]         # égalité exacte sur du texte  → Br, Hg
+        df_non_gaz  = df[df["etat"] != "Gaz"]             # différent de                 → Na, Fe, Br, Hg
         ```
 
         :::
 
         ---
 
-        ::::info 🔗 Chaîner les opérations
+        ::::info 🔗 Plusieurs conditions : `&` (ET) et `|` (OU)
 
-        On peut **chaîner** un filtre et un tri en une seule instruction. Les deux versions ci-dessous produisent exactement le même résultat :
+        Dans le mode Data, on peut activer l'entonnoir de **deux** colonnes : il faut alors que la ligne respecte les deux. En Pandas, on combine les masques avec `&` (ET) ou `|` (OU). **Chaque condition doit être entre parenthèses**, comme avec NumPy.
 
         ```python
-        # Version détaillée : plus facile à lire et à déboguer
-        df_version1 = df[df["day"].isin(["Sun", "Sat"])]
-        df_version1 = df_version1.sort_values(by="total_bill")
+        # ET : les deux conditions doivent être vraies → Cl, Ar
+        df_gaz_lourds = df[(df["etat"] == "Gaz") & (df["masse_atomique"] > 20)]
 
-        # Version compacte ("Method Chaining") : une seule ligne
-        df_version2 = df[df["day"].isin(["Sun", "Sat"])].sort_values(by="total_bill")
+        # OU : au moins une des conditions doit être vraie → Fe, Br, Hg
+        df_extremes = df[(df["etat"] == "Liquide") | (df["point_fusion_C"] > 1000)]
         ```
 
-        Les deux contiennent les repas de fin de semaine, triés par montant de facture.
+        <TableauDonnees operation={{type: "filtre", lien: "&", conditions: [{colonne: "etat", op: "==", valeur: "Gaz"}, {colonne: "masse_atomique", op: ">", valeur: 20}]}} montrer="effet" legende="Avec &, une ligne est gardée seulement si les deux réponses sont True." />
 
-        :::note 💡 Performance : filtrer avant de trier
-        Plus tôt on réduit la taille du jeu de données, plus les opérations suivantes sont rapides. Commencez toujours par **filtrer** avant de **trier**.
+        :::tip 🐛 La même chose avec un masque par condition : plus simple à déboguer
+
+        La ligne `df[(...) & (...)]` fait plusieurs choses à la fois. On peut la séparer : d'abord **un masque par condition**, ensuite **on les combine** dans le filtre. Le résultat est exactement le même :
+
+        ```python showLineNumbers
+        masque_gaz = df["etat"] == "Gaz"                  # 1. 1re question posée à chaque ligne
+        masque_lourd = df["masse_atomique"] > 20          # 2. 2e question posée à chaque ligne
+        df_gaz_lourds = df[masque_gaz & masque_lourd]     # 3. on garde les lignes où les deux réponses sont True
+        ```
+
+        💡 Quand les conditions sont déjà dans des variables, les parenthèses ne sont plus nécessaires : `masque_gaz & masque_lourd`.
+
+        Pourquoi c'est plus simple à déboguer? Parce qu'on peut **regarder chaque masque** avant de filtrer :
+
+        ```python
+        print(masque_gaz)                              # une réponse True / False par ligne
+        print(masque_gaz.sum(), masque_lourd.sum())    # → 4 6 : le nombre de True de chaque condition
+        ```
+        ```
+        0     True
+        1     True
+        2    False
+        3     True
+        4     True
+        5    False
+        6    False
+        7    False
+        Name: etat, dtype: bool
+        4 6
+        ```
+
+        `sum()` compte les `True` : chaque condition garde donc des lignes (4 gaz, 6 éléments de plus de 20 u). **Quand le résultat est vide ou étrange**, on voit tout de suite quelle condition pose problème : si on avait écrit `"gaz"` au lieu de `"Gaz"`, `masque_gaz.sum()` afficherait `0`. Le coupable est trouvé, sans avoir à deviner.
+
+        On peut aussi mettre un point d'arrêt sur la ligne 3 et inspecter `masque_gaz` et `masque_lourd` dans le débogueur de PyCharm.
+
         :::
+
+        En Python sans Pandas, c'est le `and` et le `or` d'un `if` : `if etat == "Gaz" and masse > 20:`. Mais **dans un filtre Pandas, on écrit `&` et `|`**, jamais `and` et `or` (voir les erreurs fréquentes plus bas).
 
         ::::
 
         ---
 
-        :::warning 🐛 Astuce de débogage : View as DataFrame
+        ::::info 📋 Une valeur parmi une liste : `isin()`
 
-        Quand on **combine** plusieurs opérations, il peut être difficile d'identifier la source d'une erreur. Le débogage est souvent plus simple en **décomposant** les instructions sur des lignes distinctes : cela permet de vérifier l'état du *DataFrame* après **chaque transformation**.
+        Pour garder les halogènes **et** les gaz nobles, on pourrait écrire deux conditions avec `|`. `isin()` est plus lisible :
 
-        En mode débogage, PyCharm offre une fonctionnalité très pratique : le lien **"View as DataFrame"**, visible dans le panneau des variables. Il permet d'**inspecter visuellement** le contenu d'un DataFrame sous forme de tableau interactif, directement depuis le débogueur.
+        ```python
+        df_hal_nobles = df[df["famille"].isin(["Halogène", "Gaz noble"])]   # → Cl, Ar, Br
+        ```
 
-        <Row>
-          <Column size={6}>
-            <div style={{ textAlign: "center" }}>
-              <img
-                src={require('/img/cours/r11-debogage-viewasdataframe-image1.png').default}
-                alt="Lien View as DataFrame dans le débogueur PyCharm"
-                style={{ maxWidth: '100%', height: 'auto' }}
-              />
-              <p>👆 Cliquez sur <strong>"View as DataFrame"</strong> dans le panneau des variables pour inspecter un <em>DataFrame</em> en cours d'exécution.</p>
-            </div>
-          </Column>
-          <Column size={6}>
-            <div style={{ textAlign: "center" }}>
-              <img
-                src={require('/img/cours/r11-debogage-viewasdataframe-image2.png').default}
-                alt="Vue tabulaire du DataFrame dans PyCharm"
-                style={{ maxWidth: '100%', height: 'auto' }}
-              />
-              <p>📊 Le contenu du DataFrame s'affiche dans une vue tabulaire claire, avec toutes ses lignes et colonnes.</p>
-            </div>
-          </Column>
-        </Row>
-        :::
+        C'est l'équivalent de cocher **plusieurs valeurs** dans l'entonnoir du mode Data, ou de `if famille in ["Halogène", "Gaz noble"]:` en Python.
 
-
+        ::::
 
         ---
 
-        ::::note 📋 AIDE-MÉMOIRE : Filtrer et trier un DataFrame
+        :::info 🔤 Une partie d'un texte : `.str.contains()`
 
-        <AideMemoirePandasFiltrerTrier />
+        Pour garder toutes les familles qui contiennent le mot `Métal` (`"Métal alcalin"`, `"Métal de transition"`…) :
+
+        ```python
+        df_metaux = df[df["famille"].str.contains("Métal")]   # → Na, Fe, Hg
+        ```
+
+        C'est l'équivalent de `if "Métal" in famille:` en Python.
+
+        :::
+
+        ---
+
+        ::::danger 🚨 Erreurs fréquentes avec les filtres
+
+        **1. Une valeur mal écrite : aucune erreur, mais un résultat vide**
+
+        ```python
+        df_gaz = df[df["etat"] == "gaz"]   # ❌ "gaz" au lieu de "Gaz"
+        print(df_gaz)
+        ```
+        ```
+        Empty DataFrame
+        Columns: [numero, symbole, nom, masse_atomique, etat, famille, point_fusion_C, electronegativite]
+        Index: []
+        ```
+        Python compare du texte **exactement** (majuscules, accents, langue). Aucune ligne ne vaut `"gaz"`, donc toutes les réponses sont `False`. 👉 Vérifiez les valeurs possibles dans le mode Data, ou avec `print(df["etat"].unique())`.
+
+        **2. Un nom de colonne mal écrit : `KeyError`**
+
+        ```python
+        df_gaz = df[df["Etat"] == "Gaz"]   # ❌ la colonne s'appelle "etat"
+        ```
+        ```
+        KeyError: 'Etat'
+        ```
+
+        **3. `and` / `or` au lieu de `&` / `|`**
+
+        ```python
+        df[(df["etat"] == "Gaz") and (df["masse_atomique"] > 20)]   # ❌
+        ```
+        ```
+        ValueError: The truth value of a Series is ambiguous. Use a.empty, a.bool(), a.item(), a.any() or a.all().
+        ```
+        `and` compare **une** valeur avec **une** valeur. Ici, chaque côté contient 8 réponses (une par ligne) : il faut `&`, qui combine les réponses ligne par ligne.
+
+        **4. Oublier les parenthèses**
+
+        ```python
+        df[df["etat"] == "Gaz" & df["masse_atomique"] > 20]   # ❌
+        ```
+        ```
+        TypeError: Cannot perform 'rand_' with a dtyped [float64] array and scalar of type [bool]
+        ```
+        `&` est évalué **avant** `==` et `>`. 👉 Toujours `(condition1) & (condition2)`.
+
+        **5. Filtrer sans garder le résultat**
+
+        ```python
+        df[df["etat"] == "Gaz"]   # ❌ le résultat est calculé... puis perdu
+        print(len(df))            # → 8 : df n'a pas changé!
+        ```
+        Un filtre **retourne un nouveau DataFrame** et ne modifie pas `df`. 👉 `df_gaz = df[df["etat"] == "Gaz"]`.
+
+        ::::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez **quels éléments** (symboles) sont gardés. Vérifiez ensuite dans PyCharm.
+
+        1. `df[df["masse_atomique"] < 30]`
+        2. `df[(df["etat"] == "Solide") | (df["famille"] == "Halogène")]`
+        3. `df[(df["point_fusion_C"] < 0) & (df["etat"] != "Gaz")]`
+
+        <details>
+            <summary>Réponses</summary>
+
+            1. `H`, `O`, `Na` : les masses 1.008, 15.999 et 22.99 sont inférieures à 30.
+            2. `Na`, `Cl`, `Fe`, `Br` : les solides (Na, Fe) **ou** les halogènes (Cl, Br).
+            3. `Br`, `Hg` : les deux liquides fondent sous 0 °C; les gaz sont exclus par la 2e condition.
+
+        </details>
+
+        :::
+
+        ---
+
+        ::::note 📋 AIDE-MÉMOIRE : Filtrer un DataFrame
+
+        <AideMemoirePandasFiltrer />
 
         ::::
 
         <Feedback surveyId="Rencontre #11 - Filtrer / Trier" />
     </TabItem>
 
+    <TabItem value="pandastrier" label="Trier">
+
+        :::tip 🎯 Trier, en une phrase
+
+        **Trier, c'est changer l'ordre des lignes selon les valeurs d'une colonne.**
+
+        Pensez à un classement sportif : on place les athlètes du plus rapide au plus lent, mais **chaque athlète garde son nom, son pays et son temps**.
+        - Un tri ne retire **aucune ligne** et **aucune colonne** : on a exactement le même contenu, dans un autre ordre.
+        - Une ligne se déplace **toujours en entier** : les valeurs d'une même ligne restent ensemble.
+        - Il faut choisir **la colonne** qui décide de l'ordre, et **le sens** : croissant (du plus petit au plus grand, de A à Z) ou décroissant.
+
+        :::
+
+        ---
+
+        ## 1️⃣ À la main : le mode Data de PyCharm
+
+        ::::info 👀 Trier sans écrire une ligne de code
+
+        **Question :** *Quels éléments sont les plus lourds?*
+
+        Dans le mode Data, cliquez sur l'icône de tri ⇅ à côté du nom de la colonne `masse_atomique`. Un premier clic trie en ordre croissant (▲), un deuxième en ordre décroissant (▼).
+
+        <TableauDonnees vue="data" operation={{type: "tri", colonne: "masse_atomique", decroissant: true}} legende="Tri décroissant sur masse_atomique : le mercure monte en premier, avec toutes ses valeurs." />
+
+        On lit la réponse **en haut du tableau** : Hg, Br, Fe… Les 8 lignes sont toujours là, seul l'ordre a changé.
+
+        ::::
+
+        ---
+
+        ## 2️⃣ Sans Pandas : en Python, avec ce qu'on connait déjà
+
+        ::::info 🐍 `sorted()` sur une liste… et son piège
+
+        À la [rencontre 2](/cours/rencontre2?onglet=liste), on a trié des listes avec `sorted()`. Essayons avec les masses :
+
+        ```python showLineNumbers executable
+        noms   = ["Hydrogène", "Oxygène", "Sodium", "Chlore", "Argon", "Fer", "Brome", "Mercure"]
+        masses = [1.008, 15.999, 22.99, 35.45, 39.948, 55.845, 79.904, 200.59]
+
+        masses_triees = sorted(masses, reverse=True)   # reverse=True : ordre décroissant
+        print(masses_triees)
+        ```
+
+        Résultat :
+        ```
+        [200.59, 79.904, 55.845, 39.948, 35.45, 22.99, 15.999, 1.008]
+        ```
+
+        Les masses sont triées… mais **on ne sait plus à quel élément appartient chaque masse!** La liste `noms` n'a pas bougé. On a trié **une colonne**, pas **les lignes**.
+
+        Pour que chaque masse reste avec son nom, il faut garder chaque ligne ensemble, par exemple dans un [tuple (rencontre 3)](/cours/rencontre3?onglet=tuple). `sorted()` trie alors les tuples selon leur **première** valeur :
+
+        ```python showLineNumbers executable
+        elements = [
+            (1.008, "Hydrogène"), (15.999, "Oxygène"), (22.99, "Sodium"), (35.45, "Chlore"),
+            (39.948, "Argon"), (55.845, "Fer"), (79.904, "Brome"), (200.59, "Mercure"),
+        ]
+
+        elements_tries = sorted(elements, reverse=True)
+        for masse, nom in elements_tries:
+            print(f"{nom} : {masse} u")
+        ```
+
+        Résultat :
+        ```
+        Mercure : 200.59 u
+        Brome : 79.904 u
+        Fer : 55.845 u
+        Argon : 39.948 u
+        Chlore : 35.45 u
+        Sodium : 22.99 u
+        Oxygène : 15.999 u
+        Hydrogène : 1.008 u
+        ```
+
+        Ça fonctionne, mais seulement si on place la colonne de tri **en premier** dans chaque tuple. Avec 8 colonnes, ça devient vite compliqué.
+
+        ::::
+
+        ---
+
+        ## 3️⃣ Avec Pandas
+
+        ::::info 🐼 `sort_values()` déplace les lignes entières
+
+        Pandas fait le travail du tuple pour nous : `sort_values()` déplace **chaque ligne en entier**, quelle que soit la colonne de tri.
+
+        **Décroissant** (`ascending=False`) : *les éléments du plus lourd au plus léger*
+
+        ```python
+        df_lourds_dabord = df.sort_values(by="masse_atomique", ascending=False)
+        print(df_lourds_dabord)
+        ```
+
+        Résultat :
+        ```
+           numero symbole        nom  masse_atomique     etat              famille  point_fusion_C  electronegativite
+        7      80      Hg    Mercure         200.590  Liquide  Métal de transition          -38.83               2.00
+        6      35      Br      Brome          79.904  Liquide             Halogène           -7.20               2.96
+        5      26      Fe        Fer          55.845   Solide  Métal de transition         1538.00               1.83
+        4      18      Ar      Argon          39.948      Gaz            Gaz noble         -189.34                NaN
+        3      17      Cl     Chlore          35.450      Gaz             Halogène         -101.50               3.16
+        2      11      Na     Sodium          22.990   Solide        Métal alcalin           97.79               0.93
+        1       8       O    Oxygène          15.999      Gaz            Non-métal         -218.79               3.44
+        0       1       H  Hydrogène           1.008      Gaz            Non-métal         -259.16               2.20
+        ```
+
+        **Croissant** (par défaut) : *les éléments du point de fusion le plus bas au plus haut*
+
+        ```python
+        df_fusion = df.sort_values(by="point_fusion_C")
+        print(df_fusion)
+        ```
+
+        Résultat :
+        ```
+           numero symbole        nom  masse_atomique     etat              famille  point_fusion_C  electronegativite
+        0       1       H  Hydrogène           1.008      Gaz            Non-métal         -259.16               2.20
+        1       8       O    Oxygène          15.999      Gaz            Non-métal         -218.79               3.44
+        4      18      Ar      Argon          39.948      Gaz            Gaz noble         -189.34                NaN
+        3      17      Cl     Chlore          35.450      Gaz             Halogène         -101.50               3.16
+        7      80      Hg    Mercure         200.590  Liquide  Métal de transition          -38.83               2.00
+        6      35      Br      Brome          79.904  Liquide             Halogène           -7.20               2.96
+        2      11      Na     Sodium          22.990   Solide        Métal alcalin           97.79               0.93
+        5      26      Fe        Fer          55.845   Solide  Métal de transition         1538.00               1.83
+        ```
+
+        :::note 👀 Suivez l'index
+        L'index (colonne de gauche) **voyage avec sa ligne** : le mercure garde l'index `7`, peu importe sa position. C'est la preuve que la ligne entière s'est déplacée.
+        :::
+
+        ::::
+
+        ---
+
+        :::info 🔤 Trier du texte
+
+        Sur une colonne de texte, le tri croissant est l'ordre alphabétique :
+
+        ```python
+        df_alpha = df.sort_values(by="nom")   # → Argon, Brome, Chlore, Fer, Hydrogène, Mercure, Oxygène, Sodium
+        ```
+
+        :::
+
+        ---
+
+        :::info 🔃 Trier sur deux colonnes
+
+        On donne une **liste** de colonnes : Pandas trie selon la première, puis utilise la deuxième pour départager les égalités.
+
+        ```python
+        df_trie = df.sort_values(by=["etat", "nom"])
+        print(df_trie[["nom", "etat"]])
+        ```
+
+        Résultat :
+        ```
+                 nom     etat
+        4      Argon      Gaz
+        3     Chlore      Gaz
+        0  Hydrogène      Gaz
+        1    Oxygène      Gaz
+        6      Brome  Liquide
+        7    Mercure  Liquide
+        5        Fer   Solide
+        2     Sodium   Solide
+        ```
+
+        Les gaz d'abord (G < L < S), et à l'intérieur de chaque état, les noms en ordre alphabétique.
+
+        :::
+
+        ---
+
+        :::note 🕳️ Et les valeurs manquantes?
+        Les valeurs manquantes (`NaN`, une case vide dans le CSV) sont placées **à la fin**, que le tri soit croissant ou décroissant. Par exemple, avec `df.sort_values(by="electronegativite")`, l'argon (sans électronégativité) est la dernière ligne.
+        :::
+
+        ---
+
+        ::::danger 🚨 Erreurs fréquentes avec les tris
+
+        **1. Trier sans garder le résultat**
+
+        ```python
+        df.sort_values(by="masse_atomique", ascending=False)   # ❌ le tri est calculé... puis perdu
+        print(df)                                              # → toujours dans l'ordre du fichier!
+        ```
+        Comme le filtre, `sort_values()` **retourne un nouveau DataFrame**. 👉 `df_trie = df.sort_values(...)`.
+
+        **2. Se tromper de sens**
+
+        Pour *« les plus lourds »*, *« les plus chauds »*, *« les meilleurs scores »*, il faut les **plus grandes** valeurs en haut : `ascending=False`. Sans ce paramètre, on obtient les plus petites.
+
+        **3. Écrire `false` ou `"False"`**
+
+        ```python
+        df.sort_values(by="masse_atomique", ascending=false)     # ❌ NameError: name 'false' is not defined
+        ```
+        La valeur est le booléen Python `False`, avec une majuscule et **sans** guillemets.
+
+        ::::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Pour chaque instruction, quel élément se retrouve **en première ligne**?
+
+        1. `df.sort_values(by="electronegativite", ascending=False)`
+        2. `df.sort_values(by="symbole")`
+        3. `df.sort_values(by="point_fusion_C", ascending=False)`
+
+        <details>
+            <summary>Réponses</summary>
+
+            1. L'**oxygène** (3.44), l'électronégativité la plus haute de l'extrait.
+            2. L'**argon** : `"Ar"` vient en premier dans l'ordre alphabétique.
+            3. Le **fer** (1538 °C), le point de fusion le plus élevé.
+
+        </details>
+
+        :::
+
+        ---
+
+        ::::note 📋 AIDE-MÉMOIRE : Trier un DataFrame
+
+        <AideMemoirePandasTrier />
+
+        ::::
+
+        <Feedback surveyId="Rencontre #11 - Trier" />
+    </TabItem>
+
     <TabItem value="pandasselectionner" label="Sélectionner">
 
-        :::info 🎯 Qu’est-ce que sélectionner ?
+        :::tip 🎯 Sélectionner, en une phrase
 
-        Sélectionner, c’est **extraire une partie d’un DataFrame** : certaines colonnes, certaines lignes, ou une cellule précise. C’est différent de filtrer : filtrer choisit des lignes selon une condition, sélectionner choisit quelles colonnes ou positions on veut voir.
+        **Sélectionner, c'est choisir quelles colonnes on veut garder (ou garder seulement les *n* premières lignes).**
 
-        Selon ce qu’on sélectionne, Pandas retourne l’un de ces trois types :
+        Ne confondez pas avec le filtre :
 
-        - **DataFrame** : un tableau à deux dimensions, comme `df` lui-même
-        - **Series** : une seule colonne ou une seule ligne, c’est-à-dire une liste de valeurs avec un index
-        - **valeur scalaire** : une seule valeur, comme un `int` ou un `float`
-
-        Le type retourné dépend aussi des crochets utilisés :
-
-        | Ce qu’on sélectionne | Syntaxe | Type retourné |
+        | | Filtrer | Sélectionner |
         |---|---|---|
-        | Plusieurs colonnes | <C>df[[<S>"col1"</S>, <S>"col2"</S>]]</C> | DataFrame |
-        | Une seule colonne | <C>df[<S>"col"</S>]</C> | Series |
-        | Une seule colonne (format tableau) | <C>df[[<S>"col"</S>]]</C> | DataFrame |
-        | Plusieurs lignes (par position) | <C>df.iloc[<N>2</N>:<N>5</N>]</C> | DataFrame |
-        | Une seule ligne (par position) | <C>df.iloc[<N>3</N>]</C> | Series |
-        | Une cellule (par position) | <C>df.iat[<N>3</N>, <N>0</N>]</C> | valeur scalaire (`float`, `string`, etc.) |
-        | Une cellule (par étiquette) | <C>df.at[<N>3</N>, <S>"tip"</S>]</C> | valeur scalaire (`float`, `string`, etc.) |
+        | Ce qu'on choisit | des **lignes** | surtout des **colonnes** |
+        | Comment | selon une **condition** sur les valeurs | selon le **nom** des colonnes |
+        | Exemple | *les éléments gazeux* | *seulement le nom et la masse* |
+        | Pandas | `df[df["etat"] == "Gaz"]` | `df[["nom", "masse_atomique"]]` |
 
         :::
 
         ---
 
-        :::tip Series
+        ## 1️⃣ À la main : le mode Data de PyCharm
 
-        Lorsqu'on sélectionne une seule colonne d'un DataFrame, le résultat est une ***Series***.\
-        Lorsqu'on sélectionne une seule ligne, le résultat est aussi une ***Series***.
+        ::::info 👀 Ne regarder que certaines colonnes
 
-        Une *Series* ressemble à un dictionnaire parce qu’elle associe une **étiquette d’index** à chaque valeur :
+        **Question :** *Quelle est la masse de chaque élément?*
 
-        - Dans une **colonne**, l’index correspond aux **lignes** du DataFrame.
-        - Dans une **ligne**, l’index correspond aux **colonnes** du DataFrame.
+        Pour répondre, seules deux colonnes sont utiles : `nom` et `masse_atomique`. Vos yeux ignorent les autres :
 
-        Mais une *Series* ressemble aussi à un tableau NumPy, parce qu’on peut faire des opérations sur toutes ses valeurs d’un coup :
+        <TableauDonnees vue="data" operation={{type: "colonnes", colonnes: ["nom", "masse_atomique"]}} montrer="effet" legende="Toutes les lignes sont gardées, mais seulement 2 colonnes nous intéressent." />
 
-        ```python
-        df["tip"] * 2
-        ```
-
-        On peut donc voir une `Series` comme une colonne ou une ligne de données avec un index.
-        C’est un objet propre à Pandas, qui combine certaines idées du dictionnaire et du tableau numérique.
-
-        :::
+        ::::
 
         ---
 
-        ::::info 👆 Sélectionner des colonnes
+        ## 2️⃣ Avec Pandas
 
-        Pour extraire une ou plusieurs colonnes d'un DataFrame, on utilise les crochets `[]`. Le type retourné dépend du nombre de crochets utilisés.
+        ::::info 👆 Sélectionner des colonnes par leur nom
 
-        **Plusieurs colonnes → DataFrame** (doubles crochets)
+        Il y a **deux façons** de prendre des colonnes, selon ce qu'on veut en faire.
+
+        ### 📋 Garder seulement certaines colonnes → nouveau DataFrame
+
+        **Exemple :** *garder le nom et la masse de chaque élément, sans les autres colonnes.*
 
         ```python
-        df_apercu = df[["total_bill", "tip", "day"]] # on donne une liste de colonnes → ["total_bill", "tip", "day"]
-        print(df_apercu.head(3))
+        df_masses = df[["nom", "masse_atomique"]]   # on donne une LISTE de noms de colonnes
+        print(df_masses)
         ```
+
         Résultat :
         ```
-           total_bill   tip  day
-        0       16.99  1.01  Sun
-        1       10.34  1.66  Sun
-        2       21.01  3.50  Sun
+                 nom  masse_atomique
+        0  Hydrogène           1.008
+        1    Oxygène          15.999
+        2     Sodium          22.990
+        3     Chlore          35.450
+        4      Argon          39.948
+        5        Fer          55.845
+        6      Brome          79.904
+        7    Mercure         200.590
         ```
 
-        **Une seule colonne → Series** (crochets simples)
+        On obtient un **nouveau DataFrame** avec **seulement les colonnes demandées**. Toutes les lignes sont gardées, et `df` n'est pas modifié : il a toujours ses 8 colonnes.
+
+        ### 🔧 Travailler sur une colonne → Series
+
+        Une ***Series***, c'est **une seule colonne** : une suite de valeurs, chacune avec son numéro d'index. C'est presque un [**tableau NumPy** (rencontre 10)](/cours/rencontre10?onglet=numpy-tableaux) : toutes les valeurs ont le même type (`dtype`), et on peut faire un calcul ou une comparaison sur toutes les valeurs d'un coup, sans boucle. La différence : la Series garde aussi l'**index** de chaque valeur, à gauche.
 
         ```python
-        serie_tip = df["tip"] # on donne un seul nom de colonne (pas une liste) → "tip"
-        print(serie_tip.head(3))
+        masses = df["masse_atomique"]   # on donne UN nom de colonne (pas une liste)
+        print(masses)
         ```
+
         Résultat :
         ```
-        0    1.01
-        1    1.66
-        2    3.50
-        Name: tip, dtype: float64
+        0      1.008
+        1     15.999
+        2     22.990
+        3     35.450
+        4     39.948
+        5     55.845
+        6     79.904
+        7    200.590
+        Name: masse_atomique, dtype: float64
         ```
 
-        **Une seule colonne → DataFrame** (doubles crochets)
+        On prend une Series quand on veut **faire quelque chose avec les valeurs d'une colonne**. Il y a 2 situations courantes :
+
+        **1. Faire un calcul sur la colonne**
+
+        *Quelle est la plus grande masse? La plus petite?*
 
         ```python
-        df_tip = df[["tip"]] # on donne une liste qui contient un seul nom de colonne → ["tip"]
-        print(df_tip.head(3))
+        print(df["masse_atomique"].max())   # la plus grande valeur de la colonne
+        print(df["masse_atomique"].min())   # la plus petite valeur de la colonne
         ```
+
         Résultat :
         ```
-            tip
-        0  1.01
-        1  1.66
-        2  3.50
+        200.59
+        1.008
         ```
 
-        :::warning ⚠️ Crochets simples vs doubles : ça change tout
-        `df["tip"]` retourne une **Series** (une dimension). \
-        `df[["tip"]]` retourne un **DataFrame** (deux dimensions). \
-        En cas de doute, on peut utiliser `print(type(...))` pour vérifier.
+        Pandas regarde toutes les valeurs de la colonne `masse_atomique` et donne **un seul nombre** : 200.59 (le mercure) et 1.008 (l'hydrogène). C'est le même calcul que `np.max()` et `np.min()` sur un [tableau NumPy (rencontre 10)](/cours/rencontre10?onglet=numpy-vectorise). Les autres calculs (moyenne, somme…) sont dans l'onglet [**Statistiques**](/cours/rencontre11?onglet=pandasgrouper).
+
+        **2. Poser une question à chaque valeur (pour filtrer)**
 
         ```python
-        print(type(df["tip"]))     # <class ‘pandas.core.series.Series’>
-        print(type(df[["tip"]]))   # <class ‘pandas.core.frame.DataFrame’>
+        print(df["etat"] == "Gaz")   # une réponse True / False pour chaque élément
         ```
+
+        Comme avec un [masque NumPy (rencontre 10)](/cours/rencontre10?onglet=numpy-conditions), on obtient une réponse `True` / `False` pour chaque valeur. C'est le **masque** de l'onglet [**Filtrer**](/cours/rencontre11?onglet=pandasfiltrer) : chaque filtre commence par une Series.
+
+        :::tip 🧠 Truc pour s'en souvenir
+        - **Doubles crochets `[[ ]]`** = une **liste** de colonnes → un **nouveau DataFrame** avec seulement ces colonnes → pour **garder et afficher**.
+        - **Crochets simples `[ ]`** = **une** colonne → une **Series** → pour **calculer** ou **poser une question** (filtrer).
+        :::
+
+        :::warning ⚠️ Crochets simples ou doubles : ça change tout
+        | Syntaxe | Ce qu'on donne | Ce qu'on obtient |
+        |---|---|---|
+        | `df["nom"]` | un nom | une **Series** (une colonne) |
+        | `df[["nom"]]` | une liste d'un nom | un **DataFrame** d'une seule colonne |
+        | `df[["nom", "masse_atomique"]]` | une liste de noms | un **DataFrame** de 2 colonnes |
+        | `df["nom", "masse_atomique"]` | ❌ deux noms sans liste | `KeyError` |
+
+        En cas de doute, `print(type(...))` affiche ce qu'on a obtenu : `<class 'pandas.Series'>` ou `<class 'pandas.DataFrame'>`.
         :::
 
         ::::
 
         ---
 
-        ::::info 👆 Sélectionner des lignes
+        <Link id="selectionner-premier" />
 
-        `iloc` sélectionne des lignes par **position numérique**, exactement comme le slicing de liste.
+        ::::info 🥇 Convertir une Series en liste : obtenir le premier élément
+
+        `.tolist()` convertit une Series en **liste Python** ordinaire. On peut alors utiliser tout ce qu'on connait des listes depuis la [rencontre 2](/cours/rencontre2?onglet=liste), par exemple `[0]` pour obtenir le **premier élément**.
 
         ```python
-        # Plusieurs lignes → DataFrame
-        df_debut = df.iloc[0:3]
+        noms = df["nom"].tolist()   # Series → liste Python
+        print(noms)
+        print(noms[0])              # le premier élément de la liste
+        ```
+
+        Résultat :
+        ```
+        ['Hydrogène', 'Oxygène', 'Sodium', 'Chlore', 'Argon', 'Fer', 'Brome', 'Mercure']
+        Hydrogène
+        ```
+
+        **Exemple utile :** *quel est l'élément le plus lourd?* On trie, puis on prend le premier nom :
+
+        ```python
+        df_lourds = df.sort_values(by="masse_atomique", ascending=False)   # le plus lourd en premier
+        plus_lourd = df_lourds["nom"].tolist()[0]                           # Series → liste → 1er élément
+        print(plus_lourd)
+        ```
+
+        Résultat :
+        ```
+        Mercure
+        ```
+
+        :::danger 🚨 Piège : `serie[0]` n'est pas toujours le premier élément
+        ```python
+        print(df_lourds["nom"][0])   # ❌ affiche Hydrogène, pas Mercure!
+        ```
+        Sur une Series, `[0]` ne veut pas dire « la première position », mais « la ligne d'**index** 0 ». Après un tri, la ligne d'index 0 (l'hydrogène) n'est plus en haut. Après un filtre qui l'a retirée, `[0]` provoque même une `KeyError: 0`.
+
+        👉 Pour le premier élément, convertissez d'abord en liste : `serie.tolist()[0]`.
+        :::
+
+        ::::
+
+        ---
+
+        <Link id="selectionner-head" />
+
+        ::::info ✂️ Garder les *n* premières lignes : `head()`
+
+        `head(n)` garde les **`n` premières lignes** du DataFrame et retourne un **nouveau DataFrame**. Toutes les colonnes sont gardées.
+
+        ```python
+        df_debut = df.head(3)   # les 3 premières lignes
         print(df_debut)
         ```
+
         Résultat :
         ```
-           total_bill   tip     sex smoker  day    time  size
-        0       16.99  1.01  Female     No  Sun  Dinner     2
-        1       10.34  1.66    Male     No  Sun  Dinner     3
-        2       21.01  3.50    Male     No  Sun  Dinner     3
+           numero symbole        nom  masse_atomique    etat        famille  point_fusion_C  electronegativite
+        0       1       H  Hydrogène           1.008     Gaz      Non-métal         -259.16               2.20
+        1       8       O    Oxygène          15.999     Gaz      Non-métal         -218.79               3.44
+        2      11      Na     Sodium          22.990  Solide  Métal alcalin           97.79               0.93
         ```
 
-        On peut aussi sélectionner des lignes spécifiques par leur position :
+        Sans argument, `head()` garde **5** lignes.
+
+        :::warning ⚠️ `head(3)`, ce sont les 3 premières lignes… **dans l'ordre actuel**
+        `head()` ne cherche pas les « meilleures » lignes : il prend celles qui sont **en haut**. Pour obtenir *les 3 éléments les plus lourds*, il faut donc **trier d'abord**, puis couper :
 
         ```python
-        df.iloc[[0, 5, 10]]     # → DataFrame — lignes 0, 5 et 10 précisément      - liste de lignes → [0, 5, 10]
-        df.iloc[[3]]            # → DataFrame — une seule ligne (doubles crochets) - liste d'une ligne → [3]
-        df.iloc[3]              # → Series    — une seule ligne (crochets simples) - ligne seule → 3
+        df_top3 = df.sort_values(by="masse_atomique", ascending=False).head(3)   # ✅ Hg, Br, Fe
+        df_faux = df.head(3).sort_values(by="masse_atomique", ascending=False)   # ❌ Na, O, H : les 3 premiers du fichier
         ```
+
+        La 2e ligne ne produit **aucune erreur**, mais la réponse est fausse. Voir l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre).
+        :::
+
+        :::note 💡 Deux usages de `head()`
+        - **Pour regarder** les données (onglet [**Explorer**](/cours/rencontre11?onglet=pandas)) : `print(df.head())` donne un aperçu, puis on passe à autre chose.
+        - **Pour garder** les *n* premières lignes dans un résultat (ici) : `resultat = resultat.head(3)`, généralement **après un tri**, pour répondre à des questions comme *« les 3 plus lourds »*, *« les 5 plus récents »*.
+        :::
 
         ::::
-
-        ---
-
-        :::info 🔬 Sélectionner une cellule
-
-        Pour accéder à une seule valeur, `df.iat[]` (par position) et `df.at[]` (par étiquette) sont les méthodes recommandées.
-
-        ```python
-        # Par position : df.iat[numéro_ligne, numéro_colonne]
-        valeur = df.iat[0, 1]              # ligne 0, colonne 1 → tip = 1.01
-
-        # Par étiquette : df.at[index, nom_colonne]
-        valeur = df.at[0, "tip"]           # ligne d’index 0, colonne "tip" → 1.01
-        ```
-
-        :::
-
-        ---
-
-        :::info 🏷️ Sélectionner par étiquette avec loc
-
-        `loc` sélectionne par **étiquette de ligne**. Dans un DataFrame normal les étiquettes sont numériques (0, 1, 2, ...), donc `loc` et `iloc` donnent le même résultat. `loc` devient indispensable quand les lignes ont des étiquettes textuelles, comme avec `df.describe()` :
-
-        ```python
-        desc = df.describe()
-        print(desc)
-        ```
-        Résultat :
-        ```
-               total_bill         tip        size
-        count  244.000000  244.000000  244.000000
-        mean    19.785943    2.998279    2.569672
-        std      8.902412    1.383638    0.951100
-        min      3.070000    1.000000    1.000000
-        25%     13.347500    2.000000    2.000000
-        50%     17.795000    2.900000    2.000000
-        75%     24.127500    3.562500    3.000000
-        max     50.810000   10.000000    6.000000
-        ```
-
-        Les lignes portent des étiquettes textuelles (`mean`, `min`, `max`...). On utilise `loc` pour extraire une valeur précise :
-
-        ```python
-        # Extraire la moyenne de "tip"
-        mean_tip = desc.loc["mean", "tip"]        # → 2.998279
-
-        # Extraire le maximum de "total_bill"
-        max_bill = desc.loc["max", "total_bill"]  # → 50.81
-        ```
-
-        Syntaxe : `df.loc[étiquette_ligne, nom_colonne]`
-
-        :::
-
-        ---
-
-        :::info 💡 `.values` : récupérer le tableau NumPy sous-jacent
-
-        Sous le capot, chaque colonne Pandas est stockée comme un tableau NumPy. On peut y accéder directement avec `.values`, ce qui retourne un `ndarray` prêt à être utilisé avec toutes les fonctions NumPy que l'on connait :
-
-        ```python
-        import numpy as np
-
-        tips = df["tip"].values
-        print(type(tips))        # <class 'numpy.ndarray'>
-        print(np.clip(tips, 0, 5))  # plafonner les pourboires à 5 $
-        ```
-
-        C'est utile quand on veut appliquer des opérations NumPy (`np.clip`, `np.where`, `np.mean`, etc.) sur des données provenant d'un DataFrame.
-
-        :::
 
         ---
 
@@ -838,169 +1243,114 @@ import validationR11 from "@site/src/data/validations/r11";
 
     <TabItem value="pandasparcourir" label="Parcourir">
 
-        ::::info 🔁 Qu’est-ce que parcourir ?
+        :::tip 🎯 Parcourir, en une phrase
 
-        Parcourir un DataFrame, c’est **passer sur chaque ligne ou chaque valeur une par une** pour effectuer une opération personnalisée. C’est utile quand on veut faire un traitement pour chaque élément, appliquer une logique conditionnelle complexe, ou encore construire une nouvelle liste à partir des données.
+        **Parcourir, c'est passer sur chaque ligne, une à la fois, pour en faire quelque chose : le plus souvent, l'afficher dans un format précis.**
 
-        :::note 💡 Filtrer et trier avant de parcourir
-        Si on n’a besoin que d’une partie des données, **on filtre et on trie le DataFrame avant** de le parcourir. Parcourir moins de lignes, c’est un code plus rapide et plus lisible.
+        C'est généralement la **dernière étape** : on filtre, on trie et on sélectionne d'abord avec Pandas; on parcourt seulement pour **afficher** le résultat.
+
         :::
+
+        ---
+
+        ::::info 👀 Le DataFrame qu'on va parcourir
+
+        On part des éléments gazeux, obtenus avec le filtre de l'onglet [**Filtrer**](/cours/rencontre11?onglet=pandasfiltrer) :
+
+        ```python
+        df_gaz = df[df["etat"] == "Gaz"]
+        ```
+
+        Pour écrire la liste des gaz à la main, vous liriez le tableau `df_gaz` (affiché plus bas) **une ligne à la fois**, de haut en bas. Pour chaque ligne, vous recopieriez le nom, le symbole et la masse. C'est exactement ce que fait une boucle `for`.
 
         ::::
 
         ---
 
-        :::info 🎮 Données utilisées dans cet onglet
+        ::::info 🔁 Parcourir les lignes avec `iterrows()`
 
-        Les exemples qui suivent utilisent le DataFrame `df_consoles`, qui regroupe des données sur les consoles de jeux vidéo les plus vendues. Chaque ligne représente une console, avec son année de sortie, ses ventes estimées (en millions d’unités) et son jeu le plus vendu.
+        `iterrows()` permet de parcourir les lignes d'un DataFrame avec une boucle `for`. À chaque tour, on reçoit **deux** valeurs :
+        - `index` : l'index de la ligne (la colonne de gauche du tableau);
+        - `row` (« ligne » en anglais) : **toute la ligne**, dans laquelle on accède à une valeur **par le nom de sa colonne**, comme avec un dictionnaire : `row["nom"]`.
 
-        ```python
-        import pandas as pd
-
-        df_consoles = pd.DataFrame({
-            "Console": ["PlayStation 5", "Xbox Series X", "Nintendo Switch 2"],
-            "Année_Sortie": [2020, 2020, 2025],
-            "Unités_Vendues_Millions": [92.0, 35.0, 19.6],
-        })
-        print(df_consoles)
+        ```python showLineNumbers
+        print("Les éléments gazeux :")
+        for index, row in df_gaz.iterrows():
+            print(f"    - {row['nom']} ({row['symbole']}) : {row['masse_atomique']} u")
         ```
 
-        Résultat :
-        ```
-                     Console  Année_Sortie  Unités_Vendues_Millions
-        0      PlayStation 5          2020                     92.0
-        1      Xbox Series X          2020                     35.0
-        2  Nintendo Switch 2          2025                     19.6
-        ```
+        **Suivez la boucle tour par tour** : avant la boucle, le tableau montre `df_gaz` au complet. Ensuite, à chaque tour, la ligne en cours est surlignée, avec les valeurs lues par `row[...]`.
 
-        👉 Chaque **clé** du dictionnaire devient une **colonne**, et chaque **ligne** regroupe une valeur de chaque colonne (ici, une console). \
-        La colonne de gauche (`0`, `1`, `2`) est l'**index** des lignes.
-
-        :::
-
-        ---
-
-        ::::info 🔁 Parcourir ligne par ligne avec iterrows()
-
-        `iterrows()` permet de parcourir les lignes d’un DataFrame avec une boucle `for`. À chaque itération, on reçoit l’**index** de la ligne et son **contenu** sous forme de Series.
-        Cette Series a pour index les **noms des colonnes** du DataFrame. On peut donc accéder à une valeur par nom, exactement comme dans un dictionnaire.
-
-        **Exemple simple avec une seule colonne :**
-
-        ```python
-        for index, row in df_consoles.iterrows():
-            print(row["Console"])
-        ```
-
-        *l'instruction `row["Console"]` retourne la valeur de la colonne `Console` pour la ligne courante.*
-
-
-        Résultat :
-        ```
-        PlayStation 5
-        Xbox Series X
-        Nintendo Switch 2
-        ```
-
-        **Exemple avec plusieurs colonnes :**
-
-        ```python
-        for index, row in df_consoles.iterrows():
-            print(f"{row["Console"]} ({row["Année_Sortie"]}) : {row["Unités_Vendues_Millions"]}M unités vendues")
-        ```
-
-        Résultat :
-        ```
-        PlayStation 5 (2020) : 92.0M unités vendues
-        Xbox Series X (2020) : 35.0M unités vendues
-        Nintendo Switch 2 (2025) : 19.6M unités vendues
-        ```
-
-        :::note 💡 Les noms `index` et `row` sont des conventions
-        On peut les remplacer par n’importe quel nom de variable. `for i, ligne in df.iterrows()` fonctionne exactement pareil.
-        :::
-
-        :::warning ⚠️ `iterrows()` est lent sur de grands jeux de données
-        Pour limiter l'impact, **on filtre le DataFrame avant** de le parcourir : moins de lignes à traiter, c'est un code plus rapide. \
-        Si le but est de **créer de nouvelles colonnes** ou **modifier des colonnes existantes**, `iterrows()` n'est pas la bonne approche. \
-        Les transformations vectorielles de Pandas sont nettement plus performantes et sont vues dans l'onglet [**Transformer**](/cours/rencontre11?onglet=pandastransformer).
-        :::
+        <ParcoursLignes
+            avant={[{type: "filtre", conditions: [{colonne: "etat", op: "==", valeur: "Gaz"}]}]}
+            nom="df_gaz"
+            entete="Les éléments gazeux :"
+            gabarit="    - {nom} ({symbole}) : {masse_atomique} u"
+        />
 
         ::::
 
         ---
 
-        :::info 🔢 Parcourir les valeurs d’une colonne
+        :::info 🔢 Parcourir les valeurs d'une seule colonne
 
-        Pour parcourir les valeurs d’une seule colonne (une Series), on itère directement sur la colonne comme sur une liste :
+        Si une seule colonne est utile, on parcourt directement cette colonne (une Series), comme une liste :
 
         ```python
-        for console in df_consoles["Console"]:
-            print(console)
+        for n in df_gaz["nom"]:
+            print(n)
         ```
 
         Résultat :
         ```
-        PlayStation 5
-        Xbox Series X
-        Nintendo Switch 2
+        Hydrogène
+        Oxygène
+        Chlore
+        Argon
         ```
 
         :::
 
         ---
 
-        <Link id="parcourir-items" />
+        :::tip ✍️ À vous de prédire
 
-        ::::info 🏷️ Parcourir une Series avec son index : items()
-
-        Boucler directement sur une Series donne seulement ses **valeurs**. Quand on a aussi besoin de l'**index** (l'étiquette de chaque valeur), on utilise `.items()`, qui retourne une paire `(index, valeur)` à chaque itération, exactement comme `.items()` sur un dictionnaire.
-
-        C'est particulièrement utile pour afficher le résultat d'un `groupby()` (voir l'onglet [**Statistiques**](/cours/rencontre11?onglet=pandasgrouper)), puisque la colonne de regroupement devient l'**index** de la Series retournée :
+        On part des mêmes données que dans cet onglet :
+        - `df` : les 8 éléments de <a href={useBaseUrl('/ressources/csv/elements_extrait.csv')} download="elements_extrait.csv">elements_extrait.csv</a> (voir le tableau dans l'onglet [**Filtrer**](/cours/rencontre11?onglet=pandasfiltrer));
+        - `df_gaz` : les 4 gaz, obtenus avec `df_gaz = df[df["etat"] == "Gaz"]` (le tableau plus haut).
 
         ```python
-        nb_par_annee = df_consoles.groupby("Année_Sortie")["Console"].count()
-        print(nb_par_annee)
+        df = pd.read_csv("elements_extrait.csv")
+        df_gaz = df[df["etat"] == "Gaz"]
         ```
 
-        Résultat :
-        ```
-        Année_Sortie
-        2020    2
-        2025    1
-        Name: Console, dtype: int64
-        ```
+        Sans exécuter le code, prédisez ce qui est affiché. Vérifiez ensuite dans PyCharm.
 
-        ```python
-        for annee, nombre in nb_par_annee.items():
-            print(f"{annee} : {nombre} console(s)")
-        ```
+        1. Combien de tours fait cette boucle?
+            ```python
+            for index, row in df[df["etat"] == "Liquide"].iterrows():
+                print(row["nom"])
+            ```
+        2. Qu'affiche ce code?
+            ```python
+            for n in df_gaz["symbole"]:
+                print(n)
+            ```
+        3. Qu'affiche ce code?
+            ```python
+            df_lourds = df_gaz.sort_values(by="masse_atomique", ascending=False).head(2)
+            for index, row in df_lourds.iterrows():
+                print(row["nom"])
+            ```
 
-        Résultat :
-        ```
-        2020 : 2 console(s)
-        2025 : 1 console(s)
-        ```
+        <details>
+            <summary>Réponses</summary>
 
-        :::note 💡 Rappel : `iterrows()` vs `items()`
-        `df.iterrows()` parcourt les **lignes d'un DataFrame** → `(index, row)`. \
-        `serie.items()` parcourt les **valeurs d'une Series** → `(index, valeur)`.
-        :::
+            1. **2 tours** : le filtre garde 2 lignes (Brome et Mercure), donc la boucle fait un tour par ligne.
+            2. `H`, `O`, `Cl` puis `Ar`, un par ligne : un tour par valeur de la colonne `symbole`.
+            3. `Argon` puis `Chlore` : on trie d'abord (le plus lourd en premier), on garde 2 lignes, **puis** on parcourt.
 
-        ::::
-
-        ---
-
-        :::info 🔄 Convertir une Series en liste Python
-
-        Une Series Pandas n’est pas une liste Python ordinaire. Certaines fonctions Python n’acceptent que des listes, pas des Series. Pour convertir, on utilise `.tolist()` :
-
-        ```python
-        liste_consoles = df_consoles["Console"].tolist()
-        print(liste_consoles) # → [‘PlayStation 5’, ‘Xbox Series X’, ‘Nintendo Switch 2’]
-        ```
-
-        Certaines fonctions Python s’attendent à recevoir une liste et produisent une erreur si on leur passe une Series. `.tolist()` règle ce problème.
+        </details>
 
         :::
 
@@ -1015,6 +1365,241 @@ import validationR11 from "@site/src/data/validations/r11";
         <Feedback surveyId="Rencontre #11 - Parcourir" />
     </TabItem>
 
+    <TabItem value="pandasordre" label="Combiner">
+
+        :::tip 🎯 Combiner les opérations, en une phrase
+
+        **Une vraie question demande souvent plusieurs opérations : on les combine, l'une après l'autre, chaque étape repartant du résultat de la précédente.**
+
+        Par exemple, *« le nom et la masse des 3 gaz les plus lourds »* demande de **filtrer** (les gaz), de **trier** (les plus lourds d'abord), de **sélectionner** (3 lignes, 2 colonnes), puis d'**afficher**. Chaque opération est simple; ce qui compte, c'est de les enchaîner dans le bon ordre. Pour ça, on peut presque toujours suivre la **même recette**.
+
+        :::
+
+        ---
+
+        ::::info 🧭 La recette : Filtrer → Trier → Sélectionner → Parcourir
+
+        Avant de coder, on traduit la question en **4 petites questions**, toujours dans cet ordre :
+
+        | Étape | Question à se poser | Pandas |
+        |---|---|---|
+        | 0. 📥 Charger | Quelles données? | `df = pd.read_csv(...)` |
+        | 1. 🔍 Filtrer | **Quelles lignes** me concernent? | `df[condition]` |
+        | 2. 🔃 Trier | **Dans quel ordre** les veut-on? | `.sort_values(...)` |
+        | 3. 🎯 Sélectionner | **Combien** de lignes? **Quelles colonnes**? | `.head(n)`, `[["col1", "col2"]]` |
+        | 4. 🔁 Parcourir | **Comment** afficher le résultat? | `for index, row in ....iterrows():` |
+
+        Si la question ne demande pas une étape (pas d'ordre, pas de limite…), on la saute simplement.
+
+        Plus loin dans la rencontre, deux étapes viendront s'ajouter entre **Charger** et **Filtrer** : [**Nettoyer**](/cours/rencontre11?onglet=pandasnettoyer) et [**Transformer**](/cours/rencontre11?onglet=pandastransformer).
+
+        :::note 💡 Exemple de traduction
+        **Question :** *« Affiche le nom et la masse des 3 gaz les plus lourds. »*
+
+        1. **Quelles lignes?** les **gaz** → filtrer `etat == "Gaz"`
+        2. **Quel ordre?** les **plus lourds** d'abord → trier `masse_atomique`, décroissant
+        3. **Combien? Quelles colonnes?** **3** lignes → `head(3)`; **nom et masse** → `[["nom", "masse_atomique"]]`
+        4. **Comment afficher?** une ligne par élément → `iterrows()`
+        :::
+
+        ::::
+
+        ---
+
+        :::info 🧩 La recette en code
+
+        On écrit **une étape par ligne**, et chaque ligne repart du **résultat de la ligne précédente** :
+
+        ```python showLineNumbers
+        import pandas as pd
+
+        df = pd.read_csv("elements_extrait.csv")                                  # 0. Charger
+
+        resultat = df[df["etat"] == "Gaz"]                                        # 1. Filtrer
+        resultat = resultat.sort_values(by="masse_atomique", ascending=False)     # 2. Trier
+        resultat = resultat.head(3)                                               # 3. Sélectionner (lignes)
+        resultat = resultat[["nom", "masse_atomique"]]                            #    Sélectionner (colonnes)
+
+        print("Les 3 gaz les plus lourds :")
+        for index, row in resultat.iterrows():                                    # 4. Parcourir
+            print(f"    - {row['nom']} : {row['masse_atomique']} u")
+        ```
+
+        Résultat :
+        ```
+        Les 3 gaz les plus lourds :
+            - Argon : 39.948 u
+            - Chlore : 35.45 u
+            - Oxygène : 15.999 u
+        ```
+
+        :::
+
+        ---
+
+        :::note 🤷 Et filtrer avant ou après trier?
+        Les deux donnent le **même résultat** : trier puis filtrer, ou filtrer puis trier, garde les mêmes lignes dans le même ordre. Mais **filtrer d'abord** est plus logique et plus rapide : on trie ensuite moins de lignes. C'est pourquoi la recette commence par le filtre.
+        :::
+
+        :::note 🤷 Et où placer la sélection?
+        La sélection (`head()` et le choix des colonnes) vient **après** le filtre et le tri :
+        - `head(3)` garde les 3 lignes **du haut**. Si on coupe avant de trier, on obtient les 3 premières lignes **du fichier**, pas les 3 plus grandes : un résultat faux, sans message d'erreur.
+        - `[["nom", "masse_atomique"]]` **retire** les autres colonnes. Une étape suivante qui a besoin de `etat` ne la trouve plus : `KeyError: 'etat'`.
+
+        Le laboratoire plus bas permet de voir ces deux situations.
+        :::
+
+        ---
+
+        ::::danger 🚨 Erreur fréquente : repartir de `df` au lieu du résultat
+
+        ```python
+        resultat = df[df["etat"] == "Gaz"]
+        resultat = df.sort_values(by="masse_atomique", ascending=False)   # ❌ repart de df : le filtre est perdu!
+        resultat = resultat.head(3)
+        ```
+
+        La 2e ligne trie **tout** `df` et écrase le filtre de la 1re ligne. Le résultat contient Hg, Br et Fe, qui ne sont pas des gaz. 👉 Chaque étape doit utiliser la variable de l'étape précédente : `resultat = resultat.sort_values(...)`.
+
+        ::::
+
+        ---
+
+        ## 🧪 Laboratoire : remettez les étapes dans l'ordre
+
+        :::info 🎮 Mode d'emploi
+        Les étapes sont proposées **dans le désordre**. **Glissez-les** (poignée ⠿) ou utilisez les flèches ↑ ↓ pour les réordonner. Le code Pandas se met à jour, et vous voyez si le résultat est le bon, s'il est faux sans erreur ⚠️, ou s'il provoque une `KeyError` 💥. Cliquez sur une étape pour voir le tableau à ce moment-là.
+        :::
+
+        <LaboOrdre
+            consigne={<>Le <strong>nom</strong> et la <strong>masse</strong> des <strong>3 gaz les plus lourds</strong>.</>}
+            etapes={[
+                {type: "colonnes", colonnes: ["nom", "masse_atomique"]},
+                {type: "head", n: 3},
+                {type: "tri", colonne: "masse_atomique", decroissant: true},
+                {type: "filtre", conditions: [{colonne: "etat", op: "==", valeur: "Gaz"}]},
+            ]}
+            solution={[3, 2, 1, 0]}
+        />
+
+        <LaboOrdre
+            consigne={<>Le <strong>nom</strong> et le <strong>point de fusion</strong> des <strong>2 éléments non gazeux</strong> qui fondent à la <strong>plus basse</strong> température.</>}
+            etapes={[
+                {type: "head", n: 2},
+                {type: "colonnes", colonnes: ["nom", "point_fusion_C"]},
+                {type: "tri", colonne: "point_fusion_C"},
+                {type: "filtre", conditions: [{colonne: "etat", op: "!=", valeur: "Gaz"}]},
+            ]}
+            solution={[3, 2, 0, 1]}
+        />
+
+        ---
+
+        ::::info ✂️ Version détaillée ou version en une ligne?
+
+        La même combinaison d'opérations peut s'écrire de **deux façons**. Elles donnent exactement le même résultat :
+
+        ```python
+        # Version détaillée : une étape par ligne
+        resultat = df[df["etat"] == "Gaz"]                                      # 1. Filtrer
+        resultat = resultat.sort_values(by="masse_atomique", ascending=False)   # 2. Trier
+        resultat = resultat.head(3)                                             # 3. Sélectionner
+
+        # Version en une ligne (« chaînée ») : les mêmes étapes, collées
+        resultat = df[df["etat"] == "Gaz"].sort_values(by="masse_atomique", ascending=False).head(3)
+        ```
+
+        **Lire une version en une ligne.** On la lit **de gauche à droite** : chaque morceau qui commence par un point s'applique au résultat du morceau précédent.
+
+        | Morceau | Étape |
+        |---|---|
+        | `df[df["etat"] == "Gaz"]` | 1. Filtrer |
+        | `.sort_values(by="masse_atomique", ascending=False)` | 2. Trier |
+        | `.head(3)` | 3. Sélectionner |
+
+        **Laquelle écrire?** La version **détaillée** : elle est plus facile à lire et à déboguer. Mais il faut savoir **lire** la version en une ligne, qu'on rencontre souvent (documentation, exemples, questionnaires). Pour la comprendre, on peut toujours la découper en version détaillée.
+
+        :::warning 🐛 Astuce de débogage : View as DataFrame
+        Avec la version détaillée, mettez un **point d'arrêt** sur une étape et exécutez en mode débogage. Par exemple, avec un point d'arrêt sur la ligne du tri, l'exécution s'arrête **après le filtre** :
+
+        ```python showLineNumbers
+        resultat = df[df["etat"] == "Gaz"]
+        resultat = resultat.sort_values(by="masse_atomique", ascending=False)   # ⏸ point d'arrêt ici
+        resultat = resultat.head(3)
+        ```
+
+        Dans le panneau des variables du débogueur, cliquez sur le lien **« View as DataFrame »** à côté de `resultat` : PyCharm affiche `resultat` en tableau, tel qu'il est à ce moment-là. Avancez ensuite d'une ligne et cliquez de nouveau pour voir l'effet de l'étape suivante.
+
+        <Row>
+          <Column size={6}>
+            <div style={{ textAlign: "center" }}>
+              <img
+                src={require('/img/cours/r11-debogage-viewasdataframe-image1.png').default}
+                alt="Lien View as DataFrame dans le débogueur PyCharm"
+                style={{ maxWidth: '100%', height: 'auto' }}
+              />
+              <p>👆 Cliquez sur <strong>« View as DataFrame »</strong> dans le panneau des variables.</p>
+            </div>
+          </Column>
+          <Column size={6}>
+            <div style={{ textAlign: "center" }}>
+              <img
+                src={require('/img/cours/r11-debogage-viewasdataframe-image2.png').default}
+                alt="Vue tabulaire du DataFrame dans PyCharm"
+                style={{ maxWidth: '100%', height: 'auto' }}
+              />
+              <p>📊 Le contenu du DataFrame s'affiche en tableau, avec toutes ses lignes et colonnes.</p>
+            </div>
+          </Column>
+        </Row>
+        :::
+
+        ::::
+
+        ---
+
+        :::tip ✍️ À vous de jouer
+
+        Avec le fichier complet <a href={useBaseUrl('/ressources/csv/elements.csv')} download="elements.csv">elements.csv</a>, traduisez chaque question avec la recette (quelles lignes? quel ordre? combien / quelles colonnes? comment afficher?), puis codez-la.
+
+        1. Les noms des **halogènes**, en ordre alphabétique.
+        2. Le symbole et la masse des **5 métaux de transition les plus légers**.
+        3. Le nom et le point de fusion des **3 solides qui fondent à la plus basse température**.
+
+        <details>
+            <summary>Réponses</summary>
+
+            ```python
+            df = pd.read_csv("elements.csv")
+
+            # 1. Filtrer → Trier → Sélectionner
+            reponse1 = df[df["famille"] == "Halogène"].sort_values(by="nom")["nom"]
+            # → Brome, Chlore, Fluor
+
+            # 2. Filtrer → Trier (croissant) → head(5) → colonnes
+            reponse2 = df[df["famille"] == "Métal de transition"].sort_values(by="masse_atomique").head(5)[["symbole", "masse_atomique"]]
+            # → Sc, Ti, V, Cr, Mn
+
+            # 3. Filtrer → Trier (croissant) → head(3) → colonnes
+            reponse3 = df[df["etat"] == "Solide"].sort_values(by="point_fusion_C").head(3)[["nom", "point_fusion_C"]]
+            # → Gallium (29.76), Phosphore (44.15), Potassium (63.5)
+            ```
+
+        </details>
+
+        :::
+
+        ---
+
+        ::::note 📋 AIDE-MÉMOIRE : Combiner des opérations
+
+        <AideMemoirePandasOrdre />
+
+        ::::
+
+        <Feedback surveyId="Rencontre #11 - Ordre des opérations" />
+    </TabItem>
+
     <TabItem value="pandasnettoyer" label="Nettoyer">
 
         :::tip 💡 Pourquoi nettoyer ses données ?
@@ -1023,6 +1608,17 @@ import validationR11 from "@site/src/data/validations/r11";
 
         On nettoie pour trois raisons principales : éviter les **erreurs de calcul** causées par les valeurs manquantes (`NaN`, *Not A Number*), assurer la **précision** en éliminant les doublons ou les valeurs aberrantes, et **faciliter la visualisation** en évitant que des points parasites faussent l'échelle d'un graphique.
 
+        :::
+
+        ---
+
+        :::note 🧭 Où se place le nettoyage dans la recette?
+        On nettoie **juste après avoir chargé** les données, avant de filtrer, de trier ou de calculer. \
+        Sinon, un `NaN` ou un doublon peut fausser le résultat. La recette de l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre) devient :
+
+        **Charger → Nettoyer → Filtrer → Trier → Sélectionner → Parcourir**
+
+        On nettoie seulement les colonnes dont la question a besoin (voir plus bas).
         :::
 
         ---
@@ -1303,71 +1899,56 @@ import validationR11 from "@site/src/data/validations/r11";
 
     <TabItem value="pandastransformer" label="Transformer">
 
-        ::::tip 🔄 Qu'est-ce qu'une transformation ?
+        ::::tip 🔄 Transformer, en une phrase
 
-        Transformer un DataFrame, c'est **créer ou modifier une colonne** à partir des données existantes, sans toucher aux lignes. \
-        On calcule de nouvelles valeurs, on convertit des types ou on remplace des codes par des étiquettes lisibles.
+        **Transformer, c'est créer une nouvelle colonne à partir des colonnes existantes.** \
+        On calcule de nouvelles valeurs, ou on crée une colonne qui répond à une question (`True` / `False`).
 
-        La forme est toujours la même : on assigne une expression à une colonne du DataFrame. \
-        Si la colonne n'existe pas encore, elle est créée. Si elle existe déjà, son contenu est remplacé :
+        La forme est toujours la même : on assigne une expression à une nouvelle colonne.
 
         ```python
-        df["nouvelle_colonne"] = expression   # crée une nouvelle colonne
-        df["colonne_existante"] = expression  # modifie une colonne existante
+        df["nouvelle_colonne"] = expression
         ```
 
-        Contrairement au filtrage et au tri (qui retournent un nouveau DataFrame), les transformations **modifient `df` en place** en réassignant directement la colonne dans le DataFrame.
+        Attention : contrairement au filtre et au tri, on ne crée pas un nouveau DataFrame. La nouvelle colonne est ajoutée **dans `df`**.
 
-        :::note 💡 La vectorisation qu'on connaît déjà de NumPy
-        En NumPy, on a appris que `tableau * 2` applique l'opération à tous les éléments sans boucle. Pandas utilise exactement le même principe : `df["col"] * 2` applique la multiplication à toute la colonne en une seule instruction. On n'a pas besoin de boucle `for`, pour la même raison qu'en NumPy.
-        :::
+        Les exemples utilisent le fichier <a href={useBaseUrl('/ressources/csv/elements.csv')} download="elements.csv">elements.csv</a> (présenté dans l'onglet [**Explorer**](/cours/rencontre11?onglet=pandas)) :
+
+        ```python
+        import pandas as pd
+
+        df = pd.read_csv("elements.csv")
+        ```
 
         ::::
 
         ---
 
-        :::info 📂 Données utilisées dans cet onglet
-
-        Les exemples qui suivent utilisent le fichier <a href={useBaseUrl('/ressources/csv/tips_dataset.csv')} download="tips_dataset.csv">tips_dataset.csv</a> chargé dans un DataFrame `df` :
-
-        ```python
-        import pandas as pd
-
-        df = pd.read_csv("tips_dataset.csv")
-        ```
-
-        :::
-
-        ---
-
         ::::info 🧮 Créer une colonne par calcul numérique
 
-        On crée une nouvelle colonne en lui assignant le résultat d'un calcul sur des colonnes existantes :
+        On crée une nouvelle colonne en lui assignant le résultat d'un calcul sur des colonnes existantes. Par exemple, pour convertir le point de fusion en kelvins (K = °C + 273.15) :
 
         ```python
-        df["tip_percentage"] = (df["tip"] / df["total_bill"]) * 100
+        df["point_fusion_K"] = df["point_fusion_C"] + 273.15
         ```
 
-        Pour vérifier le résultat, on peut afficher les colonnes source et la nouvelle colonne :
+        Pour vérifier le résultat, on peut afficher la colonne source et la nouvelle colonne :
 
         ```python
-        print(df[["total_bill", "tip", "tip_percentage"]].head(3))
+        print(df[["nom", "point_fusion_C", "point_fusion_K"]].head(3))
         ```
 
         Résultat :
         ```
-           total_bill   tip  tip_percentage
-        0       16.99  1.01        5.944673
-        1       10.34  1.66       16.054159
-        2       21.01  3.50       16.658258
+                 nom  point_fusion_C  point_fusion_K
+        0  Hydrogène         -259.16           13.99
+        1     Hélium             NaN             NaN
+        2    Lithium          180.50          453.65
         ```
 
-        On peut vérifier mentalement : 1.01 / 16.99 × 100 ≈ 5.94 ✓. La colonne `tip_percentage` est maintenant disponible dans `df` comme n'importe quelle autre colonne.
+        On peut vérifier mentalement : −259.16 + 273.15 = 13.99 ✓. L'hélium n'a pas de point de fusion (`NaN`), donc son résultat est aussi `NaN`.
 
-        :::note 💡 Vectorisation
-        Pandas applique le calcul sur toutes les lignes en une seule instruction, sans avoir besoin d'une boucle `for`. \
-        C'est ce qu'on appelle une **transformation vectorielle** : c'est rapide et concis.
-        :::
+        Pandas fait le calcul sur **toutes les lignes d'un coup**, sans boucle `for`, comme avec un tableau NumPy.
 
         ::::
 
@@ -1376,49 +1957,41 @@ import validationR11 from "@site/src/data/validations/r11";
         ::::info ✅ Créer une colonne par comparaison (type `bool`)
 
         On peut créer une colonne dont les valeurs sont `True` ou `False` en appliquant une condition sur une colonne existante. \
-        Ces colonnes booléennes sont particulièrement utiles pour filtrer ensuite.
+        C'est exactement le **masque** de l'onglet [**Filtrer**](/cours/rencontre11?onglet=pandasfiltrer), mais conservé dans une colonne du DataFrame.
 
-        **Comparaison simple :**
+        **Comparaison sur du texte :**
 
         ```python
-        df["is_dinner"] = df["time"] == "Dinner"
+        df["est_gaz"] = df["etat"] == "Gaz"
         ```
 
         **Comparaison numérique :**
 
         ```python
-        df["is_generous"] = df["tip"] > 5
+        df["est_lourd"] = df["masse_atomique"] > 50
         ```
 
         **Comparaison avec une liste de valeurs (`.isin()`) :**
 
         ```python
-        df["is_weekend"] = df["day"].isin(["Sun", "Sat"])
+        df["est_halogene_ou_noble"] = df["famille"].isin(["Halogène", "Gaz noble"])
         ```
 
         Pour visualiser le résultat, on peut afficher les premières lignes avec les colonnes concernées :
 
         ```python
-        print(df[["time", "tip", "day", "is_dinner", "is_generous", "is_weekend"]].head())
+        print(df[["symbole", "etat", "masse_atomique", "famille", "est_gaz", "est_lourd", "est_halogene_ou_noble"]].head())
         ```
 
         Résultat :
         ```
-              time   tip   day  is_dinner  is_generous  is_weekend
-        0   Dinner  1.01   Sun       True        False        True
-        1   Dinner  1.66   Sun       True        False        True
-        2   Dinner  3.50   Sun       True        False        True
-        3   Dinner  3.31   Sun       True        False        True
-        4   Dinner  3.61   Sun       True        False        True
+          symbole    etat  masse_atomique                 famille  est_gaz  est_lourd  est_halogene_ou_noble
+        0       H     Gaz          1.0080               Non-métal     True      False                  False
+        1      He     Gaz          4.0026               Gaz noble     True      False                   True
+        2      Li  Solide          6.9400           Métal alcalin    False      False                  False
+        3      Be  Solide          9.0122  Métal alcalino-terreux    False      False                  False
+        4       B  Solide         10.8100              Métalloïde    False      False                  False
         ```
-
-        Résumé des colonnes créées :
-
-        | Colonne | Type | Description |
-        |---|---|---|
-        | `is_dinner` | `bool` | Vrai si le repas est un souper |
-        | `is_generous` | `bool` | Vrai si le pourboire dépasse 5 $ |
-        | `is_weekend` | `bool` | Vrai si le jour est samedi ou dimanche |
 
         :::note 💡 `.isin()` vs `==`
         `==` compare à une seule valeur. `.isin([...])` compare à plusieurs valeurs à la fois et est l'équivalent d'un `or` sur plusieurs `==`.
@@ -1429,85 +2002,7 @@ import validationR11 from "@site/src/data/validations/r11";
         ---
 
         :::note 🔗 Les colonnes créées s'utilisent comme toutes les autres
-        Une fois créées, `tip_percentage`, `is_generous`, `is_weekend` et `is_dinner` sont disponibles dans `df` comme n'importe quelle colonne existante. On peut les utiliser pour filtrer, trier, sélectionner ou visualiser, exactement comme on le ferait avec `tip` ou `day`.
-        :::
-
-        ---
-
-        ::::info 🗺️ Mapper une colonne à l'aide d'un dictionnaire
-
-        La méthode `map()` permet de **remplacer chaque valeur d'une colonne** par la valeur correspondante dans un dictionnaire. \
-        C'est utile pour convertir des codes en noms lisibles, des abréviations en texte complet, etc.
-
-        ```python
-        df_cryptos = pd.DataFrame({
-            "symbole": ["BTC", "ETH", "SOL", "ADA", "XRP", "DOT"],
-            "valeur_courante": [94406.0, 3101.57, 137.55, 0.4854, 2.22, 2.80]
-        })
-        print(df_cryptos)
-        ```
-
-        Résultat :
-        ```
-          symbole  valeur_courante
-        0     BTC       94406.0000
-        1     ETH        3101.5700
-        2     SOL         137.5500
-        3     ADA           0.4854
-        4     XRP           2.2200
-        5     DOT           2.8000
-        ```
-
-        On crée ensuite un dictionnaire de correspondance, puis on l'applique avec `map()` pour ajouter une colonne `nom` :
-
-        ```python
-        dict_symboles_noms = {
-            "BTC": "Bitcoin",
-            "ETH": "Ethereum",
-            "SOL": "Solana",
-            "ADA": "Cardano",
-            "XRP": "Ripple",
-            "DOT": "Polkadot"
-        }
-
-        df_cryptos["nom"] = df_cryptos["symbole"].map(dict_symboles_noms)
-        print(df_cryptos.head())
-        ```
-
-        Résultat :
-        ```
-          symbole  valeur_courante       nom
-        0     BTC       94406.0000   Bitcoin
-        1     ETH        3101.5700  Ethereum
-        2     SOL         137.5500    Solana
-        3     ADA           0.4854   Cardano
-        4     XRP           2.2200    Ripple
-        ```
-
-        `map()` regarde chaque valeur de `symbole`, cherche la clé correspondante dans le dictionnaire, et retourne une nouvelle colonne avec les noms complets.
-
-        :::warning ⚠️ Valeur absente du dictionnaire
-        Si une valeur de la colonne n'est pas présente comme clé dans le dictionnaire, Pandas la remplace silencieusement par `NaN`. On s'assure que le dictionnaire couvre toutes les valeurs possibles, ou on vérifie après coup avec `df["col"].isnull().sum()`.
-        :::
-
-        ::::
-
-        ---
-
-        :::note 💡 `np.where()` vs Pandas : deux façons de faire la même chose
-        On connaît déjà `np.where()` de la [rencontre 10](/cours/rencontre10?onglet=numpy-conditions). En Pandas, on peut faire exactement la même opération avec `np.where()` directement sur une colonne, ou avec `apply()` :
-
-        ```python
-        import numpy as np
-
-        # Avec np.where() (qu'on connaît déjà de NumPy)
-        df["categorie"] = np.where(df["tip"] > 5, "généreux", "normal")
-
-        # Avec apply() + lambda (façon Pandas)
-        df["categorie"] = df["tip"].apply(lambda x: "généreux" if x > 5 else "normal")
-        ```
-
-        Les deux produisent le même résultat. `np.where()` est plus rapide sur de grands jeux de données; `apply` est plus lisible pour des conditions complexes.
+        Par exemple, `df[df["est_gaz"]]` garde seulement les gaz. On crée donc la colonne **avant** de filtrer ou de trier sur elle : dans la recette, Transformer se place entre Nettoyer et Filtrer.
         :::
 
         ---
@@ -1523,22 +2018,16 @@ import validationR11 from "@site/src/data/validations/r11";
 
     <TabItem value="pandasgrouper" label="Statistiques">
 
-        :::tip 📊 Qu’est-ce qu’une statistique en Pandas ?
+        :::tip 🎯 Statistiques, en une phrase
 
-        Cet onglet couvre deux niveaux d’analyse : les **statistiques sur une colonne** (moyenne, somme, valeurs uniques) et les **statistiques par groupe** avec `groupby()`. L’idée est toujours la même : résumer les données pour en dégager des tendances.
+        Calculer une statistique, c’est **résumer une colonne en une seule valeur** (moyenne, somme, minimum…) ou compter ses valeurs. On peut le faire sur toutes les lignes, ou seulement sur les lignes gardées par un filtre.
 
-        :::
-
-        ---
-
-        :::info 📂 Données utilisées dans cet onglet
-
-        Les exemples qui suivent utilisent le fichier <a href={useBaseUrl('/ressources/csv/tips_dataset.csv')} download="tips_dataset.csv">tips_dataset.csv</a> chargé dans un DataFrame `df` :
+        Les exemples utilisent le fichier <a href={useBaseUrl('/ressources/csv/elements.csv')} download="elements.csv">elements.csv</a> (présenté dans l'onglet [**Explorer**](/cours/rencontre11?onglet=pandas)) :
 
         ```python
         import pandas as pd
 
-        df = pd.read_csv("tips_dataset.csv")
+        df = pd.read_csv("elements.csv")
         ```
 
         :::
@@ -1547,206 +2036,131 @@ import validationR11 from "@site/src/data/validations/r11";
 
         ::::info 🧮 Statistiques sur une colonne
 
-        On peut appeler des méthodes statistiques directement sur une colonne (une Series). Voici les essentielles à connaître :
-
-        :::note 💡 Même concept que NumPy, syntaxe différente
-        On connaît déjà `np.mean()`, `np.min()`, `np.max()` de la [rencontre 10](/cours/rencontre10?onglet=numpy-vectorise). En Pandas, ces mêmes opérations s'appellent directement sur la colonne : `df["col"].mean()` plutôt que `np.mean(tableau)`. Le résultat est identique, seule la syntaxe change.
-        :::
+        On appelle les méthodes statistiques directement sur une colonne (une Series), comme `np.mean()` ou `np.max()` sur un [tableau NumPy](/cours/rencontre10?onglet=numpy-vectorise). Voici les essentielles à connaître :
 
         ```python
-        print(df["tip"].mean())    # → 2.998...  (moyenne)
-        print(df["tip"].sum())     # → 731.58    (somme)
-        print(df["tip"].min())     # → 1.0       (minimum)
-        print(df["tip"].max())     # → 10.0      (maximum)
-        print(df["tip"].median())  # → 2.9       (médiane)
-        print(df["tip"].count())   # → 244       (nombre de valeurs non-nulles)
+        print(df["masse_atomique"].mean())    # → 58.45467804878049  (moyenne)
+        print(df["masse_atomique"].sum())     # → 2396.6418          (somme)
+        print(df["masse_atomique"].min())     # → 1.008              (minimum)
+        print(df["masse_atomique"].max())     # → 238.03             (maximum)
+        print(df["masse_atomique"].median())  # → 44.956             (médiane)
+        print(df["masse_atomique"].count())   # → 41                 (nombre de cases remplies)
         ```
 
-        :::note 📐 Méthodes plus avancées
-        L’écart-type `std()` et la variance `var()` mesurent la dispersion des données autour de la moyenne. Utiles en statistiques, mais moins prioritaires pour débuter.
+        :::note 💡 `count()` compte les cases remplies
+
+        Pour bien voir ce que compte `count()`, prenons l'extrait de 8 éléments (<a href={useBaseUrl('/ressources/csv/elements_extrait.csv')} download="elements_extrait.csv">elements_extrait.csv</a>). On peut tout compter à l'œil :
+
+        ```python
+        df_extrait = pd.read_csv("elements_extrait.csv")
+        ```
+
+        <TableauDonnees operation={{type: "colonnes", colonnes: ["nom", "etat", "electronegativite"]}} nom="df_extrait (3 colonnes)" />
+
+        | Instruction | Résultat | Pourquoi |
+        |---|---|---|
+        | `len(df_extrait)` | `8` | le tableau a 8 **lignes** |
+        | `df_extrait["electronegativite"].count()` | `7` | 7 cases remplies : la case **vide** de l'argon (`NaN`) n'est pas comptée |
+        | `df_extrait["etat"].count()` | `8` | 8 cases remplies : aucune case vide dans cette colonne |
+
         :::
 
         ::::
 
         ---
 
-        ::::info 🔎 Explorer les valeurs d’une colonne catégorielle
+        ::::info 🔎 Quelles valeurs différentes? `unique()` et `nunique()`
 
-        Pour une colonne textuelle, plutôt que des moyennes, on veut savoir quelles valeurs existent et combien de fois elles apparaissent.
-
-        **Lister les valeurs distinctes et leur fréquence :**
+        Pour une colonne de texte, on veut souvent savoir **quelles valeurs existent**, et **combien** il y en a de différentes.
 
         ```python
-        print(df["day"].value_counts())
+        print(df["etat"].unique().tolist())
+        print(df["etat"].nunique())
         ```
 
         Résultat :
         ```
-        day
-        Sat     87
-        Sun     76
-        Thur    62
-        Fri     19
+        ['Gaz', 'Solide', 'Liquide']
+        3
+        ```
+
+        `unique()` donne les valeurs différentes (`.tolist()` les affiche sous forme de liste); `nunique()` donne leur nombre, sans compter les `NaN`.
+
+        :::note 💡 `count()` ou `nunique()`?
+        | Instruction | Résultat | Ce qui est compté |
+        |---|---|---|
+        | `df["etat"].count()` | `41` | **toutes** les cases remplies, même si `Solide` revient 30 fois |
+        | `df["etat"].nunique()` | `3` | seulement les valeurs **différentes** : `Gaz`, `Solide`, `Liquide` |
+        :::
+
+        ::::
+
+        ---
+
+        ::::info 📊 Combien de fois chaque valeur? `value_counts()`
+
+        `value_counts()` va un pas plus loin : pour **chaque** valeur différente, il donne le **nombre de fois** qu'elle apparaît.
+
+        ```python
+        print(df["etat"].value_counts())
+        ```
+
+        Résultat :
+        ```
+        etat
+        Solide     30
+        Gaz         9
+        Liquide     2
         Name: count, dtype: int64
         ```
 
-        `value_counts()` retourne les valeurs triées du plus fréquent au moins fréquent. C’est souvent la première chose à faire sur une colonne textuelle.
+        On retrouve les 3 valeurs de `unique()`, chacune avec son nombre d'apparitions. Elles sont triées de la plus fréquente à la moins fréquente : seulement 2 éléments sont liquides à 25 °C (le brome et le mercure).
 
-        **Lister les valeurs uniques et en compter le nombre :**
+        ::::
+
+        ---
+
+        ::::info 🔍 Une statistique sur une partie des données
+
+        Pour calculer une statistique **seulement sur certaines lignes**, on applique la recette de l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre) : **filtrer d'abord**, sélectionner la colonne, **puis** calculer.
+
+        **Exemple : la masse atomique moyenne des gaz**
 
         ```python
-        print(df["day"].unique())    # → [‘Sun’ ‘Sat’ ‘Thur’ ‘Fri’]
-        print(df["day"].nunique())   # → 4
+        df_gaz = df[df["etat"] == "Gaz"]                # 1. Filtrer : les éléments gazeux
+        moyenne_gaz = df_gaz["masse_atomique"].mean()   # 2. Sélectionner la colonne, puis calculer
+        print(f"Masse atomique moyenne des gaz : {moyenne_gaz:.2f} u")
         ```
 
-        On constate qu’il n’y a que 4 jours dans le jeu de données : lundi, mardi et mercredi sont absents.
+        Résultat :
+        ```
+        Masse atomique moyenne des gaz : 25.93 u
+        ```
 
-        :::note 💡 `nunique()` vs `unique()`
-        `nunique()` ne compte pas les `NaN`, alors que `unique()` les inclut dans la liste.
+        :::warning ⚠️ L'ordre compte ici aussi
+        Sans le filtre, `df["masse_atomique"].mean()` donne la moyenne de **tous** les éléments (58.45 u) : une réponse plausible, mais fausse.
         :::
 
         ::::
 
         ---
 
-        ::::info 📊 Regrouper et calculer avec `groupby()`
+        :::tip ✍️ À vous de prédire
 
-        `groupby()` permet de **diviser le DataFrame en groupes** selon les valeurs d’une colonne, puis d’**appliquer une fonction statistique** sur chaque groupe.
+        On reprend l'extrait de 8 éléments du bloc `count()` (`df_extrait`). Sans exécuter le code, prédisez le résultat, puis vérifiez dans PyCharm.
 
-        Pandas suit trois étapes : il **sépare** les lignes en groupes, **applique** une fonction sur chacun, puis **combine** les résultats en une Series ou un DataFrame.
+        1. `df_extrait["famille"].nunique()`
+        2. `df_extrait["etat"].value_counts()`
+        3. `df_extrait[df_extrait["etat"] == "Liquide"]["masse_atomique"].max()`
 
-        **Exemple — pourboire moyen par jour :**
+        <details>
+            <summary>Réponses</summary>
 
-        ```python
-        tip_par_jour = df.groupby("day")["tip"].mean()
-        print(tip_par_jour)
-        ```
+            1. `5` : `Non-métal`, `Métal alcalin`, `Halogène`, `Gaz noble` et `Métal de transition` (les répétitions ne comptent qu'une fois).
+            2. `Gaz` 4, `Solide` 2, `Liquide` 2 : chaque état avec son nombre d'apparitions, du plus fréquent au moins fréquent.
+            3. `200.59` : on filtre d'abord les liquides (le brome et le mercure), puis on prend la plus grande masse, celle du mercure.
 
-        Résultat : (une Series)
-        ```
-        day
-        Fri     2.734737
-        Sat     2.993103
-        Sun     3.255132
-        Thur    2.771452
-        Name: tip, dtype: float64
-        ```
-
-        La colonne de regroupement (`day`) devient l’**index** du résultat (`Fri`, `Sat`, ...), et les valeurs sont les statistiques calculées par groupe (`2.734737`, `2.993103`, ...).
-
-        <Link id="groupby-count" />
-
-        **Exemple — nombre de repas par jour (compter par groupe) :**
-
-        On remplace simplement `mean()` par `count()`, qui compte le nombre de valeurs non-nulles dans chaque groupe :
-
-        ```python
-        nb_repas_par_jour = df.groupby("day")["tip"].count()
-        print(nb_repas_par_jour)
-        ```
-
-        Résultat :
-        ```
-        day
-        Fri     19
-        Sat     87
-        Sun     76
-        Thur    62
-        Name: tip, dtype: int64
-        ```
-
-        :::tip 🏷️ Afficher le résultat ligne par ligne
-        Le résultat d'un `groupby()` est une Series dont l'index contient les groupes. Pour afficher chaque groupe avec sa valeur dans un format personnalisé, on la parcourt avec `.items()` :
-
-        ```python
-        for jour, nombre in nb_repas_par_jour.items():
-            print(f"{jour} : {nombre} repas")
-        ```
-
-        Voir [**Parcourir une Series avec son index**](/cours/rencontre11?onglet=pandasparcourir#parcourir-items).
-        :::
-
-        **Plusieurs statistiques à la fois avec `agg()` :**
-
-        ```python
-        df_stats = df.groupby("day")["tip"].agg(["mean", "sum", "count"])
-        print(df_stats)
-        ```
-
-        Résultat : (un DataFrame, avec une colonne par statistique)
-        ```
-                  mean     sum  count
-        day
-        Fri   2.734737   51.96     19
-        Sat   2.993103  260.40     87
-        Sun   3.255132  247.39     76
-        Thur  2.771452  171.83     62
-        ```
-
-        :::warning 🔍 Exemple avancé — regrouper sur plusieurs colonnes
-
-        On peut aussi regrouper selon plusieurs colonnes, ici `sex` et `day`, puis calculer plusieurs statistiques, ici `mean` et `count`, sur plusieurs colonnes numériques, ici `tip` et `total_bill` :
-
-        ```python
-        df.groupby(["sex", "day"])[["tip", "total_bill"]].agg(["mean", "count"])
-        ```
-
-        Cela produit un DataFrame avec un index hiérarchique sur les lignes (`sex`, puis `day`) et des colonnes hiérarchiques (`tip`/`total_bill`, puis `mean`/`count`).
-
-        Résultat possible :
-
-        ```text
-                          tip       total_bill
-                         mean count       mean count
-        sex    day
-        Female Fri   2.781111     9  14.145556     9
-               Sat   2.801786    28  19.680357    28
-               Sun   3.367222    18  19.872222    18
-               Thur  2.575625    32  16.715312    32
-        Male   Fri   2.693000    10  19.857000    10
-               Sat   3.083898    59  20.802542    59
-               Sun   3.220345    58  21.887241    58
-               Thur  2.980333    30  18.714667    30
-        ```
-
-        Par exemple, la ligne `Female / Fri` donne les statistiques des factures du vendredi pour les clientes identifiées comme `Female`.
-
-        Utile pour des analyses croisées, mais la lecture du résultat est plus complexe.
-
-        :::
-
-        ::::
-
-        ---
-
-        :::info 📋 Tables de pivot
-
-        `pivot_table()` ressemble à `groupby()`, mais organise les résultats en **tableau à deux dimensions** pour faciliter la comparaison visuelle. \
-        On choisit ce qui va sur les lignes, ce qui va sur les colonnes, et quelle valeur on calcule dans les cellules.
-
-        ```python
-        df_pivot = df.pivot_table(
-            values="tip",          # valeur à calculer
-            index="size",          # regroupement sur les lignes
-            columns="day",         # regroupement sur les colonnes
-            aggfunc="mean"         # fonction statistique
-        )
-        print(df_pivot)
-        ```
-
-        Résultat :
-        ```
-        day          Fri       Sat       Sun      Thur
-        size
-        1        1.000000  2.000000  1.500000       NaN
-        2        2.250000  2.592857  3.070588  2.428571
-        3        3.000000  3.622222  3.050000  2.250000
-        4        1.500000  3.500000  4.030303  3.683333
-        5             NaN  2.750000  4.566667  2.600000
-        6             NaN  5.000000       NaN  5.300000
-        ```
-
-        Chaque cellule contient le pourboire (`tip`) moyen (`mean`) pour une taille de groupe (`size`) et un jour (`day`) donnés. Les `NaN` indiquent qu’aucune donnée n’existe pour cette combinaison.
+        </details>
 
         :::
 
@@ -1759,72 +2173,6 @@ import validationR11 from "@site/src/data/validations/r11";
         :::
 
         <Feedback surveyId="Rencontre #11 - Statistiques" />
-    </TabItem>
-
-    <TabItem value="pandasexporter" label="Exporter">
-
-        :::tip 💾 Pourquoi exporter ses données ?
-
-        Une fois les données nettoyées, transformées ou analysées, on veut souvent les sauvegarder pour les réutiliser ailleurs : les partager avec un collègue, les intégrer dans une autre application. Pandas permet d'exporter un DataFrame en quelques lignes.
-
-        :::
-
-        ---
-
-        :::info 📂 Données utilisées dans cet onglet
-
-        Les exemples qui suivent utilisent le fichier <a href={useBaseUrl('/ressources/csv/tips_dataset.csv')} download="tips_dataset.csv">tips_dataset.csv</a> chargé et transformé dans un DataFrame `df` :
-
-        ```python
-        import pandas as pd
-
-        df = pd.read_csv("tips_dataset.csv")
-        df["tip_percentage"] = (df["tip"] / df["total_bill"]) * 100
-        ```
-
-        :::
-
-        ---
-
-        :::info 🔁 Préparer les données avant d'exporter
-
-        On prépare d'abord le DataFrame à exporter en enchaînant les manipulations souhaitées. Ici, on filtre les repas du soir avec un pourboire supérieur à 15 % et on trie par pourcentage décroissant :
-
-        ```python
-        df_export = df[(df["time"] == "Dinner") & (df["tip_percentage"] > 15)].sort_values("tip_percentage", ascending=False)
-        ```
-
-        `df_export` est maintenant prêt à être sauvegardé dans le format de son choix.
-
-        :::
-
-        ---
-
-        ::::info 📄 Exporter en CSV
-
-        Le format CSV est le plus universel : lisible par Excel, Python, R, et la plupart des outils d'analyse.
-
-        ```python
-        df_export.to_csv("soupers_genereux.csv", index=False)
-        ```
-
-        Le fichier `soupers_genereux.csv` est créé dans le même dossier que le script.
-
-        :::note 💡 `index=False`
-        Par défaut, Pandas ajoute une colonne d'index (0, 1, 2...) au début du fichier. `index=False` évite cette colonne, souvent inutile dans un fichier CSV destiné à être lu par d'autres outils.
-        :::
-
-        ::::
-
-        ---
-
-        :::note 📋 AIDE-MÉMOIRE : Exporter un DataFrame
-
-        <AideMemoirePandasExporter />
-
-        :::
-
-        <Feedback surveyId="Rencontre #11 - Exporter" />
     </TabItem>
 
     <TabItem value="pandasvisualiser" label="Visualiser">
@@ -1948,45 +2296,6 @@ import validationR11 from "@site/src/data/validations/r11";
             </Column>
             <Column>
                 ![](/img/cours/r11_size.png)
-            </Column>
-        </Row>
-
-        :::
-
-        ---
-
-        :::info 📈 Courbes groupées : comparer des tendances
-
-        En combinant `pivot_table()` et `.plot()`, on peut tracer plusieurs courbes sur un même graphique pour comparer des tendances selon une variable catégorielle.
-
-        <Row>
-            <Column>
-                ```python showLineNumbers
-                df["is_weekend"] = df["day"].isin(["Sun", "Sat"])
-
-                df_pivot = df.pivot_table(
-                    values="tip",         # axe des y
-                    index="size",         # axe des x
-                    columns="is_weekend", # une courbe par groupe
-                    aggfunc="mean"
-                )
-
-                df_pivot.plot(marker="o")
-                plt.xlabel("Taille du groupe")
-                plt.ylabel("Pourboire moyen ($)")
-                plt.title("Pourboire en fonction " +
-                    "de la taille du groupe\n" +
-                    "(par jour de la semaine)")
-                plt.legend(
-                    title="Jour de la semaine",
-                    labels=["Jour de semaine", "Fin de semaine"]
-                )
-                plt.grid(axis='both', linestyle='--', linewidth=0.5)
-                plt.show()
-                ```
-            </Column>
-            <Column>
-                ![](/img/cours/r11_pivot.png)
             </Column>
         </Row>
 
@@ -2119,12 +2428,8 @@ import validationR11 from "@site/src/data/validations/r11";
                 Le nombre de voitures japonaises avec un poids supérieur à 2500 : 17
                 ```
 
-                **Exportation**
-
-                7. Filtrez le *DataFrame* pour ne conserver que les voitures japonaises, puis exportez ce nouveau *DataFrame* dans un fichier nommé `mpg_japonaises.csv` sans l'index. Ouvrez ensuite le fichier dans un éditeur ou un tableur pour vérifier qu'il ne contient bien que des voitures japonaises.
-
                 :::note Notions visées
-                Pandas, chargement CSV `read_csv()`, `info()`, `dtypes`, `describe()`, filtrage booléen, tri `sort_values()`, comptage, exportation `to_csv()`
+                Pandas, chargement CSV `read_csv()`, `info()`, `dtypes`, `describe()`, filtrage booléen, tri `sort_values()`, comptage
                 :::
 
                 ::::
@@ -2230,11 +2535,11 @@ import validationR11 from "@site/src/data/validations/r11";
 
                 8. Créez une nouvelle colonne `decennie` en appliquant la formule `(year // 10) * 10` utilisant la colonne `year` (ex. 1986 → 1980, 2023 → 2020).
 
-                9. Affichez le nombre de lauréats par décennie.
+                9. Affichez le nombre de lauréats de chaque décennie, de la plus ancienne (1960) à la plus récente (2020).
 
                 :::note 💡 Notions utiles
-                - [**Compter par groupe avec `groupby()` et `count()`**](/cours/rencontre11?onglet=pandasgrouper#groupby-count) : le résultat est une Series dont l'index contient les décennies.
-                - [**Parcourir une Series avec son index : `items()`**](/cours/rencontre11?onglet=pandasparcourir#parcourir-items) : pour afficher chaque décennie avec son nombre de lauréats.
+                - Une boucle `for` sur `range(1960, 2030, 10)` donne chaque décennie : 1960, 1970, …, 2020.
+                - Pour chaque décennie, [**filtrez**](/cours/rencontre11?onglet=pandasfiltrer) les lauréats de cette décennie, puis comptez les lignes gardées avec `len()`.
                 :::
 
                 Résultat attendu :
@@ -2250,82 +2555,78 @@ import validationR11 from "@site/src/data/validations/r11";
                 ```
 
                 :::note Notions visées
-                Pandas, dimensions (`shape`), liste des colonnes, filtrage par texte `str.contains()`, conditions multiples (`|`), tri, création de nouvelle colonne, regroupement `groupby()` et comptage
+                Pandas, dimensions (`shape`), liste des colonnes, filtrage par texte `str.contains()`, conditions multiples (`|`), tri, création de nouvelle colonne, filtre dans une boucle et comptage avec `len()`
                 :::
 
                 ::::
 
                 ---
 
-                ::::info Exercice - groupby et moyenne
-                📁 Utilisez le fichier `r11_groupby_moyenne.py` pour votre réponse.
+                ::::info Exercice - Statistiques sur une partie des données
+                📁 Utilisez le fichier `r11_statistiques_sous_ensemble.py` pour votre réponse.
 
                 Téléchargez le fichier <a href={useBaseUrl('/ressources/csv/tips_dataset.csv')} download="tips_dataset.csv">tips_dataset.csv</a> et placez-le dans le même dossier que votre script.
 
+                Pour chaque question, appliquez la recette de l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre) : **filtrez d'abord** les lignes concernées, sélectionnez la colonne, **puis** calculez la statistique (voir [**Une statistique sur une partie des données**](/cours/rencontre11?onglet=pandasgrouper)). Affichez les montants avec 2 décimales.
+
                 1. Chargez les données dans un *DataFrame*.
-                2. Calculez et affichez la **facture moyenne** (`total_bill`) par jour de la semaine.
+                2. Calculez et affichez la **facture moyenne** (`total_bill`) du samedi (`"Sat"`) et du dimanche (`"Sun"`).
 
                 Résultat attendu :
                 ```
-                day
-                Fri     17.151579
-                Sat     20.441379
-                Sun     21.410000
-                Thur    17.682742
-                Name: total_bill, dtype: float64
+                Facture moyenne le samedi : 20.44 $
+                Facture moyenne le dimanche : 21.41 $
                 ```
 
-                3. Calculez et affichez le **total des pourboires** (`tip`) par moment de la journée (dîner/lunch).
+                3. Calculez et affichez le **total des pourboires** (`tip`) du souper (`"Dinner"`) et du dîner (`"Lunch"`).
 
                 Résultat attendu :
                 ```
-                time
-                Dinner    546.07
-                Lunch     185.51
-                Name: tip, dtype: float64
+                Total des pourboires au souper : 546.07 $
+                Total des pourboires au dîner : 185.51 $
                 ```
 
-                4. Calculez et affichez la **taille moyenne du groupe** (`size`) par jour de la semaine.
+                4. Calculez et affichez la **facture moyenne** des tables fumeurs (`smoker` vaut `"Yes"`) et non-fumeurs (`"No"`).
 
                 Résultat attendu :
                 ```
-                day
-                Fri     2.105263
-                Sat     2.517241
-                Sun     2.842105
-                Thur    2.451613
-                Name: size, dtype: float64
+                Facture moyenne des fumeurs : 20.76 $
+                Facture moyenne des non-fumeurs : 19.19 $
                 ```
 
-                5. Calculez et affichez le **nombre de repas** par sexe (`sex`).
+                5. Calculez et affichez la **taille moyenne du groupe** (`size`) pour chaque jour présent dans le fichier. Utilisez une boucle `for` sur la liste `["Thur", "Fri", "Sat", "Sun"]` plutôt que de répéter le même code 4 fois.
+
+                Résultat attendu :
+                ```
+                Taille moyenne du groupe le Thur : 2.45 personnes
+                Taille moyenne du groupe le Fri : 2.11 personnes
+                Taille moyenne du groupe le Sat : 2.52 personnes
+                Taille moyenne du groupe le Sun : 2.84 personnes
+                ```
+
+                6. Affichez le **nombre de repas** selon le sexe de la personne qui a payé (`sex`) avec `value_counts()`.
 
                 Résultat attendu :
                 ```
                 sex
-                Female     87
                 Male      157
-                Name: total_bill, dtype: int64
+                Female     87
+                Name: count, dtype: int64
                 ```
 
-                6. Calculez et affichez la **facture moyenne** par statut fumeur (`smoker`).
-
-                Résultat attendu :
-                ```
-                smoker
-                No     19.188278
-                Yes    20.756344
-                Name: total_bill, dtype: float64
-                ```
+                :::warning ⚠️ Vérifiez que vous avez bien filtré
+                Si toutes vos moyennes sont identiques (par exemple 19.79 $ pour chaque jour), c'est que vous avez calculé la statistique sur **tout** le *DataFrame* : le filtre a été oublié ou n'a pas été utilisé à l'étape suivante.
+                :::
 
                 En observant ces résultats, répondez aux questions suivantes :
-                - Quel jour de la semaine génère les factures les plus élevées? Et le plus faibles?
-                - Le dîner ou le lunch génère-t-il plus de pourboires au total? Pourquoi selon vous?
+                - Le samedi ou le dimanche génère-t-il les factures les plus élevées?
+                - Le souper ou le dîner génère-t-il plus de pourboires au total? Pourquoi selon vous?
                 - Est-ce que les fumeurs dépensent plus en moyenne que les non-fumeurs?
                 - Quel jour vient-on en plus grand groupe? Est-ce cohérent avec la facture moyenne de ce jour?
-                - Les hommes ou les femmes viennent-ils manger plus souvent au restaurant?
+                - Les hommes ou les femmes paient-ils plus souvent l'addition dans ce jeu de données?
 
                 :::note Notions visées
-                Pandas, regroupement `groupby()`, fonctions d'agrégation (`mean`, `sum`, `count`), interprétation de résultats
+                Pandas, filtrage avant un calcul, statistiques (`mean`, `sum`), `value_counts()`, interprétation de résultats
                 :::
 
                 ::::
@@ -2432,7 +2733,7 @@ import validationR11 from "@site/src/data/validations/r11";
                 ```
 
                 :::note Notions visées
-                Création d'un *DataFrame* depuis un dictionnaire, valeurs manquantes `dropna()`, `fillna()`, `mean`/`median`, suppression de doublons `drop_duplicates()`, sélection de colonnes et de lignes `loc`, `iloc`, `head()`
+                Création d'un *DataFrame* depuis un dictionnaire, valeurs manquantes `dropna()`, `fillna()`, `mean`/`median`, suppression de doublons `drop_duplicates()`, sélection de colonnes, `head()`
                 :::
 
                 ::::

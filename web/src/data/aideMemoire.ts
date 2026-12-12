@@ -79,8 +79,8 @@ export const SUGGESTIONS: Readonly<Record<string, string>> = {
   ...tous(
     "rencontre11",
     [
-      "data", "pandas", "pandasfiltrer", "pandasselectionner", "pandasparcourir", "pandasnettoyer",
-      "pandastransformer", "pandasgrouper", "pandasexporter", "pandasvisualiser",
+      "data", "pandas", "pandasfiltrer", "pandastrier", "pandasselectionner", "pandasparcourir",
+      "pandasordre", "pandasnettoyer", "pandastransformer", "pandasgrouper", "pandasvisualiser",
     ],
     "pandas"
   ),

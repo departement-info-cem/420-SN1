@@ -1,0 +1,9 @@
+numero,symbole,nom,masse_atomique,etat,famille,point_fusion_C,electronegativite
+1,H,Hydrogène,1.008,Gaz,Non-métal,-259.16,2.2
+8,O,Oxygène,15.999,Gaz,Non-métal,-218.79,3.44
+11,Na,Sodium,22.99,Solide,Métal alcalin,97.79,0.93
+17,Cl,Chlore,35.45,Gaz,Halogène,-101.5,3.16
+18,Ar,Argon,39.948,Gaz,Gaz noble,-189.34,
+26,Fe,Fer,55.845,Solide,Métal de transition,1538.0,1.83
+35,Br,Brome,79.904,Liquide,Halogène,-7.2,2.96
+80,Hg,Mercure,200.59,Liquide,Métal de transition,-38.83,2.0

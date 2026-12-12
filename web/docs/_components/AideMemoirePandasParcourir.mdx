@@ -3,8 +3,5 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 | Opération | Syntaxe | Description |
 |---|---|---|
 | Importer Pandas | <C><K>import</K> pandas <K>as</K> pd</C> | Convention universelle |
-| Parcourir ligne par ligne | <C><K>for</K> index, row <K>in</K> df.<F>iterrows</F>():</C> | À chaque tour : <C>index</C> = numéro de la ligne, <C>row</C> = **toute la ligne** (une Series) |
-| Accéder à une valeur de la ligne | <C>row[<S>"Console"</S>]</C> | Valeur de la colonne <C><S>"Console"</S></C> **pour la ligne courante** (comme une clé de dictionnaire) |
-| Parcourir une colonne | <C><K>for</K> val <K>in</K> df[<S>"Console"</S>]:</C> | À chaque tour : <C>val</C> = **une seule valeur** de la colonne |
-| Parcourir une Series avec son index | <C><K>for</K> cle, val <K>in</K> serie.<F>items</F>():</C> | À chaque tour : <C>cle</C> = étiquette (index), <C>val</C> = valeur (ex. : résultat d'un <C>.<F>groupby</F>()</C>) |
-| Convertir en liste | <C>df[<S>"Console"</S>].<F>tolist</F>()</C> | Retourne une liste Python ordinaire |
+| Parcourir un DataFrame ligne par ligne | <C><K>for</K> index, row <K>in</K> df_gaz.<F>iterrows</F>():</C> <br/> <C>{"\u00a0\u00a0\u00a0\u00a0"}<F>print</F>(<S>f"</S>{"{"}row[<S>'nom'</S>]{"}"}<S> : </S>{"{"}row[<S>'masse_atomique'</S>]{"}"}<S> u"</S>)</C> | Un tour par ligne : <C>row</C> contient toute la ligne, et <C>row[<S>'nom'</S>]</C> donne sa valeur dans la colonne <C>nom</C> |
+| Parcourir une colonne (Series) valeur par valeur | <C><K>for</K> n <K>in</K> df_gaz[<S>"nom"</S>]:</C> <br/> <C>{"\u00a0\u00a0\u00a0\u00a0"}<F>print</F>(n)</C> | Un tour par valeur : <C>n</C> contient une valeur de la colonne (<C><S>"Hydrogène"</S></C>, puis <C><S>"Oxygène"</S></C>, …) |

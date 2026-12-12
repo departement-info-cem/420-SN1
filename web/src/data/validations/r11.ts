@@ -55,7 +55,7 @@ def obtenir_dataframe():
     {
       id: "pd-nunique",
       notion: "Compter les valeurs distinctes avec nunique()",
-      lien: "?onglet=pandas",
+      lien: "?onglet=pandasgrouper",
       justification: l(
         "Vérifie que vous savez que `nunique()` compte les valeurs **distinctes** d'une colonne,",
         "**sans** compter les valeurs manquantes (`NaN`).",
@@ -79,7 +79,7 @@ print(resultat)
     {
       id: "pd-unique",
       notion: "unique() et les valeurs manquantes",
-      lien: "?onglet=pandas",
+      lien: "?onglet=pandasgrouper",
       justification: l(
         "Vérifie la différence avec la question précédente : `unique()` retourne les valeurs distinctes",
         "**y compris** `NaN`. Sa longueur peut donc différer de `nunique()`.",
@@ -154,7 +154,7 @@ print(resultat)
       lien: "?onglet=pandasfiltrer",
       justification: l(
         "Vérifie que vous savez enchaîner les étapes : filtrer avec `isin(liste)`, calculer un maximum,",
-        "puis retrouver la ou les lignes qui ont cette valeur. `values[0]` prend la **première** d'entre elles.",
+        "puis retrouver la ou les lignes qui ont cette valeur. `tolist()[0]` prend la **première** d'entre elles.",
       ),
       variantes: [
         {
@@ -163,13 +163,13 @@ df_formatif = obtenir_dataframe()
 liste = ["Eau", "Base", "Ethanol"]
 m = df_formatif[df_formatif["substance"].isin(liste)]["temp"].max()
 resultat = df_formatif[df_formatif["temp"] == m]
-print(resultat["id"].values[0])
+print(resultat["id"].tolist()[0])
 `,
           reponse: "40",
           explication: l(
             "1. Lignes d'Eau, de Base ou d'Ethanol : températures 20, 20, 22, 18, 22 et 19.",
             "2. `m` → la plus grande : 22.",
-            "3. Les lignes à 22 °C ont les id 40 et 70 ; `values[0]` prend la première : `40`.",
+            "3. Les lignes à 22 °C ont les id 40 et 70 ; `tolist()[0]` prend la première : `40`.",
           ),
         },
       ],
@@ -177,7 +177,7 @@ print(resultat["id"].values[0])
     {
       id: "pd-trier-parcourir",
       notion: "Trier, garder les premières lignes et parcourir",
-      lien: "?onglet=pandasparcourir",
+      lien: "?onglet=pandasordre",
       justification: l(
         "Vérifie que vous savez suivre une chaîne d'opérations : filtrer (`!=`), trier en ordre décroissant",
         "(`ascending=False`), garder 3 lignes (`head(3)`), puis parcourir avec `iterrows()`.",
@@ -258,28 +258,28 @@ print(resultat)
       ],
     },
 
-    // ─────────────────────────────────────────────────────────────── Nettoyer / Statistiques
+    // ─────────────────────────────────────────────────────────────── Ordre des opérations / Nettoyer
     {
-      id: "pd-fillna-groupby",
-      notion: "Remplacer les valeurs manquantes, puis regrouper",
-      lien: "?onglet=pandasnettoyer",
+      id: "pd-ordre-head-tri",
+      notion: "Ordre des opérations : head() avant ou après le tri",
+      lien: "?onglet=pandasordre",
       justification: l(
-        "Vérifie que vous savez que `fillna(\"inconnu\")` remplace les `NaN` par une vraie valeur :",
-        "après ce remplacement, « inconnu » devient un **groupe** comme les autres dans `groupby`.",
+        "Vérifie que vous savez que `head(n)` garde les `n` lignes **du haut, dans l'ordre actuel** :",
+        "si on coupe avant de trier, on trie seulement les premières lignes du fichier.",
+        "Le résultat est faux, mais aucune erreur n'est affichée.",
       ),
       variantes: [
         {
           code: `
 df_formatif = obtenir_dataframe()
-df_formatif["substance"] = df_formatif["substance"].fillna("inconnu")
-resultat = len(df_formatif.groupby("substance").groups.keys())
-print(resultat)
+resultat = df_formatif.head(4).sort_values(by="ph", ascending=False)
+print(resultat["id"].tolist()[0])
 `,
-          reponse: "5",
+          reponse: "40",
           explication: l(
-            "1. Le `NaN` de la colonne `substance` devient `\"inconnu\"`.",
-            "2. `groupby(\"substance\")` crée un groupe par valeur : Acide, Base, Eau, Ethanol, inconnu.",
-            "3. Affichage : `5`.",
+            "1. `head(4)` garde les 4 premières lignes : id 10, 20, 30 et 40 (pH 7.0, 3.5, 7.0 et 11.2).",
+            "2. Le tri décroissant sur `ph` place l'id 40 (pH 11.2) en premier.",
+            "3. Affichage : `40`. Attention : le pH le plus élevé du DataFrame est 12.5 (id 70), mais cette ligne a été retirée par `head(4)` **avant** le tri.",
           ),
         },
       ],

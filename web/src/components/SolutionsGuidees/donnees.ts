@@ -551,12 +551,6 @@ export const solutionsGuidees: SolutionsRencontre[] = [
             format: "video",
           },
           {
-            id: "r11-groupby-et-moyenne",
-            titre: "groupby et moyenne",
-            url: "https://youtu.be/ojGejHpxzzI",
-            format: "video",
-          },
-          {
             id: "r11-nettoyage-et-selection-de-donnees",
             titre: "Nettoyage et sélection de données",
             url: "https://youtu.be/30E8zQ24Y0o",

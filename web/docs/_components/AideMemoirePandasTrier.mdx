@@ -1,0 +1,10 @@
+import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
+
+| Opération | Syntaxe | Description |
+|---|---|---|
+| Importer Pandas | <C><K>import</K> pandas <K>as</K> pd</C> | Convention universelle |
+| Trier croissant | <C>df_trie = df.<F>sort_values</F>(by=<S>"point_fusion_C"</S>)</C> | Du plus petit au plus grand (A → Z pour du texte) |
+| Trier décroissant | <C>df_trie = df.<F>sort_values</F>(by=<S>"masse_atomique"</S>, ascending=<K>False</K>)</C> | Du plus grand au plus petit |
+| Trier sur 2 colonnes | <C>df_trie = df.<F>sort_values</F>(by=[<S>"etat"</S>, <S>"nom"</S>])</C> | Par <C>etat</C>, puis par <C>nom</C> à égalité |
+| Les *n* plus grands | <C>df_top3 = df.<F>sort_values</F>(by=<S>"masse_atomique"</S>, ascending=<K>False</K>).<F>head</F>(<N>3</N>)</C> | **Trier d'abord**, couper ensuite |
+| Les *n* plus grands en plusieurs étapes | <C>df_trie = df.<F>sort_values</F>(by=<S>"masse_atomique"</S>, ascending=<K>False</K>)</C> <br/> <C>df_top3 = df_trie.<F>head</F>(<N>3</N>)</C> | Même résultat; on peut vérifier <C>df_trie</C> avant de couper |
