@@ -9,10 +9,10 @@ import styles from "./styles.module.css";
 
 /** Contenu chargé seulement pour un·e enseignant·e : l'écoute Firestore ne démarre pas pour les autres. */
 function Contenu(): JSX.Element {
-  const { retroactions, chargement, erreur, synchro } = useRetroactions();
+  const { retroactions, chargement, erreur, synchro, actualiser } = useRetroactions();
   if (erreur) return <p className={styles.message}>{erreur}</p>;
   if (chargement) return <p className={`${styles.message} ${styles.transparence}`}>Chargement des rétroactions…</p>;
-  return <Visionneuse retroactions={retroactions} synchro={synchro} />;
+  return <Visionneuse retroactions={retroactions} synchro={synchro} actualiser={actualiser} />;
 }
 
 /**

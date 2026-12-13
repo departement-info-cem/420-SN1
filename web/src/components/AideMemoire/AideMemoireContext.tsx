@@ -68,7 +68,7 @@ function sansElement(a: AideMemoire, ref: string): AideMemoire {
 }
 
 /** Délai sans modification avant l'envoi : une rafale de changements (note tapée, glisser) = une seule écriture. */
-const DELAI_ENVOI = 800;
+const DELAI_ENVOI = 2000;
 /** Nouvel essai après une erreur passagère (réseau). */
 const DELAI_NOUVEL_ESSAI = 5000;
 /** Erreurs qui ne se régleront pas d'elles-mêmes : pas de nouvel essai. */

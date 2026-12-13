@@ -66,9 +66,12 @@ function filtreActif(options: string[], exclus: string[]): boolean {
 export default function Visionneuse({
   retroactions,
   synchro,
+  actualiser,
 }: {
   retroactions: Retroaction[];
   synchro: number | null;
+  /** Resynchronisation complète depuis Firestore (vide la copie locale puis relit tout). */
+  actualiser?: () => void;
 }): JSX.Element {
   // Axe de la chronologie : jusqu'à l'ouverture de la page, depuis la plus ancienne rétroaction (90 jours au moins),
   // pour que « Tout » couvre vraiment toutes les rétroactions (et corresponde au résumé du composant <Feedback />).
@@ -254,6 +257,16 @@ export default function Visionneuse({
             </svg>
             .csv
           </button>
+          {actualiser && (
+            <button
+              type="button"
+              className={styles.boutonOutil}
+              onClick={actualiser}
+              title="Relire toutes les rétroactions depuis Firestore (les nouvelles rétroactions des autres appareils n'apparaissent qu'après une resynchronisation complète)"
+            >
+              ⟳ Actualiser
+            </button>
+          )}
           {synchro && (
             <span className={styles.synchro} title={`Mis à jour le ${new Date(synchro).toLocaleString("fr-CA")}`}>
               ⟳ {new Date(synchro).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })}

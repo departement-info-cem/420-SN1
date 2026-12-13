@@ -106,9 +106,20 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
   }, []);
 
   const deconnecter = useCallback(async () => {
+    const uid = etat.uid;
+    const courriel = etat.courriel;
     const services = await chargerServices();
     await services.deconnecter();
-  }, []);
+    // On efface les copies locales de l'utilisateur qui se déconnecte (postes partagés du cégep).
+    services.nettoyerFichesOrphelines(uid);
+    services.effacerCopieRetroactions(uid);
+    services.effacerCopieVueRetroactions();
+    // Le cache journalier d'autorisation survit à la déconnexion sans cela : un rôle changé
+    // en plein journée resterait affiché jusqu'à demain (voir services.ts, lireAutorisation).
+    services.oublierCacheAutorisation(courriel);
+    services.viderCacheFirestore();
+    window.location.reload();
+  }, [etat.uid, etat.courriel]);
 
   const valeur = useMemo<EtatCompte>(
     () => ({ ...etat, horsLigne, demarrer, majProfil, deconnecter }),

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { chargerServices } from "../Compte/CompteContext";
 import { normaliser, type Retroaction } from "./donnees";
 
@@ -8,11 +8,14 @@ export interface EtatRetroactions {
   erreur: string | null;
   /** Heure de la dernière mise à jour reçue de Firestore. */
   synchro: number | null;
+  /** Resynchronisation complète (bouton « Actualiser ») : vide la copie locale et relit tout. */
+  actualiser: () => void;
 }
 
 /**
- * Suit la collection retroactions en temps réel (enseignants seulement, voir firestore.rules).
- * Rien n'est gardé dans le navigateur après la visite : pas de cache local des commentaires.
+ * Charge la visionneuse enseignant·e : la copie locale (localStorage) est servie immédiatement,
+ * puis une requête delta (rétroactions modifiées depuis la dernière visite) la complète. Plus d'écoute en
+ * continu de toute la collection : chaque visite ne coûte qu'une petite requête delta, souvent vide.
  * Les rétroactions des enseignants (envoyées avant qu'elles leur soient interdites) sont écartées.
  */
 export function useRetroactions(): EtatRetroactions {
@@ -21,15 +24,25 @@ export function useRetroactions(): EtatRetroactions {
     chargement: true,
     erreur: null,
     synchro: null,
+    actualiser: () => {},
   });
+  const servicesRef = useRef<Awaited<ReturnType<typeof chargerServices>> | null>(null);
+  const [rechargement, setRechargement] = useState(0);
+
+  const actualiser = useCallback(() => {
+    servicesRef.current?.effacerCopieVueRetroactions();
+    setEtat((precedent) => ({ ...precedent, chargement: true }));
+    setRechargement((n) => n + 1);
+  }, []);
 
   useEffect(() => {
-    let arreter: (() => void) | null = null;
     let actif = true;
+    let arreter: (() => void) | null = null;
     void chargerServices().then(async (services) => {
+      servicesRef.current = services;
       const enseignants = await services.lireCourrielsEnseignants().catch(() => new Set<string>());
       if (!actif) return;
-      arreter = services.ecouterRetroactions(
+      arreter = services.chargerRetroactionsEnseignants(
         (documents) =>
           setEtat({
             retroactions: documents
@@ -38,6 +51,7 @@ export function useRetroactions(): EtatRetroactions {
             chargement: false,
             erreur: null,
             synchro: Date.now(),
+            actualiser,
           }),
         (erreur) => {
           console.error("Lecture des rétroactions impossible :", erreur);
@@ -57,7 +71,7 @@ export function useRetroactions(): EtatRetroactions {
       actif = false;
       arreter?.();
     };
-  }, []);
+  }, [rechargement, actualiser]);
 
   return etat;
 }

@@ -16,16 +16,26 @@ import {
 import {
   addDoc,
   collection,
+  count,
   doc,
   getDoc,
   deleteDoc,
   getDocs,
+  getCountFromServer,
   getFirestore,
+  initializeFirestore,
+  limit,
   onSnapshot,
+  orderBy,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   query,
   serverTimestamp,
   setDoc,
+  terminate,
+  Timestamp,
   updateDoc,
+  clearIndexedDbPersistence,
   where,
 } from "firebase/firestore";
 import { normaliserExercice } from "../Exercices/normaliser";
@@ -40,7 +50,83 @@ const app = getApps()[0] ?? initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 auth.languageCode = "fr";
 void setPersistence(auth, browserLocalPersistence);
-const db = getFirestore(app);
+
+/**
+ * Cache Firestore persistant (IndexedDB) partagé entre les onglets : les lectures répétées
+ * pendant une session sont servies depuis le disque au lieu de consommer le quota Firestore.
+ * Si IndexedDB n'est pas disponible (navigation privée, quota), on retombe sur le cache en mémoire.
+ */
+function creerFirestore() {
+  try {
+    return initializeFirestore(app, {
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    });
+  } catch (erreur) {
+    console.warn("Cache persistant indisponible, cache en mémoire :", erreur);
+    return getFirestore(app);
+  }
+}
+const db = creerFirestore();
+
+/**
+ * Vide le cache local après la déconnexion : le compte suivant ne doit pas retrouver les données
+ * du précédent. L'instance doit être terminée avant clearIndexedDbPersistence; on recharge la page
+ * ensuite pour repartir d'une instance neuve.
+ */
+export async function viderCacheFirestore(): Promise<void> {
+  try {
+    await terminate(db);
+    await clearIndexedDbPersistence(db);
+  } catch (erreur) {
+    console.warn("Vidage du cache Firestore impossible :", erreur);
+  }
+}
+
+/**
+ * Cache journalier dans localStorage : certaines lectures (autorisation, profil, consentement)
+ * ne changent pas d'une visite à l'autre; on ne les refait qu'une fois par jour au lieu de à chaque page.
+ * Les écritures qui touchent une donnée liée invalident immédiatement leur entrée.
+ */
+function jourCourant(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function lireCacheJournalier<T>(cle: string): { v: T | null } | null {
+  try {
+    const brut = window.localStorage.getItem(`sn1-cache-journalier-${cle}`);
+    if (brut === null) return null;
+    const entree = JSON.parse(brut) as { j: string; v: T | null };
+    return entree.j === jourCourant() ? { v: entree.v } : null;
+  } catch {
+    return null;
+  }
+}
+
+function ecrireCacheJournalier<T>(cle: string, v: T | null): void {
+  try {
+    window.localStorage.setItem(`sn1-cache-journalier-${cle}`, JSON.stringify({ j: jourCourant(), v }));
+  } catch {
+    /* localStorage plein ou indisponible : on relira Firestore demain */
+  }
+}
+
+function effacerCacheJournalier(cle: string): void {
+  try {
+    window.localStorage.removeItem(`sn1-cache-journalier-${cle}`);
+  } catch {
+    /* rien à faire */
+  }
+}
+
+async function avecCacheJournalier<T>(cle: string, charger: () => Promise<T | null>, nullValide = true): Promise<T | null> {
+  const cache = lireCacheJournalier<T>(cle);
+  if (cache !== null) return cache.v;
+  const valeur = await charger();
+  // `nullValide` : une absence (null) peut être légitime (profil pas encore créé) ou transitoire
+  // (autorisation pas encore accordée) — dans le second cas, mieux vaut ne pas la mémoriser.
+  if (valeur !== null || nullValide) ecrireCacheJournalier(cle, valeur);
+  return valeur;
+}
 
 export type { User };
 
@@ -128,19 +214,39 @@ export function messageErreur(erreur: unknown): string {
 // ── Autorisations (gérées par les enseignants dans la console Firebase) ───────
 
 export async function lireAutorisation(courriel: string): Promise<Autorisation | null> {
-  const snap = await getDoc(doc(db, "autorisations", courriel));
-  return snap.exists() ? (snap.data() as Autorisation) : null;
+  // Une fois par jour suffit; une autorisation accordée après le cache se verra demain (ou à la déconnexion).
+  // `nullValide = false` : l'absence est transitoire (autorisation pas encore accordée) — mieux vaut ne pas la
+  // mémoriser, sinon un étudiant ajouté en plein journée attendrait demain pour entrer.
+  return avecCacheJournalier(
+    `autorisation-${courriel}`,
+    async () => {
+      const snap = await getDoc(doc(db, "autorisations", courriel));
+      return snap.exists() ? (snap.data() as Autorisation) : null;
+    },
+    false,
+  );
+}
+
+/**
+ * Oublie le cache journalier d'une autorisation (appelé à la déconnexion, voir CompteContext) :
+ * sans cela, un rôle changé en plein journée resterait affiché sur cette machine jusqu'à demain.
+ */
+export function oublierCacheAutorisation(courriel?: string | null): void {
+  if (courriel) effacerCacheJournalier(`autorisation-${courriel}`);
 }
 
 // ── Profils ────────────────────────────────────────────────────────────────────
 
 export async function lireProfil(uid: string): Promise<Profil | null> {
-  const snap = await getDoc(doc(db, "profils", uid));
-  return snap.exists() ? (snap.data() as Profil) : null;
+  return avecCacheJournalier(`profil-${uid}`, async () => {
+    const snap = await getDoc(doc(db, "profils", uid));
+    return snap.exists() ? (snap.data() as Profil) : null;
+  });
 }
 
-export function enregistrerProfil(uid: string, profil: Profil): Promise<void> {
-  return setDoc(doc(db, "profils", uid), { ...profil, majLe: serverTimestamp() });
+export async function enregistrerProfil(uid: string, profil: Profil): Promise<void> {
+  await setDoc(doc(db, "profils", uid), { ...profil, majLe: serverTimestamp() });
+  ecrireCacheJournalier(`profil-${uid}`, profil);
 }
 
 // ── Aide-mémoire personnalisé (src/components/AideMemoire) ────────────────────
@@ -209,9 +315,41 @@ export function ecouterProgression(
   );
 }
 
-// La fiche progression/{uid} (courriel de la session) est écrite une fois par session : les règles s'en
-// servent pour retrouver le groupe de l'étudiant quand un enseignant lit ses exercices.
-const fichesEcrites = new Set<string>();
+// La fiche progression/{uid} (courriel de la session) est écrite une fois par appareil : les règles s'en
+// servent pour retrouver le groupe de l'étudiant quand un enseignant lit ses exercices. La trace est gardée
+// dans localStorage (par appareil) pour ne pas réécrire la fiche à chaque nouvelle page ouverte.
+function ficheDejaEcrite(uid: string): boolean {
+  try {
+    return window.localStorage.getItem(`sn1-fiche-${uid}`) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function marquerFicheEcrite(uid: string): void {
+  try {
+    window.localStorage.setItem(`sn1-fiche-${uid}`, "1");
+  } catch {
+    /* localStorage indisponible : la fiche sera réécrite, pas grave */
+  }
+}
+
+/** Supprime les traces `sn1-fiche-*` des autres uid (appelé à la déconnexion); celui de la session est conservé. */
+export function nettoyerFichesOrphelines(uidDeLaSession?: string | null): void {
+  try {
+    const aGarder: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const cle = window.localStorage.key(i);
+      if (cle !== null && cle.startsWith("sn1-fiche-")) aGarder.push(cle);
+    }
+    for (const cle of aGarder) {
+      if (uidDeLaSession != null && cle === `sn1-fiche-${uidDeLaSession}`) continue;
+      window.localStorage.removeItem(cle);
+    }
+  } catch {
+    /* rien à faire */
+  }
+}
 
 export async function enregistrerProgression(
   uid: string,
@@ -220,10 +358,9 @@ export async function enregistrerProgression(
   id: string,
   donnees: string,
 ): Promise<void> {
-  const cleFiche = `${uid}:${courriel}`;
-  if (!fichesEcrites.has(cleFiche)) {
+  if (!ficheDejaEcrite(uid)) {
     await setDoc(doc(db, "progression", uid), { courriel, majLe: serverTimestamp() });
-    fichesEcrites.add(cleFiche);
+    marquerFicheEcrite(uid);
   }
   await setDoc(doc(db, "progression", uid, type, id), {
     version: 1,
@@ -313,22 +450,43 @@ export interface EtudiantDuGroupe {
 /**
  * Étudiants des groupes donnés (autorisations/{courriel}, rôle étudiant), avec l'uid et le surnom de leur profil
  * quand il existe. Réservé aux enseignants (firestore.rules : lecture de autorisations et profils).
+ * Les requêtes sont ciblées par groupe (index composé (role, groupe)) et les profils sont chargés par lots
+ * de 30 adresses, au lieu de lire toute la collection autorisations puis toute la collection profils.
  */
 export async function lireEtudiantsDesGroupes(groupes: string[]): Promise<EtudiantDuGroupe[]> {
-  const [autorisations, profils] = await Promise.all([
-    getDocs(query(collection(db, "autorisations"), where("role", "==", "etudiant"))),
-    getDocs(collection(db, "profils")),
-  ]);
-  const profilParCourriel = new Map<string, { uid: string; surnom?: string }>();
-  profils.forEach((p) => {
-    const d = p.data();
-    if (typeof d.courriel === "string") profilParCourriel.set(d.courriel, { uid: p.id, surnom: typeof d.surnom === "string" ? d.surnom : undefined });
+  const lots = await Promise.all(
+    groupes.map((g) =>
+      getDocs(query(collection(db, "autorisations"), where("role", "==", "etudiant"), where("groupe", "==", g))),
+    ),
+  );
+  const courriels: string[] = [];
+  lots.forEach((lot) => {
+    lot.forEach((a) => {
+      courriels.push(a.id);
+    });
   });
+  // Profils par lots de 30 (la clause « in » de Firestore en accepte au plus 30).
+  const profilsParCourriel = new Map<string, { uid: string; surnom?: string }>();
+  for (let i = 0; i < courriels.length; i += 30) {
+    const lot = courriels.slice(i, i + 30);
+    if (lot.length === 0) continue;
+    const snap = await getDocs(query(collection(db, "profils"), where("courriel", "in", lot)));
+    snap.forEach((p) => {
+      const d = p.data();
+      if (typeof d.courriel === "string") {
+        profilsParCourriel.set(d.courriel, { uid: p.id, surnom: typeof d.surnom === "string" ? d.surnom : undefined });
+      }
+    });
+  }
   const etudiants: EtudiantDuGroupe[] = [];
-  autorisations.forEach((a) => {
-    const groupe = a.data().groupe;
-    if (typeof groupe !== "string" || !groupes.includes(groupe)) return;
-    etudiants.push({ courriel: a.id, groupe, ...profilParCourriel.get(a.id) });
+  lots.forEach((lot) => {
+    lot.forEach((a) => {
+      const donnees = a.data();
+      const groupe = typeof donnees.groupe === "string" ? donnees.groupe : undefined;
+      if (groupe === undefined) return;
+      const profil = profilsParCourriel.get(a.id);
+      etudiants.push({ courriel: a.id, groupe, uid: profil?.uid, surnom: profil?.surnom });
+    });
   });
   return etudiants;
 }
@@ -336,26 +494,30 @@ export async function lireEtudiantsDesGroupes(groupes: string[]): Promise<Etudia
 // ── Consentement à la rétroaction IAG (consentements/{uid}) ────────────────────────
 
 export async function lireConsentement(uid: string): Promise<Consentement | null> {
-  const snap = await getDoc(doc(db, "consentements", uid));
-  if (!snap.exists()) return null;
-  const d = snap.data();
-  if (typeof d.retroactionIag !== "boolean") return null;
-  return { retroactionIag: d.retroactionIag, decideLe: typeof d.decideLe?.toMillis === "function" ? d.decideLe.toMillis() : 0 };
+  return avecCacheJournalier(`consentement-${uid}`, async () => {
+    const snap = await getDoc(doc(db, "consentements", uid));
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    if (typeof d.retroactionIag !== "boolean") return null;
+    return { retroactionIag: d.retroactionIag, decideLe: typeof d.decideLe?.toMillis === "function" ? d.decideLe.toMillis() : 0 };
+  });
 }
 
-export function enregistrerConsentement(uid: string, courriel: string, retroactionIag: boolean): Promise<void> {
-  return setDoc(doc(db, "consentements", uid), {
+export async function enregistrerConsentement(uid: string, courriel: string, retroactionIag: boolean): Promise<void> {
+  await setDoc(doc(db, "consentements", uid), {
     courriel,
     version: 1,
     retroactionIag,
     decideLe: serverTimestamp(),
     majLe: serverTimestamp(),
   });
+  ecrireCacheJournalier<Consentement | null>(`consentement-${uid}`, { retroactionIag, decideLe: Date.now() });
 }
 
 /** Retirer sa décision (droit à l'effacement) : la personne sera de nouveau invitée à choisir. */
-export function supprimerConsentement(uid: string): Promise<void> {
-  return deleteDoc(doc(db, "consentements", uid));
+export async function supprimerConsentement(uid: string): Promise<void> {
+  await deleteDoc(doc(db, "consentements", uid));
+  effacerCacheJournalier(`consentement-${uid}`);
 }
 
 // ── Rétroactions (src/components/Feedback, consultées dans src/components/Retroactions) ──────────────
@@ -388,16 +550,23 @@ export async function enregistrerRetroaction(
   const donnees = { uid, courriel, ...contenu, updatedAt: serverTimestamp(), submittedAt: serverTimestamp() };
   if (id) await setDoc(ref, donnees, { merge: true });
   else await setDoc(ref, { ...donnees, createdAt: serverTimestamp() });
-  // Garde la liste de lireMesRetroactions à jour sans relire Firestore.
+  const maj: MaRetroaction = {
+    id: ref.id,
+    surveyId: contenu.surveyId,
+    rating: contenu.rating,
+    comment: contenu.comment,
+    date: Date.now(),
+  };
+  // Garde la copie locale et la promesse de lireMesRetroactions à jour sans relire Firestore.
+  const copie = lireCopieRetroactions(uid);
+  if (copie) {
+    ecrireCopieRetroactions(uid, {
+      dernierSync: copie.dernierSync,
+      liste: [...copie.liste.filter((r) => r.id !== ref.id), maj],
+    });
+  }
   const liste = mesRetroactions.get(uid);
   if (liste) {
-    const maj: MaRetroaction = {
-      id: ref.id,
-      surveyId: contenu.surveyId,
-      rating: contenu.rating,
-      comment: contenu.comment,
-      date: Date.now(),
-    };
     mesRetroactions.set(uid, liste.then((l) => [...l.filter((r) => r.id !== ref.id), maj]));
   }
   return ref.id;
@@ -416,23 +585,104 @@ export interface MaRetroaction {
 // Une seule requête par chargement du site, partagée par tous les <Feedback /> (une page en a souvent une dizaine).
 const mesRetroactions = new Map<string, Promise<MaRetroaction[]>>();
 
+/**
+ * Copie locale des rétroactions envoyées depuis ce navigateur (localStorage, par uid).
+ * Le composant <Feedback /> est alors servi immédiatement, sans lire Firestore; une requête delta
+ * (updatedAt > dernier sync) rattrage au besoin les envois faits depuis un autre appareil.
+ */
+interface CopieRetroactions {
+  dernierSync: number;
+  liste: MaRetroaction[];
+}
+
+function cleCopieRetroactions(uid: string): string {
+  return `sn1-mes-retroactions-${uid}`;
+}
+
+function lireCopieRetroactions(uid: string): CopieRetroactions | null {
+  try {
+    const brut = window.localStorage.getItem(cleCopieRetroactions(uid));
+    if (brut === null) return null;
+    const copie = JSON.parse(brut) as CopieRetroactions;
+    return Array.isArray(copie.liste) ? copie : null;
+  } catch {
+    return null;
+  }
+}
+
+function ecrireCopieRetroactions(uid: string, copie: CopieRetroactions): void {
+  try {
+    window.localStorage.setItem(cleCopieRetroactions(uid), JSON.stringify(copie));
+  } catch {
+    /* localStorage plein : la copie sera refaite à la prochaine visite */
+  }
+}
+
+export function effacerCopieRetroactions(uid?: string | null): void {
+  try {
+    if (uid != null) {
+      window.localStorage.removeItem(cleCopieRetroactions(uid));
+      return;
+    }
+    const aGarder: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const cle = window.localStorage.key(i);
+      if (cle !== null && cle.startsWith("sn1-mes-retroactions-")) aGarder.push(cle);
+    }
+    for (const cle of aGarder) window.localStorage.removeItem(cle);
+  } catch {
+    /* rien à faire */
+  }
+}
+
+function normaliserRetroactionDoc(id: string, donnees: Record<string, unknown>): MaRetroaction {
+  const envoi = donnees.submittedAt as { toMillis?: () => number } | undefined;
+  return {
+    id,
+    surveyId: typeof donnees.surveyId === "string" ? donnees.surveyId : "",
+    rating: typeof donnees.rating === "number" ? donnees.rating : 0,
+    comment: typeof donnees.comment === "string" ? donnees.comment : "",
+    date: typeof envoi?.toMillis === "function" ? envoi.toMillis() : 0,
+  };
+}
+
+/** Requête delta : seulement les rétroactions modifiées depuis `depuis` (index composé (uid, updatedAt)). */
+async function lireDeltaMesRetroactions(uid: string, depuis: number): Promise<MaRetroaction[]> {
+  const snap = await getDocs(
+    query(collection(db, "retroactions"), where("uid", "==", uid), where("updatedAt", ">", Timestamp.fromMillis(depuis))),
+  );
+  return snap.docs.map((d) => normaliserRetroactionDoc(d.id, d.data()));
+}
+
+async function chargerMesRetroactions(uid: string): Promise<MaRetroaction[]> {
+  const copie = lireCopieRetroactions(uid);
+  if (copie) {
+    // La copie est servie immédiatement; la requête delta rattrape les envois d'un autre appareil.
+    void (async () => {
+      try {
+        const delta = await lireDeltaMesRetroactions(uid, copie.dernierSync);
+        if (delta.length === 0) return;
+        const parId = new Map(copie.liste.map((r) => [r.id, r]));
+        for (const r of delta) parId.set(r.id, r);
+        ecrireCopieRetroactions(uid, { dernierSync: Date.now(), liste: [...parId.values()] });
+      } catch {
+        /* hors-ligne ou règles pas encore déployées : la copie actuelle reste valable */
+      }
+    })();
+    return copie.liste;
+  }
+  // Première visite sur cet appareil : lecture complète, puis la copie sert les fois suivantes.
+  const snap = await getDocs(query(collection(db, "retroactions"), where("uid", "==", uid)));
+  const liste = snap.docs.map((d) => normaliserRetroactionDoc(d.id, d.data()));
+  ecrireCopieRetroactions(uid, { dernierSync: Date.now(), liste });
+  return liste;
+}
+
 /** Rétroactions de la personne connectée (firestore.rules : requête filtrée sur son uid). */
 export function lireMesRetroactions(uid: string): Promise<MaRetroaction[]> {
   let liste = mesRetroactions.get(uid);
   if (!liste) {
-    liste = getDocs(query(collection(db, "retroactions"), where("uid", "==", uid))).then((snap) =>
-      snap.docs.map((d) => {
-        const donnees = d.data();
-        const envoi = donnees.submittedAt;
-        return {
-          id: d.id,
-          surveyId: typeof donnees.surveyId === "string" ? donnees.surveyId : "",
-          rating: typeof donnees.rating === "number" ? donnees.rating : 0,
-          comment: typeof donnees.comment === "string" ? donnees.comment : "",
-          date: typeof envoi?.toMillis === "function" ? envoi.toMillis() : 0,
-        };
-      }),
-    );
+    liste = chargerMesRetroactions(uid);
     // Échec (réseau, règles pas encore déployées) : on réessaiera au prochain composant.
     liste.catch(() => mesRetroactions.delete(uid));
     mesRetroactions.set(uid, liste);
@@ -450,6 +700,77 @@ export function ecouterRetroactions(
     (snap) => rappel(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
     erreur,
   );
+}
+
+/**
+ * La visionneuse enseignant·e est servie depuis une copie locale (localStorage), puis rattrapée par
+ * une requête delta (updatedAt > dernier sync) au lieu d'écouter toute la collection en temps réel.
+ * Les notes internes d'un·e collègue (qui ne modifient pas updatedAt) n'apparaissent qu'à la resynchronisation
+ * complète (« Actualiser ») : les commentaires restent alors dans le navigateur de l'enseignant·e
+ * et sont effacés à la déconnexion.
+ */
+const CLE_VUE_RETROACTIONS = "sn1-vue-retroactions";
+type DocumentVue = Record<string, unknown> & { id: string };
+
+function lireCopieVue(): { dernierSync: number; documents: DocumentVue[] } | null {
+  try {
+    const brut = window.localStorage.getItem(CLE_VUE_RETROACTIONS);
+    if (brut === null) return null;
+    const copie = JSON.parse(brut) as { dernierSync: number; documents: DocumentVue[] };
+    return Array.isArray(copie.documents) ? copie : null;
+  } catch {
+    return null;
+  }
+}
+
+function ecrireCopieVue(copie: { dernierSync: number; documents: DocumentVue[] }): void {
+  try {
+    window.localStorage.setItem(CLE_VUE_RETROACTIONS, JSON.stringify(copie));
+  } catch {
+    /* localStorage plein : la copie sera refaite à la prochaine visite */
+  }
+}
+
+export function effacerCopieVueRetroactions(): void {
+  try {
+    window.localStorage.removeItem(CLE_VUE_RETROACTIONS);
+  } catch {
+    /* rien à faire */
+  }
+}
+
+/**
+ * Charge les rétroactions pour la visionneuse enseignant·e : copie locale immédiate puis requête delta.
+ * Retourne une fonction d'annulation (pas d'écoute en continu : chaque chargement coûte au plus une
+ * requête delta, souvent vide).
+ */
+export function chargerRetroactionsEnseignants(
+  rappel: (documents: DocumentVue[]) => void,
+  erreur: (erreur: unknown) => void,
+): () => void {
+  let actif = true;
+  const copie = lireCopieVue();
+  if (copie) rappel(copie.documents);
+  void (async () => {
+    try {
+      const requete =
+        copie !== null
+          ? query(collection(db, "retroactions"), where("updatedAt", ">", Timestamp.fromMillis(copie.dernierSync)))
+          : query(collection(db, "retroactions"));
+      const snap = await getDocs(requete);
+      if (!actif) return;
+      const parId = new Map<string, DocumentVue>(copie?.documents.map((d) => [d.id, d]) ?? []);
+      snap.docs.forEach((d) => parId.set(d.id, { ...d.data(), id: d.id }));
+      const documents = [...parId.values()];
+      ecrireCopieVue({ dernierSync: Date.now(), documents });
+      rappel(documents);
+    } catch (e) {
+      if (actif) erreur(e);
+    }
+  })();
+  return () => {
+    actif = false;
+  };
 }
 
 /** Note interne d'un enseignant sur une rétroaction. */
@@ -491,31 +812,37 @@ function dateMs(valeur: unknown): number {
 
 /**
  * Rétroactions des étudiant·es pour un sondage (enseignants seulement, voir firestore.rules).
- * Une requête par sondage et par chargement du site : seuls les documents de ce sondage sont lus.
+ * Les requêtes sont des agrégations (5 comptes de notes + 1 compte de commentaires + 1 lecture de la plus
+ * récente) plutôt que la lecture de toutes les réponses : ≈ 8 lectures au lieu de N + 1.
+ *
+ * Attention : l'agrégation ne peut pas filtrer par auteur. Les anciennes rétroactions d'enseignant·es
+ * (envoyées avant que les règles ne leur interdise) doivent être supprimées une fois pour toutes dans
+ * la console Firebase, sinon elles gonflent le résumé.
  */
 export function lireResumeSondage(surveyId: string): Promise<ResumeSondage> {
   let resume = resumes.get(surveyId);
   if (!resume) {
+    const base = () => query(collection(db, "retroactions"), where("surveyId", "==", surveyId));
     resume = Promise.all([
-      getDocs(query(collection(db, "retroactions"), where("surveyId", "==", surveyId))),
-      lireCourrielsEnseignants(),
-    ]).then(([snap, enseignants]) => {
-      const repartition = [0, 0, 0, 0, 0];
-      let somme = 0;
-      let commentaires = 0;
-      let derniere = 0;
-      snap.docs.forEach((d) => {
-        const donnees = d.data();
-        const note = donnees.rating;
-        if (typeof note !== "number" || note < 1 || note > 5) return;
-        if (typeof donnees.courriel === "string" && enseignants.has(donnees.courriel)) return;
-        repartition[Math.round(note) - 1] += 1;
-        somme += note;
-        if (typeof donnees.comment === "string" && donnees.comment.trim()) commentaires += 1;
-        derniere = Math.max(derniere, dateMs(donnees.submittedAt));
-      });
+      getCountFromServer(query(base(), where("rating", "==", 1))),
+      getCountFromServer(query(base(), where("rating", "==", 2))),
+      getCountFromServer(query(base(), where("rating", "==", 3))),
+      getCountFromServer(query(base(), where("rating", "==", 4))),
+      getCountFromServer(query(base(), where("rating", "==", 5))),
+      getCountFromServer(query(base(), where("comment", "!=", ""))),
+      getDocs(query(base(), orderBy("submittedAt", "desc"), limit(1))),
+    ]).then(([n1, n2, n3, n4, n5, commentaires, derniere]) => {
+      const repartition = [n1.data().count, n2.data().count, n3.data().count, n4.data().count, n5.data().count];
       const nombre = repartition.reduce((s, n) => s + n, 0);
-      return { nombre, moyenne: nombre ? somme / nombre : 0, commentaires, repartition, derniere: derniere || null };
+      const somme = repartition.reduce((s, n, i) => s + n * (i + 1), 0);
+      const snap = derniere.docs[0];
+      return {
+        nombre,
+        moyenne: nombre ? somme / nombre : 0,
+        commentaires: commentaires.data().count,
+        repartition,
+        derniere: snap ? dateMs(snap.data().submittedAt) || null : null,
+      };
     });
     resume.catch(() => resumes.delete(surveyId));
     resumes.set(surveyId, resume);

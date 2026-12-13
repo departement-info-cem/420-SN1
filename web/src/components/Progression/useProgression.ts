@@ -18,7 +18,7 @@ export type EtatProgression = "horsLigne" | "connexion" | "refuse" | "chargement
 export type Enregistrement = "inactif" | "enCours" | "enregistre" | "erreur";
 
 // Envoi regroupé : une trace se modifie à chaque frappe.
-const DELAI_ENVOI = 800;
+const DELAI_ENVOI = 2000;
 const DELAI_NOUVEL_ESSAI = 5000;
 // Erreurs qu'un nouvel essai ne corrigera pas.
 const ERREURS_DEFINITIVES = ["permission-denied", "unauthenticated", "invalid-argument", "failed-precondition"];
