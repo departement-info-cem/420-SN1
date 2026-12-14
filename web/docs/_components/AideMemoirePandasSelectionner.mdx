@@ -3,9 +3,9 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 | Opération | Syntaxe | Type retourné |
 |---|---|---|
 | Importer Pandas | <C><K>import</K> pandas <K>as</K> pd</C> | Convention universelle |
-| Plusieurs colonnes | <C>df_selection = df[[<S>"nom"</S>, <S>"masse_atomique"</S>]]</C> | Nouveau DataFrame avec seulement ces colonnes, pour **garder et afficher** |
-| Une colonne (Series) | <C>masses = df[<S>"masse_atomique"</S>]</C> | Series : une colonne seule, pour **calculer** ou **poser une question** |
-| Une colonne (DataFrame) | <C>df_selection = df[[<S>"nom"</S>]]</C> | DataFrame |
-| Convertir en liste | <C>noms = df[<S>"nom"</S>].<F>tolist</F>()</C> | Liste Python |
-| Premier élément d'une colonne | <C>premier = df[<S>"nom"</S>].<F>tolist</F>()[<N>0</N>]</C> | Une valeur |
+| Sélectionner plusieurs colonnes | <C>df_selection = df[[<S>"nom"</S>, <S>"masse_atomique"</S>]]</C> | Nouveau DataFrame<br/> ⚠️ **Doubles crochets** `[[ ]]` : une liste de noms |
+| Sélectionner une colonne (DataFrame) | <C>df_selection = df[[<S>"nom"</S>]]</C> | Nouveau DataFrame <br/> ⚠️ **Doubles crochets** `[[ ]]` : une liste d'un seul nom |
+| Sélectionner une colonne (Series) | <C>masses = df[<S>"masse_atomique"</S>]</C> | Nouvelle Serie<br/> ⚠️ **Crochets simples** `[ ]` : un seul nom |
 | Garder les *n* premières lignes | <C>df_selection = df.<F>head</F>(<N>3</N>)</C> | DataFrame (5 lignes sans argument) |
+| Convertir une Series en liste | <C>noms = df[<S>"nom"</S>].<F>tolist</F>()</C> | Liste Python |
+| Premier élément d'une colonne | <C>premier = df[<S>"nom"</S>].<F>tolist</F>()[<N>0</N>]</C> | Une valeur |

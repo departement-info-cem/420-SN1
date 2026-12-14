@@ -7,7 +7,6 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 | 3. Trier | **Dans quel ordre**? | <C>resultat = resultat.<F>sort_values</F>(by=<S>"masse_atomique"</S>, ascending=<K>False</K>)</C> |
 | 4. Sélectionner | **Combien** de lignes? **Quelles colonnes**? | <C>resultat = resultat.<F>head</F>(<N>3</N>)</C> <br/> <C>resultat = resultat[[<S>"nom"</S>, <S>"masse_atomique"</S>]]</C> |
 | 5. Parcourir | **Comment afficher**? | <C><K>for</K> index, row <K>in</K> resultat.<F>iterrows</F>():</C> |
-| Placer <C>.<F>head</F>()</C> | **Après** le tri et le filtre | Sinon : les premières lignes **du fichier**, pas les plus grandes |
-| Placer le choix des colonnes | **Après** les étapes qui utilisent les autres colonnes | Sinon : <C>KeyError</C> |
-| Enchaîner | Chaque étape repart du **résultat précédent** | <C>resultat = resultat...</C>, pas <C>resultat = df...</C> |
-| Même chose en une ligne | Les étapes 2 à 4 chaînées, lues de gauche à droite | <C>resultat = df[df[<S>"etat"</S>] == <S>"Gaz"</S>].<F>sort_values</F>(by=<S>"masse_atomique"</S>, ascending=<K>False</K>).<F>head</F>(<N>3</N>)</C> |
+| Placer <C>.<F>head</F>()</C> | **Après** le tri et le filtre | <C>.<F>head</F>(<N>3</N>)</C> prend les 3 lignes **du haut**, peu importe leurs valeurs |
+| Enchaîner | Chaque étape repart du **résultat précédent** <br/> (et non de <C>df</C>) | <C>resultat = df[df[<S>"etat"</S>] == <S>"Gaz"</S>]</C> <br/> <C>resultat = resultat.<F>sort_values</F>(by=<S>"masse_atomique"</S>, ascending=<K>False</K>)</C> <br/> <C>resultat = resultat.<F>head</F>(<N>3</N>)</C> |
+| Même chose en une ligne | Les étapes 2 à 4 chaînées <br/> (lues de gauche à droite) | <C>resultat = df[df[<S>"etat"</S>] == <S>"Gaz"</S>].<F>sort_values</F>(by=<S>"masse_atomique"</S>, ascending=<K>False</K>).<F>head</F>(<N>3</N>)</C> |

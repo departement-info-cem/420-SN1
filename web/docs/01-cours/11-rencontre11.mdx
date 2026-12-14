@@ -82,8 +82,6 @@ import validationR11 from "@site/src/data/validations/r11";
         | 📊 Analyser | Calculer des statistiques | **Statistiques** |
         | 📈 Visualiser | Tracer des graphiques | **Visualiser** |
 
-        Pour les opérations de base (Filtrer, Trier, Sélectionner, Parcourir), on part de ce qu'on connait : on fait d'abord l'opération **à la main** dans le mode Data de PyCharm, souvent **en Python** sans Pandas, et enfin **avec Pandas**.
-
         :::
 
         ---
@@ -560,6 +558,15 @@ import validationR11 from "@site/src/data/validations/r11";
         Le résultat contient les lignes `0, 1, 3, 4` : l'index indique **d'où vient** chaque ligne dans le DataFrame de départ. Les lignes `2, 5, 6, 7` ont été retirées.
         :::
 
+        :::note 📋 Un filtre crée un nouveau DataFrame
+        `df[...]` ne modifie **pas** `df` : il **retourne un nouveau DataFrame**, qu'il faut garder dans une variable (ici `df_gaz`). C'est comme la boucle de la section 2️⃣ : on remplissait une **nouvelle** liste `gaz`, sans toucher à `lignes_du_fichier`.
+
+        ```python
+        print(len(df))       # → 8 : df n'a pas changé
+        print(len(df_gaz))   # → 4
+        ```
+        :::
+
         ::::
 
         ---
@@ -691,6 +698,23 @@ import validationR11 from "@site/src/data/validations/r11";
 
         ---
 
+        :::info 🔤 Le début d'un texte : `.str.startswith()`
+
+        Pour garder seulement les lignes dont le texte **commence par** une valeur donnée :
+
+        ```python
+        df_metaux = df[df["famille"].str.startswith("Métal")]   # → Na, Fe, Hg
+        df_h      = df[df["symbole"].str.startswith("H")]       # → H, Hg
+        ```
+
+        C'est l'équivalent de `if famille.startswith("Métal"):` en Python.
+
+        Dans le 2e exemple, `df["symbole"] == "H"` aurait gardé seulement l'hydrogène. Avec `startswith("H")`, on garde aussi le mercure (`Hg`), parce que son symbole **commence par** `H`.
+
+        :::
+
+        ---
+
         ::::danger 🚨 Erreurs fréquentes avec les filtres
 
         **1. Une valeur mal écrite : aucune erreur, mais un résultat vide**
@@ -711,18 +735,29 @@ import validationR11 from "@site/src/data/validations/r11";
         ```python
         df_gaz = df[df["Etat"] == "Gaz"]   # ❌ la colonne s'appelle "etat"
         ```
+
+        <Traceback>
+
         ```
         KeyError: 'Etat'
         ```
+
+        </Traceback>
 
         **3. `and` / `or` au lieu de `&` / `|`**
 
         ```python
         df[(df["etat"] == "Gaz") and (df["masse_atomique"] > 20)]   # ❌
         ```
+
+        <Traceback>
+
         ```
         ValueError: The truth value of a Series is ambiguous. Use a.empty, a.bool(), a.item(), a.any() or a.all().
         ```
+
+        </Traceback>
+
         `and` compare **une** valeur avec **une** valeur. Ici, chaque côté contient 8 réponses (une par ligne) : il faut `&`, qui combine les réponses ligne par ligne.
 
         **4. Oublier les parenthèses**
@@ -730,9 +765,15 @@ import validationR11 from "@site/src/data/validations/r11";
         ```python
         df[df["etat"] == "Gaz" & df["masse_atomique"] > 20]   # ❌
         ```
+
+        <Traceback>
+
         ```
         TypeError: Cannot perform 'rand_' with a dtyped [float64] array and scalar of type [bool]
         ```
+
+        </Traceback>
+
         `&` est évalué **avant** `==` et `>`. 👉 Toujours `(condition1) & (condition2)`.
 
         **5. Filtrer sans garder le résultat**
@@ -741,7 +782,7 @@ import validationR11 from "@site/src/data/validations/r11";
         df[df["etat"] == "Gaz"]   # ❌ le résultat est calculé... puis perdu
         print(len(df))            # → 8 : df n'a pas changé!
         ```
-        Un filtre **retourne un nouveau DataFrame** et ne modifie pas `df`. 👉 `df_gaz = df[df["etat"] == "Gaz"]`.
+        Comme vu dans la note « 📋 Un filtre crée un nouveau DataFrame » plus haut, `df` reste intact. 👉 `df_gaz = df[df["etat"] == "Gaz"]`.
 
         ::::
 
@@ -906,8 +947,21 @@ import validationR11 from "@site/src/data/validations/r11";
         5      26      Fe        Fer          55.845   Solide  Métal de transition         1538.00               1.83
         ```
 
-        :::note 👀 Suivez l'index
-        L'index (colonne de gauche) **voyage avec sa ligne** : le mercure garde l'index `7`, peu importe sa position. C'est la preuve que la ligne entière s'est déplacée.
+        :::note 👀 Les numéros d'index ne sont pas renumérotés
+        Dans `df_lourds_dabord`, la première ligne porte l'index `7`, pas `0` : comme après un [filtre](/cours/rencontre11?onglet=pandasfiltrer), l'index indique **d'où vient** chaque ligne dans le DataFrame de départ. Il **voyage avec sa ligne** : le mercure garde l'index `7`, peu importe sa position. C'est la preuve que la ligne entière s'est déplacée.
+        :::
+
+        :::note 📋 Un tri crée un nouveau DataFrame
+        Comme un filtre, `sort_values()` ne modifie **pas** `df` : il **retourne un nouveau DataFrame**, qu'il faut garder dans une variable (ici `df_lourds_dabord`). C'est comme `sorted()` dans la section 2️⃣ : on obtenait une **nouvelle** liste `masses_triees`, sans toucher à `masses`.
+
+        ```python
+        print(df.head(2))                 # → H, O : df est toujours dans l'ordre du fichier
+        print(df_lourds_dabord.head(2))   # → Hg, Br
+        ```
+        :::
+
+        :::tip 🔗 Et trier seulement les gaz?
+        Comme un tri retourne un DataFrame, on peut enchaîner un filtre et un tri. L'ordre des étapes compte : c'est le sujet de l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre).
         :::
 
         ::::
@@ -968,7 +1022,7 @@ import validationR11 from "@site/src/data/validations/r11";
         df.sort_values(by="masse_atomique", ascending=False)   # ❌ le tri est calculé... puis perdu
         print(df)                                              # → toujours dans l'ordre du fichier!
         ```
-        Comme le filtre, `sort_values()` **retourne un nouveau DataFrame**. 👉 `df_trie = df.sort_values(...)`.
+        Comme vu dans la note « 📋 Un tri crée un nouveau DataFrame » plus haut, `df` reste dans l'ordre du fichier. 👉 `df_trie = df.sort_values(...)`.
 
         **2. Se tromper de sens**
 
@@ -1059,7 +1113,7 @@ import validationR11 from "@site/src/data/validations/r11";
         **Exemple :** *garder le nom et la masse de chaque élément, sans les autres colonnes.*
 
         ```python
-        df_masses = df[["nom", "masse_atomique"]]   # on donne une LISTE de noms de colonnes
+        df_masses = df[["nom", "masse_atomique"]]   # on donne une LISTE de noms de colonnes → doubles crochets [[ ]]
         print(df_masses)
         ```
 
@@ -1076,6 +1130,15 @@ import validationR11 from "@site/src/data/validations/r11";
         7    Mercure         200.590
         ```
 
+        👀 Remarquez les **doubles crochets** `[[ ]]` : les crochets extérieurs sont ceux de `df[...]`, et les crochets intérieurs sont ceux de la **liste** `["nom", "masse_atomique"]`. On pourrait d'ailleurs écrire la même chose en deux lignes :
+
+        ```python
+        colonnes = ["nom", "masse_atomique"]   # la liste des colonnes à garder
+        df_masses = df[colonnes]                # les crochets de df[...]
+        ```
+
+        La différence entre `[ ]` et `[[ ]]` est expliquée plus bas, dans **⚠️ Crochets simples ou doubles : ça change tout**.
+
         On obtient un **nouveau DataFrame** avec **seulement les colonnes demandées**. Toutes les lignes sont gardées, et `df` n'est pas modifié : il a toujours ses 8 colonnes.
 
         ### 🔧 Travailler sur une colonne → Series
@@ -1083,7 +1146,7 @@ import validationR11 from "@site/src/data/validations/r11";
         Une ***Series***, c'est **une seule colonne** : une suite de valeurs, chacune avec son numéro d'index. C'est presque un [**tableau NumPy** (rencontre 10)](/cours/rencontre10?onglet=numpy-tableaux) : toutes les valeurs ont le même type (`dtype`), et on peut faire un calcul ou une comparaison sur toutes les valeurs d'un coup, sans boucle. La différence : la Series garde aussi l'**index** de chaque valeur, à gauche.
 
         ```python
-        masses = df["masse_atomique"]   # on donne UN nom de colonne (pas une liste)
+        masses = df["masse_atomique"]   # on donne UN nom de colonne (pas une liste) → crochets simples [ ]
         print(masses)
         ```
 
@@ -1099,6 +1162,15 @@ import validationR11 from "@site/src/data/validations/r11";
         7    200.590
         Name: masse_atomique, dtype: float64
         ```
+
+        👀 Ici, il n'y a **qu'une paire de crochets** `[ ]` : ce sont ceux de `df[...]`, et on y met **un seul nom** de colonne (une chaîne), pas une liste. On pourrait d'ailleurs écrire la même chose en deux lignes :
+
+        ```python
+        colonne = "masse_atomique"   # UN nom de colonne (une chaîne)
+        masses = df[colonne]         # les crochets de df[...]
+        ```
+
+        La différence entre `[ ]` et `[[ ]]` est expliquée plus bas, dans **⚠️ Crochets simples ou doubles : ça change tout**.
 
         On prend une Series quand on veut **faire quelque chose avec les valeurs d'une colonne**. Il y a 2 situations courantes :
 
@@ -1212,15 +1284,26 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Sans argument, `head()` garde **5** lignes.
 
-        :::warning ⚠️ `head(3)`, ce sont les 3 premières lignes… **dans l'ordre actuel**
-        `head()` ne cherche pas les « meilleures » lignes : il prend celles qui sont **en haut**. Pour obtenir *les 3 éléments les plus lourds*, il faut donc **trier d'abord**, puis couper :
+        :::warning ⚠️ `head(3)` ne cherche pas les 3 plus grands : il prend les 3 lignes **du haut**
+        **Question :** *Quels sont les 3 éléments les plus lourds?*
 
+        `head(3)` ne regarde **pas** les valeurs : il prend les 3 lignes qui sont en haut du tableau, peu importe ce qu'elles contiennent. Il faut donc d'abord **placer les plus lourds en haut** (trier), puis garder les 3 premières lignes.
+
+        ✅ **Trier d'abord, puis garder 3 lignes**
         ```python
-        df_top3 = df.sort_values(by="masse_atomique", ascending=False).head(3)   # ✅ Hg, Br, Fe
-        df_faux = df.head(3).sort_values(by="masse_atomique", ascending=False)   # ❌ Na, O, H : les 3 premiers du fichier
+        df_trie = df.sort_values(by="masse_atomique", ascending=False)   # Hg, Br, Fe, Ar, Cl, Na, O, H : les plus lourds sont en haut
+        df_top3 = df_trie.head(3)                                        # Hg, Br, Fe ✅
         ```
 
-        La 2e ligne ne produit **aucune erreur**, mais la réponse est fausse. Voir l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre).
+        ❌ **Garder 3 lignes d'abord, puis trier**
+        ```python
+        df_debut = df.head(3)                                                  # H, O, Na : les 3 premières lignes du fichier
+        df_faux = df_debut.sort_values(by="masse_atomique", ascending=False)   # Na, O, H : bien triés… mais ce ne sont pas les plus lourds ❌
+        ```
+
+        Dans la version ❌, le tri arrive **trop tard** : `head(3)` a déjà gardé seulement H, O et Na : Hg, Br et Fe ne font plus partie du tableau. Trier ensuite ne peut pas les faire revenir. C'est comme faire le podium d'une course en ne regardant que les 3 premiers coureurs **inscrits** : on obtient un classement, mais pas le vrai podium.
+
+        Python ne produit **aucune erreur** : la réponse est fausse, sans avertissement. Voir l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre).
         :::
 
         :::note 💡 Deux usages de `head()`
@@ -1328,7 +1411,8 @@ import validationR11 from "@site/src/data/validations/r11";
 
         1. Combien de tours fait cette boucle?
             ```python
-            for index, row in df[df["etat"] == "Liquide"].iterrows():
+            df_liquides = df[df["etat"] == "Liquide"]
+            for index, row in df_liquides.iterrows():
                 print(row["nom"])
             ```
         2. Qu'affiche ce code?
@@ -1338,7 +1422,8 @@ import validationR11 from "@site/src/data/validations/r11";
             ```
         3. Qu'affiche ce code?
             ```python
-            df_lourds = df_gaz.sort_values(by="masse_atomique", ascending=False).head(2)
+            df_tries = df_gaz.sort_values(by="masse_atomique", ascending=False)
+            df_lourds = df_tries.head(2)
             for index, row in df_lourds.iterrows():
                 print(row["nom"])
             ```
@@ -1519,42 +1604,48 @@ import validationR11 from "@site/src/data/validations/r11";
 
         **Laquelle écrire?** La version **détaillée** : elle est plus facile à lire et à déboguer. Mais il faut savoir **lire** la version en une ligne, qu'on rencontre souvent (documentation, exemples, questionnaires). Pour la comprendre, on peut toujours la découper en version détaillée.
 
-        :::warning 🐛 Astuce de débogage : View as DataFrame
-        Avec la version détaillée, mettez un **point d'arrêt** sur une étape et exécutez en mode débogage. Par exemple, avec un point d'arrêt sur la ligne du tri, l'exécution s'arrête **après le filtre** :
+        ::::
+
+        ---
+
+        :::tip 🐛 Astuce de débogage : View as DataFrame
+        Quand le résultat d'une combinaison est faux (vide, ou avec des lignes inattendues), il faut trouver **à quelle étape** les choses ont mal tourné. Le [débogueur de PyCharm (rencontre 2)](/cours/rencontre2?onglet=debug) permet de **regarder le DataFrame entre deux étapes**, sous forme de tableau.
+
+        C'est une autre raison de préférer la **version détaillée** : chaque étape a sa propre ligne et met à jour `resultat`, qu'on peut inspecter. Dans la version en une ligne, les résultats intermédiaires n'ont pas de nom : on ne voit que le résultat final.
 
         ```python showLineNumbers
+        import pandas as pd
+
+        df = pd.read_csv("elements_extrait.csv")
+
         resultat = df[df["etat"] == "Gaz"]
         resultat = resultat.sort_values(by="masse_atomique", ascending=False)   # ⏸ point d'arrêt ici
         resultat = resultat.head(3)
         ```
 
-        Dans le panneau des variables du débogueur, cliquez sur le lien **« View as DataFrame »** à côté de `resultat` : PyCharm affiche `resultat` en tableau, tel qu'il est à ce moment-là. Avancez ensuite d'une ligne et cliquez de nouveau pour voir l'effet de l'étape suivante.
+        1. Mettez un **point d'arrêt** sur la ligne du tri (ligne 6).
+        2. Lancez le script en mode débogage (**Debug** <img src={require('/img/icons/debug.png').default} alt="Debug" width="24" style={{ verticalAlign: 'middle' }} />). L'exécution s'arrête **avant** la ligne 6 : `resultat` contient donc le résultat **du filtre**.
+        3. Dans le panneau des variables, cliquez sur le lien **« View as DataFrame »** à côté de `resultat` : PyCharm l'affiche en tableau.
+        4. Cliquez sur **Step Over** <img src={require('/img/icons/stepover.png').default} alt="Step Over" width="24" style={{ verticalAlign: 'middle' }} /> (`F8`) pour exécuter le tri, puis cliquez de nouveau sur **« View as DataFrame »** : vous voyez l'effet du tri.
 
-        <Row>
-          <Column size={6}>
-            <div style={{ textAlign: "center" }}>
-              <img
-                src={require('/img/cours/r11-debogage-viewasdataframe-image1.png').default}
-                alt="Lien View as DataFrame dans le débogueur PyCharm"
-                style={{ maxWidth: '100%', height: 'auto' }}
-              />
-              <p>👆 Cliquez sur <strong>« View as DataFrame »</strong> dans le panneau des variables.</p>
-            </div>
-          </Column>
-          <Column size={6}>
-            <div style={{ textAlign: "center" }}>
-              <img
-                src={require('/img/cours/r11-debogage-viewasdataframe-image2.png').default}
-                alt="Vue tabulaire du DataFrame dans PyCharm"
-                style={{ maxWidth: '100%', height: 'auto' }}
-              />
-              <p>📊 Le contenu du DataFrame s'affiche en tableau, avec toutes ses lignes et colonnes.</p>
-            </div>
-          </Column>
-        </Row>
+        <div style={{ textAlign: "center" }}>
+          <img
+            src={require('/img/cours/r11-debogage-viewasdataframe-image1.png').default}
+            alt="Débogueur PyCharm arrêté avant la ligne 6, avec le lien View as DataFrame à côté de resultat"
+            style={{ maxWidth: '100%', height: 'auto' }}
+          />
+          <p>👆 L'exécution est arrêtée <strong>avant</strong> la ligne 6. Dans le panneau des variables, <code>resultat</code> est un DataFrame de 4 lignes et 8 colonnes <code>(4, 8)</code> : cliquez sur <strong>« View as DataFrame »</strong>.</p>
+        </div>
+
+        <div style={{ textAlign: "center" }}>
+          <img
+            src={require('/img/cours/r11-debogage-viewasdataframe-image2.png').default}
+            alt="Vue tabulaire de resultat dans PyCharm : les 4 gaz"
+            style={{ maxWidth: '100%', height: 'auto' }}
+          />
+          <p>📊 <code>resultat</code> après le filtre : les 4 gaz, encore dans l'ordre du fichier (le tri n'est pas encore exécuté). Les couleurs sont ajoutées par PyCharm pour comparer les valeurs d'une colonne : elles ne font pas partie des données.</p>
+        </div>
         :::
-
-        ::::
 
         ---
 
