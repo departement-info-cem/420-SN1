@@ -269,12 +269,18 @@
   position: relative;
 }
 
-.boutonExecuter {
+/* Un ou deux boutons (pas à pas, exécution directe) au-dessus du bloc de code. */
+.boutonsExecution {
   position: absolute;
   z-index: 2;
   top: calc(var(--ifm-pre-padding) / 2);
   /* À gauche des boutons « Retour à la ligne » et « Copier » de Docusaurus. */
   right: calc(var(--ifm-pre-padding) / 2 + 4.6rem);
+  display: flex;
+  gap: 0.35rem;
+}
+
+.boutonExecuter {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -309,4 +315,53 @@
   .boutonExecuter {
     opacity: 0.6;
   }
+}
+
+/* ── Exécution directe (sans trace) : console et graphiques Matplotlib ── */
+.directCode {
+  margin-bottom: 0.75rem;
+}
+
+.directResultat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.directConsole {
+  min-height: 0;
+}
+
+.directSortie {
+  max-height: 18rem;
+  overflow: auto;
+}
+
+.directTexte {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.directFigures {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+/* Les figures Matplotlib ont un fond blanc : un cadre les détache du thème sombre. */
+.directFigures img {
+  max-width: min(100%, 720px);
+  height: auto;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* Mode direct : imports ajoutés d'office à un extrait (np, pd, plt). */
+.directNote {
+  margin-bottom: 0.4rem;
+  font-size: 0.8em;
+  font-style: italic;
+  opacity: 0.75;
 }

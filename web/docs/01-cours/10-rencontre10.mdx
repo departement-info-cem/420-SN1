@@ -68,7 +68,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         **Avec NumPy** : on écrit le calcul **une seule fois**, et il s'applique à **toutes** les valeurs du tableau.
 
-        ```python showLineNumbers executable
+        ```python showLineNumbers executable direct pas-a-pas
         import numpy as np
 
         temperatures_c = np.array([20.5, 22.0, 19.8, 25.3])
@@ -176,7 +176,7 @@ import validationR10 from "@site/src/data/validations/r10";
         Il existe plusieurs façons de créer un tableau selon le contexte :
 
         **À partir d’une liste existante :**
-        ```python
+        ```python executable direct
         liste = [1, 2, 3, 4, 5]
         tab_numpy = np.array(liste)
 
@@ -210,7 +210,7 @@ import validationR10 from "@site/src/data/validations/r10";
         ---
 
         :::note 💡 L'affichage d'un tableau NumPy est différent d'une liste Python
-        ```python
+        ```python executable direct
         liste     = [1, 2, 3, 4, 5]
         tab_numpy = np.array(liste)
 
@@ -231,7 +231,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         **`shape`** - la forme du tableau (ses dimensions), sous forme de tuple :
 
-        ```python
+        ```python executable direct
         tab_1d = np.array([10, 20, 30, 40, 50])
         print(tab_1d.shape)   # (5,)    tableau 1D de 5 éléments
         ```
@@ -239,7 +239,7 @@ import validationR10 from "@site/src/data/validations/r10";
         :::note 💡 Les tableaux 2D existent, mais ce cours se concentre sur le 1D
         NumPy supporte les tableaux à plusieurs dimensions. Un tableau 2D ressemble à une grille (lignes et colonnes) :
 
-        ```python
+        ```python executable direct
         tab_2d = np.array([[1, 2, 3],
                            [4, 5, 6]])
         print(tab_2d.shape)   # (2, 3)  2 lignes, 3 colonnes
@@ -271,7 +271,7 @@ import validationR10 from "@site/src/data/validations/r10";
         :::warning ⚠️ Mélanger des types change le dtype
         Si on crée un tableau avec par exemple à la fois des nombres entiers et des nombres décimaux, NumPy choisit automatiquement le type le plus général :
 
-        ```python
+        ```python executable direct
         tab_mixte = np.array([1, 2, 3.0])
         print(tab_mixte.dtype)  # float64     NumPy a converti tous les entiers en décimaux
         print(tab_mixte)        # [1. 2. 3.]  Les décimaux sont affichés avec un point décimal
@@ -297,7 +297,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         On accède aux éléments d’un tableau exactement comme pour une liste Python :
 
-        ```python
+        ```python executable direct
         tableau = np.array([10, 20, 30, 40, 50])
 
         print(tableau[0])    # 10          →  premier élément
@@ -317,7 +317,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         **`np.random.uniform()`** génère des nombres décimaux aléatoires dans un intervalle `[min, max[` :
 
-        ```python
+        ```python executable direct
         # 5 mesures de température entre 36.0 (inclus) et 38.5 (exclus)
         temperatures = np.random.uniform(36.0, 38.5, 5)
         print(temperatures)  # ex : [37.2  36.8  38.1  37.5  36.3]
@@ -325,7 +325,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         **`np.random.randint()`** génère des nombres entiers aléatoires dans un intervalle `[min, max[` :
 
-        ```python
+        ```python executable direct
         # 10 valeurs de dés (entre 1 et 6 inclus)
         des = np.random.randint(1, 7, 10)
         print(des)  # ex : [3 1 6 2 4 5 2 1 6 3]
@@ -410,7 +410,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Sur de petites listes la différence de vitesse est imperceptible, mais sur des millions de valeurs, elle devient dramatique. Voici un exemple concret avec la mesure du temps de calcul pour doubler une liste de 1 million de valeurs :
 
-        ```python
+        ```python executable direct
         import numpy as np
         import time
 
@@ -445,7 +445,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Tous les opérateurs habituels (`+`, `-`, `*`, `/`, `**`) s’appliquent élément par élément sur un tableau NumPy :
 
-        ```python
+        ```python executable direct
         x = np.array([1, 2, 3, 4, 5])
 
         print(x + 10)    # [11 12 13 14 15]
@@ -456,7 +456,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         On peut aussi faire des opérations entre deux tableaux de même taille, et NumPy appliquera l’opération à chaque paire d’éléments correspondants :
 
-        ```python
+        ```python executable direct
         a = np.array([1, 2, 3])
         b = np.array([10, 20, 30])
         print(a + b)   # [11 22 33]
@@ -483,19 +483,19 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Quelques exemples :
 
-        ```python
+        ```python executable direct
         angles = np.linspace(0, np.pi, 5)  # [0, π/4, π/2, 3π/4, π]
 
         print(np.sin(angles))   # [0.    0.707 1.    0.707 0.   ]
         print(np.cos(angles))   # [1.    0.707 0.   -0.707 -1.  ]
         ```
 
-        ```python
+        ```python executable direct
         valeurs = np.array([4.0, 9.0, 16.0, 25.0])
         print(np.sqrt(valeurs))  # [2. 3. 4. 5.]
         ```
 
-        ```python
+        ```python executable direct
         donnees = np.array([-3.7531, 1.2345, -0.5678, 4.8765])
         print(np.abs(donnees))       # [3.7531 1.2345 0.5678 4.8765]  valeur absolue
         print(np.round(donnees, 2))  # [-3.75  1.23 -0.57  4.88]  arrondi à 2 décimales
@@ -532,14 +532,14 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Ces fonctions calculent une valeur unique à partir de tout le tableau :
 
-        ```python
+        ```python executable direct
         scores = np.array([72, 85, 61, 90, 78])
 
         print(np.sum(scores))    # 386
         print(np.mean(scores))   # 77.2
         print(np.min(scores))    # 61
         print(np.max(scores))    # 90
-        print(np.std(scores))    # 10.88  écart-type : mesure à quel point les valeurs s'éloignent de la moyenne
+        print(np.std(scores))    # 10.15  écart-type : mesure à quel point les valeurs s'éloignent de la moyenne
                                  #                     (0 = toutes identiques, grand = très dispersées)
         ```
 
@@ -554,7 +554,7 @@ import validationR10 from "@site/src/data/validations/r10";
         Plutôt que de retourner la valeur maximale ou minimale, `argmax()` et `argmin()` retournent **l’index** de cet élément dans le tableau. \
         C’est utile pour retrouver quel élément a obtenu le meilleur (ou le pire) résultat.
 
-        ```python
+        ```python executable direct
         scores = np.array([72, 85, 61, 90])
         noms   = ["Astro", "Peluche", "Chatmouraï", "Mini-boulette"]
 
@@ -618,7 +618,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         <Question numero={3}>
 
-        ```python
+        ```python executable direct
         print([1, 2] + [10, 20])
         print(np.array([1, 2]) + np.array([10, 20]))
         ```
@@ -687,7 +687,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Un capteur de pH mesure l’acidité d’une solution. Les valeurs valides se situent entre 0 et 14, mais le capteur peut retourner des valeurs aberrantes à cause du bruit de mesure. On veut corriger ces mesures avant de les analyser :
 
-        ```python showLineNumbers executable
+        ```python showLineNumbers executable direct pas-a-pas
         import numpy as np
 
         mesures_ph = np.array([-0.3, 4.2, 7.1, 14.8, 6.9])
@@ -733,7 +733,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Par exemple, des intensités normalisées (une luminosité, une probabilité) devraient rester entre `0` et `1`, mais un calcul peut produire une valeur légèrement hors limites. On les corrige en deux étapes :
 
-        ```python showLineNumbers executable
+        ```python showLineNumbers executable direct pas-a-pas
         import numpy as np
 
         intensites = np.array([-0.2, 0.0, 0.4, 0.8, 1.3])
@@ -771,7 +771,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Par exemple, avec deux capteurs qui mesurent la même chose :
 
-        ```python
+        ```python executable direct
         capteur_a = np.array([12.1, 13.5, 11.8, 14.2])
         capteur_b = np.array([12.4, 13.1, 12.0, 13.9])
 
@@ -794,7 +794,7 @@ import validationR10 from "@site/src/data/validations/r10";
         ---
 
         :::note 💡 `np.max()` vs `np.maximum()` : ne pas confondre
-        ```python
+        ```python executable direct
         valeurs = np.array([3, 7, 1, 9, 4])
         print(np.max(valeurs))          # 9            une seule valeur : le maximum du tableau
         print(np.maximum(valeurs, 5))   # [5 7 5 9 5]  un tableau : compare chaque élément à 5
@@ -887,7 +887,7 @@ import validationR10 from "@site/src/data/validations/r10";
         Un **masque booléen** est un tableau de `True` et `False` de la même taille qu'un tableau de données. \
         Chaque `True` indique un élément qui satisfait la condition, chaque `False` un élément qui ne la satisfait pas.
 
-        ```python
+        ```python executable direct
         valeurs = np.array([4, -2, 7, -1, 0, 3])
 
         masque = valeurs < 0
@@ -922,7 +922,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         On peut combiner plusieurs conditions avec `&` (ET) et `|` (OU). **Chaque condition doit être entre parenthèses.**
 
-        ```python
+        ```python executable direct
         tableau = np.array([5, 12, 18, 25, 30, 3])
 
         # ET : les deux conditions vraies simultanément
@@ -968,7 +968,7 @@ import validationR10 from "@site/src/data/validations/r10";
         :::danger 🚨 Deux erreurs fréquentes avec une double condition
         Par exemple, pour garder les pixels d'une image dont la valeur est entre 50 et 200 (exclus) :
 
-        ```python
+        ```python executable direct
         image = np.array([12, 75, 230, 150, 50, 199])
 
         masque = (image > 50) & (image < 200)   # ✅ & et parenthèses autour de chaque condition
@@ -1012,7 +1012,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Par exemple, une station météo a relevé la température maximale (en °C) pendant 7 jours. Combien de jours ont dépassé 25 °C?
 
-        ```python
+        ```python executable direct
         temperatures = np.array([18.5, 26.1, 31.4, 22.0, 27.8, 19.3, 24.9])
 
         masque = temperatures > 25          # [False  True  True False  True False False]
@@ -1042,7 +1042,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Par exemple, un chercheur a mesuré la pression atmosphérique à 6 stations météo. Avant d’analyser les données, il veut vérifier leur validité :
 
-        ```python
+        ```python executable direct
         pressions = np.array([1012.3, 998.7, 1021.5, -5.0, 1008.1, 1015.4])
 
         anomalie_detectee = np.any(pressions < 0)   # Y a-t-il au moins une mesure invalide (pression négative)?
@@ -1122,7 +1122,7 @@ import validationR10 from "@site/src/data/validations/r10";
         Les valeurs négatives sont physiquement impossibles et doivent être remplacées par `0`.
         Les valeurs valides, elles, doivent rester telles quelles.
 
-        ```python executable
+        ```python executable direct pas-a-pas
         import numpy as np
 
         concentrations = np.array([4.2, -0.3, 7.1, -1.5, 0.0, 3.8])
@@ -1162,7 +1162,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Par exemple, un technicien veut attribuer automatiquement une étiquette à chaque mesure de pH :
 
-        ```python
+        ```python executable direct
         mesures_ph = np.array([3.1, 7.0, 8.5, 4.2, 6.9])
 
         classification = np.where(mesures_ph < 7,    # condition : est-ce que le pH est inférieur à 7?
@@ -1203,7 +1203,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Dans ce cas, NumPy choisit, à chaque position, une valeur provenant du premier ou du deuxième tableau.
 
-        ```python
+        ```python executable direct
         mesures_a = np.array([10.2, 11.5, 9.8, 12.1])
         mesures_b = np.array([10.0, 11.8, 10.1, 11.9])
 
@@ -1340,7 +1340,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         `reshape()` réorganise les éléments d’un tableau dans une nouvelle forme, sans modifier leur contenu. C’est utile quand un algorithme ou une bibliothèque attend des données dans un format précis : par exemple, un réseau de neurones qui attend une matrice plutôt qu’une liste à plat. Le nombre total d’éléments doit rester identique.
 
-        ```python
+        ```python executable direct
         mesures = np.arange(12)       # 12 mesures en une seule ligne
         print(mesures)                # [ 0  1  2  3  4  5  6  7  8  9 10 11]
         print(mesures.shape)          # (12,)
@@ -1363,7 +1363,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         `np.concatenate()` met plusieurs tableaux bout à bout pour en former un seul :
 
-        ```python
+        ```python executable direct
         mesures_matin = np.array([36.5, 37.0, 36.8])
         mesures_soir  = np.array([37.2, 36.9, 37.5])
 
@@ -1390,7 +1390,7 @@ import validationR10 from "@site/src/data/validations/r10";
         `np.save()` permet de sauvegarder un tableau dans un fichier `.npy`, et `np.load()` de le recharger. \
         C’est utile pour conserver les résultats d’un calcul long et les réutiliser plus tard sans tout recalculer.
 
-        ```python
+        ```python executable direct
         # Sauvegarder
         scores = np.array([85, 92, 78, 90, 88])
         np.save("scores.npy", scores)
@@ -1479,7 +1479,7 @@ import validationR10 from "@site/src/data/validations/r10";
         2. Calculer les valeurs `y` correspondantes avec une opération vectorisée
         3. Tracer le graphique avec `plt.plot(x, y)`
 
-        ```python
+        ```python executable direct
         import numpy as np
         import matplotlib.pyplot as plt
 
@@ -1507,7 +1507,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Grâce à la vectorisation, on peut exprimer la formule directement sur le tableau `x` :
 
-        ```python
+        ```python executable direct
         import numpy as np
         import matplotlib.pyplot as plt
 
@@ -1530,7 +1530,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         On peut tracer plusieurs courbes sur le même graphique en appelant `plt.plot()` plusieurs fois :
 
-        ```python
+        ```python executable direct
         import numpy as np
         import matplotlib.pyplot as plt
 
@@ -1557,7 +1557,7 @@ import validationR10 from "@site/src/data/validations/r10";
         Un cercle n’est pas le graphique d’une fonction de la forme $y = f(x)$, car une même valeur de $x$ peut correspondre à deux valeurs de $y$.
         On peut toutefois le tracer avec des tableaux de coordonnées paramétriques `(cos(θ), sin(θ))` :
 
-        ```python
+        ```python executable direct
         import numpy as np
         import matplotlib.pyplot as plt
 
@@ -1613,9 +1613,9 @@ import validationR10 from "@site/src/data/validations/r10";
         :::info 🧭 La recette d'une simulation pas à pas
 
         1. **L'état de départ** : les valeurs au temps 0 (une température, une position…).
-        2. **La règle** : comment calculer l'état **suivant** à partir de l'état **actuel**.
-        3. **Le pas de temps** : de combien le temps avance à chaque tour (1 seconde, 1 minute…).
-        4. **La boucle** : on applique la règle à chaque tour, et on **garde** chaque valeur dans une liste.
+        2. **Le pas de temps** : de combien le temps avance à chaque tour (1 seconde, 1 minute…). On le met dans une **variable** (`pas`) pour pouvoir le changer facilement.
+        3. **La boucle** : un tour par pas de temps; à chaque tour, on **garde** la nouvelle valeur dans une liste.
+        4. **La règle** (dans la boucle) : comment calculer l'état **suivant** à partir de l'état **actuel**.
         5. **Le graphique** : on trace les valeurs gardées pour voir le phénomène évoluer.
 
         :::
@@ -1628,25 +1628,34 @@ import validationR10 from "@site/src/data/validations/r10";
 
         **La règle** (la loi de refroidissement de Newton, simplifiée) : à chaque minute, le café perd une partie (`k`) de l'**écart** entre sa température et celle de la pièce. Plus le café est chaud, plus il refroidit vite.
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable direct pas-a-pas
         import matplotlib.pyplot as plt
 
+        # 1. L'état de départ
         temperature = 90.0        # °C : le café au départ
         temperature_piece = 20.0  # °C : la température de la pièce
         k = 0.1                   # vitesse de refroidissement (par minute)
 
-        temps = [0]
-        temperatures = [temperature]
+        # 2. Le pas de temps : changez-le ici (essayez 5, puis 15)
+        pas = 1                   # minutes entre deux calculs
+        duree = 30                # minutes à simuler
+        nb_pas = int(duree / pas)
 
-        for minute in range(1, 31):     # 30 pas de 1 minute
-            temperature = temperature + k * (temperature_piece - temperature)
-            temps.append(minute)
+        temps = [0]                   # on garde chaque instant...
+        temperatures = [temperature]  # ... et chaque température
+
+        # 3. La boucle : un tour par pas de temps
+        for i in range(1, nb_pas + 1):
+            # 4. La règle : le café perd une partie de l'écart avec la pièce
+            temperature = temperature + k * pas * (temperature_piece - temperature)
+            temps.append(i * pas)
             temperatures.append(temperature)
 
-        print(f"Après 30 minutes : {temperature:.1f} °C")
+        print(f"Après {duree} minutes : {temperature:.1f} °C")
 
+        # 5. Le graphique
         plt.plot(temps, temperatures)
-        plt.title("Café qui refroidit (simulation pas à pas)")
+        plt.title(f"Café qui refroidit (pas de {pas} min)")
         plt.xlabel("Temps (min)")
         plt.ylabel("Température (°C)")
         plt.grid()
@@ -1660,12 +1669,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         <img src={require('/img/cours/r10_simulation_cafe.png').default} width="60%"/>
 
-        Les 5 étapes de la recette sont là :
-        - l'état de départ (lignes 3 à 5);
-        - la règle (ligne 11);
-        - le pas de 1 minute (ligne 10);
-        - la boucle qui garde les valeurs (lignes 10 à 13);
-        - le graphique (lignes 17 à 22).
+        Avec un pas de `pas` minutes, la règle multiplie `k` par `pas` : en 5 minutes, le café perd 5 fois plus qu'en 1 minute.
 
         :::warning ⏱️ Le choix du pas de temps
         Une simulation **approxime** la réalité : le café refroidit en continu, mais le programme ne calcule sa température qu'une fois par pas. \
@@ -1673,7 +1677,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         <img src={require('/img/cours/r10_simulation_pas.png').default} width="60%"/>
 
-        Avec un pas de **15 minutes**, la simulation devient absurde : le café descend à −15 °C, plus froid que la pièce! \
+        Avec un pas de **15 minutes** (`pas = 15`), la simulation devient absurde : le café descend à −15 °C, plus froid que la pièce! Essayez-le dans l'exemple. \
         👉 Une simulation doit toujours être **vérifiée** : si le résultat est impossible dans la réalité, le modèle ou le pas de temps est à revoir.
         :::
 
@@ -1697,20 +1701,26 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Avec NumPy, on lance tous les points d'un coup et on utilise un **masque par condition**, comme dans l'onglet [**Filtres et masques**](/cours/rencontre10?onglet=numpy-conditions) :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable direct
         import numpy as np
         import matplotlib.pyplot as plt
 
+        # 1. Le nombre d'essais : changez-le ici (essayez 100, puis 100000)
         n = 2000                          # nombre de points lancés
+
+        # 2. L'expérience aléatoire : lancer n points au hasard dans le carré
         x = np.random.uniform(0, 1, n)
         y = np.random.uniform(0, 1, n)
 
+        # 3. Le test : chaque point est-il dans le quart de cercle?
         masque_dedans = x**2 + y**2 <= 1
         masque_dehors = x**2 + y**2 > 1
 
+        # 4. Le résultat : la proportion de points dedans, fois 4, estime pi
         pi_estime = 4 * np.sum(masque_dedans) / n
         print(f"Estimation de pi : {pi_estime}")
 
+        # 5. Le graphique
         plt.figure(figsize=(5, 5))
         plt.scatter(x[masque_dedans], y[masque_dedans], s=4, label="dans le cercle")
         plt.scatter(x[masque_dehors], y[masque_dehors], s=4, label="hors du cercle")

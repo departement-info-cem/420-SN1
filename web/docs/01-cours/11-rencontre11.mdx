@@ -44,7 +44,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         À la rencontre 10, nous avons appris à utiliser NumPy pour faire des calculs sur des tableaux de nombres. NumPy est puissant, mais il a une limite : il travaille sur des données **d’un seul type** (tous des nombres, ou tous des textes). Dans la réalité, un jeu de données scientifiques contient souvent des colonnes de types différents : des mesures numériques, des dates, des catégories, des noms. Pour manipuler ce genre de données, NumPy seul devient vite insuffisant :
 
-        ```python
+        ```python executable direct
         import numpy as np
 
         # Avec NumPy : difficile de mélanger des types
@@ -108,7 +108,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         On connait déjà les **dictionnaires** et les **listes** en Python. Un *DataFrame* Pandas, c'est exactement ça : un **dictionnaire dont les valeurs sont des listes de même longueur**.
 
-        ```python
+        ```python executable direct
         import pandas as pd
 
         data = {
@@ -124,11 +124,11 @@ import validationR11 from "@site/src/data/validations/r11";
         ```
 
         ```
-          patient_id  age  glycemie_mmol_L  tension_systolique     diagnostic
-        0       P001   34              5.2                 118         normal
-        1       P002   58              7.8                 142        diabete
-        2       P003   45              6.1                 135    pre_diabete
-        3       P004   27              4.9                 112         normal
+          patient_id  age  glycemie_mmol_L  tension_systolique   diagnostic
+        0       P001   34              5.2                 118       normal
+        1       P002   58              7.8                 142      diabete
+        2       P003   45              6.1                 135  pre_diabete
+        3       P004   27              4.9                 112       normal
         ```
 
         Quelques points importants à observer :
@@ -535,7 +535,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         ::::info 🐼 Le même filtre en une ligne
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable direct fichiers="/ressources/csv/elements_extrait.csv"
         import pandas as pd
 
         df = pd.read_csv("elements_extrait.csv")
@@ -1641,7 +1641,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         On écrit **une étape par ligne**, et chaque ligne repart du **résultat de la ligne précédente** :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable direct fichiers="/ressources/csv/elements_extrait.csv"
         import pandas as pd
 
         df = pd.read_csv("elements_extrait.csv")                                  # 0. Charger

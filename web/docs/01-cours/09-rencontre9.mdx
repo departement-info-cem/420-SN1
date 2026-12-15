@@ -1492,7 +1492,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Créons d'abord un graphique très simple, avec 3 points :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 # Données à tracer
@@ -1538,7 +1538,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Nous allons en voir quelques-uns. Commençons par leurs valeurs par défaut :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 # Données à tracer
@@ -1594,7 +1594,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Changeons quelques paramètres pour voir leur effet :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 x = [-100, 0, 100]
@@ -1619,7 +1619,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Ajoutons maintenant plus de points pour obtenir une courbe de $y = x^2$ :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 # Données à tracer
@@ -1643,7 +1643,7 @@ import validationR09 from "@site/src/data/validations/r09";
         - Puis un deuxième appel à `plt.plot()` dessine les points en orange avec une opacité de 0.75.
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 x = [i for i in range(-100, 101)]
@@ -1677,7 +1677,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Ajoutons maintenant la courbe miroir en vert pour $y = -x^2$ :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 x = [i for i in range(-100, 101)]
@@ -1716,7 +1716,7 @@ import validationR09 from "@site/src/data/validations/r09";
         On peut ajouter une grille pour mieux visualiser les points, à l'aide de la fonction `plt.grid()` :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 x = [i for i in range(-100, 101)]
@@ -1751,7 +1751,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Par exemple, `linestyle='--'` trace une ligne pointillée :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 x = [i for i in range(-100, 101)]
@@ -1779,7 +1779,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Pour rendre le graphique plus compréhensible, on peut ajouter un titre au graphique, des étiquettes (*labels*) aux axes et on peut aussi personnaliser les ticks (valeurs affichées) d'un axe, en modifiant leur rotation, leur alignement et la taille de leur police :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 x = [i for i in range(-100, 101)]
@@ -1819,7 +1819,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Pour cela, on peut utiliser le paramètre `label` dans les appels à `plt.plot()` pour donner une étiquette à chaque courbe, puis appeler la fonction `plt.legend()` pour afficher la légende avec les étiquettes correspondantes :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 x = [i for i in range(-100, 101)]
@@ -1881,7 +1881,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Si on souhaite décider de la taille exacte de notre graphique, on peut utiliser la fonction `plt.figure()`, qui doit être appelée **avant** les appels à `plt.plot()` :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 x = [i for i in range(-100, 101)]
@@ -1924,7 +1924,7 @@ import validationR09 from "@site/src/data/validations/r09";
         <Row>
             <Column>
                 Ce code génère 3 courbes différentes sur le même graphique :
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 x = [i for i in range(-10, 11)]
@@ -1948,7 +1948,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         Mais si on voulait créer plusieurs graphiques séparés, il faut utiliser `plt.figure()` pour créer une nouvelle figure avant de tracer un nouveau graphique :
 
-        ```python showLineNumbers
+        ```python showLineNumbers executable direct
         import matplotlib.pyplot as plt
 
         x = [i for i in range(-10, 11)]
@@ -1997,7 +1997,7 @@ import validationR09 from "@site/src/data/validations/r09";
         `plt.scatter()` : pour créer des [nuages de points](https://matplotlib.org/stable/plot_types/basic/scatter_plot.html)
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 x = [i for i in range(10)]
@@ -2025,7 +2025,7 @@ import validationR09 from "@site/src/data/validations/r09";
         `plt.bar()` : pour créer des [graphiques à barres](https://matplotlib.org/stable/plot_types/basic/bar.html)
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 categories = ['A', 'B', 'C', 'D']
@@ -2045,7 +2045,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Si on lui donne une **liste de couleurs**, chaque barre reçoit la couleur à la même position dans la liste (la 1<sup>re</sup> barre reçoit la 1<sup>re</sup> couleur, etc.) :
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 categories = ['A', 'B', 'C', 'D']
@@ -2071,7 +2071,7 @@ import validationR09 from "@site/src/data/validations/r09";
         Contrairement à `plt.bar()`, qui affiche une seule valeur par catégorie, `plt.boxplot()` permet de visualiser la distribution complète des données pour chaque catégorie.
         <Row>
             <Column>
-                ```python showLineNumbers
+                ```python showLineNumbers executable direct
                 import matplotlib.pyplot as plt
 
                 categories = ['A', 'B', 'C', 'D']
@@ -2286,48 +2286,6 @@ import validationR09 from "@site/src/data/validations/r09";
 
                 ---
 
-                ## ✏️ Exercices de compréhension
-
-                ::::info Exercice - Trace avec `if`/`else` + forme compacte
-
-                :::note-nt ️
-                🖨 Pour réaliser cet exercice, imprimez le [tableau de trace d'exécution](/pdf/Traces_recto_verso.pdf).
-                :::
-
-                :::warning-nt
-                En situation d'**examen**, vous devrez compléter une trace d'exécution sur **papier** sans utiliser d'ordinateur.
-                :::
-
-                Sans exécuter le code, déterminez ce que le programme ci-dessous va afficher dans la console.\
-                En suivant **les recettes** de trace **[avec fonctions](/recettes/produire-une-trace?recette-activite=Avec+fonction)** et **[avec conditions](/recettes/produire-une-trace?recette-activite=condition)**, complétez le tableau de trace d'exécution ligne par ligne.
-
-                ```python showLineNumbers
-                def carre(x):
-                    return x * x
-
-                def calcul(n):
-                    if n % 2 == 0:
-                        return n + 5
-                    else:
-                        return carre(n) - 1
-
-                x = 3
-                x = calcul(x)
-                if x >= 5:
-                    calcul(x)
-                print("Hello World") if x == 13 else print("Fin")
-                ```
-                Validez ensuite votre trace en exécutant le programme en mode débogage. \
-                Avancez pas à pas et observez l'évolution de chaque variable à chaque ligne.
-
-                :::note Notions visées
-                Structures conditionnelles (`if`/`else`), définition et appel de fonctions, `return`, opérateur modulo (`%`), forme compacte (ternaire), trace d'exécution, débogueur
-                :::
-
-                ::::
-
-                ---
-
                 ## 🔁 Révision : listes et boucles
 
                 ::::info Exercice - Affichage des virus - liste simple
@@ -2380,18 +2338,6 @@ import validationR09 from "@site/src/data/validations/r09";
                 :::
 
                 ::::
-
-                ---
-
-                # 🎯 Solutionnaires
-
-                :::warning
-                Consultez le solutionnaire **uniquement après avoir complété l'exercice par vous-même**. \
-                Comparer votre réponse avec une solution vous permet de valider votre raisonnement et de corriger vos erreurs. \
-                Consulter la solution avant d'avoir tenté l'exercice prive votre cerveau de l'occasion de construire des connexions durables.
-                :::
-
-                - Trace avec `if`/`else` + forme compacte — [solutionnaire.pdf](/pdf/r04_trace_if_else_solutionnaire.pdf)
 
             </TabItem>
 	        <TabItem value="2" label=" 🏫 Activités à faire en classe">
