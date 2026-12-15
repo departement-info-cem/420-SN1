@@ -1,0 +1,232 @@
+/* Carte « Réponse N » : même vocabulaire visuel que le questionnaire d'auto-validation */
+.carte {
+  --rp-accent: var(--ifm-color-primary);
+  --rp-accent-doux: color-mix(in srgb, var(--rp-accent) 12%, transparent);
+  --rp-bon: #16a34a;
+  --rp-bord: var(--ifm-color-emphasis-200);
+  --rp-degrade: linear-gradient(90deg, var(--ifm-color-primary-dark), var(--ifm-color-primary-lighter));
+  margin: 0.5rem 0 1.25rem;
+  border: 1px solid var(--rp-bord);
+  border-left: 4px solid var(--rp-accent);
+  border-radius: 12px;
+  background: var(--ifm-background-surface-color);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 6%);
+  overflow: hidden;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+[data-theme="dark"] .carte {
+  --rp-bon: #22c55e;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+}
+
+.carte:hover {
+  box-shadow: 0 6px 20px rgb(0 0 0 / 10%);
+}
+
+.ouverte {
+  border-left-color: var(--rp-bon);
+}
+
+.verrouillee {
+  border-left-color: var(--ifm-color-emphasis-400);
+  border-style: dashed;
+  border-left-style: solid;
+  background: var(--ifm-color-emphasis-100);
+  box-shadow: none;
+}
+
+.entete {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 1rem;
+}
+
+.icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--rp-accent-doux);
+  font-size: 1.1rem;
+}
+
+.ouverte .icone {
+  background: color-mix(in srgb, var(--rp-bon) 15%, transparent);
+}
+
+.verrouillee .icone {
+  background: var(--ifm-color-emphasis-200);
+}
+
+.textes {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.titre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.sousTitre {
+  font-size: 0.85rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.pastille {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--rp-bon) 14%, transparent);
+  color: var(--ifm-font-color-base);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.bouton {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Bouton principal en dégradé, comme les appels à l'action du questionnaire */
+.cta {
+  background: var(--rp-degrade);
+  border: none;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--rp-accent) 35%, transparent);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--rp-accent) 45%, transparent);
+}
+
+/* Chargement de la session : une barre animée à la place du bouton */
+.squelette {
+  flex: none;
+  width: 8rem;
+  height: 2rem;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    var(--ifm-color-emphasis-200) 25%,
+    var(--ifm-color-emphasis-100) 50%,
+    var(--ifm-color-emphasis-200) 75%
+  );
+  background-size: 200% 100%;
+  animation: brillance 1.4s linear infinite;
+}
+
+@keyframes brillance {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.contenu {
+  padding: 0.25rem 1.25rem 1rem 4.1rem;
+  border-top: 1px solid var(--rp-bord);
+  padding-top: 0.9rem;
+  animation: apparition 0.25s ease-out;
+}
+
+.contenu > :last-child {
+  margin-bottom: 0;
+}
+
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.journal {
+  margin: 0.9rem 0 0;
+  font-size: 0.78rem;
+  color: var(--ifm-color-emphasis-600);
+}
+
+@media (max-width: 600px) {
+  .entete {
+    flex-wrap: wrap;
+  }
+
+  .bouton {
+    width: 100%;
+  }
+
+  .contenu {
+    padding-left: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carte,
+  .cta,
+  .contenu,
+  .squelette {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* ── Carte d'une question (<Question>) : libellé discret, énoncé, puis la réponse au pied de la carte ── */
+.question {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem 0;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 12px;
+  background: var(--ifm-background-surface-color);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 6%);
+}
+
+[data-theme="dark"] .question {
+  box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+}
+
+.numero {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.enonce > :first-child {
+  margin-top: 0;
+}
+
+/* Réponse intégrée : pied de la carte, séparé de l'énoncé par un filet */
+.carte.integree {
+  margin: 0.75rem -1rem 0;
+  border: none;
+  border-top: 1px dashed var(--ifm-color-emphasis-300);
+  border-radius: 0 0 12px 12px;
+  background: var(--ifm-color-emphasis-100);
+  box-shadow: none;
+}
+
+.carte.integree.ouverte {
+  background: color-mix(in srgb, var(--rp-bon) 7%, transparent);
+  border-top-style: solid;
+  border-top-color: color-mix(in srgb, var(--rp-bon) 45%, transparent);
+}
+
+.carte.integree:hover {
+  box-shadow: none;
+}
