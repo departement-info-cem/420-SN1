@@ -3,14 +3,14 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 | Opération | Syntaxe | Description |
 |---|---|---|
 | Importer NumPy | <C><K>import</K> numpy <K>as</K> np</C> | Convention universelle |
-| Créer un masque | <C>masque = tab_numpy > <N>0</N></C> | Tableau de booléens selon la condition |
-| Filtrer avec un masque | <C>tab_resultat = tab_numpy[masque]</C> | Garde seulement les éléments qui satisfont |
-| Filtrer directement | <C>tab_resultat = tab_numpy[tab_numpy > <N>0</N>]</C> | Raccourci : filtre en une seule ligne |
-| Masque à double condition **ET** | <C>masque = (image > <N>50</N>) & (image < <N>200</N>)</C> | Parenthèses autour de chaque condition, <C>&</C> et non <C><K>and</K></C> |
-| Masque à double condition **OU** | <C>masque = (image < <N>50</N>) \| (image > <N>200</N>)</C> | Parenthèses autour de chaque condition, <C>\|</C> et non <C><K>or</K></C> |
-| Filtre **ET** | <C>tab_resultat = tab_numpy[(tab_numpy > <N>0</N>) & (tab_numpy < <N>10</N>)]</C> | Les deux conditions doivent être vraies |
-| Filtre **OU** | <C>tab_resultat = tab_numpy[(tab_numpy < <N>0</N>) \| (tab_numpy > <N>10</N>)]</C> | Au moins une condition vraie |
-| Compter selon condition | <C>nb = np.<F>sum</F>(tab_numpy > <N>0</N>)</C> | Compte les <C><K>True</K></C> (<C><K>True</K></C> vaut <N>1</N>, <C><K>False</K></C> vaut <N>0</N>) |
-| Remplacer selon condition | <C>tab_resultat = np.<F>where</F>(tab_numpy < <N>0</N>, <N>0</N>, tab_numpy)</C> | Si condition : met <N>0</N>, sinon garde la valeur |
-| Au moins un True | <C>resultat = np.<F>any</F>(tab_numpy < <N>0</N>)</C> | <C><K>True</K></C> si au moins un élément satisfait |
-| Tous True | <C>resultat = np.<F>all</F>(tab_numpy > <N>0</N>)</C> | <C><K>True</K></C> si tous les éléments satisfont |
+| Créer un masque | <C>masque = tableau > <N>0</N></C> | Une réponse <C><K>True</K></C> / <C><K>False</K></C> **pour chaque valeur** |
+| Filtrer avec un masque | <C>positifs = tableau[masque]</C> | Garde les valeurs où le masque vaut <C><K>True</K></C> |
+| Filtrer directement | <C>positifs = tableau[tableau > <N>0</N>]</C> | Masque et filtre en une seule instruction |
+| Filtre **ET** | <C>entre_10_et_20 = tableau[(tableau >= <N>10</N>) & (tableau &lt;= <N>20</N>)]</C> | Les deux conditions vraies, **parenthèses obligatoires**, <C>&</C> et non <C><K>and</K></C> |
+| Filtre **ET** en plusieurs étapes | <C>masque_min = tableau >= <N>10</N></C> <br/> <C>masque_max = tableau &lt;= <N>20</N></C> <br/> <C>entre_10_et_20 = tableau[masque_min & masque_max]</C> | Même résultat : **un masque par condition** <br/> Plus simple à déboguer |
+| Filtre **OU** | <C>extremes = tableau[(tableau < <N>5</N>) \| (tableau > <N>25</N>)]</C> | Au moins une condition vraie, <C>\|</C> et non <C><K>or</K></C> |
+| Filtre **OU** en plusieurs étapes | <C>masque_petit = tableau < <N>5</N></C> <br/> <C>masque_grand = tableau > <N>25</N></C> <br/> <C>extremes = tableau[masque_petit \| masque_grand]</C> | Même résultat, un masque par condition |
+| Compter selon condition | <C>nb = np.<F>sum</F>(tableau > <N>0</N>)</C> | Compte les <C><K>True</K></C> (<C><K>True</K></C> vaut <N>1</N>, <C><K>False</K></C> vaut <N>0</N>) |
+| Remplacer selon condition | <C>tableau_corrige = np.<F>where</F>(tableau < <N>0</N>, <N>0</N>, tableau)</C> | Si condition : met <N>0</N>, sinon garde la valeur |
+| Au moins un True | <C>resultat = np.<F>any</F>(tableau < <N>0</N>)</C> | <C><K>True</K></C> si au moins un élément satisfait |
+| Tous True | <C>resultat = np.<F>all</F>(tableau > <N>0</N>)</C> | <C><K>True</K></C> si tous les éléments satisfont |

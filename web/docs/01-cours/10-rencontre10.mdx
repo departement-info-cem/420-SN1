@@ -64,6 +64,28 @@ import validationR10 from "@site/src/data/validations/r10";
 
         ---
 
+        <Link id="texte-binaire" />
+
+        :::info 🧬 Fichier texte ou fichier binaire?
+
+        Les fichiers `.txt`, `.csv` et `.json` (vus dans les onglets suivants) sont des fichiers **texte** : chaque octet du fichier représente un **caractère** (selon l'encodage UTF-8). \
+        Le nombre `4.1` y est donc écrit comme on le lirait : les trois caractères `4`, `.` et `1`.
+
+        Un fichier `.npy` (le format de sauvegarde de NumPy, vu plus loin) est un fichier **binaire** : les nombres y sont copiés **tels qu'ils sont stockés dans la mémoire de l'ordinateur**, sans être convertis en caractères. \
+        Le nombre `4.1` y occupe 8 octets dont la valeur n'a rien à voir avec les caractères `4`, `.` et `1`.
+
+        | | Fichier texte (`.txt`, `.csv`, `.json`) | Fichier binaire (`.npy`) |
+        |---|---|---|
+        | Contenu | Des caractères | Les octets bruts des nombres |
+        | Lisible par un humain | ✅ Oui, dans n'importe quel éditeur | ❌ Non, symboles étranges |
+        | Vitesse de lecture et d'écriture | Plus lente (conversion texte ↔ nombre) | Très rapide (aucune conversion) |
+        | Taille sur le disque | Plus grande | Plus compacte |
+        | Comment le lire en Python | `with open(...)` | `np.load(...)`, pour un `.npy` (voir l'onglet [**Restructurer sauvegarder**](/cours/rencontre10?onglet=restructurer-sauvegarder#fichier-binaire)) |
+
+        :::
+
+        ---
+
         :::info Ouvrir un fichier avec `open()` et `with`
 
         En Python, on utilise la fonction `open()` pour ouvrir un fichier. \
@@ -647,12 +669,58 @@ import validationR10 from "@site/src/data/validations/r10";
 
         📣 ***NumPy*** se prononce *nomme-paille*
 
-        Jusqu’ici, pour travailler avec une liste de nombres, il fallait utiliser des boucles `for` : une itération par élément, une opération à la fois. \
-        Ça fonctionne, mais c’est lent et verbeux dès qu’on manipule des milliers de valeurs.
+        🔢 **NumPy** est une bibliothèque Python conçue pour faire des calculs sur **des tableaux de nombres entiers, en une seule instruction**, sans boucle, et à une vitesse bien supérieure.
 
-        C’est là qu’intervient 🔢 **NumPy** : une bibliothèque Python conçue pour effectuer des calculs
-        sur des tableaux **en une seule instruction**, sans boucle, et à une vitesse bien supérieure!
+        :::
 
+        ---
+
+        :::info 🌡️ Avant / après : convertir des températures
+
+        Un thermomètre a enregistré des températures en °C, et on veut les convertir en °F (F = C × 9/5 + 32).
+
+        **Sans NumPy**, avec ce qu'on connait déjà : une boucle `for` qui convertit une valeur à la fois ([rencontre 5](/cours/rencontre5?onglet=for)).
+
+        ```python showLineNumbers executable
+        temperatures_c = [20.5, 22.0, 19.8, 25.3]
+
+        temperatures_f = []
+        for t in temperatures_c:
+            temperatures_f.append(t * 9 / 5 + 32)
+
+        print(temperatures_f)
+        ```
+
+        **Avec NumPy** : on écrit le calcul **une seule fois**, et il s'applique à **toutes** les valeurs du tableau.
+
+        ```python showLineNumbers executable
+        import numpy as np
+
+        temperatures_c = np.array([20.5, 22.0, 19.8, 25.3])
+        temperatures_f = temperatures_c * 9 / 5 + 32
+
+        print(temperatures_f)
+        ```
+
+        Les deux donnent les mêmes valeurs :
+        ```
+        [68.9, 71.6, 67.64, 77.54]
+        [68.9  71.6  67.64 77.54]
+        ```
+
+        Avec 4 températures, la différence est petite. Mais avec les **millions** de mesures d'une station météo, la version NumPy est plus courte à écrire **et** beaucoup plus rapide à exécuter (voir l'onglet [**Calcul vectorisé**](/cours/rencontre10?onglet=numpy-vectorise)).
+
+        :::
+
+        ---
+
+        :::note 🔬 Des tableaux de nombres, il y en a partout en sciences
+        - 🌡️ Les **mesures d'un capteur** : une température, un pH ou une tension par seconde.
+        - 🖼️ Une **image** : chaque pixel est un nombre (sa luminosité). Une photo, c'est un grand tableau de nombres.
+        - 🔊 Un **son** : une suite de nombres qui décrivent la vibration de l'air, des milliers de fois par seconde.
+        - 📈 Une **simulation** : la position d'un objet calculée à chaque instant.
+
+        Dans tous ces cas, on veut appliquer le **même calcul** à toutes les valeurs : c'est exactement ce que fait NumPy.
         :::
 
         ---
@@ -661,11 +729,11 @@ import validationR10 from "@site/src/data/validations/r10";
 
         | Onglet | Ce qu’on y apprend |
         |---|---|
-        | **Tableaux NumPy** | Créer un tableau, comprendre `shape` et `dtype` |
+        | **Tableaux NumPy** | Créer un tableau, comprendre `shape` et `dtype`, générer des valeurs aléatoires |
         | **Calcul vectorisé** | Appliquer une opération à tout un tableau sans boucle |
         | **Bornes et correction** | Encadrer des valeurs avec `clip()`, `maximum()`, `minimum()` |
         | **Filtres et masques** | Filtrer, vérifier et transformer selon des conditions |
-        | **Restructurer sauvegarder** | Restructurer, combiner, générer aléatoirement, sauvegarder |
+        | **Restructurer sauvegarder** | Restructurer, combiner et sauvegarder des tableaux |
         | **NumPy et Matplotlib** | Tracer des graphiques à partir de tableaux NumPy |
 
         :::
@@ -680,7 +748,7 @@ import validationR10 from "@site/src/data/validations/r10";
         - 🔢 **NumPy** : calcul sur des tableaux numériques - **c’est le sujet de ces onglets**
         - 🐼 **Pandas** : manipulation de données tabulaires - **sera vue à la rencontre 11**
         - 📊 **Matplotlib** : visualisation de données - **on la connait déjà**
-        - 🤖 **Scikit-learn** : apprentissage automatique - **un aperçu à la rencontre 15**
+        - 🤖 **Scikit-learn** : apprentissage automatique - **un aperçu à la rencontre 12**
         - 🧠 **Keras / TensorFlow** : apprentissage profond - **utilisées dans le cours *Réseaux de neurones***
 
         :::
@@ -867,6 +935,38 @@ import validationR10 from "@site/src/data/validations/r10";
 
         ---
 
+        <Link id="generation-aleatoire" />
+
+        ::::info 🎲 Créer un tableau de valeurs aléatoires
+
+        NumPy offre deux fonctions principales pour générer des données aléatoires :
+
+        **`np.random.uniform()`** génère des nombres décimaux aléatoires dans un intervalle `[min, max[` :
+
+        ```python
+        # 5 mesures de température entre 36.0 (inclus) et 38.5 (exclus)
+        temperatures = np.random.uniform(36.0, 38.5, 5)
+        print(temperatures)  # ex : [37.2  36.8  38.1  37.5  36.3]
+        ```
+
+        **`np.random.randint()`** génère des nombres entiers aléatoires dans un intervalle `[min, max[` :
+
+        ```python
+        # 10 valeurs de dés (entre 1 et 6 inclus)
+        des = np.random.randint(1, 7, 10)
+        print(des)  # ex : [3 1 6 2 4 5 2 1 6 3]
+        ```
+
+        💡 **Aucune boucle n'est nécessaire** : dans les deux exemples ci-dessus, le 3e argument indique le **nombre de valeurs** à générer, et un seul appel retourne directement un tableau NumPy de cette taille.
+
+        :::warning ⚠️ Résultats différents à chaque exécution
+        Les fonctions aléatoires donnent un résultat différent chaque fois. Si l'on veut reproduire exactement le même résultat (pour déboguer ou tester), il faut utiliser `np.random.seed(42)` avant la génération. Le nombre entre parenthèses est arbitraire, c’est juste un point de départ fixe pour le générateur de nombres aléatoires.
+        :::
+
+        ::::
+
+        ---
+
         ::::note 📋 AIDE-MÉMOIRE : Tableaux NumPy
 
         <AideMemoireNumpyTableaux />
@@ -993,9 +1093,21 @@ import validationR10 from "@site/src/data/validations/r10";
 
         ---
 
-        :::info 📐 Fonctions mathématiques vectorisées
+        ::::info 📐 Fonctions mathématiques vectorisées
 
-        NumPy fournit des versions vectorisées de toutes les fonctions mathématiques courantes. Elles s’appliquent à chaque élément du tableau sans boucle :
+        Vous connaissez déjà `math.sqrt()` et `math.pi`, vus avec le [module `math` (rencontre 2)](/cours/rencontre2?onglet=modules). Mais les fonctions du module `math` ne calculent qu'**une seule valeur à la fois**. NumPy **réimplémente** ces fonctions pour qu'elles reçoivent un **tableau entier** et calculent chaque élément d'un coup, sans boucle :
+
+        | Une seule valeur (rencontre 2) | Tout un tableau (NumPy) |
+        |---|---|
+        | `math.sqrt(x)` | `np.sqrt(tableau)` |
+        | `math.sin(x)`, `math.cos(x)` | `np.sin(tableau)`, `np.cos(tableau)` |
+        | `math.exp(x)`, `math.log(x)` | `np.exp(tableau)`, `np.log(tableau)` |
+        | `abs(x)`, `round(x, 2)` | `np.abs(tableau)`, `np.round(tableau, 2)` |
+        | `math.pi` | `np.pi` |
+
+        Les fonctions `np.` fonctionnent **aussi** sur une seule valeur : `np.sqrt(9)` donne `3.0`.
+
+        Quelques exemples :
 
         ```python
         angles = np.linspace(0, np.pi, 5)  # [0, π/4, π/2, 3π/4, π]
@@ -1017,7 +1129,28 @@ import validationR10 from "@site/src/data/validations/r10";
         print(np.ceil(donnees))      # [-3.  2.  0.  5.]  arrondi vers le haut (ex. -3.7 → -3, pas -4)
         ```
 
+        :::danger 🚨 Erreur fréquente : utiliser `math` sur un tableau
+        ```python
+        import math
+
+        valeurs = np.array([4.0, 9.0, 16.0, 25.0])
+        print(math.sqrt(valeurs))   # ❌
+        ```
+
+        <Traceback>
+
+        ```
+        TypeError: only 0-dimensional arrays can be converted to Python scalars
+        ```
+
+        </Traceback>
+
+        `math.sqrt()` attend **un seul nombre**, pas un tableau. C'est la même chose avec `round()` : `round(valeurs, 2)` produit `TypeError: type numpy.ndarray doesn't define __round__ method`.
+
+        👉 **Avec un tableau NumPy, on utilise la version `np.`** : `np.sqrt(valeurs)`, `np.round(valeurs, 2)`.
         :::
+
+        ::::
 
         ---
 
@@ -1035,6 +1168,8 @@ import validationR10 from "@site/src/data/validations/r10";
         print(np.std(scores))    # 10.88  écart-type : mesure à quel point les valeurs s'éloignent de la moyenne
                                  #                     (0 = toutes identiques, grand = très dispersées)
         ```
+
+        💡 Les fonctions de base de Python `sum()`, `min()` et `max()` fonctionnent aussi sur un tableau NumPy, mais on utilise plutôt `np.sum()`, `np.min()` et `np.max()` : elles sont plus rapides et cohérentes avec les autres fonctions `np.`
 
         :::
 
@@ -1088,9 +1223,10 @@ import validationR10 from "@site/src/data/validations/r10";
 
         ---
 
-        :::info ✂️ `np.clip()` - ramener des valeurs entre une borne minimum et un maximum
+        ::::info ✂️ `np.clip()` - ramener des valeurs entre une borne minimum et un maximum
 
         On utilise `np.clip(tableau, min, max)` quand on connait à l’avance **deux bornes** (un minimum ET un maximum) et qu'on veut garantir que toutes les valeurs restent dans cet intervalle en une seule instruction.
+
         Pour chaque élément du tableau :
         - si la valeur est inférieure à `min`, elle devient `min`;
         - si la valeur est supérieure à `max`, elle devient `max`;
@@ -1098,105 +1234,89 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Un capteur de pH mesure l’acidité d’une solution. Les valeurs valides se situent entre 0 et 14, mais le capteur peut retourner des valeurs aberrantes à cause du bruit de mesure. On veut corriger ces mesures avant de les analyser :
 
-        ```python
-        mesures_ph = np.array([-0.3, 4.2, 7.1, 14.8, 6.9])
-
-        mesures_valides = np.clip(mesures_ph, 0, 14)
-        print(mesures_valides)  # [ 0.   4.2  7.1 14.   6.9]
-        ```
-
-        La mesure `-0.3` est ramenée à `0` et la mesure `14.8` est ramenée à `14`. Les autres sont restées intactes.
-
-        :::
-
-        ---
-
-        :::info 🔼🔽 `np.maximum()` et `np.minimum()` - appliquer une borne ou comparer deux tableaux
-
-        Les fonctions `np.maximum()` et `np.minimum()` peuvent servir à deux choses différentes :
-
-        1. appliquer **une seule borne** à un tableau;
-        2. comparer **deux tableaux** position par position.
-
-        Contrairement à `np.clip()`, qui applique une borne minimale et une borne maximale en une seule instruction, `np.maximum()` et `np.minimum()` permettent de corriger seulement un côté à la fois.
-
-        ---
-
-        ### 1. Appliquer une borne avec une constante
-
-        On utilise `np.maximum(tableau, valeur_min)` pour imposer un **minimum**.
-
-        Autrement dit, chaque valeur plus petite que `valeur_min` est remplacée par `valeur_min`.
-
-        ```python executable
+        ```python showLineNumbers executable
         import numpy as np
 
-        intensites = np.array([-0.2, 0.0, 0.4, 0.8, 1.3])
-        intensites_sans_negatif = np.maximum(intensites, 0)
-
-        print(intensites_sans_negatif)
+        mesures_ph = np.array([-0.3, 4.2, 7.1, 14.8, 6.9])
+        mesures_valides = np.clip(mesures_ph, 0, 14)
+        print(mesures_valides)
         ```
 
         Résultat :
-
-        ```python
-        [0.  0.  0.4 0.8 1.3]
+        ```
+        [ 0.   4.2  7.1 14.   6.9]
         ```
 
-        Ici, la valeur `-0.2` est ramenée à `0`. Les autres valeurs restent inchangées.
+        | | | | | | |
+        |---|---|---|---|---|---|
+        | **Avant** (`mesures_ph`) | `-0.3` | `4.2` | `7.1` | `14.8` | `6.9` |
+        | **Après** (`mesures_valides`) | **`0.0`** ⬆️ | `4.2` | `7.1` | **`14.0`** ⬇️ | `6.9` |
 
-        On utilise plutôt `np.minimum(tableau, valeur_max)` pour imposer un **maximum**.
+        Seules les deux valeurs hors de l'intervalle ont bougé : `-0.3` remonte à `0`, et `14.8` redescend à `14`.
 
-        Autrement dit, chaque valeur plus grande que `valeur_max` est remplacée par `valeur_max`.
+        :::note 📋 `np.clip()` crée un nouveau tableau
+        `np.clip()` ne modifie **pas** `mesures_ph` : il **retourne un nouveau tableau**, qu'il faut garder dans une variable (ici `mesures_valides`). C'est la même chose pour `np.maximum()` et `np.minimum()`, plus bas.
+        :::
 
-        ```python
-        intensites_limitees = np.minimum(intensites_sans_negatif, 1)
+        ::::
 
+        ---
+
+        ::::info 🔼🔽 `np.maximum()` et `np.minimum()` - appliquer une borne ou comparer deux tableaux
+
+        Les fonctions `np.maximum()` et `np.minimum()` peuvent servir à deux choses différentes :
+        1. appliquer **une seule borne** à un tableau;
+        2. comparer **deux tableaux** position par position.
+
+        ---
+
+        ### 1. Appliquer une seule borne
+
+        :::warning ⚠️ `np.maximum()` impose un **minimum**
+        Le nom est trompeur! Pour chaque valeur, `np.maximum(tableau, 0)` garde la **plus grande** entre la valeur et `0` : tout ce qui est **sous** 0 remonte à 0. Il impose donc un **minimum**.
+
+        À l'inverse, `np.minimum(tableau, 1)` garde la **plus petite** entre la valeur et `1` : tout ce qui est **au-dessus** de 1 redescend à 1. Il impose un **maximum**.
+        :::
+
+        Par exemple, des intensités normalisées (une luminosité, une probabilité) devraient rester entre `0` et `1`, mais un calcul peut produire une valeur légèrement hors limites. On les corrige en deux étapes :
+
+        ```python showLineNumbers executable
+        import numpy as np
+
+        intensites = np.array([-0.2, 0.0, 0.4, 0.8, 1.3])
+        intensites_sans_negatif = np.maximum(intensites, 0)          # minimum : 0
+        intensites_limitees = np.minimum(intensites_sans_negatif, 1)  # maximum : 1
+        print(intensites_sans_negatif)
         print(intensites_limitees)
         ```
 
         Résultat :
-
-        ```python
+        ```
+        [0.  0.  0.4 0.8 1.3]
         [0.  0.  0.4 0.8 1. ]
         ```
 
-        Ici, la valeur `1.3` est ramenée à `1`.
+        | | | | | | |
+        |---|---|---|---|---|---|
+        | **Avant** (`intensites`) | `-0.2` | `0.0` | `0.4` | `0.8` | `1.3` |
+        | **Après `np.maximum(…, 0)`** | **`0.0`** ⬆️ | `0.0` | `0.4` | `0.8` | `1.3` |
+        | **Après `np.minimum(…, 1)`** | `0.0` | `0.0` | `0.4` | `0.8` | **`1.0`** ⬇️ |
 
-        Dans cet exemple, les valeurs représentent une intensité normalisée, par exemple une luminosité ou une probabilité.
-        Elles devraient normalement rester entre `0` et `1`, mais un calcul ou une mesure peut parfois produire une valeur légèrement hors limites.
-
-        On pourrait donc écrire :
-
-        ```python
-        intensites = np.array([-0.2, 0.0, 0.4, 0.8, 1.3])
-
-        intensites_corrigees = np.maximum(intensites, 0)
-        intensites_corrigees = np.minimum(intensites_corrigees, 1)
-
-        print(intensites_corrigees)
-        ```
-
-        Résultat :
-
-        ```python
-        [0.  0.  0.4 0.8 1. ]
-        ```
-
-        Cette méthode donne un résultat semblable à `np.clip(intensites, 0, 1)`, mais en appliquant les deux bornes séparément.
+        :::tip 🔗 Et `np.clip()`?
+        Appliquer un minimum puis un maximum, c'est exactement ce que fait `np.clip()` en une seule instruction : `np.clip(intensites, 0, 1)` donne aussi `[0.  0.  0.4 0.8 1. ]`.
+        - **Deux bornes** connues → `np.clip(tableau, min, max)`.
+        - **Une seule borne** → `np.maximum(tableau, min)` ou `np.minimum(tableau, max)`.
+        :::
 
         ---
 
         ### 2. Comparer deux tableaux position par position
 
-        `np.maximum()` et `np.minimum()` peuvent aussi comparer deux tableaux de même taille.
-
-        Dans ce cas :
-
+        `np.maximum()` et `np.minimum()` peuvent aussi comparer deux tableaux de même taille :
         - `np.maximum(tableau_a, tableau_b)` prend la plus grande valeur à chaque position;
         - `np.minimum(tableau_a, tableau_b)` prend la plus petite valeur à chaque position.
 
-        Par exemple, imaginons deux séries de mesures prises par deux capteurs différents :
+        Par exemple, avec deux capteurs qui mesurent la même chose :
 
         ```python
         capteur_a = np.array([12.1, 13.5, 11.8, 14.2])
@@ -1204,36 +1324,58 @@ import validationR10 from "@site/src/data/validations/r10";
 
         mesures_max = np.maximum(capteur_a, capteur_b)
         mesures_min = np.minimum(capteur_a, capteur_b)
-
         print(mesures_max)
         print(mesures_min)
         ```
 
         Résultat :
-
-        ```python
+        ```
         [12.4 13.5 12.  14.2]
         [12.1 13.1 11.8 13.9]
         ```
 
-        Le premier tableau contient donc, pour chaque position, la mesure la plus élevée des deux capteurs.
-        Le deuxième tableau contient, pour chaque position, la mesure la plus basse.
+        À chaque position, `mesures_max` contient la mesure la plus élevée des deux capteurs, et `mesures_min` la plus basse.
 
-        Cela peut être utile lorsqu'on veut créer un tableau des **extrêmes locaux** entre deux séries de données : par exemple les valeurs les plus hautes et les plus basses mesurées par deux instruments, deux simulations ou deux scénarios.
-
-        :::
+        ::::
 
         ---
 
         :::note 💡 `np.max()` vs `np.maximum()` : ne pas confondre
         ```python
         valeurs = np.array([3, 7, 1, 9, 4])
-
         print(np.max(valeurs))          # 9            une seule valeur : le maximum du tableau
         print(np.maximum(valeurs, 5))   # [5 7 5 9 5]  un tableau : compare chaque élément à 5
         ```
+
         `np.max()` résume le tableau en une valeur. \
         `np.maximum()` produit un nouveau tableau de même taille.
+        :::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez le résultat, puis vérifiez dans PyCharm.
+
+        ```python
+        t = np.array([-3, 2, 8])
+        a = np.array([4, 9, 1])
+        b = np.array([6, 2, 3])
+        ```
+
+        1. `np.maximum(t, 0)`
+        2. `np.clip(t, 0, 5)`
+        3. `np.minimum(a, b)`
+
+        <details>
+            <summary>Réponses</summary>
+
+            1. `[0 2 8]` : `np.maximum()` impose un **minimum** de 0 : seul `-3` remonte à 0.
+            2. `[0 2 5]` : `-3` remonte à 0 et `8` redescend à 5.
+            3. `[4 2 1]` : à chaque position, la plus petite des deux valeurs (4 contre 6, 9 contre 2, 1 contre 3).
+
+        </details>
+
         :::
 
         ---
@@ -1312,13 +1454,33 @@ import validationR10 from "@site/src/data/validations/r10";
         print(extremes)  # [30  3]
         ```
 
-        :::note-nt
-        Si on crée d'abord un masque, il faut aussi des parenthèses autour de chaque condition lorsqu'il y en a plusieurs :
+        :::tip 🐛 La même chose avec un masque par condition : plus simple à déboguer
+
+        La ligne `tableau[(...) & (...)]` fait plusieurs choses à la fois. On peut la séparer : d'abord **un masque par condition**, ensuite **on les combine**. Le résultat est exactement le même :
+
+        ```python showLineNumbers
+        masque_min = tableau >= 10                    # 1. 1re condition : au moins 10
+        masque_max = tableau <= 20                    # 2. 2e condition : au plus 20
+        entre_10_et_20 = tableau[masque_min & masque_max]   # 3. on garde les valeurs où les deux sont True
+        ```
+
+        Pourquoi c'est plus simple à déboguer? Parce qu'on peut **regarder chaque masque** avant de filtrer :
 
         ```python
-        masque = (tableau >= 10) & (tableau <= 20)
-        entre_10_et_20 = tableau[masque]
+        print(masque_min)       # quelles valeurs sont au moins 10?
+        print(masque_max)       # quelles valeurs sont au plus 20?
+        print(entre_10_et_20)
         ```
+        ```
+        [False  True  True  True  True False]
+        [ True  True  True False False  True]
+        [12 18]
+        ```
+
+        Seules les valeurs `True` **dans les deux masques** sont gardées : 12 et 18. Si le résultat est vide ou étrange, on voit tout de suite quelle condition pose problème.
+
+        💡 Quand les conditions sont déjà dans des variables, les parenthèses ne sont plus nécessaires : `masque_min & masque_max`.
+
         :::
 
         <Link id="masque-double-condition" />
@@ -1349,7 +1511,8 @@ import validationR10 from "@site/src/data/validations/r10";
         ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
         ```
 
-        👉 Avec NumPy : **`&` pour ET, `|` pour OU, et des parenthèses autour de chaque condition.**
+        👉 Avec NumPy : **`&` pour ET, `|` pour OU, et des parenthèses autour de chaque condition.** \
+        Avec un masque par condition, cette erreur disparaît : `masque_min = image > 50` et `masque_max = image < 200` sont déjà dans des variables, et `image[masque_min & masque_max]` donne `[ 75 150 199]`.
         :::
 
         ::::
@@ -1604,11 +1767,11 @@ import validationR10 from "@site/src/data/validations/r10";
 
     <TabItem value="restructurer-sauvegarder" label="Restructurer sauvegarder">
 
-        :::tip 💡 Restructurer, combiner, générer et sauvegarder
+        :::tip 💡 Restructurer, combiner et sauvegarder
 
         En sciences, les données n’arrivent pas toujours dans le bon format. Des séries de mesures doivent parfois être regroupées, des jeux de données provenant de sources différentes doivent être combinés, et les résultats d’un calcul long doivent être conservés pour ne pas avoir à tout recalculer à chaque fois.
 
-        Cet onglet couvre les outils NumPy qui permettent de faire exactement ça : **restructurer**, **combiner**, **générer** et **sauvegarder** des tableaux.
+        Cet onglet couvre les outils NumPy qui permettent de faire exactement ça : **restructurer**, **combiner** et **sauvegarder** des tableaux. Pour **générer** des valeurs aléatoires, voir l'onglet [**Tableaux NumPy**](/cours/rencontre10?onglet=numpy-tableaux#generation-aleatoire).
 
         :::
 
@@ -1663,38 +1826,6 @@ import validationR10 from "@site/src/data/validations/r10";
 
         ---
 
-        <Link id="generation-aleatoire" />
-
-        ::::info 🎲 Génération aléatoire
-
-        NumPy offre deux fonctions principales pour générer des données aléatoires :
-
-        **`np.random.uniform()`** génère des nombres décimaux aléatoires dans un intervalle `[min, max[` :
-
-        ```python
-        # 5 mesures de température entre 36.0 (inclus) et 38.5 (exclus)
-        temperatures = np.random.uniform(36.0, 38.5, 5)
-        print(temperatures)  # ex : [37.2  36.8  38.1  37.5  36.3]
-        ```
-
-        **`np.random.randint()`** génère des nombres entiers aléatoires dans un intervalle `[min, max[` :
-
-        ```python
-        # 10 valeurs de dés (entre 1 et 6 inclus)
-        des = np.random.randint(1, 7, 10)
-        print(des)  # ex : [3 1 6 2 4 5 2 1 6 3]
-        ```
-
-        💡 **Aucune boucle n'est nécessaire** : dans les deux exemples ci-dessus, le 3e argument indique le **nombre de valeurs** à générer, et un seul appel retourne directement un tableau NumPy de cette taille.
-
-        :::warning ⚠️ Résultats différents à chaque exécution
-        Les fonctions aléatoires donnent un résultat différent chaque fois. Si l'on veut reproduire exactement le même résultat (pour déboguer ou tester), il faut utiliser `np.random.seed(42)` avant la génération. Le nombre entre parenthèses est arbitraire, c’est juste un point de départ fixe pour le générateur de nombres aléatoires.
-        :::
-
-        ::::
-
-        ---
-
         ::::info 💾 Sauvegarder et charger un tableau
 
         `np.save()` permet de sauvegarder un tableau dans un fichier `.npy`, et `np.load()` de le recharger. \
@@ -1719,21 +1850,9 @@ import validationR10 from "@site/src/data/validations/r10";
 
         <Link id="fichier-binaire" />
 
-        ::::info 🧬 Fichier texte vs fichier binaire : pourquoi un `.npy` est illisible
+        ::::info 🧬 Pourquoi un fichier `.npy` est illisible
 
-        Les fichiers `.txt`, `.csv` et `.json` vus dans les onglets précédents sont des fichiers **texte** : chaque octet du fichier représente un **caractère** (selon l'encodage UTF-8). \
-        Le nombre `4.1` y est donc écrit comme on le lirait : les trois caractères `4`, `.` et `1`.
-
-        Un fichier `.npy` est un fichier **binaire** : les nombres y sont copiés **tels qu'ils sont stockés dans la mémoire de l'ordinateur**, sans être convertis en caractères. \
-        Le nombre `4.1` y occupe 8 octets dont la valeur n'a rien à voir avec les caractères `4`, `.` et `1`.
-
-        | | Fichier texte (`.txt`, `.csv`, `.json`) | Fichier binaire (`.npy`) |
-        |---|---|---|
-        | Contenu | Des caractères | Les octets bruts des nombres |
-        | Lisible par un humain | ✅ Oui, dans n'importe quel éditeur | ❌ Non, symboles étranges |
-        | Vitesse de lecture et d'écriture | Plus lente (conversion texte ↔ nombre) | Très rapide (aucune conversion) |
-        | Taille sur le disque | Plus grande | Plus compacte |
-        | Comment le lire en Python | `with open(...)` | `np.load(...)` |
+        Un fichier `.npy` est un fichier **binaire** : les nombres y sont copiés tels qu'ils sont stockés dans la mémoire de l'ordinateur, sans être convertis en caractères. La différence entre un fichier texte et un fichier binaire est expliquée dans l'onglet [**Fichier (intro)**](/cours/rencontre10?onglet=fichier#texte-binaire).
 
         ### Ce qu'on voit en ouvrant un `.npy` dans un éditeur
 

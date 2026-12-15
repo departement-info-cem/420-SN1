@@ -3,22 +3,9 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 | Opération | Syntaxe | Description |
 |---|---|---|
 | Importer NumPy | <C><K>import</K> numpy <K>as</K> np</C> | Convention universelle |
-| Addition | <C>tab_resultat = tab_numpy + <N>5</N></C> | Ajoute <N>5</N> à chaque élément |
-| Multiplication | <C>tab_resultat = tab_numpy * <N>2</N></C> | Multiplie chaque élément par <N>2</N> |
-| Puissance | <C>tab_resultat = tab_numpy ** <N>2</N></C> | Met chaque élément au carré |
-| Addition élément par élément | <C>tab_resultat = tab_a + tab_b</C> | Additionne deux tableaux de même taille |
-| Sinus | <C>tab_resultat = np.<F>sin</F>(tab_numpy)</C> | Calcule <C><F>sin</F>()</C> sur chaque élément |
-| Cosinus | <C>tab_resultat = np.<F>cos</F>(tab_numpy)</C> | Calcule <C><F>cos</F>()</C> sur chaque élément |
-| Racine carrée | <C>tab_resultat = np.<F>sqrt</F>(tab_numpy)</C> | Racine carrée de chaque élément |
-| Valeur absolue | <C>tab_resultat = np.<F>abs</F>(tab_numpy)</C> | Valeur absolue de chaque élément |
-| Exponentielle | <C>tab_resultat = np.<F>exp</F>(tab_numpy)</C> | e^x pour chaque élément |
-| Arrondi | <C>tab_resultat = np.<F>round</F>(tab_numpy, <N>2</N>)</C> | Arrondi à <N>2</N> décimales |
-| Arrondi inférieur | <C>tab_resultat = np.<F>floor</F>(tab_numpy)</C> | Arrondi vers le bas (ex. <N>-3.7</N> devient <N>-4</N>) |
-| Arrondi supérieur | <C>tab_resultat = np.<F>ceil</F>(tab_numpy)</C> | Arrondi vers le haut (ex. <N>-3.7</N> devient <N>-3</N>) |
-| Somme | <C>total = np.<F>sum</F>(tab_numpy)</C> | Somme de tous les éléments |
-| Moyenne | <C>moyenne = np.<F>mean</F>(tab_numpy)</C> | Moyenne de tous les éléments |
-| Minimum | <C>minimum = np.<F>min</F>(tab_numpy)</C> | Valeur minimale |
-| Maximum | <C>maximum = np.<F>max</F>(tab_numpy)</C> | Valeur maximale |
-| Écart-type | <C>ecart = np.<F>std</F>(tab_numpy)</C> | Mesure la dispersion (écart-type) |
-| Indice du maximum | <C>indice = np.<F>argmax</F>(tab_numpy)</C> | Indice de la valeur la plus grande |
-| Indice du minimum | <C>indice = np.<F>argmin</F>(tab_numpy)</C> | Indice de la valeur la plus petite |
+| Opérations avec une valeur | <C>tab_resultat = tab_numpy + <N>5</N></C> <br/> <C>tab_resultat = tab_numpy * <N>2</N></C> <br/> <C>tab_resultat = tab_numpy ** <N>2</N></C> | Appliquées à **chaque** élément, sans boucle |
+| Opérations entre deux tableaux | <C>tab_resultat = tab_a + tab_b</C> | Élément par élément (tableaux de même taille) |
+| Fonctions mathématiques | <C>np.<F>sin</F>(tab_numpy)</C>, <C>np.<F>cos</F>(tab_numpy)</C> <br/> <C>np.<F>sqrt</F>(tab_numpy)</C>, <C>np.<F>abs</F>(tab_numpy)</C>, <C>np.<F>exp</F>(tab_numpy)</C> | Version tableau de <C>math.<F>sin</F>()</C>, <C>math.<F>sqrt</F>()</C>… <br/> Avec un tableau, toujours la version <C>np.</C> |
+| Arrondis | <C>np.<F>round</F>(tab_numpy, <N>2</N>)</C> <br/> <C>np.<F>floor</F>(tab_numpy)</C> <br/> <C>np.<F>ceil</F>(tab_numpy)</C> | À <N>2</N> décimales <br/> Vers le bas (<N>-3.7</N> → <N>-4</N>) <br/> Vers le haut (<N>-3.7</N> → <N>-3</N>) |
+| Agrégations | <C>total = np.<F>sum</F>(tab_numpy)</C> <br/> <C>moyenne = np.<F>mean</F>(tab_numpy)</C> <br/> <C>minimum = np.<F>min</F>(tab_numpy)</C>, <C>maximum = np.<F>max</F>(tab_numpy)</C> <br/> <C>ecart = np.<F>std</F>(tab_numpy)</C> | **Une seule valeur** pour tout le tableau |
+| Position du maximum / minimum | <C>indice = np.<F>argmax</F>(tab_numpy)</C> <br/> <C>indice = np.<F>argmin</F>(tab_numpy)</C> | La **position** (l'indice), pas la valeur <br/> <C>np.<F>max</F>()</C> donne la valeur, <C>np.<F>argmax</F>()</C> sa position |
