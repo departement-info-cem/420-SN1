@@ -1693,11 +1693,11 @@ import validationR11 from "@site/src/data/validations/r11";
 
     <TabItem value="pandasnettoyer" label="Nettoyer">
 
-        :::tip 💡 Pourquoi nettoyer ses données ?
+        :::tip 🎯 Nettoyer, en une phrase
 
-        Le principe du *Garbage In, Garbage Out* s'applique directement en analyse de données : si les données de base sont erronées, tous les calculs qui en découlent le seront aussi.
+        **Nettoyer, c'est corriger les données avant de les analyser : retirer ou remplacer les valeurs manquantes (`NaN`), et retirer les doublons.**
 
-        On nettoie pour trois raisons principales : éviter les **erreurs de calcul** causées par les valeurs manquantes (`NaN`, *Not A Number*), assurer la **précision** en éliminant les doublons ou les valeurs aberrantes, et **faciliter la visualisation** en évitant que des points parasites faussent l'échelle d'un graphique.
+        Si les données de départ sont erronées, tous les calculs qui en découlent le seront aussi (*Garbage In, Garbage Out*).
 
         :::
 
@@ -1722,73 +1722,32 @@ import validationR11 from "@site/src/data/validations/r11";
         import pandas as pd
 
         df_joueurs = pd.DataFrame({
-            "Pseudo":  ["Sakura99", "DarkLink", "Sakura99", "NovaStar", "GhostX"],
-            "Score":   [4200, None, 4200, 3100, None],
-            "Niveau":  ["12", None, "12", None, "5"],
-            "Région":  ["QC", "ON", "QC", None, "BC"]
+            "Pseudo":  ["Sakura99", "DarkLink", "Sakura99", "NovaStar", "GhostX", "Pixel"],
+            "Score":   [4200, None, 4200, 3100, None, 2800],
+            "Niveau":  [12, None, 12, None, 5, None],
+            "Région":  ["QC", "ON", "QC", None, "BC", "QC"]
         })
+        print(df_joueurs)
         ```
 
         Résultat :
         ```
-             Pseudo   Score Niveau Région
-        0  Sakura99  4200.0     12     QC
-        1  DarkLink     NaN    NaN     ON
-        2  Sakura99  4200.0     12     QC
-        3  NovaStar  3100.0    NaN    NaN
-        4    GhostX     NaN      5     BC
+             Pseudo   Score  Niveau Région
+        0  Sakura99  4200.0    12.0     QC
+        1  DarkLink     NaN     NaN     ON
+        2  Sakura99  4200.0    12.0     QC
+        3  NovaStar  3100.0     NaN    NaN
+        4    GhostX     NaN     5.0     BC
+        5     Pixel  2800.0     NaN     QC
         ```
 
-        On remarque déjà que la ligne 2 est un doublon exact de la ligne 0, que `Score` et `Niveau` ont des `NaN`, et que `Région` est manquante pour NovaStar.
-
-        On peut aussi vérifier le type de chaque colonne avec `.dtypes` :
-
-        ```python
-        print(df_joueurs.dtypes)
-        ```
-
-        Résultat :
-        ```text
-        Pseudo     object
-        Score     float64
-        Niveau     object
-        Région     object
-        dtype: object
-        ```
-
-        La colonne `Niveau` est de type `object`, car les valeurs ont été écrites entre guillemets (`"12"`, `"5"`) dans les données de départ.
-        Pour Pandas, ce ne sont donc pas encore des nombres, mais du texte. On corrigera ce problème plus loin.
+        On remarque déjà que la ligne 2 est un doublon exact de la ligne 0, et que plusieurs cases sont vides (`NaN`).
 
         :::
 
         ---
 
-        :::info 🔍 Détecter les valeurs manquantes
-
-        Avant de nettoyer, il est utile de savoir quelles colonnes contiennent des `NaN` et combien. `.isnull().sum()` retourne le nombre de valeurs manquantes par colonne :
-
-        ```python
-        print(df_joueurs.isnull().sum())
-        ```
-
-        Résultat :
-        ```
-        Pseudo    0
-        Score     2
-        Niveau    2
-        Région    1
-        dtype: int64
-        ```
-
-        On voit immédiatement que `Score` et `Niveau` ont chacun 2 valeurs manquantes, et que `Région` en a 1. `Pseudo` est complet. C'est ce qui guide le choix de nettoyage : quelles colonnes cibler et quelle approche utiliser.
-
-        :::
-
-        ---
-
-        ::::info 🗑️ Supprimer les lignes avec des valeurs manquantes
-
-        `dropna()` retourne un **nouveau DataFrame** sans modifier l'original.
+        ::::info 🗑️ Supprimer les lignes avec des valeurs manquantes : `dropna()`
 
         **Supprimer toutes les lignes qui contiennent au moins un `NaN` :**
 
@@ -1799,14 +1758,14 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Résultat :
         ```
-             Pseudo   Score Niveau Région
-        0  Sakura99  4200.0     12     QC
-        2  Sakura99  4200.0     12     QC
+             Pseudo   Score  Niveau Région
+        0  Sakura99  4200.0    12.0     QC
+        2  Sakura99  4200.0    12.0     QC
         ```
 
-        Seules les lignes sans aucun `NaN` sont conservées. C'est une approche radicale : on perd beaucoup de données.
+        Seules les lignes **complètes** sont gardées : c'est radical, on perd 4 lignes sur 6.
 
-        **Supprimer une ligne uniquement si une colonne critique est manquante :**
+        **Supprimer une ligne seulement si certaines colonnes sont vides :**
 
         ```python
         df_propre = df_joueurs.dropna(subset=["Score"])
@@ -1815,34 +1774,23 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Résultat :
         ```
-             Pseudo   Score Niveau Région
-        0  Sakura99  4200.0     12     QC
-        2  Sakura99  4200.0     12     QC
-        3  NovaStar  3100.0    NaN    NaN
+             Pseudo   Score  Niveau Région
+        0  Sakura99  4200.0    12.0     QC
+        2  Sakura99  4200.0    12.0     QC
+        3  NovaStar  3100.0     NaN    NaN
+        5     Pixel  2800.0     NaN     QC
         ```
 
-        Cette forme est plus prudente : on ne supprime que les lignes où `Score` est vide, et on conserve les autres même si elles ont d'autres `NaN`.
+        On retire seulement les lignes où `Score` est vide, et on garde les autres, même si elles ont d'autres `NaN`.
 
-        :::note 💡 Retourne un nouveau DataFrame
-        `dropna()` ne modifie pas `df_joueurs`. Il faut assigner le résultat à une nouvelle variable (ou à `df_joueurs` pour écraser l'original).
-        :::
+        Comme un filtre, `dropna()` **retourne un nouveau DataFrame** : `df_joueurs` n'est pas modifié.
 
         :::note 🎯 On nettoie seulement les colonnes dont on a besoin
-        Le réflexe naturel est d'appeler `dropna()` sans argument pour tout nettoyer d'un coup. \
-        Le problème : on perd souvent des lignes à cause de `NaN` dans des colonnes qu'on n'utilise même pas.
-
-        **On identifie d'abord les colonnes nécessaires à la requête.** \
-        Par exemple, si l'objectif est d'afficher les 3 joueurs avec les meilleurs scores de la région QC :
+        **Question :** *les meilleurs scores de la région QC.* On a besoin de `Région` et de `Score`, mais pas de `Niveau`.
 
         ```python
-        df_joueurs[df_joueurs["Région"] == "QC"][["Pseudo", "Score"]].sort_values("Score", ascending=False).head(3)
-        ```
-
-        Cette requête utilise `Région` (filtrer), `Score` (trier) et `Pseudo` (afficher). La colonne `Niveau` n'intervient pas.
-
-        ```python
-        df_propre = df_joueurs.dropna()                              # ❌ perd aussi les lignes où Niveau est NaN
-        df_propre = df_joueurs.dropna(subset=["Région", "Score"])    # ✅ cible uniquement les colonnes importantes
+        df_propre = df_joueurs.dropna()                             # ❌ retire aussi Pixel, à cause de son Niveau vide
+        df_propre = df_joueurs.dropna(subset=["Région", "Score"])   # ✅ garde Pixel (QC, 2800)
         ```
         :::
 
@@ -1850,9 +1798,9 @@ import validationR11 from "@site/src/data/validations/r11";
 
         ---
 
-        ::::info 🔁 Supprimer les doublons
+        :::info 🔁 Supprimer les doublons : `drop_duplicates()`
 
-        `drop_duplicates()` élimine les lignes qui sont des copies exactes d'autres lignes. C'est fréquent lors de la fusion de plusieurs fichiers.
+        `drop_duplicates()` retire les lignes qui sont des **copies exactes** d'une autre ligne. C'est fréquent quand on fusionne plusieurs fichiers.
 
         ```python
         df_propre = df_joueurs.drop_duplicates()
@@ -1861,45 +1809,27 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Résultat :
         ```
-             Pseudo   Score Niveau Région
-        0  Sakura99  4200.0     12     QC
-        1  DarkLink     NaN    NaN     ON
-        3  NovaStar  3100.0    NaN    NaN
-        4    GhostX     NaN      5     BC
+             Pseudo   Score  Niveau Région
+        0  Sakura99  4200.0    12.0     QC
+        1  DarkLink     NaN     NaN     ON
+        3  NovaStar  3100.0     NaN    NaN
+        4    GhostX     NaN     5.0     BC
+        5     Pixel  2800.0     NaN     QC
         ```
 
-        La ligne 2 (doublon exact de Sakura99) a été supprimée. Pandas conserve la première occurrence et retire les suivantes.
+        La ligne 2 (copie de Sakura99) est retirée : Pandas garde la première et retire les suivantes. Ici aussi, on obtient un **nouveau DataFrame**.
 
-        :::note 💡 Retourne un nouveau DataFrame
-        Comme `dropna()`, `drop_duplicates()` ne modifie pas `df_joueurs`. Il faut assigner le résultat à une nouvelle variable (ou à `df_joueurs` pour écraser l'original).
         :::
-
-        ::::
 
         ---
 
-        ::::info 🩹 Remplacer les valeurs manquantes
+        ::::info 🩹 Remplacer les valeurs manquantes : `fillna()`
 
-        Au lieu de supprimer une ligne, on peut parfois remplacer un `NaN` par une valeur de remplacement.
+        Au lieu de supprimer une ligne, on peut remplacer un `NaN` par une valeur. Le choix de la valeur dépend de la question : une catégorie inconnue (`"Inconnue"`), une moyenne, ou `0` si l'absence signifie vraiment zéro.
 
-        ⚠️ Il ne faut toutefois pas remplacer les valeurs manquantes automatiquement.
-        Le choix de la valeur dépend du contexte, de la colonne et de la question qu’on veut analyser.
+        On remplace les valeurs **dans la colonne** et on range le résultat dans la même colonne, comme dans l'onglet [**Transformer**](/cours/rencontre11?onglet=pandastransformer).
 
-        Quelques stratégies possibles :
-
-        | Situation | Exemple de remplacement possible |
-        |---|---|
-        | Catégorie inconnue | `"Inconnue"` |
-        | Valeur numérique manquante | moyenne, médiane ou valeur fixe |
-        | Valeur absente qui signifie réellement zéro | `0` |
-        | Colonne peu importante pour l’analyse | ne pas remplacer, ou ignorer la colonne |
-
-        Les exemples ci-dessous montrent différentes possibilités.
-        Ils ne veulent pas dire qu’il faut toujours remplacer les valeurs manquantes par la moyenne ou par la médiane.
-
-        Contrairement à `dropna()` et `drop_duplicates()`, `fillna()` est ici utilisé pour **modifier le contenu d'une colonne directement** : on applique une transformation sur la colonne et on réassigne le résultat dans `df_joueurs`. C'est le même principe que les transformations vues dans l'onglet [**Transformer**](/cours/rencontre11?onglet=pandastransformer).
-
-        **Exemple : remplacer par une valeur fixe (colonne texte)**
+        **Exemple : une valeur fixe (colonne de texte)**
 
         ```python
         df_joueurs["Région"] = df_joueurs["Région"].fillna("Inconnue")
@@ -1913,9 +1843,11 @@ import validationR11 from "@site/src/data/validations/r11";
         2          QC
         3    Inconnue
         4          BC
+        5          QC
+        Name: Région, dtype: str
         ```
 
-        **Exemple : remplacer par la moyenne de la colonne**
+        **Exemple : la moyenne de la colonne**
 
         ```python
         moyenne_score = df_joueurs["Score"].mean()
@@ -1926,53 +1858,18 @@ import validationR11 from "@site/src/data/validations/r11";
         Résultat :
         ```
         0    4200.0
-        1    3766.666...
+        1    3575.0
         2    4200.0
         3    3100.0
-        4    3766.666...
+        4    3575.0
+        5    2800.0
+        Name: Score, dtype: float64
         ```
 
-        Les `NaN` ont été remplacés par la moyenne des scores existants :
-        (4200 + 4200 + 3100) / 3 ≈ 3766.
+        Les `NaN` sont remplacés par la moyenne des scores présents : (4200 + 4200 + 3100 + 2800) / 4 = 3575.
 
-        Ce n’est pas une règle générale : c’est seulement un exemple de stratégie possible.
-        Dans une vraie analyse, il faudrait se demander si remplacer les scores inconnus par la moyenne a du sens.
-
-        On note aussi que le doublon Sakura99 (ligne 2) est inclus dans ce calcul.
-        Si on avait d'abord supprimé les doublons, la moyenne serait différente : (4200 + 3100) / 2 = 3650.
-
-        **L'ordre des opérations de nettoyage influence donc les résultats.**
-
-        :::note ⚠️ `.mean()` s'applique aux colonnes numériques seulement
-        Pour une colonne texte, on peut utiliser une valeur fixe comme `"Inconnu"` ou la valeur la plus fréquente (`df["col"].mode()[0]`).
-        :::
-
-        ::::
-
-        ---
-
-        ::::info 🔧 Convertir le type d'une colonne avec `astype()`
-
-        Pandas importe parfois des nombres sous forme de texte à cause d'un caractère inattendu dans le fichier CSV. \
-        C'est le cas de la colonne `Niveau` dans `df_joueurs` : elle a été définie avec des chaînes de caractères comme `"12"` plutôt que des entiers.
-
-        ```python
-        print(df_joueurs["Niveau"].dtype)  # → object (texte)
-        ```
-
-        Avant de pouvoir faire des calculs sur `Niveau` (moyenne, comparaisons numériques, etc.), il faut d'abord gérer les `NaN`, puis convertir le type :
-
-        ```python
-        # Étape 1 : remplacer les NaN par 0 (ou une autre valeur appropriée)
-        df_joueurs["Niveau"] = df_joueurs["Niveau"].fillna(0)
-
-        # Étape 2 : convertir en nombre
-        df_joueurs["Niveau"] = df_joueurs["Niveau"].astype(int)
-        print(df_joueurs["Niveau"].dtype)  # → int64
-        ```
-
-        :::warning ⚠️ La conversion échoue si des valeurs non convertibles sont présentes
-        Si la colonne contient des valeurs comme `"N/A"` ou `"–"`, `astype()` produira une erreur. Il faut les nettoyer avec `fillna()` ou `replace()` avant de convertir.
+        :::warning ⚠️ L'ordre du nettoyage compte aussi
+        Cette moyenne compte le doublon de Sakura99. Si on retire d'abord les doublons, elle devient (4200 + 3100 + 2800) / 3 ≈ 3366.67.
         :::
 
         ::::
@@ -1990,7 +1887,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
     <TabItem value="pandastransformer" label="Transformer">
 
-        ::::tip 🔄 Transformer, en une phrase
+        :::tip 🎯 Transformer, en une phrase
 
         **Transformer, c'est créer une nouvelle colonne à partir des colonnes existantes.** \
         On calcule de nouvelles valeurs, ou on crée une colonne qui répond à une question (`True` / `False`).
@@ -2001,45 +1898,94 @@ import validationR11 from "@site/src/data/validations/r11";
         df["nouvelle_colonne"] = expression
         ```
 
-        Attention : contrairement au filtre et au tri, on ne crée pas un nouveau DataFrame. La nouvelle colonne est ajoutée **dans `df`**.
-
-        Les exemples utilisent le fichier <a href={useBaseUrl('/ressources/csv/elements.csv')} download="elements.csv">elements.csv</a> (présenté dans l'onglet [**Explorer**](/cours/rencontre11?onglet=pandas)) :
+        Les exemples utilisent l'extrait de 8 éléments <a href={useBaseUrl('/ressources/csv/elements_extrait.csv')} download="elements_extrait.csv">elements_extrait.csv</a>, déjà utilisé dans les onglets Filtrer à Combiner :
 
         ```python
         import pandas as pd
 
-        df = pd.read_csv("elements.csv")
+        df = pd.read_csv("elements_extrait.csv")
         ```
 
-        ::::
+        :::
 
         ---
 
-        ::::info 🧮 Créer une colonne par calcul numérique
+        :::note 🧭 Où se place la transformation dans la recette?
+        On crée une colonne **avant** de l'utiliser : on ne peut pas filtrer ou trier sur `est_gaz` tant qu'elle n'existe pas. \
+        La recette de l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre), complétée par [**Nettoyer**](/cours/rencontre11?onglet=pandasnettoyer), devient :
 
-        On crée une nouvelle colonne en lui assignant le résultat d'un calcul sur des colonnes existantes. Par exemple, pour convertir le point de fusion en kelvins (K = °C + 273.15) :
+        **Charger → Nettoyer → Transformer → Filtrer → Trier → Sélectionner → Parcourir**
+        :::
+
+        ---
+
+        :::note 📋 Une transformation modifie le DataFrame
+        C'est l'**inverse** du filtre et du tri : on ne crée pas un nouveau DataFrame, la nouvelle colonne est ajoutée **dans le DataFrame lui-même** (ici, `df`).
+
+        ```python
+        print(df.columns.tolist())
+        df["point_fusion_K"] = df["point_fusion_C"] + 273.15
+        print(df.columns.tolist())
+        ```
+
+        Résultat :
+        ```
+        ['numero', 'symbole', 'nom', 'masse_atomique', 'etat', 'famille', 'point_fusion_C', 'electronegativite']
+        ['numero', 'symbole', 'nom', 'masse_atomique', 'etat', 'famille', 'point_fusion_C', 'electronegativite', 'point_fusion_K']
+        ```
+
+        `df` a maintenant 9 colonnes : `point_fusion_K` est ajoutée à la fin.
+        :::
+
+        ---
+
+        ::::info 🧮 Créer une colonne par calcul
+
+        **Avec une valeur fixe.** Pour convertir le point de fusion en kelvins (K = °C + 273.15) :
 
         ```python
         df["point_fusion_K"] = df["point_fusion_C"] + 273.15
-        ```
-
-        Pour vérifier le résultat, on peut afficher la colonne source et la nouvelle colonne :
-
-        ```python
-        print(df[["nom", "point_fusion_C", "point_fusion_K"]].head(3))
+        print(df[["nom", "point_fusion_C", "point_fusion_K"]])
         ```
 
         Résultat :
         ```
                  nom  point_fusion_C  point_fusion_K
         0  Hydrogène         -259.16           13.99
-        1     Hélium             NaN             NaN
-        2    Lithium          180.50          453.65
+        1    Oxygène         -218.79           54.36
+        2     Sodium           97.79          370.94
+        3     Chlore         -101.50          171.65
+        4      Argon         -189.34           83.81
+        5        Fer         1538.00         1811.15
+        6      Brome           -7.20          265.95
+        7    Mercure          -38.83          234.32
         ```
 
-        On peut vérifier mentalement : −259.16 + 273.15 = 13.99 ✓. L'hélium n'a pas de point de fusion (`NaN`), donc son résultat est aussi `NaN`.
+        On peut vérifier mentalement : −259.16 + 273.15 = 13.99 ✓.
 
-        Pandas fait le calcul sur **toutes les lignes d'un coup**, sans boucle `for`, comme avec un tableau NumPy.
+        **Avec deux colonnes.** Pour comparer la masse de chaque élément à son numéro atomique (son nombre de protons) :
+
+        ```python
+        df["masse_par_numero"] = df["masse_atomique"] / df["numero"]
+        print(df[["nom", "masse_atomique", "numero", "masse_par_numero"]])
+        ```
+
+        Résultat :
+        ```
+                 nom  masse_atomique  numero  masse_par_numero
+        0  Hydrogène           1.008       1          1.008000
+        1    Oxygène          15.999       8          1.999875
+        2     Sodium          22.990      11          2.090000
+        3     Chlore          35.450      17          2.085294
+        4      Argon          39.948      18          2.219333
+        5        Fer          55.845      26          2.147885
+        6      Brome          79.904      35          2.282971
+        7    Mercure         200.590      80          2.507375
+        ```
+
+        Pandas divise **ligne par ligne** : la masse de chaque élément par **son propre** numéro. On voit que le rapport vaut environ 2 (à peu près autant de neutrons que de protons), un peu plus pour les éléments lourds, et 1 pour l'hydrogène, qui n'a pas de neutron.
+
+        Dans les deux cas, Pandas fait le calcul sur **toutes les lignes d'un coup**, sans boucle `for`, comme avec un tableau NumPy.
 
         ::::
 
@@ -2054,46 +2000,69 @@ import validationR11 from "@site/src/data/validations/r11";
 
         ```python
         df["est_gaz"] = df["etat"] == "Gaz"
-        ```
-
-        **Comparaison numérique :**
-
-        ```python
-        df["est_lourd"] = df["masse_atomique"] > 50
-        ```
-
-        **Comparaison avec une liste de valeurs (`.isin()`) :**
-
-        ```python
-        df["est_halogene_ou_noble"] = df["famille"].isin(["Halogène", "Gaz noble"])
-        ```
-
-        Pour visualiser le résultat, on peut afficher les premières lignes avec les colonnes concernées :
-
-        ```python
-        print(df[["symbole", "etat", "masse_atomique", "famille", "est_gaz", "est_lourd", "est_halogene_ou_noble"]].head())
+        print(df[["nom", "etat", "est_gaz"]])
         ```
 
         Résultat :
         ```
-          symbole    etat  masse_atomique                 famille  est_gaz  est_lourd  est_halogene_ou_noble
-        0       H     Gaz          1.0080               Non-métal     True      False                  False
-        1      He     Gaz          4.0026               Gaz noble     True      False                   True
-        2      Li  Solide          6.9400           Métal alcalin    False      False                  False
-        3      Be  Solide          9.0122  Métal alcalino-terreux    False      False                  False
-        4       B  Solide         10.8100              Métalloïde    False      False                  False
+                 nom     etat  est_gaz
+        0  Hydrogène      Gaz     True
+        1    Oxygène      Gaz     True
+        2     Sodium   Solide    False
+        3     Chlore      Gaz     True
+        4      Argon      Gaz     True
+        5        Fer   Solide    False
+        6      Brome  Liquide    False
+        7    Mercure  Liquide    False
         ```
 
-        :::note 💡 `.isin()` vs `==`
-        `==` compare à une seule valeur. `.isin([...])` compare à plusieurs valeurs à la fois et est l'équivalent d'un `or` sur plusieurs `==`.
-        :::
+        **Comparaison sur un nombre :**
+
+        ```python
+        df["est_lourd"] = df["masse_atomique"] > 50
+        print(df[["nom", "masse_atomique", "est_lourd"]])
+        ```
+
+        Résultat :
+        ```
+                 nom  masse_atomique  est_lourd
+        0  Hydrogène           1.008      False
+        1    Oxygène          15.999      False
+        2     Sodium          22.990      False
+        3     Chlore          35.450      False
+        4      Argon          39.948      False
+        5        Fer          55.845       True
+        6      Brome          79.904       True
+        7    Mercure         200.590       True
+        ```
 
         ::::
 
         ---
 
         :::note 🔗 Les colonnes créées s'utilisent comme toutes les autres
-        Par exemple, `df[df["est_gaz"]]` garde seulement les gaz. On crée donc la colonne **avant** de filtrer ou de trier sur elle : dans la recette, Transformer se place entre Nettoyer et Filtrer.
+        Par exemple, `df[df["est_gaz"]]` garde seulement les gaz.
+        :::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        On reprend l'extrait de 8 éléments (`df`). Sans exécuter le code, prédisez le résultat, puis vérifiez dans PyCharm.
+
+        1. Après `df["est_liquide"] = df["etat"] == "Liquide"`, combien de `True` contient la colonne `est_liquide`?
+        2. Que vaut `point_fusion_K` pour le fer?
+        3. Que vaut `masse_par_numero` pour l'oxygène, environ?
+
+        <details>
+            <summary>Réponses</summary>
+
+            1. **2** : le brome et le mercure sont les seuls liquides.
+            2. **1811.15** : 1538 + 273.15.
+            3. **Environ 2** : 15.999 / 8 = 1.999875.
+
+        </details>
+
         :::
 
         ---
@@ -2113,47 +2082,49 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Calculer une statistique, c’est **résumer une colonne en une seule valeur** (moyenne, somme, minimum…) ou compter ses valeurs. On peut le faire sur toutes les lignes, ou seulement sur les lignes gardées par un filtre.
 
-        Les exemples utilisent le fichier <a href={useBaseUrl('/ressources/csv/elements.csv')} download="elements.csv">elements.csv</a> (présenté dans l'onglet [**Explorer**](/cours/rencontre11?onglet=pandas)) :
+        Les exemples utilisent l'extrait de 8 éléments <a href={useBaseUrl('/ressources/csv/elements_extrait.csv')} download="elements_extrait.csv">elements_extrait.csv</a> : on peut tout vérifier à l'œil.
 
         ```python
         import pandas as pd
 
-        df = pd.read_csv("elements.csv")
+        df = pd.read_csv("elements_extrait.csv")
         ```
 
+        <TableauDonnees nom="df" />
+
+        :::
+
+        ---
+
+        :::note 🧭 Où se place le calcul dans la recette?
+        Une statistique **remplace la fin de la recette** : au lieu de parcourir des lignes pour les afficher, on calcule **une seule valeur**. On filtre d'abord, on sélectionne la colonne, puis on calcule :
+
+        **Charger → (Nettoyer → Transformer) → Filtrer → Sélectionner la colonne → Calculer**
         :::
 
         ---
 
         ::::info 🧮 Statistiques sur une colonne
 
-        On appelle les méthodes statistiques directement sur une colonne (une Series), comme `np.mean()` ou `np.max()` sur un [tableau NumPy](/cours/rencontre10?onglet=numpy-vectorise). Voici les essentielles à connaître :
+        On appelle les méthodes statistiques directement sur une colonne (une Series). Voici les essentielles à connaître :
 
         ```python
-        print(df["masse_atomique"].mean())    # → 58.45467804878049  (moyenne)
-        print(df["masse_atomique"].sum())     # → 2396.6418          (somme)
-        print(df["masse_atomique"].min())     # → 1.008              (minimum)
-        print(df["masse_atomique"].max())     # → 238.03             (maximum)
-        print(df["masse_atomique"].median())  # → 44.956             (médiane)
-        print(df["masse_atomique"].count())   # → 41                 (nombre de cases remplies)
+        print(round(df["masse_atomique"].mean(), 2))   # → 56.47    (moyenne)
+        print(round(df["masse_atomique"].sum(), 2))    # → 451.73   (somme)
+        print(df["masse_atomique"].min())              # → 1.008    (minimum)
+        print(df["masse_atomique"].max())              # → 200.59   (maximum)
+        print(df["masse_atomique"].median())           # → 37.699   (médiane)
+        print(df["masse_atomique"].count())            # → 8        (nombre de cases remplies)
         ```
+
+        Pourquoi `round(..., 2)`? Sans lui, la moyenne s'afficherait `56.466750000000005` : c'est la [précision des nombres à virgule (rencontre 2)](/cours/rencontre2?onglet=precision-flottants), pas une erreur de Pandas. `round()` arrondit seulement l'affichage.
 
         :::note 💡 `count()` compte les cases remplies
-
-        Pour bien voir ce que compte `count()`, prenons l'extrait de 8 éléments (<a href={useBaseUrl('/ressources/csv/elements_extrait.csv')} download="elements_extrait.csv">elements_extrait.csv</a>). On peut tout compter à l'œil :
-
-        ```python
-        df_extrait = pd.read_csv("elements_extrait.csv")
-        ```
-
-        <TableauDonnees operation={{type: "colonnes", colonnes: ["nom", "etat", "electronegativite"]}} nom="df_extrait (3 colonnes)" />
-
         | Instruction | Résultat | Pourquoi |
         |---|---|---|
-        | `len(df_extrait)` | `8` | le tableau a 8 **lignes** |
-        | `df_extrait["electronegativite"].count()` | `7` | 7 cases remplies : la case **vide** de l'argon (`NaN`) n'est pas comptée |
-        | `df_extrait["etat"].count()` | `8` | 8 cases remplies : aucune case vide dans cette colonne |
-
+        | `len(df)` | `8` | le tableau a 8 **lignes** |
+        | `df["electronegativite"].count()` | `7` | 7 cases remplies : la case **vide** de l'argon (`NaN`) n'est pas comptée |
+        | `df["etat"].count()` | `8` | 8 cases remplies : aucune case vide dans cette colonne |
         :::
 
         ::::
@@ -2180,7 +2151,7 @@ import validationR11 from "@site/src/data/validations/r11";
         :::note 💡 `count()` ou `nunique()`?
         | Instruction | Résultat | Ce qui est compté |
         |---|---|---|
-        | `df["etat"].count()` | `41` | **toutes** les cases remplies, même si `Solide` revient 30 fois |
+        | `df["etat"].count()` | `8` | **toutes** les cases remplies, même si `Gaz` revient 4 fois |
         | `df["etat"].nunique()` | `3` | seulement les valeurs **différentes** : `Gaz`, `Solide`, `Liquide` |
         :::
 
@@ -2199,13 +2170,13 @@ import validationR11 from "@site/src/data/validations/r11";
         Résultat :
         ```
         etat
-        Solide     30
-        Gaz         9
-        Liquide     2
+        Gaz        4
+        Solide     2
+        Liquide    2
         Name: count, dtype: int64
         ```
 
-        On retrouve les 3 valeurs de `unique()`, chacune avec son nombre d'apparitions. Elles sont triées de la plus fréquente à la moins fréquente : seulement 2 éléments sont liquides à 25 °C (le brome et le mercure).
+        On retrouve les 3 valeurs de `unique()`, chacune avec son nombre d'apparitions, de la plus fréquente à la moins fréquente.
 
         ::::
 
@@ -2213,23 +2184,25 @@ import validationR11 from "@site/src/data/validations/r11";
 
         ::::info 🔍 Une statistique sur une partie des données
 
-        Pour calculer une statistique **seulement sur certaines lignes**, on applique la recette de l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre) : **filtrer d'abord**, sélectionner la colonne, **puis** calculer.
+        Pour calculer une statistique **seulement sur certaines lignes**, on suit la recette : **filtrer d'abord**, sélectionner la colonne, **puis** calculer.
 
         **Exemple : la masse atomique moyenne des gaz**
 
         ```python
-        df_gaz = df[df["etat"] == "Gaz"]                # 1. Filtrer : les éléments gazeux
+        df_gaz = df[df["etat"] == "Gaz"]                # 1. Filtrer : les 4 gaz
         moyenne_gaz = df_gaz["masse_atomique"].mean()   # 2. Sélectionner la colonne, puis calculer
         print(f"Masse atomique moyenne des gaz : {moyenne_gaz:.2f} u")
         ```
 
         Résultat :
         ```
-        Masse atomique moyenne des gaz : 25.93 u
+        Masse atomique moyenne des gaz : 23.10 u
         ```
 
+        On peut le vérifier à la main : (1.008 + 15.999 + 35.45 + 39.948) / 4 ≈ 23.10.
+
         :::warning ⚠️ L'ordre compte ici aussi
-        Sans le filtre, `df["masse_atomique"].mean()` donne la moyenne de **tous** les éléments (58.45 u) : une réponse plausible, mais fausse.
+        Sans le filtre, `df["masse_atomique"].mean()` donne la moyenne de **tous** les éléments (56.47 u) : une réponse plausible, mais fausse.
         :::
 
         ::::
@@ -2238,18 +2211,22 @@ import validationR11 from "@site/src/data/validations/r11";
 
         :::tip ✍️ À vous de prédire
 
-        On reprend l'extrait de 8 éléments du bloc `count()` (`df_extrait`). Sans exécuter le code, prédisez le résultat, puis vérifiez dans PyCharm.
+        Avec le même `df` (les 8 éléments du tableau plus haut), prédisez le résultat sans exécuter le code, puis vérifiez dans PyCharm.
 
-        1. `df_extrait["famille"].nunique()`
-        2. `df_extrait["etat"].value_counts()`
-        3. `df_extrait[df_extrait["etat"] == "Liquide"]["masse_atomique"].max()`
+        1. `df["famille"].nunique()`
+        2. `df["electronegativite"].count()`
+        3. La somme des masses des liquides :
+            ```python
+            df_liquides = df[df["etat"] == "Liquide"]
+            print(df_liquides["masse_atomique"].sum())
+            ```
 
         <details>
             <summary>Réponses</summary>
 
             1. `5` : `Non-métal`, `Métal alcalin`, `Halogène`, `Gaz noble` et `Métal de transition` (les répétitions ne comptent qu'une fois).
-            2. `Gaz` 4, `Solide` 2, `Liquide` 2 : chaque état avec son nombre d'apparitions, du plus fréquent au moins fréquent.
-            3. `200.59` : on filtre d'abord les liquides (le brome et le mercure), puis on prend la plus grande masse, celle du mercure.
+            2. `7` : l'argon n'a pas d'électronégativité (`NaN`), sa case n'est pas comptée.
+            3. `280.494` : on filtre d'abord les 2 liquides (le brome, 79.904, et le mercure, 200.59), puis on additionne leurs masses.
 
         </details>
 
@@ -2282,45 +2259,47 @@ import validationR11 from "@site/src/data/validations/r11";
 
         :::info 📂 Données utilisées dans cet onglet
 
-        Les exemples qui suivent utilisent le fichier <a href={useBaseUrl('/ressources/csv/tips_dataset.csv')} download="tips_dataset.csv">tips_dataset.csv</a> chargé dans un DataFrame `df`, avec une colonne calculée `tip_percentage` :
+        Pour un graphique, il faut assez de données : on utilise le fichier complet <a href={useBaseUrl('/ressources/csv/elements.csv')} download="elements.csv">elements.csv</a> (41 éléments, présenté dans l'onglet [**Explorer**](/cours/rencontre11?onglet=pandas)).
 
         ```python showLineNumbers
         import pandas as pd
         import matplotlib.pyplot as plt
 
-        df = pd.read_csv("tips_dataset.csv")
-        df["tip_percentage"] = (df["tip"] / df["total_bill"]) * 100
+        df = pd.read_csv("elements.csv")
         ```
 
         :::
 
         ---
 
+        :::note 🧭 Où se place la visualisation dans la recette?
+        Comme une statistique, un graphique **remplace la fin de la recette** : au lieu d'afficher des lignes, on trace les données. On filtre d'abord ce qu'on veut voir (par exemple, seulement les solides), puis on trace :
+
+        **Charger → (Nettoyer → Transformer) → Filtrer → Visualiser**
+        :::
+
+        ---
+
         :::info 📊 Histogramme : distribution d'une colonne numérique
 
-        Un histogramme montre comment les valeurs d'une colonne sont réparties (sa distribution). L'axe des X est divisé en intervalles de valeurs, et l'axe Y indique combien de données tombent dans chaque intervalle. Le paramètre `bins` détermine le nombre d'intervalles. Pandas calcule automatiquement la largeur de chaque intervalle en divisant l'écart entre la valeur minimale et maximale par le nombre de bins :
-
-        > largeur d'un intervalle = (max − min) / bins
-
-        Par exemple, si `tip_percentage` va de 3 % à 71 % et qu'on demande `bins=20`, chaque intervalle aura une largeur d'environ (71 − 3) / 20 ≈ 3,4 %.
+        Un histogramme montre comment les valeurs d'une colonne sont réparties (sa distribution). L'axe des X est divisé en intervalles de valeurs, et l'axe Y indique combien de données tombent dans chaque intervalle. `bins` est le nombre de barres : plus il y en a, plus les barres sont étroites.
 
         <Row>
             <Column>
                 ```python showLineNumbers
-                df["tip_percentage"].hist(
-                    bins=20  # diviser en 20 intervalles
-                )
-                plt.title("Distribution du pourcentage de pourboire")
-                plt.xlabel("Pourcentage de pourboire (%)")
-                plt.ylabel("Fréquence")
-                plt.grid(axis='both', linestyle='--', linewidth=0.5)
+                df["point_fusion_C"].hist(bins=10)
+                plt.title("Distribution des points de fusion")
+                plt.xlabel("Point de fusion (°C)")
+                plt.ylabel("Nombre d'éléments")
                 plt.show()
                 ```
             </Column>
             <Column>
-                ![](/img/cours/r11_histogramme_pourcentage_pourboire.png)
+                ![](/img/cours/r11_histogramme_point_fusion.png)
             </Column>
         </Row>
+
+        Beaucoup d'éléments fondent sous 0 °C (les gaz et les liquides), puis les autres s'étalent jusqu'à environ 2000 °C.
 
         :::
 
@@ -2331,7 +2310,7 @@ import validationR11 from "@site/src/data/validations/r11";
         Une boîte à moustaches (*boxplot*) montre la distribution d'une variable numérique pour chaque groupe. Voici comment lire chaque élément du graphique :
 
         Comment interpréter une boîte à moustaches :
-        - La **ligne du milieu (verte)** représente la **médiane** : 50 % des valeurs sont en dessous, 50 % au-dessus.
+        - La **ligne au milieu de la boîte** représente la **médiane** : 50 % des valeurs sont en dessous, 50 % au-dessus.
         - Le **bas de la boîte** représente le **1er quartile (Q1)** : 25 % des valeurs sont en dessous.
         - Le **haut de la boîte** représente le **3e quartile (Q3)** : 75 % des valeurs sont en dessous.
         - La **hauteur de la boîte** est l'**intervalle interquartile (IQR)** = Q3 − Q1 : il contient le 50 % central des données.
@@ -2341,22 +2320,20 @@ import validationR11 from "@site/src/data/validations/r11";
         <Row>
             <Column>
                 ```python showLineNumbers
-                df.boxplot(
-                    column="tip_percentage",  # axe des y
-                    by="day"                  # regroupement (axe des x)
-                )
-                plt.title("Pourcentage de pourboire par jour")
+                df.boxplot(column="electronegativite", by="etat")
+                plt.title("Électronégativité selon l'état")
                 plt.suptitle("")  # retire le titre autogénéré
-                plt.xlabel("Jour")
-                plt.ylabel("Pourcentage de pourboire (%)")
-                plt.grid(axis='both', linestyle='--', linewidth=0.5)
+                plt.xlabel("État à 25 °C")
+                plt.ylabel("Électronégativité (Pauling)")
                 plt.show()
                 ```
             </Column>
             <Column>
-                ![](/img/cours/r11_boxplot_pourcentage_pourboire_par_jour.png)
+                ![](/img/cours/r11_boxplot_electronegativite_etat.png)
             </Column>
         </Row>
+
+        L'électronégativité **diminue** des gaz aux liquides, puis aux solides : les gaz sont surtout des non-métaux très électronégatifs, et les solides surtout des métaux. Les gaz montrent **deux valeurs aberrantes**, une de chaque côté de leur boîte : l'hydrogène (2,2), beaucoup plus bas que les autres gaz, et le fluor (3,98), l'élément le plus électronégatif de tous. Les gaz nobles He, Ne et Ar n'ont pas d'électronégativité (`NaN`) : ils sont ignorés.
 
         :::
 
@@ -2364,31 +2341,52 @@ import validationR11 from "@site/src/data/validations/r11";
 
         :::info 🔵 Nuage de points : relation entre deux colonnes
 
-        Un nuage de points (*scatter plot*) montre la relation entre deux variables numériques. On peut ajouter une troisième variable en faisant varier la taille des points.
+        Un nuage de points (*scatter plot*) montre la relation entre deux variables numériques : chaque point est une ligne du DataFrame. Le paramètre `s` permet d'ajouter une **troisième** information : la **taille** de chaque point. Le paramètre `alpha` (de 0 à 1) rend les points transparents : là où plusieurs points se chevauchent, la couleur est plus foncée, et on les voit tous.
 
         <Row>
             <Column>
                 ```python showLineNumbers
                 plt.scatter(
-                    x=df["total_bill"],  # axe des x
-                    y=df["tip"],         # axe des y
-                    s=df["size"] * 20,   # taille des points
-                                         # (×20 pour la visibilité)
-                    alpha=0.5            # opacité
+                    x=df["electronegativite"],  # axe des x
+                    y=df["point_fusion_C"],     # axe des y
+                    s=df["masse_atomique"],     # taille des points : la masse
+                    alpha=0.5                   # points à moitié transparents
                 )
-                plt.xlabel("Montant total de la facture ($)")
-                plt.ylabel("Pourboire ($)")
-                plt.title("Pourboire en fonction du montant " +
-                    "total de la facture\n" +
-                    "(taille ∝ nombre de convives)")
-                plt.grid(axis='both', linestyle='--', linewidth=0.5)
+                plt.title("Point de fusion en fonction de l'électronégativité")
+                plt.xlabel("Électronégativité (Pauling)")
+                plt.ylabel("Point de fusion (°C)")
                 plt.show()
                 ```
             </Column>
             <Column>
-                ![](/img/cours/r11_size.png)
+                ![](/img/cours/r11_nuage_fusion_electronegativite.png)
             </Column>
         </Row>
+
+        Tous les éléments **très électronégatifs** (au-delà d'environ 2,8 : N, O, F, Cl, Kr et Br) fondent sous 0 °C : ce sont des gaz, sauf le brome, liquide. Les points les plus hauts, avec une électronégativité entre 1,5 et 2, sont des métaux de transition, qui fondent souvent à plus de 1000 °C. Attention : les métaux alcalins, tout à gauche (électronégativité inférieure à 1), fondent pourtant assez bas. La relation existe, mais ce n'est pas une simple droite.
+
+        Plus un point est gros, plus l'élément est lourd. Les éléments sans électronégativité ou sans point de fusion (`NaN`), comme l'hélium, n'apparaissent pas : Matplotlib ignore simplement ces points.
+
+        :::
+
+        ---
+
+        :::tip ✍️ Quel graphique choisir?
+
+        Pour chaque question, quel graphique utiliseriez-vous : un **histogramme**, une **boîte à moustaches** ou un **nuage de points**?
+
+        1. Comment se répartissent les masses atomiques des 41 éléments?
+        2. Les métaux de transition ont-ils une électronégativité plus élevée que les métaux alcalins?
+        3. Le point de fusion augmente-t-il avec la masse atomique?
+
+        <details>
+            <summary>Réponses</summary>
+
+            1. Un **histogramme** de `masse_atomique` : on regarde la répartition des valeurs d'**une** colonne.
+            2. Une **boîte à moustaches** de `electronegativite` par `famille` : on compare une colonne **entre des groupes**.
+            3. Un **nuage de points** avec `masse_atomique` en X et `point_fusion_C` en Y : on cherche une **relation entre deux** colonnes numériques.
+
+        </details>
 
         :::
 

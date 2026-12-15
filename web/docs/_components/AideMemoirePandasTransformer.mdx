@@ -3,6 +3,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 | Opération | Syntaxe | Description |
 |---|---|---|
 | Importer Pandas | <C><K>import</K> pandas <K>as</K> pd</C> | Convention universelle |
-| Créer une colonne (calcul) | <C>df[<S>"col"</S>] = df[<S>"a"</S>] + df[<S>"b"</S>]</C> | Nouvelle colonne par calcul |
-| Créer une colonne (comparaison) | <C>df[<S>"col"</S>] = df[<S>"a"</S>] > <N>5</N></C> | Nouvelle colonne booléenne |
-| Créer une colonne (liste) | <C>df[<S>"col"</S>] = df[<S>"a"</S>].<F>isin</F>([...])</C> | Vrai si la valeur est dans la liste |
+| Créer une colonne (calcul avec une valeur) | <C>df[<S>"point_fusion_K"</S>] = df[<S>"point_fusion_C"</S>] + <N>273.15</N></C> | Le même calcul sur chaque ligne |
+| Créer une colonne (calcul avec deux colonnes) | <C>df[<S>"masse_par_numero"</S>] = df[<S>"masse_atomique"</S>] / df[<S>"numero"</S>]</C> | Calcul ligne par ligne |
+| Créer une colonne (comparaison) | <C>df[<S>"est_gaz"</S>] = df[<S>"etat"</S>] == <S>"Gaz"</S></C> <br/> <C>df[<S>"est_lourd"</S>] = df[<S>"masse_atomique"</S>] > <N>50</N></C> | Colonne de <C><K>True</K></C> / <C><K>False</K></C> |
+| Utiliser la nouvelle colonne | <C>df_gaz = df[df[<S>"est_gaz"</S>]]</C> | Comme n'importe quelle colonne (ici, un filtre) |
