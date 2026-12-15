@@ -44,16 +44,21 @@ import validationR09 from "@site/src/data/validations/r09";
         La fonction `enumerate()` donne, à chaque tour, la **position** et la **valeur** en même temps. \
         Comme avec `zip()`, on peut voir ce qu'elle produit en la convertissant en liste :
 
-        ```python
+        ```python showLineNumbers executable
+        temperatures = [21.5, 23.0, 19.8]
         print(list(enumerate(temperatures)))
-        # [(0, 21.5), (1, 23.0), (2, 19.8)]
+        ```
+        ```
+        [(0, 21.5), (1, 23.0), (2, 19.8)]
         ```
 
         On obtient une **liste de [tuples](/cours/rencontre3?onglet=tuple)** `(position, valeur)`. On la parcourt donc en **déballant** chaque tuple, exactement comme avec [`zip()`](/cours/rencontre5?onglet=zip) :
 
-        ```python showLineNumbers
-        for i, t in enumerate(temperatures):
-            print(i, t)
+        ```python showLineNumbers executable
+        temperatures = [21.5, 23.0, 19.8]
+
+        for i, temperature in enumerate(temperatures):
+            print(i, temperature)
         ```
         ```
         0 21.5
@@ -67,16 +72,20 @@ import validationR09 from "@site/src/data/validations/r09";
         <Row>
             <Column>
             **Avec `range(len())`**
-            ```python showLineNumbers
+            ```python showLineNumbers executable
+            temperatures = [21.5, 23.0, 19.8]
+
             for i in range(len(temperatures)):
                 print(f"Mesure {i + 1} : {temperatures[i]}")
             ```
             </Column>
             <Column>
             **Avec `enumerate()`**
-            ```python showLineNumbers
-            for numero, t in enumerate(temperatures, start=1):
-                print(f"Mesure {numero} : {t}")
+            ```python showLineNumbers executable
+            temperatures = [21.5, 23.0, 19.8]
+
+            for numero, temperature in enumerate(temperatures, start=1):
+                print(f"Mesure {numero} : {temperature}")
             ```
             </Column>
         </Row>
@@ -84,19 +93,12 @@ import validationR09 from "@site/src/data/validations/r09";
         Les deux versions affichent `Mesure 1 : 21.5`, `Mesure 2 : 23.0`, `Mesure 3 : 19.8`.
         :::
 
-        💡 `enumerate()` permet aussi de **modifier** une liste, grâce à la position :
-        ```python showLineNumbers
-        for i, t in enumerate(temperatures):
-            temperatures[i] = t + 1
-        print(temperatures)   # Affiche [22.5, 24.0, 20.8]
-        ```
-
         ::::
 
         ---
 
         ::::info Combiner `enumerate()` et `zip()`
-        Pour numéroter des **listes parallèles**, on combine les deux : `zip()` jumelle les listes, puis `enumerate()` ajoute la position.
+        Pour **numéroter** des listes parallèles, on combine les deux : `zip()` jumelle les listes, puis `enumerate()` ajoute le numéro.
 
         ```python showLineNumbers executable
         elements = ["Hydrogène", "Oxygène", "Carbone"]
@@ -111,16 +113,33 @@ import validationR09 from "@site/src/data/validations/r09";
         3. Carbone : 12.011 u
         ```
 
-        Pourquoi des parenthèses autour de `(element, masse)`? Regardons ce que produit `enumerate(zip(...))` :
+        **Étape 1** : `zip()` jumelle les deux listes en paires `(element, masse)` :
+        ```python
+        print(list(zip(elements, masses)))
+        ```
+        ```
+        [('Hydrogène', 1.008), ('Oxygène', 15.999), ('Carbone', 12.011)]
+        ```
+
+        **Étape 2** : `enumerate()` ajoute un numéro **devant chaque paire** :
         ```python
         print(list(enumerate(zip(elements, masses), start=1)))
-        # [(1, ('Hydrogène', 1.008)), (2, ('Oxygène', 15.999)), (3, ('Carbone', 12.011))]
         ```
-        Chaque élément est un tuple de **deux** valeurs : le numéro, puis un **autre tuple** `(élément, masse)`. Les parenthèses déballent ce tuple intérieur.
+        ```
+        [(1, ('Hydrogène', 1.008)), (2, ('Oxygène', 15.999)), (3, ('Carbone', 12.011))]
+        ```
 
-        :::danger Oublier les parenthèses
+        **Étape 3** : chaque élément contient donc **2** valeurs, le numéro et une paire. La boucle les déballe avec la **même forme** :
+        ```
+        for numero, (element, masse) in ...
+              │      └──────┬───────┘
+              1      ('Hydrogène', 1.008)
+        ```
+        Les parenthèses autour de `(element, masse)` déballent la paire en deux variables.
+
+        :::danger 🚨 Erreur fréquente : oublier les parenthèses
         ```python
-        for numero, element, masse in enumerate(zip(elements, masses)):   # ❌
+        for numero, element, masse in enumerate(zip(elements, masses), start=1):   # ❌
         ```
 
         <Traceback>
@@ -131,7 +150,12 @@ import validationR09 from "@site/src/data/validations/r09";
 
         </Traceback>
 
-        Chaque tuple ne contient que **2** valeurs (le numéro et le tuple intérieur), et non 3.
+        Le message veut dire : « on attendait **3** valeurs, mais il n'y en a que **2** ». \
+        Comme le montre l'étape 3, chaque élément contient seulement **2** valeurs : le numéro et la paire. Il faut les parenthèses :
+
+        ```python
+        for numero, (element, masse) in enumerate(zip(elements, masses), start=1):   # ✅
+        ```
         :::
 
         ::::
@@ -141,8 +165,8 @@ import validationR09 from "@site/src/data/validations/r09";
         :::tip Quelle boucle choisir?
         | J'ai besoin de… | Boucle |
         |---|---|
-        | les **valeurs** d'une liste | `for t in temperatures:` |
-        | la **position et la valeur** | `for i, t in enumerate(temperatures):` |
+        | les **valeurs** d'une liste | `for temperature in temperatures:` |
+        | la **position et la valeur** | `for i, temperature in enumerate(temperatures):` |
         | plusieurs **listes parallèles** | `for element, masse in zip(elements, masses):` |
         | plusieurs listes parallèles **et** la position | `for i, (element, masse) in enumerate(zip(elements, masses)):` |
 
@@ -151,6 +175,64 @@ import validationR09 from "@site/src/data/validations/r09";
         🧭 L'arbre de décision complet se trouve dans la section [Choisir sa boucle](/aidememoire/structuresrepetitives?boucle=r9) de l'aide-mémoire des structures répétitives.
         :::
 
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qu'affiche chaque boucle, puis vérifiez dans PyCharm.
+
+        ```python showLineNumbers
+        planetes = ["Mercure", "Vénus", "Terre"]
+        distances = [0.39, 0.72, 1.0]   # distance au Soleil, en unités astronomiques
+        ```
+
+        **1.**
+        ```python
+        for i, planete in enumerate(planetes):
+            print(i, planete)
+        ```
+
+        <details>
+            <summary>Réponse 1</summary>
+
+            Mercure
+
+        </details>
+
+        **2.**
+        ```python
+        for numero, planete in enumerate(planetes, start=1):
+            print(f"{numero}. {planete}")
+        ```
+
+        <details>
+            <summary>Réponse 2</summary>
+
+            Vénus
+
+        </details>
+
+        **3.**
+        ```python
+        for numero, (planete, distance) in enumerate(zip(planetes, distances), start=1):
+            print(numero, planete, distance)
+        ```
+
+        <details>
+            <summary>Réponse 3</summary>
+
+            `zip()` jumelle chaque planète avec sa distance, puis `enumerate()` ajoute le numéro :
+            ```
+            1 Mercure 0.39
+            2 Vénus 0.72
+            3 Terre 1.0
+            ```
+
+        </details>
+
+
+        :::
 
         <Feedback surveyId="Rencontre #9 - enumerate" />
     </TabItem>
@@ -1727,24 +1809,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
                 ---
 
-                # 🎯 Solutionnaires
-
-                :::warning
-                Consultez le solutionnaire **uniquement après avoir complété l'exercice par vous-même**. \
-                Comparer votre réponse avec une solution vous permet de valider votre raisonnement et de corriger vos erreurs. \
-                Consulter la solution avant d'avoir tenté l'exercice prive votre cerveau de l'occasion de construire des connexions durables.
-                :::
-
-                - Trace avec `if`/`else` + forme compacte — [solutionnaire.pdf](/pdf/r04_trace_if_else_solutionnaire.pdf)
-
-            </TabItem>
-	        <TabItem value="2" label=" 🏫 Activités à faire en classe">
-
-                ## 🔨 Exercices de création
-
-                Pour chacun des exercices de cette section, utilisez le fichier `.py` indiqué, déjà présent dans le dossier de la rencontre de votre dépôt de code.
-
-                <DocumentationAutorisee />
+                ## 🔁 Révision : listes et boucles
 
                 ::::info Exercice - Affichage des virus - liste simple
                 📁 Utilisez le fichier `r09_virus_liste_simple.py` pour votre réponse.
@@ -1799,13 +1864,30 @@ import validationR09 from "@site/src/data/validations/r09";
 
                 ---
 
+                # 🎯 Solutionnaires
+
+                :::warning
+                Consultez le solutionnaire **uniquement après avoir complété l'exercice par vous-même**. \
+                Comparer votre réponse avec une solution vous permet de valider votre raisonnement et de corriger vos erreurs. \
+                Consulter la solution avant d'avoir tenté l'exercice prive votre cerveau de l'occasion de construire des connexions durables.
+                :::
+
+                - Trace avec `if`/`else` + forme compacte — [solutionnaire.pdf](/pdf/r04_trace_if_else_solutionnaire.pdf)
+
+            </TabItem>
+	        <TabItem value="2" label=" 🏫 Activités à faire en classe">
+
+                ## 🔨 Exercices de création
+
+                Pour chacun des exercices de cette section, utilisez le fichier `.py` indiqué, déjà présent dans le dossier de la rencontre de votre dépôt de code.
+
+                <DocumentationAutorisee />
+
                 ::::info Exercice - Affichage des virus - listes parallèles
                 📁 Utilisez le fichier `r09_virus_listes_paralleles.py` pour votre réponse.
 
-                Recopiez le code de l'exercice précédent, il vous servira de point de départ.
-
-                La Umbrella Corporation souhaite améliorer le rapport précédent fait. \
-                Elle vous fournit sous la forme d'une liste des caractéristiques sur chaque virus.
+                Umbrella Corporation souhaite afficher un rapport des virus qu'elle possède, avec une caractéristique pour chacun. \
+                Les noms et les caractéristiques sont fournis sous la forme de deux listes parallèles.
 
                 ```python showLineNumbers
                 virus = ["Virus-T", "Virus-C", "Virus-G", "Uroboros"]
@@ -1816,6 +1898,12 @@ import validationR09 from "@site/src/data/validations/r09";
                     "Consomme les organismes incompatibles et renforce les hôtes compatibles"
                 ]
                 ```
+
+                ##### ⚠️ CONTRAINTES À RESPECTER
+
+                - Votre code doit fonctionner peu importe le nombre d'éléments dans les listes.
+                - Si les listes sont vides, afficher le message `Désolé aucun produit pharmaceutique mortel disponible`.
+                - Vous pouvez modifier le contenu des listes fournies pour tester différents scénarios.
 
                 :::tip
                 Les deux listes doivent être parcourues **en même temps** : utilisez [`zip()`](/cours/rencontre5?onglet=zip), vue à la rencontre 5.  \
@@ -1858,65 +1946,7 @@ import validationR09 from "@site/src/data/validations/r09";
                 ```
 
                 :::note Notions visées
-                Listes parallèles, `zip()`, `enumerate()` (avec `start=1`), combinaison `enumerate(zip(...))`, déballage
-                :::
-
-                ::::
-
-                ---
-
-                ::::info Exercice - Affichage des virus - liste à 2 dimensions
-                📁 Utilisez le fichier `r09_virus_liste_2d.py` pour votre réponse.
-
-                Recopiez le code du premier exercice, il vous servira de point de départ.
-
-                La Umbrella Corporation souhaite améliorer le rapport précédent fait. \
-                La corporation souhaite désormais afficher dans le rapport le taux de succès de mutation. \
-                Elle vous fournit désormais toutes les données sous la forme d'une seule liste!
-
-                ```python showLineNumbers
-                virus_et_autres_info = [
-                    ["Virus-T", 0.9 ,"Transforme les humains en zombies et armes biologiques"],
-                    ["Virus-C", 0.0001 ,"Provoque des mutations extrêmes et régénère les tissus"],
-                    ["Virus-G", 0.85, "Cause des mutations incontrôlables avec régénération cellulaire rapide"],
-                    ["Uroboros", 0.005, "Consomme les organismes incompatibles et renforce les hôtes compatibles"]
-                ]
-                ```
-
-                :::note
-                Le taux de mutation est stocké comme un nombre décimal (ex. `0.9`). Pour l'afficher en pourcentage, multipliez par 100 (ex. `0.9 * 100 = 90.0%`).
-                :::
-
-                <br/>
-                ##### ✅ RÉSULTAT ATTENDU AVEC LA LISTE DE DÉPART FOURNIE
-
-                ```
-                Liste des 4 virus :
-                    Virus-T - Transforme les humains en zombies et armes biologiques (taux de mutation estimé : 90.0%)
-                    Virus-C - Provoque des mutations extrêmes et régénère les tissus (taux de mutation estimé : 0.01%)
-                    Virus-G - Cause des mutations incontrôlables avec régénération cellulaire rapide (taux de mutation estimé : 85.0%)
-                    Uroboros - Consomme les organismes incompatibles et renforce les hôtes compatibles (taux de mutation estimé : 0.5%)
-                ```
-
-                <br/>
-                ##### ✅ RÉSULTAT ATTENDU AVEC UNE LISTE DE 2 LISTES
-
-                ```
-                Liste des 2 virus :
-                    Virus-T - Transforme les humains en zombies et armes biologiques (taux de mutation estimé : 90.0%)
-                    Virus-C - Provoque des mutations extrêmes et régénère les tissus (taux de mutation estimé : 0.01%)
-                ```
-
-                :::tip Astuce (facultatif) : déballer chaque sous-liste
-                Chaque élément de `virus_et_autres_info` est une liste de **trois** valeurs. Comme avec un tuple, on peut la **déballer** directement dans le `for` :
-                ```python
-                for nom, taux, description in virus_et_autres_info:
-                ```
-                C'est souvent plus lisible que d'accéder aux valeurs par leur index (`ligne[0]`, `ligne[1]`, `ligne[2]`), mais les deux approches sont correctes.
-                :::
-
-                :::note Notions visées
-                Listes à 2 dimensions (listes imbriquées), accès par index multiple ou déballage, f-strings, formatage de pourcentage
+                Listes, `len()`, test de liste vide, listes parallèles, `zip()`, `enumerate()` (avec `start=1`), combinaison `enumerate(zip(...))`, déballage
                 :::
 
                 ::::
@@ -1933,7 +1963,7 @@ import validationR09 from "@site/src/data/validations/r09";
                 liste = [1, 2, 3, 4, 5]
                 ```
 
-                Vous devez créer **6 nouvelles listes** en utilisant **exclusivement la [compréhension de liste](?onglet=listcomp)**. \
+                Vous devez créer **5 nouvelles listes** en utilisant **exclusivement la [compréhension de liste](?onglet=listcomp)**. \
                 Chaque cas représente une transformation ou une opération **différente**.
 
                 ##### 🧩 CAS À COMPLÉTER
@@ -1953,14 +1983,7 @@ import validationR09 from "@site/src/data/validations/r09";
                 Une f-string sera nécessaire dans la section `expression` de la compréhension de liste.
                 :::
 
-                5. Remplacer les nombres impairs par le mot "impair" \
-                   <i>Résultat attendu : ['impair', 2, 'impair', 4, 'impair']</i>
-
-                :::tip Indice
-                Un [if/else compact](/cours/rencontre9?onglet=compacte) est nécessaire dans la section `expression` de la compréhension de liste.
-                :::
-
-                6. Doubler uniquement les nombres pairs \
+                5. Doubler uniquement les nombres pairs \
                    <i>Résultat attendu : [4, 8]</i>
 
                 ##### ✅ FORMAT ATTENDU
@@ -1972,8 +1995,77 @@ import validationR09 from "@site/src/data/validations/r09";
                 print(casX)
                 ```
 
+                ##### 📈 VOLET GRAPHIQUE : CHUTE LIBRE
+
+                Un objet est lâché du haut d'une falaise. Après `t` secondes, il a parcouru une distance (en mètres) de :
+
+                $$
+                d = 4.9 \times t^2
+                $$
+
+                1. Créez, **avec une compréhension de liste**, la liste `temps` des 31 instants entre 0 et 3 secondes, par pas de 0.1 s : `[0.0, 0.1, 0.2, ..., 3.0]`.
+                2. Créez, **avec une compréhension de liste**, la liste `distances` qui contient la distance parcourue à chacun de ces instants.
+                3. Tracez la distance parcourue en fonction du temps, avec un titre et des étiquettes d'axes.
+
+                :::tip Indice
+                `[i / 10 for i in range(31)]` donne les 31 instants. \
+                Pour le graphique, consultez l'onglet [**Matplotlib**](/cours/rencontre9?onglet=matplotlib) : seuls `plt.plot()`, `plt.title()`, `plt.xlabel()`, `plt.ylabel()` et `plt.show()` sont nécessaires.
+                :::
+
+                ##### ✅ GRAPHIQUE ATTENDU
+
+                <img src={require('/img/cours/r09_comprehension_liste_volet.png').default} width="60%"/>
+
                 :::note Notions visées
-                Compréhension de liste, filtrage (`if`), transformation (`expression`), if/else compact, f-strings
+                Compréhension de liste, filtrage (`if`), transformation (`expression`), f-strings, Matplotlib : `plt.plot()`, titre et étiquettes d'axes
+                :::
+
+                ::::
+
+                ---
+
+                ::::info Exercice - Graphique - Températures annuelles
+                📁 Utilisez le fichier `r09_graphique_temperatures_annuelles.py` pour votre réponse.
+
+                Un chercheur suit la température moyenne enregistrée chaque mois dans une réserve naturelle. \
+                Les données sont stockées sous forme d’une liste de tuples, où chaque tuple contient :
+
+                - le nom du mois
+                - la température moyenne en °C
+
+                Votre objectif :
+                - Extraire les noms des mois et les températures depuis la liste de tuples ci-dessous.
+                    - Créer par programmation une liste pour les noms des mois et une liste pour les valeurs.
+                    - [**La compréhension de liste**](/cours/rencontre9?onglet=listcomp) peut vous aider à créer ces 2 listes rapidement.
+                - Afficher ces données dans un graphique linéaire pour visualiser l’évolution de la température au fil des mois.
+                    - Ajouter un titre, une grille et des étiquettes d’axes claires en lien avec le graphique.
+                    - Définissez les dimensions du graphique à 12x5 pouces en utilisant `plt.figure(...)`.
+                        - Cette instruction doit être placée avant toutes les autres instructions de traçage de votre graphique.
+                    - Sauvegardez le graphique dans un fichier `temperatures_annuelles.png` avec `plt.savefig(...)`, avant `plt.show()`.
+
+                ```python showLineNumbers
+                temperatures = [
+                    ("Janvier", 2.5),
+                    ("Février", 3.0),
+                    ("Mars", 6.2),
+                    ("Avril", 10.5),
+                    ("Mai", 15.3),
+                    ("Juin", 19.1),
+                    ("Juillet", 22.4),
+                    ("Août", 21.9),
+                    ("Septembre", 17.0),
+                    ("Octobre", 12.1),
+                    ("Novembre", 6.8),
+                    ("Décembre", 3.4)
+                ]
+                ```
+                <br/>
+                ##### Exemple de graphique attendu
+
+                <img src={require('/img/cours/R10ExerciceTupleGraphique.png').default} width="100%"/>
+
+                :::note Notions visées
+                Liste de tuples, compréhension de liste pour extraire des données, Matplotlib : grille, taille de la figure, sauvegarde
                 :::
 
                 ::::
@@ -2093,166 +2185,29 @@ import validationR09 from "@site/src/data/validations/r09";
                 Consultez l'[aide-mémoire sur les f-strings](/aidememoire/f-string) pour les options de formatage permettant d'aligner du texte sur une largeur fixe.
                 :::
 
-                :::note Notions visées
-                Dictionnaires imbriqués, accès par clé, `.items()`, calcul de moyenne, alignement avec f-strings
-                :::
+                ##### 📈 VOLET GRAPHIQUE : TEMPÉRATURES EN BARRES
 
-                ::::
-
-                ---
-
-                ::::info Exercice - Jeu de devinette amélioré
-                📁 Utilisez le fichier `r09_jeu_devinette_ameliore.py` pour votre réponse.
-
-                Partez du code suivant (version de base du jeu de devinette) et **améliorez-le** afin d'insulter gentiment l'utilisateur s'il saisit un nombre déjà saisi. \
-                Malgré sa stupidité, vous devez quand même lui indiquer si la bonne réponse est plus haute ou plus basse!
+                Tracez un graphique à barres des températures de chaque moment de la journée :
+                - une barre par moment de la journée, avec les couleurs de la liste ci-dessous (dans l'ordre);
+                - le titre est construit à partir du lieu et de la date du dictionnaire;
+                - des étiquettes d'axes claires.
 
                 ```python showLineNumbers
-                import random
-
-                nombre_secret = random.randint(1, 100)
-
-                while True:
-                    devine = int(input("Tente de trouver le nombre que j'ai en tête : "))
-
-                    if devine == nombre_secret: #Condition d'arrêt de la boucle
-                        break
-                    elif devine < nombre_secret: # Indication sur la direction, même si l'essai était répété
-                        print("Plus haut!\n")
-                    else:
-                        print("Plus bas!\n")
-
-                print("Bravo humain, tu as trouvé le nombre!")
+                couleurs = ["gold", "orange", "tomato", "slateblue"]
                 ```
 
-                ##### ⚠️ CONTRAINTES À RESPECTER
-
-                - Stockez tous les essais de l'utilisateur dans un ensemble.
-                - Utilisez l'opérateur `in` pour vérifier si un essai a déjà été saisi.
-
-                <br/>
-                ##### ✅ EXEMPLE DE RÉSULTAT ATTENDU
-
-                <i>**Rappel** : le nombre est choisi aléatoirement par l'ordinateur à chaque partie.</i>
-                <br/>
-
-                ```
-                Tente de trouver le nombre que j'ai en tête : 50
-                Plus haut!
-
-                Tente de trouver le nombre que j'ai en tête : 95
-                Plus bas!
-
-                Tente de trouver le nombre que j'ai en tête : 92
-                Plus bas!
-
-                Tente de trouver le nombre que j'ai en tête : 50
-                Tu ne sembles pas être le pingouin glissant le plus loin...
-                Tu avais déjà essayé cette réponse...
-                Plus haut!
-
-                Tente de trouver le nombre que j'ai en tête : 89
-                Bravo humain, tu as trouvé le nombre!
-                ```
-
-                :::note Notions visées
-                Boucle `while`, ensembles (accumulation), opérateur `in`, module `random`
+                :::tip Indice
+                `plt.bar()` a besoin de deux **listes** : les noms des barres et leurs hauteurs. \
+                Construisez-les avec `append()` dans la boucle `.items()` que vous avez déjà écrite. \
+                Voir `plt.bar()` dans la section [**Types de graphiques**](/cours/rencontre9?onglet=matplotlib) de l'onglet Matplotlib.
                 :::
 
-                ::::
+                ##### ✅ GRAPHIQUE ATTENDU
 
-                ---
-
-                ::::info Exercice - Graphique - Courbe simple
-                📁 Utilisez le fichier `r09_graphique_courbe_simple.py` pour votre réponse.
-
-                Vous devez reproduire, **le plus fidèlement possible**, le graphique suivant :
-
-                <img src={require('/img/cours/R09Graphique1.png').default} width="50%"/>
-                <br/>
-                <br/>
-                Les données nécessaires au graphique sont fournies sous la forme de 2 listes :
-
-                ```python showLineNumbers
-                temperatures = [5.0, 5.816326530612245, 6.63265306122449, 7.448979591836735,
-                                8.26530612244898, 9.081632653061224, 9.89795918367347, 10.714285714285715,
-                                11.53061224489796, 12.346938775510203, 13.16326530612245, 13.979591836734695,
-                                14.795918367346939, 15.612244897959183, 16.42857142857143, 17.244897959183675,
-                                18.06122448979592, 18.877551020408163, 19.693877551020407, 20.510204081632654,
-                                21.3265306122449, 22.142857142857142, 22.95918367346939, 23.775510204081634,
-                                24.591836734693878, 25.408163265306122, 26.224489795918366, 27.040816326530614,
-                                27.857142857142858, 28.6734693877551, 29.48979591836735, 30.306122448979593,
-                                31.122448979591837, 31.93877551020408, 32.755102040816325, 33.57142857142857,
-                                34.38775510204081, 35.20408163265306, 36.02040816326531, 36.83673469387755,
-                                37.6530612244898, 38.46938775510204, 39.285714285714285, 40.10204081632653,
-                                40.91836734693878, 41.734693877551024, 42.55102040816327, 43.36734693877551,
-                                44.183673469387756, 45.0]
-
-                photosynthese = [-0.4208586207089154, -0.9002982388093212, 2.90695296113819, -2.3816678390159787,
-                                1.6301613438564548, -0.6395165673646073, 0.4062406047933971, -3.0807857229738986,
-                                0.7630986943366226, -7.109276797690082, 1.0400704458874834, -1.6231609563256293,
-                                3.5158201201035792, 0.7073045481852345, 4.462535684066591, 3.469725363276981,
-                                7.800055142339156, 3.6581720517708147, 12.848632806212834, 17.01723976662892,
-                                21.583172080660294, 32.30270168260925, 34.27508939188592, 43.959441989933595,
-                                52.391688150519585, 61.14262118477141, 81.52320747993383, 80.49707329499296,
-                                90.43305211916575, 99.87264809035379, 99.64218123860432, 103.57940043588764,
-                                101.38268425121551, 92.5592720723287, 83.62418715159393, 84.92142209312819,
-                                70.6148436983045, 59.1725221343123, 49.47349737546689, 44.62045689259768,
-                                31.310564654507512, 24.072064122012684, 16.917980484652784, 13.408756457014197,
-                                7.579626366114782, 8.420568754382284, 5.911835499055119, 3.4010226647009074,
-                                3.2056589365442028, 3.021178647669223]
-
-                ```
+                <img src={require('/img/cours/r09_dictionnaires_imbrique_volet.png').default} width="60%"/>
 
                 :::note Notions visées
-                Matplotlib, `plt.plot()`, courbe simple, titre et étiquettes d'axes
-                :::
-
-                ::::
-
-                ---
-
-                ::::info Exercice - Graphique - Températures annuelles
-                📁 Utilisez le fichier `r09_graphique_temperatures_annuelles.py` pour votre réponse.
-
-                Un chercheur suit la température moyenne enregistrée chaque mois dans une réserve naturelle. \
-                Les données sont stockées sous forme d’une liste de tuples, où chaque tuple contient :
-
-                - le nom du mois
-                - la température moyenne en °C
-
-                Votre objectif :
-                - Extraire les noms des mois et les températures depuis la liste de tuples ci-dessous.
-                    - Créer par programmation une liste pour les noms des mois et une liste pour les valeurs.
-                    - [**La compréhension de liste**](/cours/rencontre9?onglet=listcomp) peut vous aider à créer ces 2 listes rapidement.
-                - Afficher ces données dans un graphique linéaire pour visualiser l’évolution de la température au fil des mois.
-                    - Ajouter un titre, une grille et des étiquettes d’axes claires en lien avec le graphique.
-                    - Définissez les dimensions du graphique à 12x5 pouces en utilisant `plt.figure(...)`.
-                        - Cette instruction doit être placée avant toutes les autres instructions de traçage de votre graphique.
-
-                ```python showLineNumbers
-                temperatures = [
-                    ("Janvier", 2.5),
-                    ("Février", 3.0),
-                    ("Mars", 6.2),
-                    ("Avril", 10.5),
-                    ("Mai", 15.3),
-                    ("Juin", 19.1),
-                    ("Juillet", 22.4),
-                    ("Août", 21.9),
-                    ("Septembre", 17.0),
-                    ("Octobre", 12.1),
-                    ("Novembre", 6.8),
-                    ("Décembre", 3.4)
-                ]
-                ```
-                <br/>
-                ##### Exemple de graphique attendu
-
-                <img src={require('/img/cours/R10ExerciceTupleGraphique.png').default} width="100%"/>
-
-                :::note Notions visées
-                Liste de tuples, compréhension de liste pour extraire des données, Matplotlib (graphique linéaire)
+                Dictionnaires imbriqués, accès par clé, `.items()`, calcul de moyenne, alignement avec f-strings, Matplotlib : `plt.bar()` et couleurs des barres
                 :::
 
                 ::::
@@ -2278,7 +2233,7 @@ import validationR09 from "@site/src/data/validations/r09";
                 secteurs = ["Résidentiel", "Agricole", "Industriel", "Énergie", "Municipal", "Autres"]
                 couleur_barres = ["skyblue", "limegreen", "gold", "salmon", "orchid", "gray"]
 
-                # Données totales pour l’ensemble du Canada (12 données par liste, une donnée par province/territoire)
+                # Données totales pour l’ensemble du Canada (13 données par liste, une donnée par province/territoire)
                 residentiel = [410, 380, 220, 200, 890, 860, 170, 180, 60, 100, 40, 30, 25]
                 agricole = [780, 640, 850, 600, 720, 670, 230, 210, 150, 180, 20, 15, 10]
                 industriel = [520, 410, 290, 310, 1100, 970, 190, 200, 50, 130, 60, 40, 20]
@@ -2314,7 +2269,7 @@ import validationR09 from "@site/src/data/validations/r09";
                 ##### ÉTAPE 1 - VOLET CONSOLE
 
                 Calculez et affichez à la console le résultat ci-dessous. \
-                Les valeurs doivent être calculées à partir des données de la variable population.
+                Les valeurs doivent être calculées à partir des données de la variable `populations`.
 
                 ```
                 Recensement pour les 4 espèces :
@@ -2335,8 +2290,12 @@ import validationR09 from "@site/src/data/validations/r09";
 
                 <img src={require('/img/cours/R10ExerciceDictionnaireGraphique.png').default} width="75%"/>
 
+                :::tip Indice
+                Appelez `plt.plot()` une fois par espèce, **dans la boucle**, avec le paramètre `label`, puis appelez `plt.legend()` une seule fois, après la boucle.
+                :::
+
                 :::note Notions visées
-                Dictionnaires, parcours avec `.items()`, calcul de moyenne, Matplotlib (courbes multiples), code générique
+                Dictionnaires, parcours avec `.items()`, calcul de moyenne, Matplotlib : courbes multiples, `label` et `plt.legend()`, code générique
                 :::
 
                 ::::
@@ -2407,37 +2366,6 @@ import validationR09 from "@site/src/data/validations/r09";
 
                 <DocumentationInterdite />
 
-                ::::info Exercice - Tracer un graphique à la main
-
-                Dessinez sur papier, approximativement, le graphique qui serait produit par l'exécution du code ci-dessous.
-
-                **N'exécutez pas le code avant d'avoir terminé votre dessin !**
-
-                ```python showLineNumbers
-                import matplotlib.pyplot as plt
-
-                transport = ["Bus", "Voiture", "Vélo", "Skateboard", "Trottinette", "Marche"]
-                etudiants = [40, 30, 20, 15, 10, 5]
-
-                plt.bar(transport, etudiants)
-
-                plt.title("Comment les étudiants viennent au cégep")
-                plt.xlabel("Mode de transport")
-                plt.ylabel("Nombre d'étudiants")
-
-                plt.show()
-                ```
-
-                📁 Utilisez le fichier `r09_graphique_main.py` pour valider votre réponse en exécutant le code.
-
-                :::note Notions visées
-                Lecture de code Matplotlib, `plt.bar()`, anticipation du résultat d'un graphique
-                :::
-
-                ::::
-
-                ---
-
                 ::::info Exercice - Prédire le résultat avec `zip()` et `enumerate()`
 
                 Écrivez sur papier ce qui sera affiché dans la console par l'exécution du code ci-dessous.
@@ -2473,6 +2401,8 @@ import validationR09 from "@site/src/data/validations/r09";
                 Écrivez sur papier ce qui sera affiché dans la console par l'exécution du code ci-dessous.
 
                 **N'exécutez pas le code avant d'avoir terminé vos réponses !**
+
+                ⚠️ Un ensemble ne garantit aucun ordre : pour les ensembles affichés, **l'ordre des éléments n'a pas d'importance**. Par exemple, `{'C', 'G'}` et `{'G', 'C'}` sont la même réponse.
 
                 ```python showLineNumbers
                 virus_a = {"T", "G", "Uroboros"}
@@ -2531,6 +2461,134 @@ import validationR09 from "@site/src/data/validations/r09";
                 :::
 
                 ::::
+
+                ---
+
+                ## 🚀 Pour aller plus loin
+
+                Ces exercices sont **facultatifs** : faites-les si vous avez terminé les exercices de création et les exercices sur papier, ou à la maison pour vous pratiquer davantage.
+
+                ---
+
+                ::::info Exercice - Affichage des virus - liste à 2 dimensions
+                📁 Utilisez le fichier `r09_virus_liste_2d.py` pour votre réponse.
+
+                Recopiez le code de la partie 1 de l'exercice « Affichage des virus - listes parallèles », il vous servira de point de départ.
+
+                La Umbrella Corporation souhaite améliorer le rapport précédent fait. \
+                La corporation souhaite désormais afficher dans le rapport le taux de succès de mutation. \
+                Elle vous fournit désormais toutes les données sous la forme d'une seule liste!
+
+                ```python showLineNumbers
+                virus_et_autres_info = [
+                    ["Virus-T", 0.9 ,"Transforme les humains en zombies et armes biologiques"],
+                    ["Virus-C", 0.0001 ,"Provoque des mutations extrêmes et régénère les tissus"],
+                    ["Virus-G", 0.85, "Cause des mutations incontrôlables avec régénération cellulaire rapide"],
+                    ["Uroboros", 0.005, "Consomme les organismes incompatibles et renforce les hôtes compatibles"]
+                ]
+                ```
+
+                :::note
+                Le taux de mutation est stocké comme un nombre décimal (ex. `0.9`). Pour l'afficher en pourcentage, multipliez par 100 (ex. `0.9 * 100 = 90.0%`).
+                :::
+
+                <br/>
+                ##### ✅ RÉSULTAT ATTENDU AVEC LA LISTE DE DÉPART FOURNIE
+
+                ```
+                Liste des 4 virus :
+                    Virus-T - Transforme les humains en zombies et armes biologiques (taux de mutation estimé : 90.0%)
+                    Virus-C - Provoque des mutations extrêmes et régénère les tissus (taux de mutation estimé : 0.01%)
+                    Virus-G - Cause des mutations incontrôlables avec régénération cellulaire rapide (taux de mutation estimé : 85.0%)
+                    Uroboros - Consomme les organismes incompatibles et renforce les hôtes compatibles (taux de mutation estimé : 0.5%)
+                ```
+
+                <br/>
+                ##### ✅ RÉSULTAT ATTENDU AVEC UNE LISTE DE 2 LISTES
+
+                ```
+                Liste des 2 virus :
+                    Virus-T - Transforme les humains en zombies et armes biologiques (taux de mutation estimé : 90.0%)
+                    Virus-C - Provoque des mutations extrêmes et régénère les tissus (taux de mutation estimé : 0.01%)
+                ```
+
+                :::tip Astuce (facultatif) : déballer chaque sous-liste
+                Chaque élément de `virus_et_autres_info` est une liste de **trois** valeurs. Comme avec un tuple, on peut la **déballer** directement dans le `for` :
+                ```python
+                for nom, taux, description in virus_et_autres_info:
+                ```
+                C'est souvent plus lisible que d'accéder aux valeurs par leur index (`ligne[0]`, `ligne[1]`, `ligne[2]`), mais les deux approches sont correctes.
+                :::
+
+                :::note Notions visées
+                Listes à 2 dimensions (listes imbriquées), accès par index multiple ou déballage, f-strings, formatage de pourcentage
+                :::
+
+                ::::
+
+                ---
+
+                ::::info Exercice - Jeu de devinette amélioré
+                📁 Utilisez le fichier `r09_jeu_devinette_ameliore.py` pour votre réponse.
+
+                Partez du code suivant (version de base du jeu de devinette) et **améliorez-le** afin d'insulter gentiment l'utilisateur s'il saisit un nombre déjà saisi. \
+                Malgré sa stupidité, vous devez quand même lui indiquer si la bonne réponse est plus haute ou plus basse!
+
+                ```python showLineNumbers
+                import random
+
+                nombre_secret = random.randint(1, 100)
+
+                while True:
+                    devine = int(input("Tente de trouver le nombre que j'ai en tête : "))
+
+                    if devine == nombre_secret: #Condition d'arrêt de la boucle
+                        break
+                    elif devine < nombre_secret: # Indication sur la direction, même si l'essai était répété
+                        print("Plus haut!\n")
+                    else:
+                        print("Plus bas!\n")
+
+                print("Bravo humain, tu as trouvé le nombre!")
+                ```
+
+                ##### ⚠️ CONTRAINTES À RESPECTER
+
+                - Stockez tous les essais de l'utilisateur dans un ensemble.
+                - Utilisez l'opérateur `in` pour vérifier si un essai a déjà été saisi.
+
+                <br/>
+                ##### ✅ EXEMPLE DE RÉSULTAT ATTENDU
+
+                <i>**Rappel** : le nombre est choisi aléatoirement par l'ordinateur à chaque partie.</i>
+                <br/>
+
+                ```
+                Tente de trouver le nombre que j'ai en tête : 50
+                Plus haut!
+
+                Tente de trouver le nombre que j'ai en tête : 95
+                Plus bas!
+
+                Tente de trouver le nombre que j'ai en tête : 92
+                Plus bas!
+
+                Tente de trouver le nombre que j'ai en tête : 50
+                Tu ne sembles pas être le pingouin glissant le plus loin...
+                Tu avais déjà essayé cette réponse...
+                Plus haut!
+
+                Tente de trouver le nombre que j'ai en tête : 89
+                Bravo humain, tu as trouvé le nombre!
+                ```
+
+                :::note Notions visées
+                Boucle `while`, ensembles (accumulation), opérateur `in`, module `random`
+                :::
+
+                ::::
+
+                ---
 
                 <MessageSolutionsGuidees rencontre={9} />
 

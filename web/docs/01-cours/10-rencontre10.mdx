@@ -122,21 +122,50 @@ import validationR10 from "@site/src/data/validations/r10";
         Pour chaque fichier, devinez si son contenu est **lisible** ou **illisible** quand on l'ouvre dans le Bloc-notes.
 
         1. `script.py`
+
+        <details>
+            <summary>Réponse 1</summary>
+
+            **Lisible** : un script Python est un fichier texte. C'est d'ailleurs ce que vous écrivez dans PyCharm depuis le début de la session.
+
+        </details>
+
         2. `photo.jpg`
+
+        <details>
+            <summary>Réponse 2</summary>
+
+            **Illisible** : une image est un fichier binaire (la couleur de chaque pixel).
+
+        </details>
+
         3. `donnees.json`
+
+        <details>
+            <summary>Réponse 3</summary>
+
+            **Lisible** : un fichier JSON est un fichier texte.
+
+        </details>
+
         4. `chanson.mp3`
+
+        <details>
+            <summary>Réponse 4</summary>
+
+            **Illisible** : un fichier audio est un fichier binaire (la vibration du son).
+
+        </details>
+
         5. `rapport.docx`
 
         <details>
-            <summary>Réponses</summary>
+            <summary>Réponse 5</summary>
 
-            1. **Lisible** : un script Python est un fichier texte. C'est d'ailleurs ce que vous écrivez dans PyCharm depuis le début de la session.
-            2. **Illisible** : une image est un fichier binaire (la couleur de chaque pixel).
-            3. **Lisible** : un fichier JSON est un fichier texte.
-            4. **Illisible** : un fichier audio est un fichier binaire (la vibration du son).
-            5. **Illisible** : un document Word contient du texte, mais il est enregistré avec sa mise en forme sous une forme codée. C'est donc un fichier binaire.
+            **Illisible** : un document Word contient du texte, mais il est enregistré avec sa mise en forme sous une forme codée. C'est donc un fichier binaire.
 
         </details>
+
 
         :::
 
@@ -456,6 +485,13 @@ import validationR10 from "@site/src/data/validations/r10";
             fichier.write("B\n")
         ```
 
+        <details>
+            <summary>Réponse 1</summary>
+
+            `B` seulement : la 2e ouverture en mode `"w"` efface le `A`.
+
+        </details>
+
         **2.**
         ```python
         with open("test.txt", "w", encoding="utf-8") as fichier:
@@ -464,12 +500,26 @@ import validationR10 from "@site/src/data/validations/r10";
             fichier.write("B\n")
         ```
 
+        <details>
+            <summary>Réponse 2</summary>
+
+            `A` puis `B`, sur deux lignes : le mode `"a"` ajoute à la fin sans effacer.
+
+        </details>
+
         **3.**
         ```python
         with open("test.txt", "w", encoding="utf-8") as fichier:
             fichier.write("A")
             fichier.write("B")
         ```
+
+        <details>
+            <summary>Réponse 3</summary>
+
+            `AB`, sur une seule ligne : `write()` n'ajoute pas de saut de ligne.
+
+        </details>
 
         **4.**
         ```python
@@ -478,14 +528,12 @@ import validationR10 from "@site/src/data/validations/r10";
         ```
 
         <details>
-            <summary>Réponses</summary>
+            <summary>Réponse 4</summary>
 
-            1. `B` seulement : la 2e ouverture en mode `"w"` efface le `A`.
-            2. `A` puis `B`, sur deux lignes : le mode `"a"` ajoute à la fin sans effacer.
-            3. `AB`, sur une seule ligne : `write()` n'ajoute pas de saut de ligne.
-            4. Le fichier est **vide** : `print()` affiche `A` à l'écran, mais n'écrit rien dans le fichier.
+            Le fichier est **vide** : `print()` affiche `A` à l'écran, mais n'écrit rien dans le fichier.
 
         </details>
+
 
         :::
 
@@ -711,17 +759,32 @@ import validationR10 from "@site/src/data/validations/r10";
         ```
 
         1. `print(experience["tentative"])`
+
+        <details>
+            <summary>Réponse 1</summary>
+
+            `3`
+
+        </details>
+
         2. `print(experience["reactifs"][1])`
+
+        <details>
+            <summary>Réponse 2</summary>
+
+            `NaOH` : l'indice `1` est le **2e** élément de la liste.
+
+        </details>
+
         3. `print(experience["reaction_observee"])`
 
         <details>
-            <summary>Réponses</summary>
+            <summary>Réponse 3</summary>
 
-            1. `3`
-            2. `NaOH` : l'indice `1` est le **2e** élément de la liste.
-            3. `True` : le `true` du fichier JSON redevient `True` en Python.
+            `True` : le `true` du fichier JSON redevient `True` en Python.
 
         </details>
+
 
         :::
 
@@ -1462,17 +1525,32 @@ import validationR10 from "@site/src/data/validations/r10";
         ```
 
         1. `np.maximum(t, 0)`
+
+        <details>
+            <summary>Réponse 1</summary>
+
+            `[0 2 8]` : `np.maximum()` impose un **minimum** de 0 : seul `-3` remonte à 0.
+
+        </details>
+
         2. `np.clip(t, 0, 5)`
+
+        <details>
+            <summary>Réponse 2</summary>
+
+            `[0 2 5]` : `-3` remonte à 0 et `8` redescend à 5.
+
+        </details>
+
         3. `np.minimum(a, b)`
 
         <details>
-            <summary>Réponses</summary>
+            <summary>Réponse 3</summary>
 
-            1. `[0 2 8]` : `np.maximum()` impose un **minimum** de 0 : seul `-3` remonte à 0.
-            2. `[0 2 5]` : `-3` remonte à 0 et `8` redescend à 5.
-            3. `[4 2 1]` : à chaque position, la plus petite des deux valeurs (4 contre 6, 9 contre 2, 1 contre 3).
+            `[4 2 1]` : à chaque position, la plus petite des deux valeurs (4 contre 6, 9 contre 2, 1 contre 3).
 
         </details>
+
 
         :::
 
