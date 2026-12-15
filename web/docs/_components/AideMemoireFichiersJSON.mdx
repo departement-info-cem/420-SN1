@@ -1,9 +1,10 @@
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
-Sauvegarder et relire des structures Python (dictionnaires, listes) avec le module <C><K>import</K> json</C>, inclus avec Python.
+Sauvegarder et relire un dictionnaire. Toujours commencer par <C><K>import</K> json</C> : le module est inclus avec Python, aucune installation requise.
 
 | Opération | Syntaxe | Description |
 |---|---|---|
-| Importer | <C><K>import</K> json</C> | Module inclus, aucune installation requise |
-| Sauvegarder | <C>json.<F>dump</F>(data, f, indent=<N>4</N>, ensure_ascii=<K>False</K>)</C> | Écrit un objet Python dans un fichier JSON |
-| Charger | <C>data = json.<F>load</F>(f)</C> | Lit un objet Python à partir d'un fichier JSON |
+| Sauvegarder | <C><K>with</K> <B>open</B>(<S>"donnees.json"</S>, <S>"w"</S>, encoding=<S>"utf-8"</S>) <K>as</K> fichier:</C> <br/> <C>&nbsp;&nbsp;&nbsp;&nbsp;json.<F>dump</F>(donnees, fichier, indent=<N>4</N>, ensure_ascii=<K>False</K>)</C> | Écrit le dictionnaire dans le fichier <br/> Mode <C><S>"w"</S></C> : le contenu existant est **effacé** <br/> <C>indent=<N>4</N></C> : fichier lisible ; <C>ensure_ascii=<K>False</K></C> : garde les accents |
+| Charger | <C><K>with</K> <B>open</B>(<S>"donnees.json"</S>, <S>"r"</S>, encoding=<S>"utf-8"</S>) <K>as</K> fichier:</C> <br/> <C>&nbsp;&nbsp;&nbsp;&nbsp;donnees = json.<F>load</F>(fichier)</C> | Retourne un dictionnaire Python <br/> Mode <C><S>"r"</S></C> : le fichier doit exister |
+| Accéder aux valeurs | <C>valeur = donnees[<S>"cle"</S>]</C> <br/> <C>element = donnees[<S>"cle"</S>][<N>1</N>]</C> | Une valeur, par sa clé <br/> Un élément d'une liste contenue dans le dictionnaire |
+| Python ↔ JSON | <C><K>True</K></C> ↔ <C>true</C>, <C><K>False</K></C> ↔ <C>false</C> <br/> <C><K>None</K></C> ↔ <C>null</C> | Conversion faite automatiquement par <C>json.<F>dump</F>()</C> et <C>json.<F>load</F>()</C> |

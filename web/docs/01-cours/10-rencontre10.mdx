@@ -32,33 +32,61 @@ import validationR10 from "@site/src/data/validations/r10";
 
     <TabItem value="fichier" label="Fichier (intro)">
 
-        :::info Introduction aux fichiers
+        :::tip 💾 Pourquoi a-t-on besoin de fichiers?
 
-        Un fichier c'est quoi?
+        Jusqu'ici, toutes nos données vivaient dans des **variables**. Le problème : une variable n'existe que **pendant** l'exécution du programme. Dès que le programme se termine, tout disparait.
 
-        - un ensemble de données stockées sur un support de stockage (disque dur, SSD, clé USB, carte SD, etc.)
-        - chaque fichier a un nom et une extension (par exemple `monfichier.txt`)
-        - les fichiers peuvent contenir différents types de données : texte, images, vidéos, audio, etc.
-        - pour lire ou écrire dans un fichier, on utilise des programmes ou des scripts
-        - chaque fichier utilise un encodage de caractères (le standard étant l'UTF-8).
-            - c'est un peu comme la « table de traduction » permettant à l'ordinateur de transformer les bits (0 et 1) en lettres et en accents.
-            - sans le bon encodage, le mot `"expérience"` pourrait s'afficher comme `"expÃ©rience"`.
-            - c'est pourquoi il est important de toujours préciser `encoding="utf-8"` dans `open()` (ça s'en vient).
+        Imaginez un capteur de température qui prend une mesure chaque minute pendant une semaine : plus de 10 000 mesures. Si on ferme le programme, on perd tout. Et si on veut analyser ces mesures demain, dans un autre programme ou sur un autre ordinateur?
 
-        ### Types de fichiers courants (et exemples courants d'extensions)
+        **Un fichier sert à garder des données après la fin du programme**, pour les relire plus tard ou les partager. Il permet aussi de travailler avec des données trop nombreuses pour être écrites à la main dans le code.
 
-        - Fichiers texte (.txt, .csv, .json, .xml, etc.)
-        - Fichiers binaires (.bin, .exe, .dll, etc.)
-        - Fichiers image (.jpg, .png, .gif, etc.)
-        - Fichiers audio (.mp3, .wav, .flac, etc.)
-        - Fichiers vidéo (.mp4, .avi, .mkv, etc.)
+        :::
 
-        ### Opérations courantes sur les fichiers
+        ---
 
-        - Ouvrir un fichier : pour lire ou écrire des données
-        - Lire un fichier : pour extraire les données contenues dans le fichier
-        - Écrire dans un fichier : pour ajouter ou modifier des données dans le fichier
-        - Fermer un fichier : pour libérer les ressources utilisées par le fichier
+        :::info 📁 Un fichier, c'est quoi?
+
+        Un fichier est un ensemble de données **stockées sur un disque** (disque dur, SSD, clé USB…), avec un **nom** et une **extension** : par exemple, dans le nom `notes.txt`, l'extension `.txt` indique le type de contenu.
+
+        | Type de fichier | Extensions | Exemple en sciences |
+        |---|---|---|
+        | 📝 Texte | `.txt`, `.csv`, `.json`, `.py` | Les mesures d'une expérience, exportées par un appareil de laboratoire, vos scripts Python |
+        | 🖼️ Image | `.png`, `.jpg` | Un graphique Matplotlib, une photo au microscope |
+        | 🔊 Audio | `.wav`, `.mp3` | L'enregistrement d'un chant d'oiseau à analyser |
+        | ⚙️ Programmes et archives | `.exe`, `.zip` | Un logiciel d'analyse installé sur l'ordinateur, un dossier compressé |
+
+        :::
+
+        ---
+
+        :::info 👀 Lisible ou illisible dans un éditeur de texte?
+
+        Certains fichiers contiennent du **texte** : en les ouvrant dans un éditeur de texte comme le Bloc-notes (Notepad), on peut lire leur contenu. D'autres contiennent des **données codées pour la machine** : leur contenu n'a aucun sens pour un humain.
+
+        **✅ Lisible** : un fichier `notes.txt` contenant des notes de laboratoire ressemble à ceci quand on l'ouvre dans le Bloc-notes.
+
+        ```
+        Expérience : titrage acide-base
+        Tentative 1 : pH = 4.7
+        Tentative 2 : pH = 5.1
+        ```
+
+        **❌ Illisible** : un fichier de musique `.wav` joue sans problème dans un lecteur audio. Mais si on l'ouvre comme du texte, voici à quoi ressemble le début de son contenu :
+
+        ```
+        RIFFd���WAVEfmt ��������@���@�������data@���€¡¿Öââ×Â¤ƒaB+��&;Xy›ºÒàãÚÆª‰gG/
+        ```
+
+        Le fichier n'est pas brisé : son contenu décrit la **vibration du son**, pas des lettres. Seul un programme qui connait le format `.wav` sait l'interpréter.
+
+        | | ✅ Lisible dans un éditeur (texte) | ❌ Illisible dans un éditeur (binaire) |
+        |---|---|---|
+        | Exemples d'extensions | `.txt`, `.csv`, `.json`, `.py` | `.wav`, `.mp3`, `.png`, `.jpg`, `.exe`, `.zip`, `.docx` |
+        | Pour les ouvrir | N'importe quel éditeur de texte | Un programme qui connait le format (lecteur audio, visionneuse d'images…) |
+
+        Un fichier binaire n'est donc pas illisible pour tout le monde : le bon programme le lit sans problème (un lecteur audio pour un `.mp3`, une visionneuse pour un `.png`). C'est seulement un humain qui ouvre le fichier comme du texte qui n'y comprend rien.
+
+        Certains logiciels savent faire les deux. PyCharm, par exemple, est un éditeur de texte, mais il contient aussi une visionneuse d'images : il affiche un `.png` ou un `.jpg` comme une image, et non comme du texte.
 
         :::
 
@@ -68,41 +96,67 @@ import validationR10 from "@site/src/data/validations/r10";
 
         :::info 🧬 Fichier texte ou fichier binaire?
 
-        Les fichiers `.txt`, `.csv` et `.json` (vus dans les onglets suivants) sont des fichiers **texte** : chaque octet du fichier représente un **caractère** (selon l'encodage UTF-8). \
-        Le nombre `4.1` y est donc écrit comme on le lirait : les trois caractères `4`, `.` et `1`.
+        Les fichiers illisibles du tableau précédent (`.wav`, `.png`, `.exe`…) sont appelés des fichiers **binaires**. Ils fonctionnent **tous de la même façon** : seul le type de données change.
 
-        Un fichier `.npy` (le format de sauvegarde de NumPy, vu plus loin) est un fichier **binaire** : les nombres y sont copiés **tels qu'ils sont stockés dans la mémoire de l'ordinateur**, sans être convertis en caractères. \
-        Le nombre `4.1` y occupe 8 octets dont la valeur n'a rien à voir avec les caractères `4`, `.` et `1`.
+        - Dans un fichier **texte**, le contenu est une suite de **caractères**. \
+          Le nombre `4.1` y est écrit comme on le lirait : les trois caractères `4`, `.` et `1`.
+        - Dans un fichier **binaire**, les données sont gardées **sous la forme que le programme utilise directement**, sans être converties en caractères :
+            - un `.wav` contient la vibration du son ;
+            - un `.png` contient la couleur de chaque pixel ;
+            - un `.npy` contient des nombres sauvegardés par **NumPy**, une bibliothèque de calcul que vous découvrirez plus loin dans cette rencontre. Le nombre `4.1` y est enregistré sous une forme codée qui n'a rien à voir avec les caractères `4`, `.` et `1`.
 
-        | | Fichier texte (`.txt`, `.csv`, `.json`) | Fichier binaire (`.npy`) |
+        | | Fichier texte (`.txt`, `.csv`, `.json`, `.py`…) | Fichier binaire (`.wav`, `.png`, `.npy`…) |
         |---|---|---|
-        | Contenu | Des caractères | Les octets bruts des nombres |
-        | Lisible par un humain | ✅ Oui, dans n'importe quel éditeur | ❌ Non, symboles étranges |
-        | Vitesse de lecture et d'écriture | Plus lente (conversion texte ↔ nombre) | Très rapide (aucune conversion) |
+        | Contenu | Des caractères | Des données codées (son, pixels, nombres…) |
+        | Vitesse de lecture et d'écriture | Plus lente (conversion texte ↔ données) | Très rapide (aucune conversion) |
         | Taille sur le disque | Plus grande | Plus compacte |
-        | Comment le lire en Python | `with open(...)` | `np.load(...)`, pour un `.npy` (voir l'onglet [**Restructurer sauvegarder**](/cours/rencontre10?onglet=restructurer-sauvegarder#fichier-binaire)) |
+
+        Dans cette rencontre, on travaille surtout avec des fichiers **texte**. Le seul fichier binaire utilisé est le `.npy` de NumPy (voir l'onglet [**Restructurer sauvegarder**](/cours/rencontre10?onglet=restructurer-sauvegarder#fichier-binaire)).
 
         :::
 
         ---
 
-        :::info Ouvrir un fichier avec `open()` et `with`
+        :::tip ✍️ À vous de deviner
 
-        En Python, on utilise la fonction `open()` pour ouvrir un fichier. \
-        Il est recommandé de l'utiliser avec le mot-clé `with`, qui garantit que le fichier est automatiquement fermé après utilisation, même en cas d'erreur.
+        Pour chaque fichier, devinez si son contenu est **lisible** ou **illisible** quand on l'ouvre dans le Bloc-notes.
 
-        ```python
-        with open("monfichier.txt", "r", encoding="utf-8") as f:  # "r" pour mode lecture
-            contenu = f.read()
-            print(contenu)
+        1. `script.py`
+        2. `photo.jpg`
+        3. `donnees.json`
+        4. `chanson.mp3`
+        5. `rapport.docx`
 
-        # Le fichier est automatiquement fermé lorsqu'on sort du bloc with.
-        ```
+        <details>
+            <summary>Réponses</summary>
 
-        Les différents **modes d'ouverture** sont détaillés dans l'onglet **Fichier texte**.
+            1. **Lisible** : un script Python est un fichier texte. C'est d'ailleurs ce que vous écrivez dans PyCharm depuis le début de la session.
+            2. **Illisible** : une image est un fichier binaire (la couleur de chaque pixel).
+            3. **Lisible** : un fichier JSON est un fichier texte.
+            4. **Illisible** : un fichier audio est un fichier binaire (la vibration du son).
+            5. **Illisible** : un document Word contient du texte, mais il est enregistré avec sa mise en forme sous une forme codée. C'est donc un fichier binaire.
+
+        </details>
 
         :::
 
+        ---
+
+        :::info 🔁 Le cycle d'un fichier : ouvrir → lire ou écrire → fermer
+
+        Utiliser un fichier dans un programme ressemble à utiliser un cahier de laboratoire :
+
+        | Étape | Avec un cahier de laboratoire | Avec un fichier en Python |
+        |---|---|---|
+        | 1. **Ouvrir** | On ouvre le cahier à la bonne page | On ouvre le fichier avec `open()` |
+        | 2. **Lire** ou **écrire** | On lit les notes, ou on en ajoute | On lit le contenu, ou on écrit des données |
+        | 3. **Fermer** | On referme le cahier pour ne rien abîmer | Le fichier est fermé pour que les données soient bien enregistrées. Avec `with`, Python le fait **automatiquement**. |
+
+        ⚠️ En Python, **ouvrir un fichier ne l'affiche pas à l'écran** : `open()` donne seulement au programme l'accès à son contenu. Pour voir ce contenu, il faut le **lire**, puis l'afficher avec `print()`.
+
+        Les onglets suivants montrent comment faire chaque étape en Python.
+
+        :::
 
         <Feedback surveyId="Rencontre #10 - Fichier" />
     </TabItem>
@@ -111,27 +165,75 @@ import validationR10 from "@site/src/data/validations/r10";
 
         :::info Qu'est-ce qu'un fichier texte?
 
-        Un fichier texte est un type de fichier très courant et simple à manipuler.
-        - Il est simplement constitué d'une suite de caractères lisibles par l'humain.
-        - Il ne contient aucun formatage, juste du texte brut.
-        - Un fichier texte est organisé en lignes, séparées par des caractères spéciaux appelés sauts de ligne (`\n`).
-        - ✅ Les scripts Python (`.py`) que vous écrivez sont aussi des fichiers texte.
-        - ❌ Un fichier `.docx` (Word) ou `.pdf` contient du texte, mais aussi beaucoup d'autres informations de formatage, donc ce ne sont pas des fichiers texte.
+        Un fichier texte contient **uniquement des caractères**, organisés en **lignes**. \
+        À la fin de chaque ligne se trouve un caractère invisible, le **saut de ligne**, qu'on écrit `\n` en Python.
 
-        On peut ouvrir ou créer un fichier texte à la main avec un éditeur de texte (Notepad, PyCharm, VSCode, ...) ou avec du code Python.
+        ✅ Les scripts Python (`.py`) que vous écrivez sont des fichiers texte.
 
+        :::
+
+        ---
+
+        :::info 📄 Le fichier utilisé dans les exemples
+
+        Tous les exemples de lecture de cet onglet utilisent ce fichier `notes.txt`, placé dans le **même dossier** que le script Python :
+
+        ```
+        Expérience : titrage acide-base
+        Tentative 1 : pH = 4.7
+        Tentative 2 : pH = 5.1
+        ```
+
+        :::
+
+        ---
+
+        :::info Ouvrir un fichier avec `open()` et `with`
+
+        En Python, on ouvre un fichier avec la fonction `open()`, toujours accompagnée du mot-clé `with` :
+
+        ```python
+        with open("notes.txt", "r", encoding="utf-8") as fichier:
+            contenu = fichier.read()
+        ```
+
+        | Partie | Rôle |
+        |---|---|
+        | `"notes.txt"` | Le nom du fichier à ouvrir |
+        | `"r"` | Le **mode d'ouverture** : ici, *read* (lecture). Les modes sont présentés plus bas. |
+        | `encoding="utf-8"` | L'encodage des caractères (voir la note ci-dessous) |
+        | `as fichier` | Le nom de la variable qui représente le fichier ouvert |
+        | Le bloc indenté | Les instructions qui utilisent le fichier |
+
+        `with` **ferme le fichier automatiquement** à la fin du bloc indenté, même si une erreur survient. \
+        Sans `with`, il faudrait penser à le fermer soi-même : dans ce cours, on utilise donc toujours `with`.
+
+        :::
+
+        ---
+
+        :::note 🔤 L'encodage : la « table de traduction » des caractères
+        Sur le disque, un fichier ne contient que des **bits** (des 0 et des 1). L'**encodage** est la table de traduction qui transforme ces bits en lettres et en accents. Le standard est l'**UTF-8**.
+
+        Avec le mauvais encodage, le texte devient illisible :
+
+        | Écrit dans le fichier | Lu avec le bon encodage (UTF-8) | Lu avec un mauvais encodage |
+        |---|---|---|
+        | `expérience` | `expérience` | `expÃ©rience` |
+
+        C'est pourquoi on précise toujours `encoding="utf-8"` en ouvrant un fichier texte avec `open()`.
         :::
 
         ---
 
         :::info Les modes d'ouverture
 
-        Lorsqu'on ouvre un fichier avec `open()`, on doit préciser ce qu'on veut faire avec lui en passant un **mode** :
+        Le **mode** indique ce qu'on veut faire avec le fichier :
 
         | Mode | Signification | Effet |
         |:----:|---------------|-------|
         | <C><S>"r"</S></C> | *read* — lecture | Lit le contenu du fichier |
-        | <C><S>"w"</S></C> | *write* — écriture | Crée ou écrase le fichier |
+        | <C><S>"w"</S></C> | *write* — écriture | Crée le fichier, ou **efface** son contenu s'il existe déjà |
         | <C><S>"a"</S></C> | *append* — ajout | Ajoute à la fin sans effacer |
 
         :::
@@ -140,75 +242,69 @@ import validationR10 from "@site/src/data/validations/r10";
 
         ## 📖 Mode `"r"` : Lecture
 
-        :::info Lire ligne par ligne : `for ligne in f`
-
-        On peut parcourir un fichier ouvert en mode lecture comme s'il s'agissait d'une liste de lignes, à l'aide d'une boucle `for` :
-        ```python
-        with open("monfichier.txt", "r", encoding="utf-8") as f:
-            for ligne in f:
-                # On peut faire différentes choses avec chaque ligne.
-
-                # Par exemple, l'afficher seulement si elle contient le mot "gros" :
-                if "gros" in ligne:
-                    print(ligne, end="")  # end="" pour éviter d'ajouter un 2e retour de ligne \n à la fin
-
-                # Ou encore calculer et afficher sa longueur (en caractères) :
-                print(f"Longueur de la ligne : {len(ligne)} caractères")
-        ```
-
-        :::
-
-        ---
-
         :::info Lire tout le contenu d'un coup : `read()`
 
-        Supposons que le fichier `monfichier.txt` contient :
-        ```
-        Y a pas deux gros.
-        Y en a qu'un seul.
-        Et il est pas gros.
-        ```
         ```python
-        with open("monfichier.txt", "r", encoding="utf-8") as f:
-            contenu = f.read()
+        with open("notes.txt", "r", encoding="utf-8") as fichier:
+            contenu = fichier.read()
 
         print(contenu)
         ```
-        La variable `contenu` contiendra alors la chaîne de caractères complète du fichier, y compris les sauts de ligne :
+
+        Résultat :
         ```
-        Y a pas deux gros.
-        Y en a qu'un seul.
-        Et il est pas gros.
+        Expérience : titrage acide-base
+        Tentative 1 : pH = 4.7
+        Tentative 2 : pH = 5.1
         ```
+
+        La variable `contenu` est **une seule chaîne de caractères** qui contient tout le fichier, sauts de ligne compris.
+
         :::
 
         ---
 
-        :::info Lire toutes les lignes dans une liste : `readlines()`
+        :::info Lire ligne par ligne : `for ligne in fichier`
+
+        Une boucle `for` sur le fichier donne **une ligne à la fois** :
 
         ```python
-        with open("monfichier.txt", "r", encoding="utf-8") as f:
-            lignes = f.readlines()
-
-        print(lignes)
-        ```
-        La variable `lignes` contiendra une liste de chaînes de caractères, chaque chaîne représentant une ligne du fichier, avec les sauts de ligne (`\n`) inclus :
-        ```
-        ["Y a pas deux gros.\n", "Y en a qu'un seul.\n", "Et il est pas gros.\n"]
+        with open("notes.txt", "r", encoding="utf-8") as fichier:
+            for ligne in fichier:
+                print(ligne.strip())
         ```
 
-        Pour retirer les `\n`, on peut utiliser la méthode `strip()` qui retire les espaces et sauts de ligne en début et en fin de chaque chaîne. \
-        C'est l'occasion parfaite d'utiliser une [compréhension de liste](/cours/rencontre9?onglet=listcomp) :
-
-        ```python
-        with open("monfichier.txt", "r", encoding="utf-8") as f:
-            lignes = [ligne.strip() for ligne in f.readlines()]
-
-        print(lignes)
-        ```
         Résultat :
         ```
-        ["Y a pas deux gros.", "Y en a qu'un seul.", "Et il est pas gros."]
+        Expérience : titrage acide-base
+        Tentative 1 : pH = 4.7
+        Tentative 2 : pH = 5.1
+        ```
+
+        Chaque `ligne` se termine par le saut de ligne `\n` du fichier. La méthode `strip()` le retire.
+
+        :::
+
+        ---
+
+        :::warning ⚠️ Sans `strip()` : des lignes vides apparaissent
+
+        `print()` ajoute déjà son propre saut de ligne. Si on ne retire pas celui du fichier, chaque ligne est suivie de **deux** sauts de ligne :
+
+        ```python
+        with open("notes.txt", "r", encoding="utf-8") as fichier:
+            for ligne in fichier:
+                print(ligne)
+        ```
+
+        Résultat :
+        ```
+        Expérience : titrage acide-base
+
+        Tentative 1 : pH = 4.7
+
+        Tentative 2 : pH = 5.1
+
         ```
 
         :::
@@ -220,21 +316,80 @@ import validationR10 from "@site/src/data/validations/r10";
         :::info Écrire dans un fichier : `write()`
 
         ```python
-        with open("monfichier.txt", "w", encoding="utf-8") as f:
-            f.write("Bonjour le monde!\n")
-            f.write("Ceci est un fichier texte.\n")
+        with open("resultats.txt", "w", encoding="utf-8") as fichier:
+            fichier.write("Tentative 1 : pH = 4.7\n")
+            fichier.write("Tentative 2 : pH = 5.1\n")
         ```
 
-        Plutôt que d'écrire ligne par ligne, on peut aussi construire une liste puis utiliser `join()` :
+        Le fichier `resultats.txt` contient alors :
+        ```
+        Tentative 1 : pH = 4.7
+        Tentative 2 : pH = 5.1
+        ```
+
+        Ce programme n'affiche **rien** à l'écran : tout est écrit dans le fichier. Pour vérifier le résultat, ouvrez `resultats.txt` dans PyCharm.
+
+        :::
+
+        ---
+
+        :::warning ⚠️ `write()` n'ajoute pas de saut de ligne
+
+        Contrairement à `print()`, `write()` écrit **exactement** la chaîne reçue, sans rien ajouter. Sans `\n`, tout se retrouve sur la même ligne :
+
         ```python
-        lignes = ["Y a pas deux gros.", "Y en a qu'un seul.", "Et il est pas gros."]
-
-        with open("monfichier.txt", "w", encoding="utf-8") as f:
-            f.write("\n".join(lignes))
+        with open("resultats.txt", "w", encoding="utf-8") as fichier:
+            fichier.write("Tentative 1 : pH = 4.7")
+            fichier.write("Tentative 2 : pH = 5.1")
         ```
-        La fonction `join()` prend une liste de chaînes et les combine en une seule chaîne, en insérant le séparateur (ici `\n`) entre chaque élément.
 
-        ⚠️ATTENTION : Le mode `"w"` **écrase** le contenu existant à chaque ouverture. Si le fichier `monfichier.txt` existait déjà, il sera ***écrasé***, c'est-à-dire effacé et remplacé par le nouveau contenu.
+        Le fichier `resultats.txt` contient alors :
+        ```
+        Tentative 1 : pH = 4.7Tentative 2 : pH = 5.1
+        ```
+
+        :::
+
+        ---
+
+        :::danger 🚨 Le mode `"w"` efface le contenu existant
+        Si le fichier existe déjà, le mode `"w"` **efface tout son contenu** dès l'ouverture, avant même la première écriture. \
+        Pour ajouter à la fin d'un fichier sans l'effacer, il faut utiliser le mode `"a"` (voir plus bas).
+        :::
+
+        ---
+
+        :::warning 🖨️ Ne pas confondre `fichier.write()` et `print()`
+
+        Les deux « écrivent » du texte, mais pas au même endroit ni de la même façon :
+
+        | | `print()` | `fichier.write()` |
+        |---|---|---|
+        | Où va le texte? | 🖥️ À l'écran (la console) | 📄 Dans le fichier |
+        | Saut de ligne à la fin | ✅ Ajouté automatiquement | ❌ Il faut écrire `\n` soi-même |
+        | Écrire un nombre | ✅ `print(4.7)` | ❌ `fichier.write(4.7)` cause une erreur |
+        | Plusieurs valeurs | ✅ `print("pH :", 4.7)` | ❌ Une seule chaîne à la fois |
+
+        `write()` n'accepte **qu'une seule chaîne de caractères** :
+
+        ```python
+        with open("resultats.txt", "w", encoding="utf-8") as fichier:
+            fichier.write(4.7)
+        ```
+        ```
+        TypeError: write() argument must be str, not float
+        ```
+
+        ✅ Pour écrire des valeurs, on les place dans une **f-string**, sans oublier le `\n` :
+
+        ```python
+        ph = 4.7
+
+        with open("resultats.txt", "w", encoding="utf-8") as fichier:
+            fichier.write(f"Tentative 1 : pH = {ph}\n")
+        ```
+
+        ⚠️ À l'inverse, un `print()` placé dans un bloc `with` **n'écrit pas** dans le fichier : le texte s'affiche à l'écran, et le fichier reste vide.
 
         :::
 
@@ -244,58 +399,20 @@ import validationR10 from "@site/src/data/validations/r10";
 
         :::info Ajouter à la fin sans effacer : `write()` avec `"a"`
 
-        Si on veut **ajouter** des données à la fin d'un fichier sans effacer ce qui s'y trouve déjà, on utilise le mode `"a"`.
-
-        Imaginons un fichier `journal.txt` qui enregistre les héros qui complètent un niveau, au fur et à mesure :
+        Le mode `"a"` ajoute à la **fin** du fichier, sans effacer ce qui s'y trouve déjà. C'est utile pour un journal qui s'allonge à chaque exécution du programme :
 
         ```python
-        # Première exécution — crée le fichier et écrit la première ligne
-        with open("journal.txt", "a", encoding="utf-8") as f:
-            f.write("Mario a complété le niveau 1.\n")
-
-        # Deuxième exécution — ajoute à la fin sans effacer
-        with open("journal.txt", "a", encoding="utf-8") as f:
-            f.write("Link a complété le niveau 1.\n")
-
-        # Troisième exécution — ajoute encore
-        with open("journal.txt", "a", encoding="utf-8") as f:
-            f.write("Kirby a complété le niveau 1.\n")
+        with open("journal.txt", "a", encoding="utf-8") as fichier:
+            fichier.write("Mesure enregistrée\n")
         ```
 
-        Après ces trois exécutions, `journal.txt` contiendra :
-        ```
-        Mario a complété le niveau 1.
-        Link a complété le niveau 1.
-        Kirby a complété le niveau 1.
-        ```
+        Si on exécute ce programme **trois fois** (et que `journal.txt` n'existait pas au départ), voici son contenu après chaque exécution :
 
-        Si on avait utilisé `"w"` à la place de `"a"`, seule la dernière ligne aurait été conservée.
+        | Après la 1re exécution | Après la 2e exécution | Après la 3e exécution |
+        |---|---|---|
+        | `Mesure enregistrée` | `Mesure enregistrée` <br/> `Mesure enregistrée` | `Mesure enregistrée` <br/> `Mesure enregistrée` <br/> `Mesure enregistrée` |
 
-        :::
-
-        ---
-
-        ## ⚠️ Pourquoi toujours utiliser `with`?
-
-        :::warning Oublier de fermer un fichier peut causer des problèmes
-
-        Sans `with`, on doit fermer le fichier manuellement avec `fichier.close()`. \
-        Si une erreur survient avant cette ligne, le fichier reste ouvert et les données peuvent être corrompues ou l'accès au fichier bloqué.
-
-        ```python
-        # ❌ À éviter
-        fichier = open("monfichier.txt", "r", encoding="utf-8")
-        contenu = fichier.read()
-        # Si une erreur survient ici, fichier.close() ne sera jamais appelée!
-        fichier.close()
-        ```
-
-        ```python
-        # ✅ Avec with : le fichier est toujours fermé, même en cas d'erreur
-        with open("monfichier.txt", "r", encoding="utf-8") as f:
-            contenu = f.read()
-        # Automatiquement fermé ici, quoi qu'il arrive
-        ```
+        Avec `"w"` à la place de `"a"`, le fichier contiendrait toujours **une seule** ligne : chaque exécution effacerait la précédente.
 
         :::
 
@@ -308,11 +425,11 @@ import validationR10 from "@site/src/data/validations/r10";
         Si le nom ou le chemin du fichier est mal écrit, Python lève une `FileNotFoundError` :
 
         ```python
-        with open("monfichierr.txt", "r", encoding="utf-8") as f:  # faute de frappe!
-            contenu = f.read()
+        with open("notess.txt", "r", encoding="utf-8") as fichier:  # faute de frappe!
+            contenu = fichier.read()
         ```
         ```
-        FileNotFoundError: [Errno 2] No such file or directory: 'monfichierr.txt'
+        FileNotFoundError: [Errno 2] No such file or directory: 'notess.txt'
         ```
 
         Cette erreur survient **uniquement en mode lecture** (`"r"`). En mode écriture (`"w"`) ou ajout (`"a"`), Python crée le fichier automatiquement s'il n'existe pas.
@@ -322,6 +439,53 @@ import validationR10 from "@site/src/data/validations/r10";
         - que le fichier se trouve dans le **même dossier** que votre script Python
 
         📥 La recette [**Ajouter un fichier au projet**](/recettes/ajouter-fichier-projet) explique, étape par étape, comment déposer un fichier dans un projet PyCharm et vérifier son nom et son emplacement.
+
+        :::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Pour chaque programme, prédisez le contenu du fichier `test.txt` après l'exécution. Au départ, `test.txt` **n'existe pas**.
+
+        **1.**
+        ```python
+        with open("test.txt", "w", encoding="utf-8") as fichier:
+            fichier.write("A\n")
+        with open("test.txt", "w", encoding="utf-8") as fichier:
+            fichier.write("B\n")
+        ```
+
+        **2.**
+        ```python
+        with open("test.txt", "w", encoding="utf-8") as fichier:
+            fichier.write("A\n")
+        with open("test.txt", "a", encoding="utf-8") as fichier:
+            fichier.write("B\n")
+        ```
+
+        **3.**
+        ```python
+        with open("test.txt", "w", encoding="utf-8") as fichier:
+            fichier.write("A")
+            fichier.write("B")
+        ```
+
+        **4.**
+        ```python
+        with open("test.txt", "w", encoding="utf-8") as fichier:
+            print("A")
+        ```
+
+        <details>
+            <summary>Réponses</summary>
+
+            1. `B` seulement : la 2e ouverture en mode `"w"` efface le `A`.
+            2. `A` puis `B`, sur deux lignes : le mode `"a"` ajoute à la fin sans effacer.
+            3. `AB`, sur une seule ligne : `write()` n'ajoute pas de saut de ligne.
+            4. Le fichier est **vide** : `print()` affiche `A` à l'écran, mais n'écrit rien dans le fichier.
+
+        </details>
 
         :::
 
@@ -340,216 +504,96 @@ import validationR10 from "@site/src/data/validations/r10";
 
         :::info Qu'est-ce qu'un fichier CSV?
 
-        Un fichier **CSV** (*Comma-Separated Values*) est un fichier texte qui organise des données sous forme de tableau.
-        - Chaque ligne représente un enregistrement.
-        - Les valeurs de chaque ligne sont séparées par un **délimiteur**. La virgule (`,`) est le plus courant, mais certains fichiers utilisent le point-virgule (`;`), la tabulation (touche Tab, ou `\t`), ou même l'espace (` `). C'est pourquoi on parle parfois de fichiers *délimités* plutôt que strictement *CSV*.
-        - C'est l'un des formats les plus utilisés pour échanger des données tabulaires : tableurs, bases de données, résultats d'expériences, etc.
+        Un fichier **CSV** (*Comma-Separated Values*) est un **fichier texte** qui organise des données sous forme de **tableau** :
+        - chaque ligne du fichier est une ligne du tableau ;
+        - sur chaque ligne, les valeurs sont séparées par une **virgule** (`,`). Certains fichiers utilisent un autre séparateur, comme le point-virgule (`;`) ;
+        - la première ligne contient souvent le **nom des colonnes** (l'en-tête).
 
         Exemple de contenu d'un fichier `mesures.csv` :
         ```
-        experience,tentative,ph_mesure,reaction_observee
-        Acide-base,1,4.7,True
-        Acide-base,2,5.1,True
-        Acide-base,3,6.9,False
+        experience,tentative,ph_mesure
+        Acide-base,1,4.7
+        Acide-base,2,5.1
+        Acide-base,3,6.9
         ```
 
-        Dans cette rencontre, l'objectif est surtout de **comprendre ce qu'est un fichier CSV et comment Python peut le lire**.
-        Les bibliothèques **NumPy** et **Pandas** seront utilisées plus tard dans le cours pour manipuler et analyser des données plus efficacement.
-
-        👉 Il n'est donc **pas nécessaire d'exécuter tous les exemples** qui suivent : il suffit d'en comprendre le fonctionnement général.
+        C'est un des formats les plus utilisés pour échanger des données : tableurs, appareils de laboratoire, données ouvertes, etc.
 
         :::
 
         ---
 
-        ::::tip Comment lire un fichier CSV?
+        :::info Lire un fichier CSV comme un fichier texte
 
-        Il existe plusieurs façons de lire un fichier CSV en Python. Le choix dépend surtout de ce qu'on veut faire avec les données.
-
-        :::note-nt
-        Rappel : il n'est pas nécessaire d'exécuter ces exemples, l'objectif est surtout d'en comprendre le fonctionnement.
-        :::
-
-        À partir du fichier `mesures.csv` :
-
-        ```csv
-        experience,tentative,ph_mesure,reaction_observee
-        Acide-base,1,4.7,True
-        Acide-base,2,5.1,True
-        Acide-base,3,6.9,False
-        ```
-
-        On pourrait lire les données de plusieurs façons.
-
-        ### 1. À la main, comme un fichier texte
-
-        ✅ *Inclus avec Python — aucune installation requise.*
+        Comme un CSV est un fichier texte, on peut le lire ligne par ligne, puis **couper chaque ligne à chaque virgule** avec `split(",")` :
 
         ```python
         with open("mesures.csv", "r", encoding="utf-8") as fichier:
-            for ligne in fichier: # Boucle sur toutes les lignes du fichier
+            for ligne in fichier:
                 valeurs = ligne.strip().split(",")
                 print(valeurs)
         ```
 
         Résultat :
-        ```python executable
-        ['experience', 'tentative', 'ph_mesure', 'reaction_observee']
-        ['Acide-base', '1', '4.7', 'True']
-        ['Acide-base', '2', '5.1', 'True']
-        ['Acide-base', '3', '6.9', 'False']
+        ```
+        ['experience', 'tentative', 'ph_mesure']
+        ['Acide-base', '1', '4.7']
+        ['Acide-base', '2', '5.1']
+        ['Acide-base', '3', '6.9']
         ```
 
-        Mais comment chaque ligne de texte est-elle devenue une liste? Tout se joue dans `valeurs = ligne.strip().split(",")`. \
-        Suivons la transformation **étape par étape**, en prenant la 3e liste affichée ci-dessus (`['Acide-base', '2', '5.1', 'True']`) :
+        Comment chaque ligne de texte est-elle devenue une liste? Tout se joue dans `valeurs = ligne.strip().split(",")`. \
+        Suivons la transformation **étape par étape**, avec la 3e ligne du fichier :
 
         ```python
-        # Étape 1 — la ligne lue dans le fichier contient un saut de ligne "\n" à la fin :
-        #   "Acide-base,2,5.1,True\n"
+        # Étape 1 — la ligne lue dans le fichier se termine par un saut de ligne "\n" :
+        #   "Acide-base,2,5.1\n"
         #
-        # Étape 2 — .strip() retire les espaces et les saut de lignes présents :
-        #   "Acide-base,2,5.1,True"
+        # Étape 2 — .strip() retire les espaces et les sauts de ligne au début et à la fin :
+        #   "Acide-base,2,5.1"
         #
         # Étape 3 — .split(",") coupe la chaîne à chaque virgule et retourne une LISTE :
         #
-        #   "Acide-base,2,5.1,True"
-        #         │     │  │   │
-        #         │     │  │   └─────────┐
-        #         │     │  └──────┐      │
-        #         │     └───┐     │      │
-        #         │         │     │      │
-        #         ▼         ▼     ▼      ▼
-        #   ['Acide-base', '2', '5.1', 'True']
+        #   "Acide-base,2,5.1"
+        #         │     │  │
+        #         │     │  └──────┐
+        #         │     └───┐     │
+        #         ▼         ▼     ▼
+        #   ['Acide-base', '2', '5.1']
         #
         # ⚠️ Chaque valeur est une CHAÎNE de caractères (notez les guillemets),
         #    même les nombres : '2' et '5.1' ne sont PAS encore des nombres.
         ```
 
-        Cette méthode permet de comprendre qu'un fichier CSV est d'abord un simple fichier texte. \
-        Par contre, il faut tout gérer soi-même : séparer les valeurs, ignorer l'en-tête, convertir les nombres, traiter les erreurs, etc.
+        :::
 
-        ### 2. Avec le module `csv` de Python
+        ---
 
-        ✅ *Inclus avec Python — aucune installation requise.*
-
-        ```python
-        import csv
-
-        with open("mesures.csv", "r", encoding="utf-8") as fichier:
-            lecteur = csv.reader(fichier)
-
-            for ligne in lecteur:
-                print(ligne)
-        ```
-
-        Résultat :
-        ```python executable
-        ['experience', 'tentative', 'ph_mesure', 'reaction_observee']
-        ['Acide-base', '1', '4.7', 'True']
-        ['Acide-base', '2', '5.1', 'True']
-        ['Acide-base', '3', '6.9', 'False']
-        ```
-
-        Le module `csv` est inclus avec Python. Il gère mieux la lecture des lignes et des séparateurs qu'une lecture entièrement manuelle.
-        Cependant, les valeurs sont encore lues comme du texte. Il faut donc convertir soi-même les nombres, les booléens ou les dates au besoin.
-
-        ### 3. Avec NumPy
-
-        📦 *Bibliothèque externe — à installer avec `pip install numpy`.*
-
-        ```python
-        import numpy as np
-
-        donnees = np.genfromtxt(
-            "mesures.csv",
-            delimiter=",",
-            names=True,
-            dtype=None,
-            encoding="utf-8"
-        )
-
-        print(donnees)
-        ```
-
-        Résultat :
-        ```python
-        [('Acide-base', 1, 4.7,  True) ('Acide-base', 2, 5.1,  True)
-         ('Acide-base', 3, 6.9, False)]
-        ```
-
-        NumPy peut lire des fichiers CSV, surtout lorsqu'ils contiennent principalement des données numériques.
-        C'est pratique pour faire des calculs efficacement, lorsque toutes les valeurs sont du même type, par exemple des `float`, mais moins agréable lorsque les colonnes contiennent des types variés, comme du texte, des nombres et des valeurs booléennes.
-
-        ### 4. Avec Pandas
-
-        📦 *Bibliothèque externe — à installer avec `pip install pandas`.*
-
-        ```python
-        import pandas as pd
-
-        df = pd.read_csv("mesures.csv")
-        print(df)
-        ```
-
-        Résultat :
-        ```python
-          experience  tentative  ph_mesure  reaction_observee
-        0  Acide-base          1        4.7               True
-        1  Acide-base          2        5.1               True
-        2  Acide-base          3        6.9              False
-        ```
-
-        Pandas est plus pratique pour travailler avec des fichiers CSV qui contiennent toutes sortes de données (des mesures, des catégories, etc.). Plus tard dans le cours, nous verrons en détail la bibliothèque Pandas.
-        Il charge les données dans un tableau structuré appelé ***DataFrame***, reconnaît souvent automatiquement les types de données et facilite ensuite le filtrage, le tri, les calculs et les visualisations.
-
-        ### Comparaison rapide
-
-        | Méthode | Installation | Avantage principal | Limite principale |
-        |---|---|---|---|
-        | Lecture manuelle | ✅ Aucune | Permet de comprendre la structure du fichier, Permet un contrôle total (parfois utile) | Il faut tout gérer soi-même |
-        | Module `csv` | ✅ Aucune | Inclus avec Python et adapté aux fichiers CSV simples | Les valeurs restent principalement du texte |
-        | NumPy | 📦 `pip install numpy` | Très utile pour les données numériques (par exemple tous des `float`) | Moins pratique pour les tableaux avec des types variés |
-        | Pandas | 📦 `pip install pandas` | Très pratique pour analyser des données tabulaires | Bibliothèque externe à installer |
-
-        ::::
+        :::tip 🐼 Plus simple avec Pandas
+        Lire un CSV à la main oblige à tout gérer soi-même : séparer les valeurs, ignorer l'en-tête, convertir les nombres… \
+        La bibliothèque **Pandas**, vue à la [**rencontre 11**](/cours/rencontre11), fait tout ce travail en une seule ligne avec `pd.read_csv()`.
+        :::
 
         <Feedback surveyId="Rencontre #10 - Fichier CSV" />
     </TabItem>
 
     <TabItem value="json" label="Fichier JSON">
 
-        :::info Qu'est-ce que le format JSON?
+        :::info Qu'est-ce qu'un fichier JSON?
 
-        Le **JSON** (*JavaScript Object Notation*) est un format de fichier texte conçu pour stocker et échanger des données structurées.
-        - Il est **lisible par les humains** : on peut l'ouvrir dans n'importe quel éditeur de texte et comprendre son contenu d'un coup d'œil.
-        - Il est **facile à utiliser avec Python** : le module `json` (inclus avec Python, aucune installation nécessaire) permet de lire et d'écrire du JSON en quelques lignes.
-        - Il supporte les mêmes types que Python : chaînes, nombres, booléens, listes et dictionnaires.
+        Le **JSON** (*JavaScript Object Notation*) est un format de **fichier texte** qui sert à sauvegarder des données **structurées** : des dictionnaires et des listes.
 
-        :::
+        Avec un fichier `.txt`, sauvegarder plusieurs informations liées (le nom d'une expérience, son pH, ses réactifs…) oblige à inventer soi-même une façon de les organiser, puis à écrire le code pour la relire.
 
-        ---
-
-        :::info Pourquoi utiliser JSON plutôt qu'un fichier texte?
-
-        Un fichier `.txt` contient du texte brut sans structure. Si on veut sauvegarder plusieurs informations liées entre elles (par exemple le profil d'un joueur avec son nom, son score et ses niveaux complétés), il faut inventer soi-même une façon d'organiser les données, et la relire devient vite compliqué.
-
-        Le JSON résout ce problème : il sauvegarde directement la **structure** des données (dictionnaires, listes imbriquées) et Python peut la reconstruire automatiquement à la lecture.
-
-        :::
-
-        ---
-
-        :::info Importer le module
-
-        ```python
-        import json
-        ```
+        Le JSON règle ce problème : Python sauvegarde un **dictionnaire** dans le fichier, et le reconstruit automatiquement à la lecture.
 
         :::
 
         ---
 
         :::info Sauvegarder des données : `json.dump()`
+
+        Pour utiliser le JSON en Python, on importe le module `json`. Il est **inclus avec Python** : aucune installation n'est nécessaire (contrairement à NumPy ou Pandas).
 
         Imaginons qu'on veuille sauvegarder les données d'une expérience en laboratoire :
 
@@ -564,24 +608,31 @@ import validationR10 from "@site/src/data/validations/r10";
             "reactifs": ["HCl", "NaOH", "eau distillée"]
         }
 
-        with open("experience.json", "w", encoding="utf-8") as f:
-            json.dump(experience, f, indent=4, ensure_ascii=False)
+        with open("experience.json", "w", encoding="utf-8") as fichier:
+            json.dump(experience, fichier, indent=4, ensure_ascii=False)
         ```
 
-        Le fichier `experience.json` contiendra alors :
+        | Partie | Rôle |
+        |---|---|
+        | `experience` | Ce qu'on sauvegarde (ici, un dictionnaire) |
+        | `fichier` | Le fichier ouvert dans lequel on sauvegarde |
+        | `indent=4` | Rend le fichier lisible : une valeur par ligne, avec une indentation. Sans lui, tout serait sur une seule ligne. |
+        | `ensure_ascii=False` | Garde les accents tels quels (`é` au lieu de `é`) |
+
+        Le fichier `experience.json` contient alors :
         ```json
         {
             "nom": "Réaction acide-base",
             "tentative": 3,
             "ph_mesure": 4.7,
             "reaction_observee": true,
-            "reactifs": ["HCl", "NaOH", "eau distillée"]
+            "reactifs": [
+                "HCl",
+                "NaOH",
+                "eau distillée"
+            ]
         }
         ```
-
-        💡 L'argument `indent=4` ajoute des indentations pour rendre le fichier plus lisible. Sans lui, tout serait sur une seule ligne.
-
-        💡 L'argument `ensure_ascii=False` permet de conserver les caractères spéciaux (comme les accents) tels quels, au lieu de les convertir en séquences d'échappement ASCII. Le fichier JSON restera ainsi plus lisible.
 
         :::
 
@@ -589,20 +640,29 @@ import validationR10 from "@site/src/data/validations/r10";
 
         :::info Lire des données : `json.load()`
 
-        Pour récupérer les données sauvegardées et les utiliser dans Python, on utilise `json.load()`. \
-        Le résultat est directement un **dictionnaire Python**, prêt à être utilisé.
+        Pour récupérer les données sauvegardées, on utilise `json.load()`. \
+        Le résultat est directement un **dictionnaire Python**, prêt à être utilisé :
 
         ```python
         import json
 
-        with open("experience.json", "r", encoding="utf-8") as f:
-            experience = json.load(f)
+        with open("experience.json", "r", encoding="utf-8") as fichier:
+            experience = json.load(fichier)
 
-        print(f"Expérience : {experience['nom']}")                       # Expérience : Réaction acide-base
-        print(f"Tentative #{experience['tentative']}")                   # Tentative #3
-        print(f"pH mesuré : {experience['ph_mesure']}")                  # pH mesuré : 4.7
-        print(f"Réaction observée : {experience['reaction_observee']}")  # Réaction observée : True
-        print(f"Réactifs : {experience['reactifs']}")                    # Réactifs : ['HCl', 'NaOH', 'eau distillée']
+        print(f"Expérience : {experience['nom']}")
+        print(f"Tentative #{experience['tentative']}")
+        print(f"pH mesuré : {experience['ph_mesure']}")
+        print(f"Réaction observée : {experience['reaction_observee']}")
+        print(f"Réactifs : {experience['reactifs']}")
+        ```
+
+        Résultat :
+        ```
+        Expérience : Réaction acide-base
+        Tentative #3
+        pH mesuré : 4.7
+        Réaction observée : True
+        Réactifs : ['HCl', 'NaOH', 'eau distillée']
         ```
 
         👉 On accède aux valeurs exactement comme dans n'importe quel dictionnaire Python, parce que c'en est un!
@@ -611,26 +671,57 @@ import validationR10 from "@site/src/data/validations/r10";
 
         ---
 
-        :::info JSON et Python : ressemblant… mais pas identique
+        :::warning ⚠️ Les mêmes modes que pour un fichier texte
 
-        Le JSON ressemble beaucoup à la syntaxe Python, et ce n'est pas un hasard : les deux utilisent des accolades `{}` pour les structures clé-valeur et des crochets `[]` pour les listes. Si on sait déjà lire du Python, un fichier JSON semblera familier du premier coup d'œil.
+        `json.dump()` et `json.load()` utilisent un fichier ouvert avec `open()`, donc les règles des modes de l'onglet [**Fichier texte**](/cours/rencontre10?onglet=texte) s'appliquent :
 
-        Par contre, JSON est un format d'échange universel (pas lié à Python), donc il a ses propres règles strictes :
+        | Opération | Mode | À surveiller |
+        |---|---|---|
+        | Sauvegarder avec `json.dump()` | `"w"` | Le contenu existant du fichier est **effacé** et remplacé |
+        | Lire avec `json.load()` | `"r"` | Si le fichier n'existe pas : `FileNotFoundError` |
 
-        <div style={{display: "flex", justifyContent: "center"}}>
+        :::
 
-        | Python | JSON |
-        |--------|------|
+        ---
+
+        :::note JSON et Python : presque la même écriture
+
+        Le JSON ressemble beaucoup à Python : des accolades `{}` pour les dictionnaires et des crochets `[]` pour les listes. Deux différences à remarquer quand on ouvre un fichier JSON :
+
+        | En Python | Dans le fichier JSON |
+        |---|---|
         | <C><K>True</K> &#47; <K>False</K></C> | <C>true &#47; false</C> (minuscules) |
         | <C><K>None</K></C> | <C>null</C> |
-        | Guillemets simples <C><S>'abc'</S></C> acceptés | Seulement guillemets doubles <C><S>"abc"</S></C> |
-        | Tuples <C>(<N>1</N>, <N>2</N>)</C> | Pas de tuples, convertis en listes <C>[<N>1</N>, <N>2</N>]</C> |
-        | Commentaires <C><S># ...</S></C> | Pas de commentaires |
 
-        </div>
+        `json.dump()` et `json.load()` font la conversion **automatiquement** : on n'a rien à faire.
 
-        La bonne nouvelle : `json.dump()` et `json.load()` gèrent toutes ces conversions automatiquement. \
-        On écrit du Python, Python traduit en JSON, et vice-versa. On n'a pas à s'en préoccuper, ni à le retenir.
+        :::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Le fichier `experience.json` contient les données montrées plus haut. Prédisez ce qu'affiche chaque `print()`.
+
+        ```python
+        import json
+
+        with open("experience.json", "r", encoding="utf-8") as fichier:
+            experience = json.load(fichier)
+        ```
+
+        1. `print(experience["tentative"])`
+        2. `print(experience["reactifs"][1])`
+        3. `print(experience["reaction_observee"])`
+
+        <details>
+            <summary>Réponses</summary>
+
+            1. `3`
+            2. `NaOH` : l'indice `1` est le **2e** élément de la liste.
+            3. `True` : le `true` du fichier JSON redevient `True` en Python.
+
+        </details>
 
         :::
 
@@ -648,7 +739,6 @@ import validationR10 from "@site/src/data/validations/r10";
         |-----------|-------------------|
         | Données simples, ligne par ligne | Fichier texte (`.txt`) |
         | Données structurées (dictionnaires, listes imbriquées) | JSON (`.json`) |
-        | Données tabulaires (tableau de valeurs) | CSV (`.csv`) |
 
         :::
 
@@ -669,8 +759,18 @@ import validationR10 from "@site/src/data/validations/r10";
 
         📣 ***NumPy*** se prononce *nomme-paille*
 
-        🔢 **NumPy** est une bibliothèque Python conçue pour faire des calculs sur **des tableaux de nombres entiers, en une seule instruction**, sans boucle, et à une vitesse bien supérieure.
+        🔢 **NumPy** est une bibliothèque Python conçue pour faire des calculs sur **tous les nombres d'un tableau à la fois**, en une seule instruction, sans boucle, et à une vitesse bien supérieure.
 
+        :::
+
+        ---
+
+        :::warning Installation requise
+        NumPy n’est pas inclus avec Python. Il faut l’installer avant de pouvoir l’utiliser. \
+        Consulter la [recette d’installation de bibliothèques](/recettes/ajouter-librairie) pour savoir comment faire, ou exécuter cette commande dans le terminal :
+        ```
+        pip install numpy
+        ```
         :::
 
         ---
@@ -703,10 +803,18 @@ import validationR10 from "@site/src/data/validations/r10";
         ```
 
         Les deux donnent les mêmes valeurs :
+
+        Avec une liste :
         ```
         [68.9, 71.6, 67.64, 77.54]
+        ```
+
+        Avec NumPy :
+        ```
         [68.9  71.6  67.64 77.54]
         ```
+
+        La seule différence est l'affichage : un tableau NumPy s'affiche **sans virgules** entre les valeurs (voir l'onglet [**Tableaux NumPy**](/cours/rencontre10?onglet=numpy-tableaux)).
 
         Avec 4 températures, la différence est petite. Mais avec les **millions** de mesures d'une station météo, la version NumPy est plus courte à écrire **et** beaucoup plus rapide à exécuter (voir l'onglet [**Calcul vectorisé**](/cours/rencontre10?onglet=numpy-vectorise)).
 
@@ -751,16 +859,6 @@ import validationR10 from "@site/src/data/validations/r10";
         - 🤖 **Scikit-learn** : apprentissage automatique - **un aperçu à la rencontre 12**
         - 🧠 **Keras / TensorFlow** : apprentissage profond - **utilisées dans le cours *Réseaux de neurones***
 
-        :::
-
-        ---
-
-        :::warning Installation requise
-        NumPy n’est pas inclus avec Python. Il faut l’installer avant de pouvoir l’utiliser. \
-        Consulter la [recette d’installation de bibliothèques](/recettes/ajouter-librairie) pour savoir comment faire, ou exécuter cette commande dans le terminal :
-        ```
-        pip install numpy
-        ```
         :::
 
         <Feedback surveyId="Rencontre #10 - NumPy Intro" />
@@ -1856,7 +1954,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         ### Ce qu'on voit en ouvrant un `.npy` dans un éditeur
 
-        Si on ouvre un fichier `.npy` dans PyCharm ou dans Notepad, l'éditeur essaie de traduire chaque octet en caractère. Comme ces octets ne sont pas du texte, le résultat est un mélange de symboles incompréhensibles :
+        Si on ouvre un fichier `.npy` dans PyCharm ou dans Notepad, l'éditeur essaie de traduire le contenu en caractères. Comme ce contenu n'est pas du texte, le résultat est un mélange de symboles incompréhensibles :
 
         <img src={useBaseUrl('/img/cours/r10_npy_illisible.png')} width="70%" alt="Contenu illisible d'un fichier .npy ouvert dans un éditeur de texte" />
 
@@ -1864,7 +1962,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         ### Pourquoi `np.load()` plutôt que `with open(...)`?
 
-        `open()` en mode `"r"` lit un fichier **comme du texte** : il tente de décoder chaque octet en caractère. Avec un `.npy`, ça échoue dès le premier octet :
+        `open()` en mode `"r"` lit un fichier **comme du texte** : il tente de décoder le contenu en caractères. Avec un `.npy`, ça échoue dès le début du fichier :
 
         ```python
         with open("scores.npy", "r", encoding="utf-8") as f:   # ❌ lire un fichier binaire comme du texte
@@ -2375,7 +2473,7 @@ import validationR10 from "@site/src/data/validations/r10";
                 À chaque étape, réalisez l'action demandée puis affichez le résultat.
 
                 :::tip 📋 Consultez l'aide-mémoire
-                Avant de commencer, consultez l'[aide-mémoire](/aidememoire/numpy?onglet=manipulation), en particulier les fonctions `np.random.uniform()`, `np.random.randint()` et `np.concatenate()`.
+                Avant de commencer, consultez l'aide-mémoire NumPy : l'onglet [**Tableaux**](/aidememoire/numpy?onglet=tableaux) pour `np.random.uniform()` et `np.random.randint()`, et l'onglet [**Manipulation**](/aidememoire/numpy?onglet=manipulation) pour `np.concatenate()`.
                 :::
 
                 **Génération**
@@ -2432,7 +2530,7 @@ import validationR10 from "@site/src/data/validations/r10";
                     | `"reaction_observee"` | `True` |
                     | `"mesures_ph"` | `[4.2, 5.1, 6.7, 7.0, 6.3]` |
 
-                2. Sauvegardez ce dictionnaire dans un fichier `experience.json`, avec une indentation de 4.
+                2. Sauvegardez ce dictionnaire dans un fichier `experience.json`, avec une indentation de 4, en conservant les accents.
 
                 Exécutez le script. Le fichier `experience.json` doit apparaître dans le même dossier que le script, avec ce contenu :
                 ```json
@@ -2487,6 +2585,11 @@ import validationR10 from "@site/src/data/validations/r10";
                 1. **Créer le fichier** (mode `"w"`) : générez 5 nombres entiers aléatoires entre -10 et 35 à l'aide de **NumPy** (sans utiliser le module `random` de Python), et écrivez-les dans un fichier `temperatures.txt`, un nombre par ligne.
                 2. **Ajouter des mesures** (mode `"a"`) : générez 3 nouveaux nombres entiers aléatoires entre -10 et 35 à l'aide de **NumPy**, et ajoutez-les à la suite du fichier `temperatures.txt`, sans effacer les données existantes.
 
+                :::tip 🖨️ `write()` n'est pas `print()`
+                `fichier.write()` n'accepte qu'**une seule chaîne de caractères** et n'ajoute **pas** de saut de ligne. \
+                Voir l'encadré [**Ne pas confondre `fichier.write()` et `print()`**](/cours/rencontre10?onglet=texte) de l'onglet Fichier texte.
+                :::
+
                 Exécutez le script. Le fichier `temperatures.txt` doit apparaître dans le même dossier que le script et contenir **8 lignes**. Les valeurs sont aléatoires, mais le contenu doit ressembler à :
                 ```
                 3
@@ -2510,7 +2613,7 @@ import validationR10 from "@site/src/data/validations/r10";
                 Si vous exécutez ce script avant `r10_fichiers_texte_ecriture.py`, Python affiche une erreur `FileNotFoundError`.
                 :::
 
-                1. Lisez toutes les lignes du fichier `temperatures.txt` (mode `"r"`).
+                1. Parcourez les lignes du fichier `temperatures.txt` avec une boucle `for` (mode `"r"`).
                 2. Retirez les sauts de ligne de chaque valeur.
                 3. Convertissez chaque valeur en entier.
                 4. Créez un tableau NumPy à partir des valeurs lues.

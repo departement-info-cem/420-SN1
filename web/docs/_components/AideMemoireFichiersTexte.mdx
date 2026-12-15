@@ -1,14 +1,11 @@
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
-Ouvrir, lire et écrire un fichier texte avec <C><K>with</K> <B>open</B>(...)</C>. Le fichier est automatiquement fermé à la fin du bloc.
+Toujours ouvrir un fichier avec <C><K>with</K></C> : il est fermé automatiquement à la fin du bloc indenté.
 
 | Opération | Syntaxe | Description |
 |---|---|---|
-| Ouvrir en lecture | <C><K>with</K> <B>open</B>(<S>"f.txt"</S>, <S>"r"</S>, encoding=<S>"utf-8"</S>) <K>as</K> f:</C> | Lit le contenu existant |
-| Ouvrir en écriture | <C><K>with</K> <B>open</B>(<S>"f.txt"</S>, <S>"w"</S>, encoding=<S>"utf-8"</S>) <K>as</K> f:</C> | Écrase le contenu existant |
-| Ouvrir en ajout | <C><K>with</K> <B>open</B>(<S>"f.txt"</S>, <S>"a"</S>, encoding=<S>"utf-8"</S>) <K>as</K> f:</C> | Ajoute à la fin sans effacer |
-| Lire tout | <C>contenu = f.<F>read</F>()</C> | Retourne une seule chaîne (string) |
-| Lire en liste | <C>lignes = f.<F>readlines</F>()</C> | Retourne une liste de strings (avec <C><S>\n</S></C>) |
-| Lire ligne par ligne | <C><K>for</K> ligne <K>in</K> f:</C> | Itère sur chaque ligne |
-| Retirer les sauts de ligne | <C>ligne.<F>strip</F>()</C> | Retire <C><S>\n</S></C> en début et fin |
-| Écrire | <C>f.<F>write</F>(<S>"texte\n"</S>)</C> | Écrit une chaîne dans le fichier |
+| Ouvrir un fichier | <C><K>with</K> <B>open</B>(<S>"notes.txt"</S>, <S>"r"</S>, encoding=<S>"utf-8"</S>) <K>as</K> fichier:</C> <br/> <C><K>with</K> <B>open</B>(<S>"notes.txt"</S>, <S>"w"</S>, encoding=<S>"utf-8"</S>) <K>as</K> fichier:</C> <br/> <C><K>with</K> <B>open</B>(<S>"notes.txt"</S>, <S>"a"</S>, encoding=<S>"utf-8"</S>) <K>as</K> fichier:</C> | <C><S>"r"</S></C> : lire (le fichier doit exister) <br/> <C><S>"w"</S></C> : écrire, **efface** le contenu existant <br/> <C><S>"a"</S></C> : ajouter à la fin, sans effacer |
+| Lire tout le fichier | <C>contenu = fichier.<F>read</F>()</C> | Une seule chaîne avec tout le fichier |
+| Lire ligne par ligne | <C><K>for</K> ligne <K>in</K> fichier:</C> <br/> <C>&nbsp;&nbsp;&nbsp;&nbsp;<B>print</B>(ligne.<F>strip</F>())</C> | Une ligne à la fois <br/> <C><F>strip</F>()</C> retire le <C><S>\n</S></C> de la fin de la ligne |
+| Écrire dans le fichier | <C>fichier.<F>write</F>(<S>"Bonjour\n"</S>)</C> <br/> <C>fichier.<F>write</F>(<S>f"Valeur : </S>{"{"}valeur{"}"}<S>\n"</S>)</C> | Une seule chaîne à la fois, avec le <C><S>\n</S></C> à la fin <br/> Pour écrire des valeurs : une f-string |
+| Afficher ou écrire? | <C><B>print</B>(<S>"Bonjour"</S>)</C> <br/> <C>fichier.<F>write</F>(<S>"Bonjour\n"</S>)</C> | À l'**écran**, saut de ligne ajouté automatiquement <br/> Dans le **fichier**, rien ne s'affiche à l'écran |
