@@ -179,6 +179,88 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::
 
 
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        ph = 8.5
+        temperature = 30
+        print(ph > 7 and temperature > 40)
+        ```
+
+        <Reponse activite="r04-expressions-predire" numero={1}>
+
+            ```
+            False
+            ```
+            `ph > 7` est vrai, mais `temperature > 40` est faux. Avec `and`, il faut que **les deux** soient vrais : `True and False` donne `False`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        ph = 8.5
+        temperature = 30
+        print(ph > 7 or temperature > 40)
+        ```
+
+        <Reponse activite="r04-expressions-predire" numero={2}>
+
+            ```
+            True
+            ```
+            Avec `or`, il suffit qu'**une seule** condition soit vraie : `True or False` donne `True`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        ph = 8.5
+        print(0 <= ph < 7)
+        ```
+
+        <Reponse activite="r04-expressions-predire" numero={3}>
+
+            ```
+            False
+            ```
+            La comparaison enchaînée vaut `ph >= 0 and ph < 7`. Le pH de 8.5 est plus grand que 7 : `False`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        print(0.1 + 0.2 == 0.3)
+        ```
+
+        <Reponse activite="r04-expressions-predire" numero={4}>
+
+            ```
+            False
+            ```
+            `0.1 + 0.2` donne en réalité `0.30000000000000004`, à cause de la précision des `float`. Pour comparer, on arrondit d'abord : `round(0.1 + 0.2, 2) == 0.3`.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
         <Feedback surveyId="Rencontre #4 - Expressions booléennes" />
     </TabItem>
 
@@ -640,6 +722,112 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::
 
 
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        temperature = 35
+        if temperature > 30:
+            print("Canicule")
+        if temperature > 20:
+            print("Chaud")
+        if temperature > 10:
+            print("Doux")
+        ```
+
+        <Reponse activite="r04-ifelif-predire" numero={1}>
+
+            ```
+            Canicule
+            Chaud
+            Doux
+            ```
+            Trois `if` **indépendants** : chaque condition est évaluée, et les trois sont vraies pour 35. Les trois blocs s'exécutent.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        temperature = 35
+        if temperature > 30:
+            print("Canicule")
+        elif temperature > 20:
+            print("Chaud")
+        elif temperature > 10:
+            print("Doux")
+        ```
+
+        <Reponse activite="r04-ifelif-predire" numero={2}>
+
+            ```
+            Canicule
+            ```
+            Avec `elif`, Python s'arrête à la **première** condition vraie (`35 > 30`) et saute le reste : un seul bloc s'exécute.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        temperature = 35
+        if temperature > 10:
+            print("Doux")
+        elif temperature > 20:
+            print("Chaud")
+        elif temperature > 30:
+            print("Canicule")
+        ```
+
+        <Reponse activite="r04-ifelif-predire" numero={3}>
+
+            ```
+            Doux
+            ```
+            `35 > 10` est vrai dès la première condition : Python affiche `Doux` et saute le reste. \
+            Les conditions sont dans le mauvais ordre : la plus **générale** (`> 10`) cache les plus précises. Il faut commencer par la plus restrictive (`> 30`).
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        temperature = 5
+        if temperature > 30:
+            print("Canicule")
+        elif temperature > 20:
+            print("Chaud")
+        elif temperature > 10:
+            print("Doux")
+        else:
+            print("Froid")
+        ```
+
+        <Reponse activite="r04-ifelif-predire" numero={4}>
+
+            ```
+            Froid
+            ```
+            Aucune condition n'est vraie pour 5 : c'est le `else` qui s'exécute.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
         <Feedback surveyId="Rencontre #4 - Comparaison" />
     </TabItem>
 
@@ -1066,7 +1254,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         x = 1
         y = 2
         x, y = y, x + y  # le côté droit vaut (2, 1 + 2), soit (2, 3)
-        print(x, y)      # Affiche 2 3
+        print(f"{x} {y}")      # Affiche 2 3
         ```
         Le `x + y` utilise l'**ancienne** valeur de `x` (`1`), et non la nouvelle (`2`) : on obtient donc `3`, et non `4`.
         :::
@@ -1095,6 +1283,95 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         a, b = 1, 2, 3   # ❌ ValueError: too many values to unpack (expected 2)
         ```
         Il faut **autant** de variables à gauche que de valeurs à droite : ici, 2 variables pour 3 valeurs.
+        :::
+
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        x = 5
+        x =+ 2
+        print(x)
+        ```
+
+        <Reponse activite="r04-affectation-predire" numero={1}>
+
+            ```
+            2
+            ```
+            `x =+ 2` se lit `x = +2` : on **affecte** simplement `+2` à `x`. Aucune erreur, mais ce n'est pas une addition! L'opérateur composé s'écrit `+=`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        a = 4
+        b = 9
+        a, b = b, a
+        print(f"{a} {b}")
+        ```
+
+        <Reponse activite="r04-affectation-predire" numero={2}>
+
+            ```
+            9 4
+            ```
+            Le côté droit `(b, a)` est calculé d'abord, soit `(9, 4)`, puis déballé : les deux valeurs sont **échangées**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        a = 3
+        b = 5
+        a, b = b, a + b
+        print(f"{a} {b}")
+        ```
+
+        <Reponse activite="r04-affectation-predire" numero={3}>
+
+            ```
+            5 8
+            ```
+            Le côté droit est calculé **en entier** avec les **anciennes** valeurs : `(5, 3 + 5)`, soit `(5, 8)`. \
+            Le `a + b` utilise l'ancien `a` (3), et non le nouveau (5).
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        total = 10
+        total -= 3
+        total *= 2
+        print(total)
+        ```
+
+        <Reponse activite="r04-affectation-predire" numero={4}>
+
+            ```
+            14
+            ```
+            `total -= 3` donne `7`, puis `total *= 2` donne `14`.
+
+        </Reponse>
+
+        </Question>
+
         :::
 
 
@@ -1261,6 +1538,103 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         - Le `if`/`else` choisit le message selon la température **courante**, à chaque tour.
         - `minutes` est un compteur : il nous donne la réponse à la question une fois la boucle terminée.
         - Essayez avec une température de départ de 100 °C ou de 50 °C : le nombre de tours change, sans modifier la boucle!
+        :::
+
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        i = 0
+        while i < 3:
+            print(i)
+            i += 1
+        ```
+
+        <Reponse activite="r04-while-predire" numero={1}>
+
+            ```
+            0
+            1
+            2
+            ```
+            La condition `i < 3` est vraie pour 0, 1 et 2. Quand `i` vaut 3, elle devient fausse : **3 tours**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        i = 0
+        while i <= 3:
+            print(i)
+            i += 1
+        ```
+
+        <Reponse activite="r04-while-predire" numero={2}>
+
+            ```
+            0
+            1
+            2
+            3
+            ```
+            Avec `<=`, la condition est encore vraie quand `i` vaut 3 : **un tour de plus**, et `3` est affiché.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        i = 0
+        while i < 3:
+            i += 1
+        print(i)
+        ```
+
+        <Reponse activite="r04-while-predire" numero={3}>
+
+            ```
+            3
+            ```
+            Après la boucle, `i` **garde sa dernière valeur** : `3`. C'est justement cette valeur qui a rendu la condition `i < 3` fausse.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        temperature = 80
+        minutes = 0
+        while temperature > 40:
+            temperature *= 0.5
+            minutes += 1
+        print(f"{minutes} {temperature}")
+        ```
+
+        <Reponse activite="r04-while-predire" numero={4}>
+
+            ```
+            1 40.0
+            ```
+            Un seul tour : 80 × 0.5 = 40.0. Ensuite, `40.0 > 40` est **faux** (égal n'est pas plus grand) : la boucle s'arrête. \
+            `temperature` est un `float` (`40.0`), parce qu'on l'a multipliée par `0.5`.
+
+        </Reponse>
+
+        </Question>
+
         :::
 
 
@@ -1568,7 +1942,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
                     ```python
                     print(comparer_tarifs(65))                  # (4.9, 3.25)
                     facture_d, facture_nuit = comparer_tarifs(65)
-                    print(facture_d, facture_nuit)              # 4.9 3.25
+                    print(f"{facture_d} {facture_nuit}")              # 4.9 3.25
                     ```
                    👉 `comparer_tarifs` calcule, `afficher_comparaison` affiche : chaque fonction a une seule responsabilité, comme dans l'onglet [DRY](/cours/rencontre3?onglet=DRY) de la rencontre 3.
                 <br/>

@@ -25,7 +25,7 @@ z = 2
 # Attention à l'ordre des paramètres
 r = fonction_lineaire(x, z, y)
 x = x - 3
-print(r, x)
+print(f"{r} {x}")
 `,
   portees: [
     { nom: "globale", variables: ["x", "y", "z", "r"] },
@@ -97,7 +97,7 @@ print(r, x)
       contexte: "globale",
       valeurs: { globale: ["2", "10", "2", "20"] },
       affichage: "20 2",
-      explication: "`print(r, x)` affiche les deux valeurs séparées par une espace : `20 2`.",
+      explication: "La f-string `f\"{r} {x}\"` affiche les deux valeurs séparées par une espace : `20 2`.",
     },
   ],
 };

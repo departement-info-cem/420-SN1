@@ -268,6 +268,91 @@ import validationR03 from "@site/src/data/validations/r03";
         :::
 
 
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm (en mode débogage, pour suivre l'ordre d'exécution).
+
+        <Question numero={1}>
+
+        ```python
+        print("Début")
+        
+        def saluer():
+            print("Bonjour!")
+        
+        print("Fin")
+        ```
+
+        <Reponse activite="r03-fonction-predire" numero={1}>
+
+            ```
+            Début
+            Fin
+            ```
+            `Bonjour!` n'est **jamais** affiché : définir une fonction avec `def` ne l'exécute pas. Son code ne s'exécute qu'au moment d'un **appel** `saluer()`, et ce programme n'en contient aucun.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        def saluer():
+            print("Bonjour!")
+        
+        print("Début")
+        saluer()
+        saluer()
+        print("Fin")
+        ```
+
+        <Reponse activite="r03-fonction-predire" numero={2}>
+
+            ```
+            Début
+            Bonjour!
+            Bonjour!
+            Fin
+            ```
+            Python lit d'abord la définition (sans l'exécuter), puis exécute le programme principal de haut en bas. Chaque appel `saluer()` exécute la fonction **une fois** : `Bonjour!` s'affiche donc deux fois, entre `Début` et `Fin`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        def etape_a():
+            print("A")
+        
+        def etape_b():
+            print("B")
+            etape_a()
+        
+        etape_b()
+        print("C")
+        ```
+
+        <Reponse activite="r03-fonction-predire" numero={3}>
+
+            ```
+            B
+            A
+            C
+            ```
+            `etape_b()` affiche `B`, puis appelle `etape_a()`, qui affiche `A`. Une fois `etape_b` terminée, l'exécution revient au programme principal, qui affiche `C`.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
         <Feedback surveyId="Rencontre #3 - Fonction" />
     </TabItem>
 
@@ -641,6 +726,80 @@ import validationR03 from "@site/src/data/validations/r03";
         :::
 
 
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm (en mode débogage, pour suivre l'ordre d'exécution).
+
+        <Question numero={1}>
+
+        ```python
+        def tripler(x):
+            return 3 * x
+            print("Calcul terminé")
+        
+        print(tripler(4))
+        ```
+
+        <Reponse activite="r03-retour-predire" numero={1}>
+
+            ```
+            12
+            ```
+            Le `return` **termine** la fonction : la ligne `print("Calcul terminé")`, placée après, n'est jamais exécutée. Seul `12` s'affiche.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        def carre(x):
+            print("Calcul du carré")
+            return x * x
+        
+        print(carre(3))
+        ```
+
+        <Reponse activite="r03-retour-predire" numero={2}>
+
+            ```
+            Calcul du carré
+            9
+            ```
+            Pour afficher `carre(3)`, Python doit d'abord **appeler** la fonction : elle affiche `Calcul du carré`, puis retourne `9`. Ensuite seulement, le `print` du programme principal affiche `9`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        def afficher_double(x):
+            print(2 * x)
+        
+        resultat = afficher_double(5)
+        print(resultat)
+        ```
+
+        <Reponse activite="r03-retour-predire" numero={3}>
+
+            ```
+            10
+            None
+            ```
+            La fonction **affiche** `10`, mais ne retourne rien : elle retourne donc `None`, qui est rangé dans `resultat`. Le dernier `print` affiche `None`.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
         <Feedback surveyId="Rencontre #3 - Retour" />
     </TabItem>
 
@@ -781,7 +940,7 @@ import validationR03 from "@site/src/data/validations/r03";
         a = 1
         b = 2
         a, b = b, a   # le côté droit crée le tuple (2, 1), qui est ensuite déballé
-        print(a, b)   # Affiche 2 1
+        print(f"{a} {b}")   # Affiche 2 1
         ```
         :::
 
@@ -1041,6 +1200,85 @@ import validationR03 from "@site/src/data/validations/r03";
         :::
 
         ::::
+
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm (en mode débogage, pour suivre l'ordre d'exécution).
+
+        <Question numero={1}>
+
+        ```python
+        def augmenter(nombre):
+            nombre = nombre + 1
+            print(nombre)
+        
+        x = 5
+        augmenter(x)
+        print(x)
+        ```
+
+        <Reponse activite="r03-portee-predire" numero={1}>
+
+            ```
+            6
+            5
+            ```
+            Le paramètre `nombre` est une variable **locale** qui reçoit une **copie** de la valeur de `x`. Modifier `nombre` ne change pas `x` : la fonction affiche `6`, mais `x` vaut toujours `5`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        def compter():
+            total = 0
+            total = total + 1
+            print(total)
+        
+        compter()
+        compter()
+        ```
+
+        <Reponse activite="r03-portee-predire" numero={2}>
+
+            ```
+            1
+            1
+            ```
+            Les variables locales sont **recréées à chaque appel** : `total` repart de `0` à chaque fois. La fonction ne se « souvient » pas de l'appel précédent.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        def calculer():
+            resultat = 2 * 21
+        
+        calculer()
+        print(resultat)
+        ```
+
+        <Reponse activite="r03-portee-predire" numero={3}>
+
+            ```
+            NameError: name 'resultat' is not defined
+            ```
+            Une **erreur** : `resultat` est une variable **locale** de `calculer`. Elle disparaît à la fin de l'appel : elle n'existe pas dans le programme principal. \
+            Pour récupérer la valeur, la fonction devrait la **retourner** (`return 2 * 21`).
+
+        </Reponse>
+
+        </Question>
+
+        :::
 
 
         <Feedback surveyId="Rencontre #3 - Portée" />
@@ -2270,9 +2508,9 @@ import validationR03 from "@site/src/data/validations/r03";
                 echantillon3_densite = echantillon3_masse_en_kg / echantillon3_volume_m3
 
                 #Affichage des résultats
-                print("Densité 1 :", round(echantillon1_densite, 2), "kg/m3")
-                print("Densité 2 :", round(echantillon2_densite, 2), "kg/m3")
-                print("Densité 3 :", round(echantillon3_densite, 2), "kg/m3")
+                print(f"Densité 1 : {round(echantillon1_densite, 2)} kg/m3")
+                print(f"Densité 2 : {round(echantillon2_densite, 2)} kg/m3")
+                print(f"Densité 3 : {round(echantillon3_densite, 2)} kg/m3")
                 ```
 
                 #### 🛠️**INSTRUCTIONS**

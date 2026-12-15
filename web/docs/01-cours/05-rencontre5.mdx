@@ -131,33 +131,120 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         ---
 
-        :::tip Exemples
-        🧠 **Prédisez avant de lire!** Pour chaque exemple, cachez le commentaire de droite et écrivez sur papier la liste des valeurs que prendra `x`. \
-        Vérifiez ensuite votre réponse avec `print(list(range(...)))`.
+        :::tip ✍️ À vous de prédire
 
-        ```python showLineNumbers executable
-        # Exemple 1 : un seul paramètre → part de 0, s'arrête avant 5
-        for x in range(5):          # comme for x in [0, 1, 2, 3, 4]
-            print(x)
-        ```
-        ```python showLineNumbers executable
-        # Exemple 2 : part de 1, s'arrête avant 6
-        for x in range(1, 6):       # comme for x in [1, 2, 3, 4, 5]
-            print(x)
-        ```
-        ```python showLineNumbers executable
-        # Exemple 3 : avance de 2 en 2 → seulement les nombres pairs
-        for x in range(0, 11, 2):   # comme for x in [0, 2, 4, 6, 8, 10]
-            print(x)
-        ```
-        ```python showLineNumbers executable
-        # Exemple 4 : step négatif → on descend, et on s'arrête avant 0
-        for x in range(5, 0, -1):   # comme for x in [5, 4, 3, 2, 1]
+        Pour chaque boucle, prédisez les valeurs affichées (une par ligne), puis ouvrez la réponse. Pour vérifier, vous pouvez aussi exécuter la boucle en mode débogage et regarder `x` changer à chaque tour.
+
+        <Question numero={1}>
+
+        ```python
+        for x in range(5):
             print(x)
         ```
 
-        👉 Exécutez ces exemples en mode débogage, un à la fois. \
-        Mettez un point d'arrêt sur le `for` et avancez ligne par ligne pour voir `x` changer de valeur à chaque itération.
+        <Reponse activite="r05-for-predire" numero={1}>
+
+            ```
+            0
+            1
+            2
+            3
+            4
+            ```
+            Un seul paramètre : on part de `0` et on s'arrête **avant** `5`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        for x in range(1, 6):
+            print(x)
+        ```
+
+        <Reponse activite="r05-for-predire" numero={2}>
+
+            ```
+            1
+            2
+            3
+            4
+            5
+            ```
+            On part de `1` et on s'arrête **avant** `6`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        for x in range(0, 11, 2):
+            print(x)
+        ```
+
+        <Reponse activite="r05-for-predire" numero={3}>
+
+            ```
+            0
+            2
+            4
+            6
+            8
+            10
+            ```
+            On avance de `2` en `2` : seulement les nombres pairs. `10` est inclus, car on s'arrête avant `11`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        for x in range(5, 0, -1):
+            print(x)
+        ```
+
+        <Reponse activite="r05-for-predire" numero={4}>
+
+            ```
+            5
+            4
+            3
+            2
+            1
+            ```
+            Avec un `step` négatif, on **descend**, et on s'arrête **avant** `0` : `0` n'est pas affiché.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={5}>
+
+        ```python
+        n = 4
+        for x in range(1, n):
+            print(x)
+        ```
+
+        <Reponse activite="r05-for-predire" numero={5}>
+
+            ```
+            1
+            2
+            3
+            ```
+            `4` n'est **pas** affiché : la valeur `stop` n'est jamais incluse. Pour aller jusqu'à `n`, il faut `range(1, n + 1)`.
+
+        </Reponse>
+
+        </Question>
+
         :::
 
         ---
@@ -456,7 +543,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         masses = [1.008, 15.999, 12.011]          # Une masse a été oubliée!
 
         for element, masse in zip(elements, masses):
-            print(element, masse)
+            print(f"{element} {masse}")
         ```
         ```
         Hydrogène 1.008
@@ -491,6 +578,107 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         - On a besoin de la **position** (l'afficher, modifier une liste) → `range(len())` (ou, plus tard, la fonction [`enumerate()`](/cours/rencontre9?onglet=enumerate), vue à la rencontre 9).
 
         Les deux approches sont correctes : utilisez celle qui vous semble la plus claire.
+        :::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        symboles = ["H", "O"]
+        masses = [1.008, 15.999]
+        
+        for paire in zip(symboles, masses):
+            print(paire)
+        ```
+
+        <Reponse activite="r05-zip-predire" numero={1}>
+
+            ```
+            ('H', 1.008)
+            ('O', 15.999)
+            ```
+            Sans déballage, la variable `paire` contient **un tuple complet** à chaque tour : c'est ce que `zip()` fabrique en jumelant les deux listes. \
+            Avec `for symbole, masse in zip(...)`, le tuple serait séparé en deux variables.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        prix = [2, 5, 3]
+        quantites = [4, 1, 2]
+        
+        total = 0
+        for p, q in zip(prix, quantites):
+            total += p * q
+        print(total)
+        ```
+
+        <Reponse activite="r05-zip-predire" numero={2}>
+
+            ```
+            19
+            ```
+            À chaque tour, `zip()` donne un prix et sa quantité : 2 × 4 + 5 × 1 + 3 × 2 = 8 + 5 + 6 = 19. \
+            `total` est une variable accumulatrice : initialisée **avant** la boucle, affichée **après**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        elements = ["Hydrogène", "Carbone", "Fer"]
+        masses = [1.008, 12.011, 55.845]
+        
+        for element, masse in zip(elements, masses):
+            if masse > 10:
+                print(element)
+        ```
+
+        <Reponse activite="r05-zip-predire" numero={3}>
+
+            ```
+            Carbone
+            Fer
+            ```
+            Le `if` est évalué à chaque tour : seuls le carbone (12.011) et le fer (55.845) ont une masse plus grande que 10. \
+            L'hydrogène est ignoré.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        noms = ["Hydrogène", "Oxygène"]
+        symboles = ["H", "O"]
+        
+        for nom, symbole, masse in zip(noms, symboles):
+            print(f"{nom} {symbole} {masse}")
+        ```
+
+        <Reponse activite="r05-zip-predire" numero={4}>
+
+            ```
+            ValueError: not enough values to unpack (expected 3, got 2)
+            ```
+            Une **erreur** : 3 variables, mais seulement **2** listes. Chaque tuple produit par `zip()` contient 2 valeurs, impossible de les répartir dans 3 variables. \
+            Il faut autant de variables que de listes.
+
+        </Reponse>
+
+        </Question>
+
         :::
 
         ---
@@ -592,6 +780,81 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         :::
 
 
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm. Attention à l'**indentation** du `print`!
+
+        <Question numero={1}>
+
+        ```python
+        mesures = [12, 30, 8, 25]
+        nb_grandes = 0
+        for m in mesures:
+            if m > 20:
+                nb_grandes += 1
+            print(nb_grandes)
+        ```
+
+        <Reponse activite="r05-forif-predire" numero={1}>
+
+            ```
+            0
+            1
+            1
+            2
+            ```
+            Le `print` est **dans** la boucle : il s'exécute à **chaque tour**, même quand le `if` est faux. On voit donc le compteur à chaque étape.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        mesures = [12, 30, 8, 25]
+        nb_grandes = 0
+        for m in mesures:
+            if m > 20:
+                nb_grandes += 1
+        print(nb_grandes)
+        ```
+
+        <Reponse activite="r05-forif-predire" numero={2}>
+
+            ```
+            2
+            ```
+            Le `print` est **après** la boucle (même indentation que le `for`) : il s'exécute **une seule fois**, avec le total final. Seuls 30 et 25 sont plus grands que 20.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        total = 0
+        for m in [5, 12, 7, 20]:
+            if m >= 10:
+                total += m
+        print(total)
+        ```
+
+        <Reponse activite="r05-forif-predire" numero={3}>
+
+            ```
+            32
+            ```
+            Seules les mesures d'au moins 10 sont additionnées : 12 + 20 = 32. Le 5 et le 7 sont ignorés par le `if`.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
         <Feedback surveyId="Rencontre #5 - Structures combinées" />
     </TabItem>
 
@@ -681,6 +944,113 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         ```
         Le résultat est le même, mais la méthode est différente : on évite d'appeler `print()` à chaque itération de la boucle intérieure. \
         Exécutez ce code en mode débogage pour voir la chaîne `ligne` s'allonger à chaque itération de la boucle intérieure.
+        :::
+
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        Combien d'étoiles sont affichées?
+
+        ```python
+        for a in range(3):
+            for b in range(4):
+                print("*")
+        ```
+
+        <Reponse activite="r05-imbrication-predire" numero={1}>
+
+            ```
+            *
+            *
+            *
+            *
+            *
+            *
+            *
+            *
+            *
+            *
+            *
+            *
+            ```
+            **12** étoiles, une par ligne : la boucle intérieure fait ses 4 tours pour **chacun** des 3 tours de la boucle extérieure (3 × 4 = 12).
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        for ligne in range(2):
+            for colonne in range(3):
+                print("#", end="")
+            print()
+        ```
+
+        <Reponse activite="r05-imbrication-predire" numero={2}>
+
+            ```
+            ###
+            ###
+            ```
+            `end=""` garde les `#` d'une même ligne côte à côte. Le `print()` vide est au niveau de la boucle **extérieure** : il change de ligne après chaque ligne complète de 3 `#`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        for ligne in range(2):
+            for colonne in range(3):
+                print("#", end="")
+                print()
+        ```
+
+        <Reponse activite="r05-imbrication-predire" numero={3}>
+
+            ```
+            #
+            #
+            #
+            #
+            #
+            #
+            ```
+            Le `print()` vide est maintenant **dans** la boucle intérieure : il change de ligne après **chaque** `#`. On obtient 6 `#`, chacun sur sa ligne.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        for i in range(1, 4):
+            for j in range(i):
+                print("*", end="")
+            print()
+        ```
+
+        <Reponse activite="r05-imbrication-predire" numero={4}>
+
+            ```
+            *
+            **
+            ***
+            ```
+            La boucle intérieure dépend de `i` : `range(1)` fait 1 tour, `range(2)` en fait 2, puis `range(3)` en fait 3. Chaque ligne a donc une étoile de plus.
+
+        </Reponse>
+
+        </Question>
+
         :::
 
 
@@ -775,6 +1145,103 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         Si une condition claire dans le `while` ou un simple `if` suffit, c'est souvent plus lisible. Réservez-les aux cas où ils **simplifient vraiment** le code : une recherche à arrêter dès qu'on a trouvé, des valeurs à ignorer, etc.
 
         Exécutez les exemples de cet onglet en mode débogage : avancez ligne par ligne et observez exactement où l'exécution saute après un `break` ou un `continue`.
+        :::
+
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        for n in [3, -1, 4, -5, 2]:
+            if n < 0:
+                continue
+            print(n)
+        ```
+
+        <Reponse activite="r05-break-predire" numero={1}>
+
+            ```
+            3
+            4
+            2
+            ```
+            `continue` saute le **reste du tour** pour les nombres négatifs : ils ne sont pas affichés, mais la boucle continue jusqu'au bout.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        for n in [3, -1, 4, -5, 2]:
+            if n < 0:
+                break
+            print(n)
+        ```
+
+        <Reponse activite="r05-break-predire" numero={2}>
+
+            ```
+            3
+            ```
+            `break` **arrête la boucle** au premier nombre négatif (`-1`) : les valeurs suivantes ne sont jamais traitées, même les positives.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        for x in range(1, 3):
+            for y in range(1, 4):
+                if y == 3:
+                    break
+                print(f"{x} {y}")
+        print("fin")
+        ```
+
+        <Reponse activite="r05-break-predire" numero={3}>
+
+            ```
+            1 1
+            1 2
+            2 1
+            2 2
+            fin
+            ```
+            Le `break` arrête seulement la boucle **intérieure** (sur `y`) quand `y` vaut 3. La boucle extérieure continue : `x` passe quand même à 2. Puis `fin` s'affiche après les deux boucles.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        somme = 0
+        for n in [4, 7, 10]:
+            if n == 7:
+                continue
+            somme += n
+        print(somme)
+        ```
+
+        <Reponse activite="r05-break-predire" numero={4}>
+
+            ```
+            14
+            ```
+            Pour `7`, `continue` saute la ligne `somme += n` : seuls 4 et 10 sont additionnés (4 + 10 = 14).
+
+        </Reponse>
+
+        </Question>
+
         :::
 
 

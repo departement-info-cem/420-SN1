@@ -242,9 +242,9 @@ import Feedback from "../../src/components/Feedback";
         X = iris.data           # Caractéristiques (features) : mesures des fleurs
         y = iris.target         # Étiquettes (labels) : espèce d'Iris (0, 1 ou 2)
 
-        print("Noms des features :", iris.feature_names)
-        print("Noms des classes  :", iris.target_names)
-        print("Taille du jeu de données :", X.shape, "échantillons\n")
+        print(f"Noms des features : {iris.feature_names}")
+        print(f"Noms des classes  : {iris.target_names}")
+        print(f"Taille du jeu de données : {X.shape} échantillons\n")
 
         # 3. Séparer les données en train / validation / test
         #    Ici, on commence par séparer en (train+val) et test,
@@ -261,9 +261,9 @@ import Feedback from "../../src/components/Feedback";
             X_temp, y_temp, test_size=0.176, random_state=42, stratify=y_temp
         )
 
-        print("Taille ensemble d'entraînement :", X_train.shape[0])
-        print("Taille ensemble de validation   :", X_val.shape[0])
-        print("Taille ensemble de test         :", X_test.shape[0], "\n")
+        print(f"Taille ensemble d'entraînement : {X_train.shape[0]}")
+        print(f"Taille ensemble de validation   : {X_val.shape[0]}")
+        print(f"Taille ensemble de test         : {X_test.shape[0]}\n")
 
         # 4. Définir un modèle + pipeline de prétraitement
         #    Ici : Standardisation des features + Régression logistique
@@ -278,15 +278,15 @@ import Feedback from "../../src/components/Feedback";
         # 6. Évaluer sur l'ensemble de validation
         y_val_pred = model.predict(X_val)
         val_accuracy = accuracy_score(y_val, y_val_pred)
-        print("Accuracy sur l'ensemble de validation :", round(val_accuracy, 3))
+        print(f"Accuracy sur l'ensemble de validation : {round(val_accuracy, 3)}")
 
         # 7. Évaluer sur l'ensemble de test (performance finale)
         y_test_pred = model.predict(X_test)
         test_accuracy = accuracy_score(y_test, y_test_pred)
-        print("Accuracy sur l'ensemble de test       :", round(test_accuracy, 3), "\n")
+        print(f"Accuracy sur l'ensemble de test       : {round(test_accuracy, 3)}\n")
 
         print("Matrice de confusion (test) :")
-        print(confusion_matrix(y_test, y_test_pred), "\n")
+        print(f"{confusion_matrix(y_test, y_test_pred)}\n")
 
         print("Rapport de classification (test) :")
         print(classification_report(y_test, y_test_pred, target_names=iris.target_names))
@@ -408,7 +408,7 @@ import Feedback from "../../src/components/Feedback";
         # Test final
         for (x1, x2) in X:
             z = w[0]*x1 + w[1]*x2 + b
-            print((x1, x2), activation(z))
+            print(f"{(x1, x2)} {activation(z)}")
         ```
 
         Le perceptron peut être entraîné à l'aide d'un algorithme simple qui ajuste les poids en fonction des erreurs de classification sur un ensemble de données d'entraînement. Cependant, le perceptron a des limitations, notamment son incapacité à résoudre des problèmes non linéaires, ce qui a conduit au développement de réseaux de neurones plus complexes et profonds.
@@ -588,10 +588,10 @@ import Feedback from "../../src/components/Feedback";
         #    (images de chiffres manuscrits 28x28 en niveaux de gris)
         (x_train, y_train), (x_test, y_test) = keras.datasets.mnist.load_data()
 
-        print("Taille x_train :", x_train.shape)
-        print("Taille y_train :", y_train.shape)
-        print("Taille x_test  :", x_test.shape)
-        print("Taille y_test  :", y_test.shape)
+        print(f"Taille x_train : {x_train.shape}")
+        print(f"Taille y_train : {y_train.shape}")
+        print(f"Taille x_test  : {x_test.shape}")
+        print(f"Taille y_test  : {y_test.shape}")
 
         # 3. Prétraitement des données
         #    - Conversion en float32
@@ -607,9 +607,9 @@ import Feedback from "../../src/components/Feedback";
         y_train = y_train[:-10000]
 
         print("Après split :")
-        print("Entraînement :", x_train.shape, y_train.shape)
-        print("Validation   :", x_val.shape,   y_val.shape)
-        print("Test         :", x_test.shape,  y_test.shape)
+        print(f"Entraînement : {x_train.shape} {y_train.shape}")
+        print(f"Validation   : {x_val.shape} {y_val.shape}")
+        print(f"Test         : {x_test.shape} {y_test.shape}")
 
         #    Les images 28x28 sont aplaties en vecteurs de taille 784
         x_train = x_train.reshape((-1, 28 * 28))
@@ -662,8 +662,8 @@ import Feedback from "../../src/components/Feedback";
         pred_probas = model.predict(samples)
         pred_labels = np.argmax(pred_probas, axis=1)
 
-        print("Labels réels     :", labels)
-        print("Labels prédits   :", pred_labels)
+        print(f"Labels réels     : {labels}")
+        print(f"Labels prédits   : {pred_labels}")
         ::::
 
 
@@ -1022,9 +1022,9 @@ import Feedback from "../../src/components/Feedback";
         model = model.fit(X, y)
 
         # ⚠️ ici, le score est calculé sur les données d'entraînement :
-        print("Score R² :", model.score(X, y))
-        print("Coefficient :", model.coef_[0])
-        print("Intercept :", model.intercept_)
+        print(f"Score R² : {model.score(X, y)}")
+        print(f"Coefficient : {model.coef_[0]}")
+        print(f"Intercept : {model.intercept_}")
         ```
         ```
         Score R² : 0.7836118983544517
@@ -1137,9 +1137,9 @@ import Feedback from "../../src/components/Feedback";
         model.fit(X, y)
 
         # ⚠️ ici, le score est calculé sur les données d'entraînement :
-        print("Score R² :", model.score(X, y))
-        print("Coefficients :", model.coef_)
-        print("Intercept :", model.intercept_)
+        print(f"Score R² : {model.score(X, y)}")
+        print(f"Coefficients : {model.coef_}")
+        print(f"Intercept : {model.intercept_}")
         ```
         ```
         Coefficients : [0.00229432 0.2757425  0.03284566]

@@ -657,6 +657,107 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ::::
 
 
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez **exactement** ce qui s'affiche dans la console (espaces et lignes vides compris), puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        print("Masse :", 12, "g")
+        ```
+
+        <Reponse activite="r02-fonctions-predire" numero={1}>
+
+            ```
+            Masse : 12 g
+            ```
+            Avec plusieurs valeurs séparées par des **virgules**, `print()` ajoute automatiquement **une espace** entre elles. Le nombre `12` n'a pas besoin d'être converti en texte.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        print("A", end=" ")
+        print("B", end=" ")
+        print("C")
+        ```
+
+        <Reponse activite="r02-fonctions-predire" numero={2}>
+
+            ```
+            A B C
+            ```
+            `end=" "` remplace le saut de ligne par une espace : `A` et `B` restent sur la même ligne. Le dernier `print` n'a pas de `end` : il termine la ligne normalement.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        print("Hello")
+        print()
+        print("World")
+        ```
+
+        <Reponse activite="r02-fonctions-predire" numero={3}>
+
+            ```
+            Hello
+
+            World
+            ```
+            Un `print()` sans valeur affiche une **ligne vide**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        print("pH\n7")
+        ```
+
+        <Reponse activite="r02-fonctions-predire" numero={4}>
+
+            ```
+            pH
+            7
+            ```
+            `\n` est le caractère de **saut de ligne** : il coupe la chaîne en deux lignes à l'affichage.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={5}>
+
+        ```python
+        print(round(abs(-3.456), 1))
+        ```
+
+        <Reponse activite="r02-fonctions-predire" numero={5}>
+
+            ```
+            3.5
+            ```
+            Les appels imbriqués s'évaluent de l'**intérieur** vers l'**extérieur** : `abs(-3.456)` donne `3.456`, puis `round(3.456, 1)` donne `3.5`, que `print()` affiche.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
         <Feedback surveyId="Rencontre #2 - Fonctions" />
     </TabItem>
 
@@ -1583,6 +1684,87 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Le module `decimal` est réservé aux situations où la précision absolue est indispensable (ex. calculs scientifiques précis, logiciels bancaires). \
         Pour la majorité des calculs pédagogiques, arrondir l'affichage est tout à fait suffisant.
+
+        :::
+
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui s'affiche, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        print(0.1 + 0.2)
+        ```
+
+        <Reponse activite="r02-flottants-predire" numero={1}>
+
+            ```
+            0.30000000000000004
+            ```
+            `0.1` et `0.2` ne sont pas représentés exactement en binaire : leur somme donne une valeur **très proche** de 0.3, mais pas exactement 0.3.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        print(round(2.5))
+        print(round(3.5))
+        ```
+
+        <Reponse activite="r02-flottants-predire" numero={2}>
+
+            ```
+            2
+            4
+            ```
+            Quand une valeur est **exactement à mi-chemin**, `round()` arrondit vers le nombre **pair** : `2.5` donne `2`, et `3.5` donne `4`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        print(round(2.675, 2))
+        ```
+
+        <Reponse activite="r02-flottants-predire" numero={3}>
+
+            ```
+            2.67
+            ```
+            `2.675` est stocké comme `2.67499999…` : arrondi à 2 décimales, il donne donc `2.67`, et non `2.68`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        import math
+        
+        print(math.isclose(0.1 + 0.2, 0.3))
+        ```
+
+        <Reponse activite="r02-flottants-predire" numero={4}>
+
+            ```
+            True
+            ```
+            `math.isclose()` vérifie si les deux valeurs sont **pratiquement égales** : l'écart de `0.00000000000000004` est négligeable. C'est la bonne façon de comparer des `float`.
+
+        </Reponse>
+
+        </Question>
 
         :::
 

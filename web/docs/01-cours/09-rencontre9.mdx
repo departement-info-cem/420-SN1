@@ -58,7 +58,7 @@ import validationR09 from "@site/src/data/validations/r09";
         temperatures = [21.5, 23.0, 19.8]
 
         for i, temperature in enumerate(temperatures):
-            print(i, temperature)
+            print(f"{i} {temperature}")
         ```
         ```
         0 21.5
@@ -191,7 +191,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         ```python
         for i, planete in enumerate(planetes):
-            print(i, planete)
+            print(f"{i} {planete}")
         ```
 
         <Reponse activite="r09-enumerate-predire" numero={1}>
@@ -231,7 +231,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         ```python
         for numero, (planete, distance) in enumerate(zip(planetes, distances), start=1):
-            print(numero, planete, distance)
+            print(f"{numero} {planete} {distance}")
         ```
 
         <Reponse activite="r09-enumerate-predire" numero={3}>
@@ -581,6 +581,38 @@ import validationR09 from "@site/src/data/validations/r09";
         </Reponse>
 
         </Question>
+
+        :::
+
+        ---
+
+        :::warning Pour aller plus loin : Imbrication (hors du cadre de ce cours)
+
+        Il est possible d'imbriquer des compréhensions de liste à l'intérieur d'autres compréhensions de liste. \
+        Ce concept, appelé *nested list comprehensions*, n'est **pas requis dans le cadre de ce cours**, mais il est bon de savoir que ça existe.
+
+        👉 Si ce qui suit semble difficile à suivre, c'est tout à fait normal. Cette notion dépasse les attentes du cours. Vous pouvez passer directement à l'onglet suivant sans culpabiliser.
+
+        Une compréhension de liste imbriquée, c'est simplement une compréhension de liste dont l'`expression`
+        est elle-même une compréhension de liste. Par exemple, pour créer une liste de listes :
+        ```python showLineNumbers executable
+        liste = [[j for j in range(i)] for i in range(5)]
+        print(liste)  # Affiche [[], [0], [0, 1], [0, 1, 2], [0, 1, 2, 3]]
+        ```
+
+        La compréhension extérieure (`for i in range(5)`) génère 5 éléments. \
+        Pour chaque valeur de `i`, la compréhension intérieure (`[j for j in range(i)]`) crée une sous-liste contenant les entiers de `0` à `i - 1`.
+
+        Le même résultat avec des boucles `for` classiques :
+        ```python showLineNumbers executable
+        liste = []
+        for i in range(5):
+            sous_liste = []
+            for j in range(i):
+                sous_liste.append(j)
+            liste.append(sous_liste)
+        print(liste)  # Affiche [[], [0], [0, 1], [0, 1, 2], [0, 1, 2, 3]]
+        ```
 
         :::
 
@@ -2700,13 +2732,13 @@ import validationR09 from "@site/src/data/validations/r09";
                 nombres = [1, 2, 3]
 
                 for lettre, nombre in zip(lettres, nombres):
-                    print(lettre, nombre)
+                    print(f"{lettre} {nombre}")
 
                 for numero, couleur in enumerate(["rouge", "vert"], start=1):
-                    print(numero, couleur)
+                    print(f"{numero} {couleur}")
 
                 for i, (symbole, protons) in enumerate(zip(["H", "O"], [1, 8])):
-                    print(i, symbole, protons)
+                    print(f"{i} {symbole} {protons}")
                 ```
 
                 📁 Utilisez le fichier `r09_comprehension_zip.py` pour valider votre réponse en exécutant le code.
