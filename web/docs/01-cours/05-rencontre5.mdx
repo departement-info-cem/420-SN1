@@ -1,11 +1,12 @@
 ---
-title: 5 - 🔄 For, zip et try/except
-description: for / range, zip, Structures combinées, Boucles imbriquées, break / continue, input(), try/except, DRY
+title: 5 - 🔄 For, zip, dict et try/except
+description: for / range, Structures combinées, Boucles imbriquées, break / continue, DRY, zip, Dictionnaire (dict), input(), try/except
 hide_table_of_contents: true
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import Link from '@docusaurus/Link';
 
 import RappelFonctionnementClasseInverse from '@site/docs/_components/RappelFonctionnementClasseInverse.mdx';
 import TraceBoucle from '@site/docs/_components/TraceBoucle.mdx';
@@ -14,6 +15,7 @@ import RappelIndentation from '@site/docs/_components/RappelIndentation.mdx';
 import DocumentationInterdite from '@site/docs/_components/DocumentationInterdite.mdx';
 import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/MessageSolutionsGuidees";
 import Feedback from "../../src/components/Feedback";
+import AideMemoireDict from '@site/docs/_components/AideMemoireDict.mdx';
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import validationR05 from "@site/src/data/validations/r05";
@@ -385,311 +387,6 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
 
         <Feedback surveyId="Rencontre #5 - for" />
-    </TabItem>
-
-    <TabItem value="zip" label="zip">
-
-        :::info Le problème : parcourir deux listes en même temps
-        Voici deux **listes parallèles** : le même index correspond au même élément chimique dans les deux listes.
-
-        ```python showLineNumbers executable
-        elements = ["Hydrogène", "Oxygène", "Carbone", "Azote"]
-        masses = [1.008, 15.999, 12.011, 14.007]
-
-        for i in range(len(elements)):
-            print(f"{elements[i]} : {masses[i]} u")
-        ```
-        ```
-        Hydrogène : 1.008 u
-        Oxygène : 15.999 u
-        Carbone : 12.011 u
-        Azote : 14.007 u
-        ```
-
-        Ça fonctionne, mais on ne s'intéresse pas vraiment à `i` : il sert seulement à aller chercher `elements[i]` et `masses[i]`. \
-        Les `[i]` partout rendent le code plus difficile à lire, surtout avec trois ou quatre listes.
-        :::
-
-        ---
-
-        ::::info Une étape intermédiaire : parcourir une liste de tuples
-        Imaginons que les mêmes données soient plutôt rangées dans **une seule liste**, où chaque élément est un [tuple](/cours/rencontre3?onglet=tuple) `(élément, masse)` :
-
-        ```python showLineNumbers executable
-        paires = [("Hydrogène", 1.008), ("Oxygène", 15.999), ("Carbone", 12.011), ("Azote", 14.007)]
-
-        for paire in paires:
-            print(paire)
-        ```
-        ```
-        ('Hydrogène', 1.008)
-        ('Oxygène', 15.999)
-        ('Carbone', 12.011)
-        ('Azote', 14.007)
-        ```
-        À chaque tour, la variable `paire` contient **un tuple complet**.
-
-        On peut aussi **déballer** chaque tuple directement dans le `for`, en donnant un nom à chacune de ses valeurs :
-
-        ```python showLineNumbers
-        for element, masse in paires:
-            print(f"{element} : {masse} u")
-        ```
-        ```
-        Hydrogène : 1.008 u
-        Oxygène : 15.999 u
-        Carbone : 12.011 u
-        Azote : 14.007 u
-        ```
-
-        :::tip-nt
-        🎁 `for element, masse in paires`, c'est le concept de [déballage](/cours/rencontre3?onglet=tuple) de la rencontre 3 (`q, r = diviser(10, 3)`), répété **à chaque tour** de boucle :
-
-        | Tour | Tuple déballé | `element` | `masse` |
-        |---|---|---|---|
-        | 1er | `("Hydrogène", 1.008)` | `"Hydrogène"` | `1.008` |
-        | 2e | `("Oxygène", 15.999)` | `"Oxygène"` | `15.999` |
-        | 3e | `("Carbone", 12.011)` | `"Carbone"` | `12.011` |
-        | 4e | `("Azote", 14.007)` | `"Azote"` | `14.007` |
-        :::
-
-        ::::
-
-        ---
-
-        ::::info La solution : `zip()`
-        On sait maintenant parcourir une liste de tuples. Mais nos données sont dans **deux listes séparées**, `elements` et `masses`… \
-        C'est là qu'intervient `zip()` : elle **fabrique la liste de tuples à notre place**, en jumelant les deux listes élément par élément, comme une fermeture éclair (*zipper* en anglais) qui assemble ses deux côtés dent par dent. Chaque ligne ci-dessous montre une position :
-
-        ```
-        elements      masses     zip(elements, masses)
-        "Hydrogène"   1.008   →  ("Hydrogène", 1.008)
-        "Oxygène"     15.999  →  ("Oxygène", 15.999)
-        "Carbone"     12.011  →  ("Carbone", 12.011)
-        "Azote"       14.007  →  ("Azote", 14.007)
-        ```
-
-        Le 1er élément est jumelé avec le 1er, le 2e avec le 2e, etc. Pour le **vérifier**, on convertit le résultat en liste, comme on le fait avec `range()` :
-        ```python
-        print(list(zip(elements, masses)))
-        # [('Hydrogène', 1.008), ('Oxygène', 15.999), ('Carbone', 12.011), ('Azote', 14.007)]
-        ```
-        C'est **exactement** la liste `paires` de l'étape précédente! On peut donc la parcourir de la même façon, en déballant chaque tuple :
-
-        ```python showLineNumbers
-        for element, masse in zip(elements, masses):
-            print(f"{element} : {masse} u")
-        ```
-        ```
-        Hydrogène : 1.008 u
-        Oxygène : 15.999 u
-        Carbone : 12.011 u
-        Azote : 14.007 u
-        ```
-
-        :::tip-nt
-        ✅ **Plus simple qu'avec les index :** les deux versions affichent la même chose, mais `zip()` se passe de `i` et des `[i]`, et chaque valeur a un nom parlant.
-
-        <Row>
-            <Column>
-            **Avant : avec `range(len())`**
-            ```python showLineNumbers
-            for i in range(len(elements)):
-                print(f"{elements[i]} : {masses[i]} u")
-            ```
-            </Column>
-            <Column>
-            **Après : avec `zip()`**
-            ```python showLineNumbers
-            for element, masse in zip(elements, masses):
-                print(f"{element} : {masse} u")
-            ```
-            </Column>
-        </Row>
-        :::
-
-        ::::
-
-        ---
-
-        :::info `zip()` avec trois listes (ou plus)
-        `zip()` accepte autant de listes qu'on veut : il faut simplement autant de variables que de listes.
-
-        ```python showLineNumbers executable
-        elements = ["Hydrogène", "Oxygène", "Carbone", "Azote"]
-        symboles = ["H", "O", "C", "N"]
-        masses = [1.008, 15.999, 12.011, 14.007]
-
-        for element, symbole, masse in zip(elements, symboles, masses):
-            print(f"{element} ({symbole}) : {masse} u")
-        ```
-        ```
-        Hydrogène (H) : 1.008 u
-        Oxygène (O) : 15.999 u
-        Carbone (C) : 12.011 u
-        Azote (N) : 14.007 u
-        ```
-        :::
-
-        ---
-
-        ::::danger ⚠️ Deux pièges avec `zip()`
-
-        **1. Des listes de longueurs différentes : aucune erreur!**
-
-        Si les listes n'ont pas la même longueur, `zip()` s'arrête **silencieusement** à la plus courte :
-        ```python showLineNumbers executable
-        elements = ["Hydrogène", "Oxygène", "Carbone", "Azote"]
-        masses = [1.008, 15.999, 12.011]          # Une masse a été oubliée!
-
-        for element, masse in zip(elements, masses):
-            print(f"{element} {masse}")
-        ```
-        ```
-        Hydrogène 1.008
-        Oxygène 15.999
-        Carbone 12.011
-        ```
-        L'azote disparaît **sans aucun message d'erreur**. Avec des données scientifiques, une valeur manquante peut ainsi passer inaperçue!
-
-        👉 Avant d'utiliser `zip()`, assurez-vous que vos listes ont **la même longueur** (par exemple avec `len()`).
-
-        **2. Le mauvais nombre de variables**
-
-        Il faut **autant de variables que de listes**, comme pour tout déballage :
-        ```python
-        for element, symbole, masse in zip(elements, masses):   # 3 variables, mais seulement 2 listes!
-        ```
-
-        <Traceback>
-
-        ```
-        ValueError: not enough values to unpack (expected 3, got 2)
-        ```
-
-        </Traceback>
-
-        ::::
-
-        ---
-
-        :::tip `zip()` ou `range(len())`?
-        - On lit **plusieurs listes en même temps**, sans avoir besoin de la position → `zip()` : plus lisible, sans `[i]`.
-        - On a besoin de la **position** (l'afficher, modifier une liste) → `range(len())` (ou, plus tard, la fonction [`enumerate()`](/cours/rencontre9?onglet=enumerate), vue à la rencontre 9).
-
-        Les deux approches sont correctes : utilisez celle qui vous semble la plus claire.
-        :::
-
-        ---
-
-        :::tip ✍️ À vous de prédire
-
-        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
-
-        <Question numero={1}>
-
-        ```python
-        symboles = ["H", "O"]
-        masses = [1.008, 15.999]
-        
-        for paire in zip(symboles, masses):
-            print(paire)
-        ```
-
-        <Reponse activite="r05-zip-predire" numero={1}>
-
-            ```
-            ('H', 1.008)
-            ('O', 15.999)
-            ```
-            Sans déballage, la variable `paire` contient **un tuple complet** à chaque tour : c'est ce que `zip()` fabrique en jumelant les deux listes. \
-            Avec `for symbole, masse in zip(...)`, le tuple serait séparé en deux variables.
-
-        </Reponse>
-
-        </Question>
-
-        <Question numero={2}>
-
-        ```python
-        prix = [2, 5, 3]
-        quantites = [4, 1, 2]
-        
-        total = 0
-        for p, q in zip(prix, quantites):
-            total += p * q
-        print(total)
-        ```
-
-        <Reponse activite="r05-zip-predire" numero={2}>
-
-            ```
-            19
-            ```
-            À chaque tour, `zip()` donne un prix et sa quantité : 2 × 4 + 5 × 1 + 3 × 2 = 8 + 5 + 6 = 19. \
-            `total` est une variable accumulatrice : initialisée **avant** la boucle, affichée **après**.
-
-        </Reponse>
-
-        </Question>
-
-        <Question numero={3}>
-
-        ```python
-        elements = ["Hydrogène", "Carbone", "Fer"]
-        masses = [1.008, 12.011, 55.845]
-        
-        for element, masse in zip(elements, masses):
-            if masse > 10:
-                print(element)
-        ```
-
-        <Reponse activite="r05-zip-predire" numero={3}>
-
-            ```
-            Carbone
-            Fer
-            ```
-            Le `if` est évalué à chaque tour : seuls le carbone (12.011) et le fer (55.845) ont une masse plus grande que 10. \
-            L'hydrogène est ignoré.
-
-        </Reponse>
-
-        </Question>
-
-        <Question numero={4}>
-
-        ```python
-        noms = ["Hydrogène", "Oxygène"]
-        symboles = ["H", "O"]
-        
-        for nom, symbole, masse in zip(noms, symboles):
-            print(f"{nom} {symbole} {masse}")
-        ```
-
-        <Reponse activite="r05-zip-predire" numero={4}>
-
-            ```
-            ValueError: not enough values to unpack (expected 3, got 2)
-            ```
-            Une **erreur** : 3 variables, mais seulement **2** listes. Chaque tuple produit par `zip()` contient 2 valeurs, impossible de les répartir dans 3 variables. \
-            Il faut autant de variables que de listes.
-
-        </Reponse>
-
-        </Question>
-
-        :::
-
-        ---
-
-        :::note 🧭 Récapitulatif : choisir sa boucle
-        Vous connaissez maintenant toutes les façons de répéter des instructions vues dans cette rencontre : `while`, `for` sur un `range()`, `for` sur une liste, `range(len())` et `zip()`. \
-        Pour choisir la bonne selon le problème, consultez la section [Choisir sa boucle](/aidememoire/structuresrepetitives) de l'aide-mémoire des structures répétitives, avec son arbre de décision.
-        :::
-
-
-        <Feedback surveyId="Rencontre #5 - zip" />
     </TabItem>
 
     <TabItem value="forif" label="for + if">
@@ -1248,6 +945,943 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         <Feedback surveyId="Rencontre #5 - break / continue" />
     </TabItem>
 
+    <TabItem value="DRY" label="DRY">
+
+        :::info DRY : *Don't Repeat Yourself*
+        En programmation, on suit le principe **DRY** (*Don't Repeat Yourself*, « ne vous répétez pas »). \
+        Du code répété est plus long à lire, et surtout plus difficile à modifier : une correction doit être faite à **chaque** endroit où le code a été copié, et il est facile d'en oublier un.
+
+        Vous connaissez maintenant **trois outils** pour éviter la répétition :
+        | Situation | Outil |
+        |-----------|-------|
+        | On répète le même **calcul ou traitement** à plusieurs endroits du programme | Une **fonction** (voir l'onglet [DRY de la rencontre 3](/cours/rencontre3?onglet=DRY)) |
+        | La même instruction se retrouve dans **tous les blocs** d'un `if/elif/else` | **Sortir l'instruction** du bloc conditionnel (section 1 ci-dessous) |
+        | On copie-colle un bloc en changeant seulement quelques valeurs | Une **boucle** (section 2 ci-dessous) |
+        :::
+
+        ---
+
+        ## 1️⃣ Dans les structures conditionnelles
+
+        :::info Une instruction présente dans tous les blocs n'est pas conditionnelle!
+        Si une instruction se retrouve à la fois dans le `if` **et** dans le `else`, elle s'exécutera dans **tous les cas** de toute façon. \
+        Elle devrait donc être placée **en dehors** du bloc conditionnel : soit **avant**, soit **après**, selon sa position dans les blocs.
+        :::
+
+        ---
+
+        :::danger ⚠️ Avant le bloc — exemple avec une instruction redondante au début
+        Repérez l'instruction répétée inutilement dans les deux blocs :
+        ```python showLineNumbers executable
+        # Version redondante
+        temperature = 37.8
+
+        if temperature > 37.5:
+            print("Initialisation du protocole de mesure...")  # ❌ Répété au début des 2 blocs!
+            print("⚠️ Fièvre détectée : consulter un médecin.")
+        else:
+            print("Initialisation du protocole de mesure...")  # ❌ Répété au début des 2 blocs!
+            print("✅ Température normale.")
+        ```
+        Peu importe la valeur de `temperature`, l'initialisation du protocole est **toujours** affichée.\
+        La répéter dans les deux blocs est inutile et rend le code plus difficile à maintenir.
+        :::
+
+        ---
+
+        :::tip ✅ La bonne approche : sortir l'instruction commune avant le bloc
+        ```python showLineNumbers executable
+        # Version sans redondance
+        temperature = 37.8
+
+        print("Initialisation du protocole de mesure...")  # ✅ Exécuté dans tous les cas avant les 2 blocs
+
+        if temperature > 37.5:
+            print("⚠️ Fièvre détectée : consulter un médecin.")
+        else:
+            print("✅ Température normale.")
+        ```
+        Le code est plus court, plus lisible, et plus facile à modifier : si le message d'initialisation change, on n'a qu'**un seul endroit** à modifier.
+        :::
+
+        ---
+
+        :::danger ⚠️ Après le bloc — exemple avec une instruction redondante à la fin
+        Même problème, mais cette fois l'instruction répétée se trouve à la **fin** de chaque bloc :
+        ```python showLineNumbers executable
+        # Version redondante
+        masse_g = 5.2
+        volume_mL = 10.0
+
+        if masse_g > 0 and volume_mL > 0:
+            densite = masse_g / volume_mL
+            print(f"Densité calculée : {densite} g/mL")
+            print("--- Fin de l'analyse ---")  # ❌ Répété à la fin des 2 blocs!
+        else:
+            print("⚠️ Paramètres invalides, calcul impossible.")
+            print("--- Fin de l'analyse ---")  # ❌ Répété à la fin des 2 blocs!
+        ```
+        :::
+
+        ---
+
+        :::tip ✅ La bonne approche : sortir l'instruction commune après le bloc
+        ```python showLineNumbers executable
+        # Version sans redondance
+        masse_g = 5.2
+        volume_mL = 10.0
+
+        if masse_g > 0 and volume_mL > 0:
+            densite = masse_g / volume_mL
+            print(f"Densité calculée : {densite} g/mL")
+        else:
+            print("⚠️ Paramètres invalides, calcul impossible.")
+
+        print("--- Fin de l'analyse ---")  # ✅ Exécuté dans tous les cas après les 2 blocs
+        ```
+        :::
+
+        ---
+
+        :::note 🧠 Récapitulatif — où placer les instructions communes?
+
+        | Position de la redondance | Solution |
+        |---------------------------|----------|
+        | Au **début** de chaque bloc | Placer l'instruction **avant** le bloc `if` |
+        | À la **fin** de chaque bloc | Placer l'instruction **après** le bloc `if/else` |
+        | Au **début et à la fin** | Placer une instruction **avant** et une **après** |
+
+        👉 La règle est simple : si une instruction s'exécute **dans tous les cas**, elle ne devrait **jamais** se retrouver à l'intérieur d'un `if` ou d'un `else`.
+
+        ⚠️ On ne peut sortir une instruction que si elle se trouve dans **chacun** des blocs : le `if`, **chaque** `elif` et le `else`. \
+        S'il manque dans un seul bloc, elle ne s'exécute pas dans tous les cas : elle doit donc rester à l'intérieur.
+        :::
+
+        ---
+
+        :::warning Attention — ne pas confondre redondance et répétition intentionnelle!
+        Parfois, deux instructions se ressemblent mais **ne sont pas identiques** : elles ne peuvent donc pas être sorties du bloc.
+        ```python showLineNumbers executable
+        # ✅ Ce n'est PAS de la redondance, car les messages sont différents!
+        ph = 4.2
+
+        if ph < 7:
+            print(f"Le pH de {ph} indique une solution acide.")
+        else:
+            print(f"Le pH de {ph} indique une solution basique ou neutre.")
+        ```
+        Ici, les deux `print` contiennent du texte différent. Ils doivent rester dans leurs blocs respectifs.
+        :::
+
+        ---
+
+        ## 2️⃣ Avec des boucles
+
+        :::info Un bloc copié-collé? Une boucle!
+        Si vous copiez-collez un bloc d'instructions en changeant seulement quelques valeurs, c'est le signe qu'il faut utiliser une **boucle**.
+        :::
+
+        ---
+
+        :::danger ⚠️ Le code redondant
+        Voici un programme qui affiche les informations de trois étudiants. Le bloc d'instructions est répété trois fois, seules les valeurs changent :
+        ```python showLineNumbers executable
+        print("Étudiant #1")
+        print("Nom : Félix")
+        print("Note : 72")
+        print()
+
+        print("Étudiant #2")
+        print("Nom : Dayron")
+        print("Note : 91")
+        print()
+
+        print("Étudiant #3")
+        print("Nom : Léa")
+        print("Note : 58")
+        print()
+        ```
+        Ce code fonctionne, mais il est difficile à maintenir : ajouter un 4e étudiant oblige à copier-coller un nouveau bloc. Et si le format d'affichage change, il faut modifier trois endroits!
+        :::
+
+        ---
+
+        :::note Étape 1 : Identifier ce qui change
+        En observant les trois blocs, on remarque que seules trois choses varient d'un bloc à l'autre :
+        - Le **numéro** de l'étudiant (`#1`, `#2`, `#3`)
+        - Le **nom** (`Félix`, `Dayron`, `Léa`)
+        - La **note** (`72`, `91`, `58`)
+
+        Le numéro correspond simplement à la position dans la liste (index `0`, `1`, `2`), donc on peut le calculer automatiquement avec `i + 1`.<br />
+        On regroupe les noms et les notes dans des **listes parallèles** :
+        ```python showLineNumbers executable
+        noms  = ["Félix", "Dayron", "Léa"]
+        notes = [72, 91, 58]
+        ```
+        :::
+
+        ---
+
+        :::tip ✅ Étape 2 : Remplacer la répétition par une boucle
+        Maintenant qu'on a les données dans des listes, une seule boucle suffit pour traiter tous les étudiants :
+        ```python showLineNumbers executable
+        noms  = ["Félix", "Dayron", "Léa"]
+        notes = [72, 91, 58]
+
+        nb_elements = len(noms)
+        for i in range(nb_elements):
+            print(f"Étudiant #{i + 1}")
+            print(f"Nom : {noms[i]}")
+            print(f"Note : {notes[i]}")
+            print()
+        ```
+        Le résultat affiché est **identique** à la version redondante, mais le code est bien plus court et plus facile à maintenir.
+
+        💡 Ici, on garde `range(len())` parce qu'on a besoin de la **position** pour le numéro (`i + 1`). À la [rencontre 9](/cours/rencontre9?onglet=enumerate), `enumerate()` permettra d'écrire la même boucle sans `[i]`.
+        :::
+
+        ---
+
+        :::info L'avantage clé : la flexibilité
+        Pour ajouter un 4e étudiant, on n'ajoute qu'**un élément dans chaque liste** et la boucle s'adapte automatiquement grâce à `len()` :
+        ```python showLineNumbers executable
+        noms  = ["Félix", "Dayron", "Léa", "Tristan"]
+        notes = [72, 91, 58, 83]
+
+        nb_elements = len(noms)
+        for i in range(nb_elements):
+            print(f"Étudiant #{i + 1}")
+            print(f"Nom : {noms[i]}")
+            print(f"Note : {notes[i]}")
+            print()
+        ```
+        👉 Le corps de la boucle n'a pas changé d'une seule ligne. C'est la puissance de combiner les listes et les boucles!
+        :::
+
+        ---
+
+        :::tip 🧭 Méthode : remplacer une répétition par une boucle
+        1. **Repérer** le bloc d'instructions qui se répète.
+        2. **Identifier ce qui change** d'une répétition à l'autre (les valeurs, le numéro, le nombre d'éléments…).
+        3. Mettre ces valeurs dans une **liste**, ou les **calculer** à partir de `i` (comme `i + 1` pour le numéro).
+        4. Écrire la **boucle**, avec le bloc commun à l'intérieur.
+
+        Vérifiez ensuite que le résultat affiché est **identique** à celui de la version répétitive.
+        :::
+
+        ---
+
+        <Link id="appel-repete" />
+
+        :::info ♻️ Un même calcul répété? Une variable!
+        DRY s'applique aussi aux **appels de fonction**. Si on a besoin du résultat d'une fonction plusieurs fois, avec les **mêmes arguments**, on l'appelle **une seule fois** et on range le résultat dans une variable.
+
+        Les deux fonctions suivantes servent aux exemples :
+        ```python showLineNumbers
+        def calculer_moyenne(notes):
+            return sum(notes) / len(notes)
+
+        def mention(moyenne):
+            if moyenne >= 60:
+                return "Réussite"
+            return "Échec"
+
+        liste_notes = [[80, 90, 70], [50, 55, 65]]
+        ```
+
+        **❌ Le même appel, répété 3 fois à chaque tour**
+        ```python showLineNumbers
+        total = 0
+        for notes in liste_notes:
+            print(f"{calculer_moyenne(notes):.2f} - {mention(calculer_moyenne(notes))}")
+            total += calculer_moyenne(notes)
+        print(f"Moyenne du groupe : {total / len(liste_notes):.2f}")
+        ```
+
+        **✅ Un seul appel par tour, rangé dans une variable**
+        ```python showLineNumbers
+        total = 0
+        for notes in liste_notes:
+            moyenne = calculer_moyenne(notes)
+            print(f"{moyenne:.2f} - {mention(moyenne)}")
+            total += moyenne
+        print(f"Moyenne du groupe : {total / len(liste_notes):.2f}")
+        ```
+
+        Les deux versions affichent exactement la même chose :
+        ```
+        80.00 - Réussite
+        56.67 - Échec
+        Moyenne du groupe : 68.33
+        ```
+
+        Mais la version ❌ appelle `calculer_moyenne()` **6 fois** (3 fois par tour), alors que la version ✅ l'appelle **2 fois** (une fois par tour). La version ✅ est aussi :
+        - **plus lisible** : le nom `moyenne` dit ce que représente la valeur;
+        - **plus facile à modifier** : si on change le calcul, il n'y a qu'un seul appel à corriger;
+        - **plus rapide** : l'ordinateur ne refait pas le même calcul plusieurs fois (avec des milliers d'étudiant·es, la différence devient réelle).
+
+        👉 **Règle simple** : si vous écrivez **le même appel avec les mêmes arguments** plus d'une fois dans un tour de boucle (ou dans un bloc), rangez son résultat dans une variable.
+
+        ⚠️ **Exception** : une fonction qui donne un résultat **différent à chaque appel**, comme `random.randint()`, doit être rappelée quand on veut une **nouvelle** valeur. La règle s'applique aux fonctions qui retournent toujours la même valeur pour les mêmes arguments.
+        :::
+
+
+        <Feedback surveyId="Rencontre #5 - DRY" />
+
+    </TabItem>
+
+    <TabItem value="zip" label="zip">
+
+        :::info Le problème : parcourir deux listes en même temps
+        Voici deux **listes parallèles** : le même index correspond au même élément chimique dans les deux listes.
+
+        ```python showLineNumbers executable
+        elements = ["Hydrogène", "Oxygène", "Carbone", "Azote"]
+        masses = [1.008, 15.999, 12.011, 14.007]
+
+        for i in range(len(elements)):
+            print(f"{elements[i]} : {masses[i]} u")
+        ```
+        ```
+        Hydrogène : 1.008 u
+        Oxygène : 15.999 u
+        Carbone : 12.011 u
+        Azote : 14.007 u
+        ```
+
+        Ça fonctionne, mais on ne s'intéresse pas vraiment à `i` : il sert seulement à aller chercher `elements[i]` et `masses[i]`. \
+        Les `[i]` partout rendent le code plus difficile à lire, surtout avec trois ou quatre listes.
+        :::
+
+        ---
+
+        ::::info Une étape intermédiaire : parcourir une liste de tuples
+        Imaginons que les mêmes données soient plutôt rangées dans **une seule liste**, où chaque élément est un [tuple](/cours/rencontre3?onglet=tuple) `(élément, masse)` :
+
+        ```python showLineNumbers executable
+        paires = [("Hydrogène", 1.008), ("Oxygène", 15.999), ("Carbone", 12.011), ("Azote", 14.007)]
+
+        for paire in paires:
+            print(paire)
+        ```
+        ```
+        ('Hydrogène', 1.008)
+        ('Oxygène', 15.999)
+        ('Carbone', 12.011)
+        ('Azote', 14.007)
+        ```
+        À chaque tour, la variable `paire` contient **un tuple complet**.
+
+        On peut aussi **déballer** chaque tuple directement dans le `for`, en donnant un nom à chacune de ses valeurs :
+
+        ```python showLineNumbers
+        for element, masse in paires:
+            print(f"{element} : {masse} u")
+        ```
+        ```
+        Hydrogène : 1.008 u
+        Oxygène : 15.999 u
+        Carbone : 12.011 u
+        Azote : 14.007 u
+        ```
+
+        :::tip-nt
+        🎁 `for element, masse in paires`, c'est le concept de [déballage](/cours/rencontre3?onglet=tuple) de la rencontre 3 (`q, r = diviser(10, 3)`), répété **à chaque tour** de boucle :
+
+        | Tour | Tuple déballé | `element` | `masse` |
+        |---|---|---|---|
+        | 1er | `("Hydrogène", 1.008)` | `"Hydrogène"` | `1.008` |
+        | 2e | `("Oxygène", 15.999)` | `"Oxygène"` | `15.999` |
+        | 3e | `("Carbone", 12.011)` | `"Carbone"` | `12.011` |
+        | 4e | `("Azote", 14.007)` | `"Azote"` | `14.007` |
+        :::
+
+        ::::
+
+        ---
+
+        ::::info La solution : `zip()`
+        On sait maintenant parcourir une liste de tuples. Mais nos données sont dans **deux listes séparées**, `elements` et `masses`… \
+        C'est là qu'intervient `zip()` : elle **fabrique la liste de tuples à notre place**, en jumelant les deux listes élément par élément, comme une fermeture éclair (*zipper* en anglais) qui assemble ses deux côtés dent par dent. Chaque ligne ci-dessous montre une position :
+
+        ```
+        elements      masses     zip(elements, masses)
+        "Hydrogène"   1.008   →  ("Hydrogène", 1.008)
+        "Oxygène"     15.999  →  ("Oxygène", 15.999)
+        "Carbone"     12.011  →  ("Carbone", 12.011)
+        "Azote"       14.007  →  ("Azote", 14.007)
+        ```
+
+        Le 1er élément est jumelé avec le 1er, le 2e avec le 2e, etc. Pour le **vérifier**, on convertit le résultat en liste, comme on le fait avec `range()` :
+        ```python
+        print(list(zip(elements, masses)))
+        # [('Hydrogène', 1.008), ('Oxygène', 15.999), ('Carbone', 12.011), ('Azote', 14.007)]
+        ```
+        C'est **exactement** la liste `paires` de l'étape précédente! On peut donc la parcourir de la même façon, en déballant chaque tuple :
+
+        ```python showLineNumbers
+        for element, masse in zip(elements, masses):
+            print(f"{element} : {masse} u")
+        ```
+        ```
+        Hydrogène : 1.008 u
+        Oxygène : 15.999 u
+        Carbone : 12.011 u
+        Azote : 14.007 u
+        ```
+
+        :::tip-nt
+        ✅ **Plus simple qu'avec les index :** les deux versions affichent la même chose, mais `zip()` se passe de `i` et des `[i]`, et chaque valeur a un nom parlant.
+
+        <Row>
+            <Column>
+            **Avant : avec `range(len())`**
+            ```python showLineNumbers
+            for i in range(len(elements)):
+                print(f"{elements[i]} : {masses[i]} u")
+            ```
+            </Column>
+            <Column>
+            **Après : avec `zip()`**
+            ```python showLineNumbers
+            for element, masse in zip(elements, masses):
+                print(f"{element} : {masse} u")
+            ```
+            </Column>
+        </Row>
+        :::
+
+        ::::
+
+        ---
+
+        :::info `zip()` avec trois listes (ou plus)
+        `zip()` accepte autant de listes qu'on veut : il faut simplement autant de variables que de listes.
+
+        ```python showLineNumbers executable
+        elements = ["Hydrogène", "Oxygène", "Carbone", "Azote"]
+        symboles = ["H", "O", "C", "N"]
+        masses = [1.008, 15.999, 12.011, 14.007]
+
+        for element, symbole, masse in zip(elements, symboles, masses):
+            print(f"{element} ({symbole}) : {masse} u")
+        ```
+        ```
+        Hydrogène (H) : 1.008 u
+        Oxygène (O) : 15.999 u
+        Carbone (C) : 12.011 u
+        Azote (N) : 14.007 u
+        ```
+        :::
+
+        ---
+
+        ::::danger ⚠️ Deux pièges avec `zip()`
+
+        **1. Des listes de longueurs différentes : aucune erreur!**
+
+        Si les listes n'ont pas la même longueur, `zip()` s'arrête **silencieusement** à la plus courte :
+        ```python showLineNumbers executable
+        elements = ["Hydrogène", "Oxygène", "Carbone", "Azote"]
+        masses = [1.008, 15.999, 12.011]          # Une masse a été oubliée!
+
+        for element, masse in zip(elements, masses):
+            print(f"{element} {masse}")
+        ```
+        ```
+        Hydrogène 1.008
+        Oxygène 15.999
+        Carbone 12.011
+        ```
+        L'azote disparaît **sans aucun message d'erreur**. Avec des données scientifiques, une valeur manquante peut ainsi passer inaperçue!
+
+        👉 Avant d'utiliser `zip()`, assurez-vous que vos listes ont **la même longueur** (par exemple avec `len()`).
+
+        **2. Le mauvais nombre de variables**
+
+        Il faut **autant de variables que de listes**, comme pour tout déballage :
+        ```python
+        for element, symbole, masse in zip(elements, masses):   # 3 variables, mais seulement 2 listes!
+        ```
+
+        <Traceback>
+
+        ```
+        ValueError: not enough values to unpack (expected 3, got 2)
+        ```
+
+        </Traceback>
+
+        ::::
+
+        ---
+
+        :::tip `zip()` ou `range(len())`?
+        - On lit **plusieurs listes en même temps**, sans avoir besoin de la position → `zip()` : plus lisible, sans `[i]`.
+        - On a besoin de la **position** (l'afficher, modifier une liste) → `range(len())` (ou, plus tard, la fonction [`enumerate()`](/cours/rencontre9?onglet=enumerate), vue à la rencontre 9).
+
+        Les deux approches sont correctes : utilisez celle qui vous semble la plus claire.
+        :::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        symboles = ["H", "O"]
+        masses = [1.008, 15.999]
+        
+        for paire in zip(symboles, masses):
+            print(paire)
+        ```
+
+        <Reponse activite="r05-zip-predire" numero={1}>
+
+            ```
+            ('H', 1.008)
+            ('O', 15.999)
+            ```
+            Sans déballage, la variable `paire` contient **un tuple complet** à chaque tour : c'est ce que `zip()` fabrique en jumelant les deux listes. \
+            Avec `for symbole, masse in zip(...)`, le tuple serait séparé en deux variables.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        prix = [2, 5, 3]
+        quantites = [4, 1, 2]
+        
+        total = 0
+        for p, q in zip(prix, quantites):
+            total += p * q
+        print(total)
+        ```
+
+        <Reponse activite="r05-zip-predire" numero={2}>
+
+            ```
+            19
+            ```
+            À chaque tour, `zip()` donne un prix et sa quantité : 2 × 4 + 5 × 1 + 3 × 2 = 8 + 5 + 6 = 19. \
+            `total` est une variable accumulatrice : initialisée **avant** la boucle, affichée **après**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        elements = ["Hydrogène", "Carbone", "Fer"]
+        masses = [1.008, 12.011, 55.845]
+        
+        for element, masse in zip(elements, masses):
+            if masse > 10:
+                print(element)
+        ```
+
+        <Reponse activite="r05-zip-predire" numero={3}>
+
+            ```
+            Carbone
+            Fer
+            ```
+            Le `if` est évalué à chaque tour : seuls le carbone (12.011) et le fer (55.845) ont une masse plus grande que 10. \
+            L'hydrogène est ignoré.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        noms = ["Hydrogène", "Oxygène"]
+        symboles = ["H", "O"]
+        
+        for nom, symbole, masse in zip(noms, symboles):
+            print(f"{nom} {symbole} {masse}")
+        ```
+
+        <Reponse activite="r05-zip-predire" numero={4}>
+
+            ```
+            ValueError: not enough values to unpack (expected 3, got 2)
+            ```
+            Une **erreur** : 3 variables, mais seulement **2** listes. Chaque tuple produit par `zip()` contient 2 valeurs, impossible de les répartir dans 3 variables. \
+            Il faut autant de variables que de listes.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+        ---
+
+        :::note 🧭 Récapitulatif : choisir sa boucle
+        Vous connaissez maintenant toutes les façons de répéter des instructions vues dans cette rencontre : `while`, `for` sur un `range()`, `for` sur une liste, `range(len())` et `zip()`. \
+        Pour choisir la bonne selon le problème, consultez la section [Choisir sa boucle](/aidememoire/structuresrepetitives) de l'aide-mémoire des structures répétitives, avec son arbre de décision.
+        :::
+
+
+        <Feedback surveyId="Rencontre #5 - zip" />
+    </TabItem>
+
+    <TabItem value="dict" label="Dictionnaire (dict)">
+
+
+        :::info Introduction aux dictionnaires
+
+        Un dictionnaire associe chaque **clé** à une **valeur**, un peu comme un dictionnaire papier où chaque mot est associé à une définition. \
+        On peut accéder rapidement à une valeur en connaissant sa clé.
+
+        Par exemple, on peut stocker les données d'une expérience de chimie :
+        - la clé `"nom"` est associée à la valeur `"Électrolyse de l'eau"` (`str`)
+        - la clé `"tentative"` est associée à la valeur `2` (`int`)
+        - la clé `"tension_volts"` est associée à la valeur `1.5` (`float`)
+        - la clé `"succes"` est associée à la valeur `True` (`bool`)
+        - la clé `"gaz_produits"` est associée à la valeur `["hydrogène", "oxygène"]` (`list`)
+
+        :::
+
+        ---
+
+        :::info Créer un dictionnaire
+
+        On utilise des accolades `{}`, avec les clés et valeurs séparées par `:` et chaque paire séparée par une virgule `,` :
+
+        ```python executable
+        experience = {
+            "nom": "Électrolyse de l'eau",
+            "tentative": 2,
+            "tension_volts": 1.5,
+            "succes": True,
+            "gaz_produits": ["hydrogène", "oxygène"]
+        }
+        ```
+
+        :::
+
+        ---
+
+        :::info Créer un dictionnaire vide
+
+        On peut aussi partir d'un dictionnaire vide et y ajouter des paires clé-valeur une à une :
+
+        ```python executable
+        experience = {}
+        experience["nom"] = "Électrolyse de l'eau"
+        experience["tentative"] = 2
+        experience["tension_volts"] = 1.5
+        experience["succes"] = True
+        experience["gaz_produits"] = ["hydrogène", "oxygène"]
+        ```
+
+        :::
+
+        ---
+
+        :::info Créer un dictionnaire à partir de deux listes
+        Si les clés et les valeurs sont dans deux **listes parallèles**, `dict(zip(cles, valeurs))` les jumelle en un dictionnaire :
+
+        ```python showLineNumbers executable
+        symboles = ["H", "O", "C"]
+        masses = [1.008, 15.999, 12.011]
+
+        masses_atomiques = dict(zip(symboles, masses))
+        print(masses_atomiques)        # Affiche {'H': 1.008, 'O': 15.999, 'C': 12.011}
+        print(masses_atomiques["O"])   # Affiche 15.999
+        ```
+
+        `zip()` forme les paires `(clé, valeur)`, et `dict()` en fait un dictionnaire. \
+        Avec un dictionnaire, on retrouve la masse d'un élément **par son symbole**, sans chercher son index dans une liste!
+        :::
+
+        ---
+
+        :::info Accéder à une valeur
+
+        On accède à la valeur associée à une clé en utilisant les crochets `[]` :
+
+        ```python executable
+        experience = {"nom": "Électrolyse de l'eau", "tentative": 2, "succes": True}
+        print(experience["nom"])       # Résultat : Électrolyse de l'eau
+        print(experience["tentative"]) # Résultat : 2
+        ```
+
+        :::
+
+        ---
+
+        :::info Modifier une valeur
+
+        On peut modifier la valeur associée à une clé existante de la même façon :
+
+        ```python
+        experience["tentative"] = 3
+        print(experience["tentative"])  # Résultat : 3
+        ```
+
+        :::
+
+        ---
+
+        :::info Supprimer une entrée d'un dictionnaire
+
+        Pour supprimer une paire clé-valeur d'un dictionnaire, on utilise le mot-clé `del` suivi de la clé à supprimer :
+
+        ```python executable
+        experience = {"nom": "Électrolyse de l'eau", "tentative": 2, "succes": True}
+        del experience["succes"]
+        print(experience)  # Résultat : {'nom': "Électrolyse de l'eau", 'tentative': 2}
+        ```
+
+        :::
+
+        ---
+
+
+        :::info Types de clés et valeurs
+        - Les **clés** dans un dictionnaire doivent être de types immuables (comme les chaînes de caractères, les nombres ou les [tuples](/cours/rencontre3?onglet=tuple), vus à la rencontre 3).
+        - Les **valeurs** peuvent être de n'importe quel type, y compris des listes, des ensembles, des tuples ou même d'autres dictionnaires.
+        ```python
+        experience = {
+            "nom": "Électrolyse de l'eau",            # clé str, valeur str
+            "tentative": 2,                           # clé str, valeur int
+            "tension_volts": 1.5,                     # clé str, valeur float
+            "succes": True,                           # clé str, valeur bool
+            "gaz_produits": ["hydrogène", "oxygène"]  # clé str, valeur list
+            "auteurs": {                              # clé str, valeur dict
+                "Alice": "chercheuse principale",
+                "Bob": "assistant"
+            }
+        }
+        ```
+
+        :::
+
+        ---
+
+        :::info Vérifier la présence d'une clé
+
+        On peut vérifier si une **clé** existe dans un dictionnaire avec `in` :
+
+        ```python showLineNumbers executable
+        experience = {"nom": "Électrolyse de l'eau", "tentative": 2, "succes": True}
+
+        print("nom" in experience)          # True
+        print("temperature" in experience)  # False
+        ```
+
+        ⚠️ `in` vérifie les **clés** uniquement, pas les valeurs.
+
+        :::
+
+        ---
+
+        :::info Compter les paires clé-valeur
+
+        On peut obtenir le nombre de paires `clé: valeur` avec `len()` :
+
+        ```python showLineNumbers executable
+        experience = {"nom": "Électrolyse de l'eau", "tentative": 2, "succes": True}
+
+        print(len(experience))  # 3
+        ```
+
+        :::
+
+        ---
+
+        :::info Accéder aux clés, valeurs et paires
+
+        Trois méthodes permettent d'accéder au contenu d'un dictionnaire :
+        - `.keys()` : retourne toutes les `clés` du dictionnaire.
+        - `.values()` : retourne toutes les `valeurs` du dictionnaire.
+        - `.items()` : retourne toutes les paires `(clé, valeur)` sous forme de [tuples](/cours/rencontre3?onglet=tuple) (vus à la rencontre 3).
+
+        Ces méthodes retournent des types spéciaux (`dict_keys`, `dict_values`, `dict_items`) qui se comportent comme des listes pour l'itération. \
+        On peut les parcourir directement avec une boucle `for`, comme on le verra dans la section suivante.
+
+        :::
+
+        ---
+
+        :::info Itérer sur un dictionnaire : les 3 façons
+
+        On peut parcourir un dictionnaire avec une boucle `for` de trois manières selon ce dont on a besoin.
+
+        **Sur les clés : `.keys()`**
+        ```python showLineNumbers executable
+        experience = {"nom": "Électrolyse de l'eau", "tentative": 2, "succes": True}
+
+        for cle in experience.keys():  # cle → "nom", puis "tentative", puis "succes"
+            print(cle)
+        ```
+        ```
+        nom
+        tentative
+        succes
+        ```
+
+        **Sur les valeurs : `.values()`**
+        ```python showLineNumbers
+        for valeur in experience.values():  # valeur → "Électrolyse de l'eau", puis 2, puis True
+            print(valeur)
+        ```
+        ```
+        Électrolyse de l'eau
+        2
+        True
+        ```
+
+        **Sur les paires clé-valeur : `.items()`**
+        ```python showLineNumbers
+        for cle, valeur in experience.items():  # ("nom", "Électrolyse de l'eau"), puis ("tentative", 2), puis ("succes", True)
+            print(f"{cle} : {valeur}")
+        ```
+        ```
+        nom : Électrolyse de l'eau
+        tentative : 2
+        succes : True
+        ```
+
+        :::
+
+        ---
+
+        :::danger Erreurs possibles avec les dictionnaires
+
+        **`KeyError`** Levée dans deux situations : quand on **accède** à une clé inexistante ou quand on tente de la **supprimer** :
+        ```python
+        experience = {"nom": "Électrolyse de l'eau", "tentative": 2}
+
+        print(experience["temperature"])   # KeyError: 'temperature'
+        del experience["temperature"]      # KeyError: 'temperature'
+        ```
+
+        Pour éviter cette erreur, on vérifie d'abord que la clé est présente avec `in` :
+        ```python
+        if "temperature" in experience:
+            print(experience["temperature"])
+            del experience["temperature"]
+        ```
+
+        :::
+
+        ---
+
+        :::tip Utilisations courantes des dictionnaires
+        Les dictionnaires sont très utiles pour :
+        - **Stocker des données structurées** (comme les informations d'un joueur : nom, score, niveau).
+        - **Compter des occurrences** (par exemple, combien de fois chaque mot apparaît dans un texte).
+        - **Regrouper des données associées** (comme associer chaque héros à son score).
+        :::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qu'affiche chaque programme, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        capteur = {"temperature": 21.5, "humidite": 40}
+
+        for cle, valeur in capteur.items():
+            print(f"{cle} = {valeur}")
+        ```
+
+        <Reponse activite="r05-dict-predire" numero={1}>
+
+            ```
+            temperature = 21.5
+            humidite = 40
+            ```
+            `.items()` donne chaque paire `(clé, valeur)`, dans l'ordre où elles ont été ajoutées au dictionnaire.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        symboles = ["H", "C", "N"]
+        masses = [1.008, 12.011, 14.007]
+
+        masses_atomiques = dict(zip(symboles, masses))
+        print(masses_atomiques["C"])
+        ```
+
+        <Reponse activite="r05-dict-predire" numero={2}>
+
+            `12.011` : `zip()` jumelle chaque symbole avec sa masse, `dict()` en fait un dictionnaire, puis on retrouve la masse **par son symbole**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        capteur = {"temperature": 21.5, "humidite": 40}
+
+        capteur["temperature"] = 23.0
+        print(len(capteur))
+
+        capteur["pression"] = 101.3
+        print(len(capteur))
+        ```
+
+        <Reponse activite="r05-dict-predire" numero={3}>
+
+            `2`, puis `3`. \
+            La clé `"temperature"` existe déjà : sa valeur est **modifiée**, le nombre de paires ne change pas. \
+            La clé `"pression"` n'existe pas : une nouvelle paire est **ajoutée**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        capteur = {"temperature": 21.5, "humidite": 40}
+        print(capteur["vent"])
+        ```
+
+        <Reponse activite="r05-dict-predire" numero={4}>
+
+            Une **erreur** : `KeyError: 'vent'`. \
+            Accéder à une clé absente ne donne ni `None` ni `0` : le programme s'arrête. Pour l'éviter, on vérifie d'abord avec `if "vent" in capteur:`.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+        ---
+
+        :::note AIDE-MÉMOIRE : dictionnaires
+
+        <AideMemoireDict />
+
+        :::
+
+        <Feedback surveyId="Rencontre #5 - Dictionnaire (dict)" />
+    </TabItem>
+
     <TabItem value="input" label="input()">
 
         :::info La fonction `input()`
@@ -1555,235 +2189,6 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
 
         <Feedback surveyId="Rencontre #5 - try/except" />
-    </TabItem>
-
-    <TabItem value="DRY" label="DRY">
-
-        :::info DRY : *Don't Repeat Yourself*
-        En programmation, on suit le principe **DRY** (*Don't Repeat Yourself*, « ne vous répétez pas »). \
-        Du code répété est plus long à lire, et surtout plus difficile à modifier : une correction doit être faite à **chaque** endroit où le code a été copié, et il est facile d'en oublier un.
-
-        Vous connaissez maintenant **trois outils** pour éviter la répétition :
-        | Situation | Outil |
-        |-----------|-------|
-        | On répète le même **calcul ou traitement** à plusieurs endroits du programme | Une **fonction** (voir l'onglet [DRY de la rencontre 3](/cours/rencontre3?onglet=DRY)) |
-        | La même instruction se retrouve dans **tous les blocs** d'un `if/elif/else` | **Sortir l'instruction** du bloc conditionnel (section 1 ci-dessous) |
-        | On copie-colle un bloc en changeant seulement quelques valeurs | Une **boucle** (section 2 ci-dessous) |
-        :::
-
-        ---
-
-        ## 1️⃣ Dans les structures conditionnelles
-
-        :::info Une instruction présente dans tous les blocs n'est pas conditionnelle!
-        Si une instruction se retrouve à la fois dans le `if` **et** dans le `else`, elle s'exécutera dans **tous les cas** de toute façon. \
-        Elle devrait donc être placée **en dehors** du bloc conditionnel : soit **avant**, soit **après**, selon sa position dans les blocs.
-        :::
-
-        ---
-
-        :::danger ⚠️ Avant le bloc — exemple avec une instruction redondante au début
-        Repérez l'instruction répétée inutilement dans les deux blocs :
-        ```python showLineNumbers executable
-        # Version redondante
-        temperature = 37.8
-
-        if temperature > 37.5:
-            print("Initialisation du protocole de mesure...")  # ❌ Répété au début des 2 blocs!
-            print("⚠️ Fièvre détectée : consulter un médecin.")
-        else:
-            print("Initialisation du protocole de mesure...")  # ❌ Répété au début des 2 blocs!
-            print("✅ Température normale.")
-        ```
-        Peu importe la valeur de `temperature`, l'initialisation du protocole est **toujours** affichée.\
-        La répéter dans les deux blocs est inutile et rend le code plus difficile à maintenir.
-        :::
-
-        ---
-
-        :::tip ✅ La bonne approche : sortir l'instruction commune avant le bloc
-        ```python showLineNumbers executable
-        # Version sans redondance
-        temperature = 37.8
-
-        print("Initialisation du protocole de mesure...")  # ✅ Exécuté dans tous les cas avant les 2 blocs
-
-        if temperature > 37.5:
-            print("⚠️ Fièvre détectée : consulter un médecin.")
-        else:
-            print("✅ Température normale.")
-        ```
-        Le code est plus court, plus lisible, et plus facile à modifier : si le message d'initialisation change, on n'a qu'**un seul endroit** à modifier.
-        :::
-
-        ---
-
-        :::danger ⚠️ Après le bloc — exemple avec une instruction redondante à la fin
-        Même problème, mais cette fois l'instruction répétée se trouve à la **fin** de chaque bloc :
-        ```python showLineNumbers executable
-        # Version redondante
-        masse_g = 5.2
-        volume_mL = 10.0
-
-        if masse_g > 0 and volume_mL > 0:
-            densite = masse_g / volume_mL
-            print(f"Densité calculée : {densite} g/mL")
-            print("--- Fin de l'analyse ---")  # ❌ Répété à la fin des 2 blocs!
-        else:
-            print("⚠️ Paramètres invalides, calcul impossible.")
-            print("--- Fin de l'analyse ---")  # ❌ Répété à la fin des 2 blocs!
-        ```
-        :::
-
-        ---
-
-        :::tip ✅ La bonne approche : sortir l'instruction commune après le bloc
-        ```python showLineNumbers executable
-        # Version sans redondance
-        masse_g = 5.2
-        volume_mL = 10.0
-
-        if masse_g > 0 and volume_mL > 0:
-            densite = masse_g / volume_mL
-            print(f"Densité calculée : {densite} g/mL")
-        else:
-            print("⚠️ Paramètres invalides, calcul impossible.")
-
-        print("--- Fin de l'analyse ---")  # ✅ Exécuté dans tous les cas après les 2 blocs
-        ```
-        :::
-
-        ---
-
-        :::note 🧠 Récapitulatif — où placer les instructions communes?
-
-        | Position de la redondance | Solution |
-        |---------------------------|----------|
-        | Au **début** de chaque bloc | Placer l'instruction **avant** le bloc `if` |
-        | À la **fin** de chaque bloc | Placer l'instruction **après** le bloc `if/else` |
-        | Au **début et à la fin** | Placer une instruction **avant** et une **après** |
-
-        👉 La règle est simple : si une instruction s'exécute **dans tous les cas**, elle ne devrait **jamais** se retrouver à l'intérieur d'un `if` ou d'un `else`.
-
-        ⚠️ On ne peut sortir une instruction que si elle se trouve dans **chacun** des blocs : le `if`, **chaque** `elif` et le `else`. \
-        S'il manque dans un seul bloc, elle ne s'exécute pas dans tous les cas : elle doit donc rester à l'intérieur.
-        :::
-
-        ---
-
-        :::warning Attention — ne pas confondre redondance et répétition intentionnelle!
-        Parfois, deux instructions se ressemblent mais **ne sont pas identiques** : elles ne peuvent donc pas être sorties du bloc.
-        ```python showLineNumbers executable
-        # ✅ Ce n'est PAS de la redondance, car les messages sont différents!
-        ph = 4.2
-
-        if ph < 7:
-            print(f"Le pH de {ph} indique une solution acide.")
-        else:
-            print(f"Le pH de {ph} indique une solution basique ou neutre.")
-        ```
-        Ici, les deux `print` contiennent du texte différent. Ils doivent rester dans leurs blocs respectifs.
-        :::
-
-        ---
-
-        ## 2️⃣ Avec des boucles
-
-        :::info Un bloc copié-collé? Une boucle!
-        Si vous copiez-collez un bloc d'instructions en changeant seulement quelques valeurs, c'est le signe qu'il faut utiliser une **boucle**.
-        :::
-
-        ---
-
-        :::danger ⚠️ Le code redondant
-        Voici un programme qui affiche les informations de trois étudiants. Le bloc d'instructions est répété trois fois, seules les valeurs changent :
-        ```python showLineNumbers executable
-        print("Étudiant #1")
-        print("Nom : Félix")
-        print("Note : 72")
-        print()
-
-        print("Étudiant #2")
-        print("Nom : Dayron")
-        print("Note : 91")
-        print()
-
-        print("Étudiant #3")
-        print("Nom : Léa")
-        print("Note : 58")
-        print()
-        ```
-        Ce code fonctionne, mais il est difficile à maintenir : ajouter un 4e étudiant oblige à copier-coller un nouveau bloc. Et si le format d'affichage change, il faut modifier trois endroits!
-        :::
-
-        ---
-
-        :::note Étape 1 : Identifier ce qui change
-        En observant les trois blocs, on remarque que seules trois choses varient d'un bloc à l'autre :
-        - Le **numéro** de l'étudiant (`#1`, `#2`, `#3`)
-        - Le **nom** (`Félix`, `Dayron`, `Léa`)
-        - La **note** (`72`, `91`, `58`)
-
-        Le numéro correspond simplement à la position dans la liste (index `0`, `1`, `2`), donc on peut le calculer automatiquement avec `i + 1`.<br />
-        On regroupe les noms et les notes dans des **listes parallèles** :
-        ```python showLineNumbers executable
-        noms  = ["Félix", "Dayron", "Léa"]
-        notes = [72, 91, 58]
-        ```
-        :::
-
-        ---
-
-        :::tip ✅ Étape 2 : Remplacer la répétition par une boucle
-        Maintenant qu'on a les données dans des listes, une seule boucle suffit pour traiter tous les étudiants :
-        ```python showLineNumbers executable
-        noms  = ["Félix", "Dayron", "Léa"]
-        notes = [72, 91, 58]
-
-        nb_elements = len(noms)
-        for i in range(nb_elements):
-            print(f"Étudiant #{i + 1}")
-            print(f"Nom : {noms[i]}")
-            print(f"Note : {notes[i]}")
-            print()
-        ```
-        Le résultat affiché est **identique** à la version redondante, mais le code est bien plus court et plus facile à maintenir.
-
-        💡 Ici, on garde `range(len())` parce qu'on a besoin de la **position** pour le numéro (`i + 1`). À la [rencontre 9](/cours/rencontre9?onglet=enumerate), `enumerate()` permettra d'écrire la même boucle sans `[i]`.
-        :::
-
-        ---
-
-        :::info L'avantage clé : la flexibilité
-        Pour ajouter un 4e étudiant, on n'ajoute qu'**un élément dans chaque liste** et la boucle s'adapte automatiquement grâce à `len()` :
-        ```python showLineNumbers executable
-        noms  = ["Félix", "Dayron", "Léa", "Tristan"]
-        notes = [72, 91, 58, 83]
-
-        nb_elements = len(noms)
-        for i in range(nb_elements):
-            print(f"Étudiant #{i + 1}")
-            print(f"Nom : {noms[i]}")
-            print(f"Note : {notes[i]}")
-            print()
-        ```
-        👉 Le corps de la boucle n'a pas changé d'une seule ligne. C'est la puissance de combiner les listes et les boucles!
-        :::
-
-        ---
-
-        :::tip 🧭 Méthode : remplacer une répétition par une boucle
-        1. **Repérer** le bloc d'instructions qui se répète.
-        2. **Identifier ce qui change** d'une répétition à l'autre (les valeurs, le numéro, le nombre d'éléments…).
-        3. Mettre ces valeurs dans une **liste**, ou les **calculer** à partir de `i` (comme `i + 1` pour le numéro).
-        4. Écrire la **boucle**, avec le bloc commun à l'intérieur.
-
-        Vérifiez ensuite que le résultat affiché est **identique** à celui de la version répétitive.
-        :::
-
-
-        <Feedback surveyId="Rencontre #5 - DRY" />
-
     </TabItem>
 
     <TabItem value="trace" label="Trace">
@@ -2359,6 +2764,58 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
                 ---
 
+                ::::info Exercice - Dictionnaires - Dictionnaire imbriqué
+                📁 Utilisez le fichier `r05_dictionnaires_imbrique.py` pour votre réponse.
+
+                Les données de température d'une journée d'une ville sont stockées sous forme de dictionnaire.
+
+                ```python showLineNumbers
+                info = {
+                    "lieu": "Raccoon City",
+                    "date": "2025-07-12",
+                    "temperatures_C": {
+                        "Matin": 18.2,
+                        "Midi": 22.5,
+                        "Après-midi": 24.1,
+                        "Soir": 20.3
+                    }
+                }
+                ```
+
+                Écrivez un programme qui :
+
+                1. Affiche le lieu et la date en en-tête.
+                2. Affiche chaque moment de la journée avec sa température, alignés en colonnes.
+                3. Calcule et affiche la température moyenne.
+
+                Le résultat doit correspondre exactement au format suivant (y compris les espaces, les lignes vides et les indentations) :
+                ```
+                Températures à Raccoon City le 2025-07-12
+
+                    Matin       : 18.2 °C
+                    Midi        : 22.5 °C
+                    Après-midi  : 24.1 °C
+                    Soir        : 20.3 °C
+
+                Température moyenne : 21.28 °C
+                ```
+
+                :::tip Indice - Accès au dictionnaire imbriqué
+                Pour accéder aux températures, utilisez `info['temperatures_C']`. C'est lui-même un dictionnaire que vous pouvez parcourir avec `.items()`.
+                :::
+
+                :::tip Indice - Alignement
+                Consultez l'[aide-mémoire sur les f-strings](/aidememoire/f-string) pour les options de formatage permettant d'aligner du texte sur une largeur fixe.
+                :::
+
+                :::note Notions visées
+                Dictionnaires imbriqués, accès par clé, `.items()`, calcul de moyenne, alignement avec f-strings
+                :::
+
+                ::::
+
+                ---
+
                 ## ✏️ Exercices sur papier
 
                 <DocumentationInterdite />
@@ -2425,6 +2882,42 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
                 :::note Notions visées
                 Boucle `for` sur une liste, `if`/`else`, variable accumulatrice, f-string
+                :::
+
+                ::::
+
+                ---
+
+                ::::info Exercice - Prédire le résultat avec un dictionnaire
+
+                Écrivez sur papier ce qui sera affiché dans la console par l'exécution du code ci-dessous.
+
+                **N'exécutez pas le code avant d'avoir terminé vos réponses !**
+
+                ```python showLineNumbers
+                joueur = {
+                    "pseudo": "Sakura99",
+                    "score": 4200,
+                    "niveau": 12,
+                    "inventaire": ["clé", "herbe verte"]
+                }
+
+                joueur["score"] = joueur["score"] + 300
+                joueur["inventaire"].append("ruban encreur")
+                joueur["region"] = "QC"
+
+                print(joueur["pseudo"])
+                print(joueur["score"])
+                print("niveau" in joueur)
+                print("clé" in joueur)
+                print(len(joueur))
+                print(joueur["inventaire"])
+                ```
+
+                📁 Utilisez le fichier `r05_comprehension_dict.py` pour valider votre réponse en exécutant le code.
+
+                :::note Notions visées
+                Dictionnaires (`dict`), accès par clé, modification d'une valeur, ajout d'une nouvelle clé, liste comme valeur, opérateur `in`, fonction `len()`
                 :::
 
                 ::::

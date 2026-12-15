@@ -2,7 +2,8 @@ import type { Questionnaire } from "@site/src/components/ValidationConnaissances
 import { CONSIGNES_SORTIE, l } from "./commun";
 
 /**
- * Auto-validation des connaissances — Rencontre 3 (fonctions, portée et tuples).
+ * Auto-validation des connaissances — Rencontre 3 (fonctions, portée, tuples et ensembles).
+ * Les questions sur les ensembles viennent de R09, adaptées sans boucle (`for` n'est vu qu'en R05).
  *
  * Questions reprises du formulaire Google R03, plus les questions sur les tuples
  * (auparavant dans le formulaire R09), adaptées sans boucle puisque `for` n'est vu qu'en R05.
@@ -11,7 +12,7 @@ import { CONSIGNES_SORTIE, l } from "./commun";
  */
 const questionnaire: Questionnaire = {
   id: "r03",
-  titre: "Rencontre 3 · Fonctions, portée et tuples",
+  titre: "Rencontre 3 · Fonctions, portée, tuples et set",
   seuilReussite: 90,
   consignes: CONSIGNES_SORTIE,
   questions: [
@@ -328,6 +329,123 @@ print(c, end=" ")
       ],
     },
 
+    // ─────────────────────────────────────────────────────────────── Ensembles (set)
+    {
+      id: "liste-vs-set",
+      notion: "Liste ou ensemble (set) : doublons",
+      lien: "?onglet=set",
+      justification: l(
+        "Vérifie les différences entre une liste et un ensemble :",
+        "",
+        "- une liste accepte les doublons, un ensemble **non** (`add` d'un élément déjà présent ne change rien) ;",
+        "- `remove` retire l'élément dans les deux cas.",
+      ),
+      variantes: [
+        {
+          code: `
+l1 = ["a", "b", "c"]
+e1 = {"a", "b", "c"}
+l1.append("a")
+e1.add("a")
+l1.remove("b")
+e1.remove("b")
+print(len(l1), end=" ")
+print(len(e1), end=" ")
+`,
+          reponse: "3 2",
+          explication: l(
+            "1. Liste : `[\"a\", \"b\", \"c\"]` → `append(\"a\")` → `[\"a\", \"b\", \"c\", \"a\"]` → `remove(\"b\")` → `[\"a\", \"c\", \"a\"]` : 3 éléments.",
+            "2. Ensemble : `add(\"a\")` ne change rien (`\"a\"` y est déjà) → `remove(\"b\")` → `{\"a\", \"c\"}` : 2 éléments.",
+            "3. Affichage : `3 2`.",
+          ),
+        },
+      ],
+    },
+    {
+      id: "not-in",
+      notion: "Tester l'absence avec not in",
+      lien: "?onglet=set",
+      justification: l(
+        "Vérifie que vous savez utiliser `in` et `not in` pour tester si un élément est **présent** ou **absent**",
+        "d'un ensemble : le résultat est un booléen (`True` ou `False`).",
+      ),
+      variantes: [
+        {
+          code: `
+e1 = {2, 3, 4}
+print(1 not in e1, end=" ")
+print(3 not in e1, end=" ")
+print(4 in e1, end=" ")
+`,
+          reponse: "True False True",
+          explication: l(
+            "1. `1` n'est pas dans `e1` : `1 not in e1` → `True`.",
+            "2. `3` est dans `e1` : `3 not in e1` → `False`.",
+            "3. `4` est dans `e1` : `4 in e1` → `True`.",
+            "4. Affichage : `True False True`.",
+          ),
+        },
+      ],
+    },
+    {
+      id: "set-doublons",
+      notion: "Convertir une liste en ensemble",
+      lien: "?onglet=set",
+      justification: l(
+        "Vérifie que vous savez que `set(liste)` **élimine les doublons** : c'est une façon simple de",
+        "compter les valeurs **distinctes** d'une liste.",
+      ),
+      variantes: [
+        {
+          code: `
+l1 = [1,2,3]
+l1.append(2)
+l1.append(3)
+l1.append(4)
+e1 = set(l1)
+print(len(e1), end=" ")
+`,
+          reponse: "4",
+          explication: l(
+            "1. Après les `append` : `l1 = [1, 2, 3, 2, 3, 4]` (6 éléments).",
+            "2. `set(l1)` → `{1, 2, 3, 4}` : les doublons disparaissent.",
+            "3. `len(e1)` → `4`.",
+          ),
+        },
+      ],
+    },
+    {
+      id: "set-operations",
+      notion: "Intersection (&) et différence (-) d'ensembles",
+      lien: "?onglet=set",
+      justification: l(
+        "Vérifie que vous connaissez les opérations sur les ensembles :",
+        "",
+        "- `e1 & e2` : les éléments présents dans **les deux** ensembles ;",
+        "- `e2 - e1` : les éléments de `e2` qui ne sont **pas** dans `e1`.",
+        "",
+        "`sorted()` retourne les éléments dans une liste triée : l'affichage ne dépend donc pas de l'ordre de l'ensemble.",
+      ),
+      variantes: [
+        {
+          code: `
+e1 = {1,2,3}
+e2 = {2,3,4}
+e3 = {3,4,5}
+print(sorted(e1 & e2 & e3), end=" ")
+print(sorted(e1 & e2), end=" ")
+print(sorted(e2 - e1), end=" ")
+`,
+          reponse: "[3] [2, 3] [4]",
+          explication: l(
+            "1. `e1 & e2 & e3` → seul `3` est dans les trois ensembles → `[3]`.",
+            "2. `e1 & e2` → `{2, 3}` → `[2, 3]`.",
+            "3. `e2 - e1` → les éléments de `e2` absents de `e1` → `[4]`.",
+            "4. Affichage : `[3] [2, 3] [4]`.",
+          ),
+        },
+      ],
+    },
     // ─────────────────────────────────────────────────────────────── Portée
     {
       id: "portee-locale",

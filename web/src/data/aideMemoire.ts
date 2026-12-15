@@ -53,6 +53,7 @@ export const SUGGESTIONS: Readonly<Record<string, string>> = {
     "fonctions"
   ),
   ...tous("rencontre3", ["tuple"], "listes"),
+  ...tous("rencontre3", ["set"], "dict-set"),
   ...tous("rencontre3", ["comments"], "bases"),
   ...tous("rencontre4", ["expressions", "if", "elif", "else", "comparaison", "imbrication", "match"], "conditions"),
   ...tous("rencontre4", ["exceptions-validation"], "erreurs"),
@@ -60,6 +61,7 @@ export const SUGGESTIONS: Readonly<Record<string, string>> = {
   ...tous("rencontre4", ["while"], "boucles"),
   ...tous("rencontre4", ["trace"], "outils"),
   ...tous("rencontre5", ["for", "zip", "forif", "forfor", "break"], "boucles"),
+  ...tous("rencontre5", ["dict"], "dict-set"),
   ...tous("rencontre5", ["input"], "fstring"),
   ...tous("rencontre5", ["try-except"], "erreurs"),
   ...tous("rencontre5", ["DRY"], "fonctions"),
@@ -67,9 +69,8 @@ export const SUGGESTIONS: Readonly<Record<string, string>> = {
   ...tous("rencontre9", ["enumerate"], "boucles"),
   ...tous("rencontre9", ["compacte"], "conditions"),
   ...tous("rencontre9", ["listcomp"], "listes"),
-  ...tous("rencontre9", ["set", "dict"], "dict-set"),
+  ...tous("rencontre9", ["fichier", "texte", "csv", "json"], "fichiers"),
   ...tous("rencontre9", ["matplotlib"], "matplotlib"),
-  ...tous("rencontre10", ["fichier", "texte", "csv", "json"], "fichiers"),
   ...tous(
     "rencontre10",
     ["numpy", "numpy-tableaux", "numpy-vectorise", "numpy-bornes", "numpy-conditions", "restructurer-sauvegarder"],

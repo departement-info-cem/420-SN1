@@ -2,7 +2,8 @@ import type { Questionnaire } from "@site/src/components/ValidationConnaissances
 import { CONSIGNES_SORTIE, l } from "./commun";
 
 /**
- * Auto-validation des connaissances — Rencontre 5 (for, zip et try/except).
+ * Auto-validation des connaissances — Rencontre 5 (for, zip, dictionnaires et try/except).
+ * Les questions sur les dictionnaires viennent de R09.
  *
  * Questions reprises du formulaire Google R05 (celles sur `while` et l'affectation composée
  * sont passées en R04), plus celle sur `raise` / `try/except` (auparavant dans le formulaire R04).
@@ -11,7 +12,7 @@ import { CONSIGNES_SORTIE, l } from "./commun";
  */
 const questionnaire: Questionnaire = {
   id: "r05",
-  titre: "Rencontre 5 · For, zip et try/except",
+  titre: "Rencontre 5 · For, zip, dict et try/except",
   seuilReussite: 90,
   consignes: CONSIGNES_SORTIE,
   questions: [
@@ -247,6 +248,234 @@ print("z", end=" ")
             "4. `mystere(4)` : 4 < 5, donc `raise ValueError(\"4 est invalide\")` : la fonction s'arrête, `print(m / 2)` n'est pas exécuté.",
             "5. Dans le `try`, `print(\"c\")` est **sauté** : on va directement au `except`, qui affiche le message `4 est invalide`.",
             "6. Affiche `z`. Affichage : `a 5.0 b 4 est invalide z`.",
+          ),
+        },
+      ],
+    },
+    // ─────────────────────────────────────────────────────────────── Dictionnaires (dict)
+    {
+      id: "dict-values-keys",
+      notion: "Parcourir les valeurs et les clés d'un dictionnaire",
+      lien: "?onglet=dict",
+      justification: l(
+        "Vérifie que vous distinguez `d.values()` (les valeurs) et `d.keys()` (les clés).",
+        "Un dictionnaire conserve l'ordre dans lequel les clés ont été ajoutées.",
+      ),
+      variantes: [
+        {
+          code: `
+d = {"a": 1, "b": 2, "c": 3}
+
+for x in d.values():
+    print(x, end=" ")
+
+for x in d.keys():
+    print(x, end=" ")
+`,
+          reponse: "1 2 3 a b c",
+          explication: l(
+            "1. `d.values()` → 1, 2, 3.",
+            "2. `d.keys()` → a, b, c.",
+            "3. Affichage : `1 2 3 a b c`.",
+          ),
+        },
+      ],
+    },
+    {
+      id: "dict-modification",
+      notion: "Modifier et ajouter des clés d'un dictionnaire",
+      lien: "?onglet=dict",
+      justification: l(
+        "Vérifie que vous savez que `d[cle] = valeur` **remplace** la valeur si la clé existe déjà,",
+        "et **ajoute** une nouvelle paire sinon. `len(d)` compte le nombre de clés.",
+      ),
+      variantes: [
+        {
+          code: `
+d = {"a": 1, "b": 2, "c": 3}
+d["b"] = 3
+d["d"] = 1
+
+s = 0
+n = len(d)
+for v in d.values():
+    s += v
+print(s, end=" ")
+print(n, end=" ")
+print(s/n, end=" ")
+`,
+          reponse: "8 4 2.0",
+          explication: l(
+            "1. `d[\"b\"] = 3` remplace la valeur de `\"b\"` ; `d[\"d\"] = 1` ajoute une clé.",
+            "2. `d` vaut `{\"a\": 1, \"b\": 3, \"c\": 3, \"d\": 1}` : `n = 4`.",
+            "3. Somme des valeurs : 1 + 3 + 3 + 1 = `8`.",
+            "4. `s / n` → 8 / 4 = `2.0` (la division `/` donne un `float`).",
+            "5. Affichage : `8 4 2.0`.",
+          ),
+        },
+      ],
+    },
+    {
+      id: "dict-items",
+      notion: "Parcourir un dictionnaire avec items()",
+      lien: "?onglet=dict",
+      justification: l(
+        "Vérifie que vous savez parcourir les paires clé-valeur avec `for k, v in d.items()` :",
+        "à chaque tour, `k` reçoit la clé et `v` la valeur (déballage du tuple `(clé, valeur)`).",
+      ),
+      variantes: [
+        {
+          code: `
+d = {"a": 1, "b": 2, "c": 3}
+
+for k, v in d.items():
+    if v % 2 == 1:
+        print("i", end=" ")
+    else:
+        print("p", end=" ")
+        print(k, end=" ")
+        print(v, end=" ")
+`,
+          reponse: "i p b 2 i",
+          explication: l(
+            "1. `(\"a\", 1)` : 1 est impair → affiche `i`.",
+            "2. `(\"b\", 2)` : 2 est pair → affiche `p`, puis la clé `b` et la valeur `2`.",
+            "3. `(\"c\", 3)` : impair → affiche `i`.",
+            "4. Affichage : `i p b 2 i`.",
+          ),
+        },
+      ],
+    },
+    {
+      id: "dict-structures-len",
+      notion: "Dictionnaire dont les valeurs sont des collections",
+      lien: "?onglet=dict",
+      justification: l(
+        "Vérifie que vous savez qu'une valeur de dictionnaire peut être une liste, un dictionnaire ou un",
+        "ensemble, et que `len()` compte alors **ses** éléments. `set()` crée un ensemble vide.",
+      ),
+      variantes: [
+        {
+          code: `
+d = {
+    "a": [(1, 2), (3, 4), (5, 6)],
+    "b": [(7, 8), (5, 6), (1, 2)],
+    "c": {"a": 1, "b": 2},
+    "e": set()
+}
+
+for x in d.values():
+    print(len(x), end=" ")
+`,
+          reponse: "3 3 2 0",
+          explication: l(
+            "1. `d[\"a\"]` : une liste de 3 tuples → `3`.",
+            "2. `d[\"b\"]` : une liste de 3 tuples → `3`.",
+            "3. `d[\"c\"]` : un dictionnaire de 2 clés → `2`.",
+            "4. `d[\"e\"]` : un ensemble vide → `0`.",
+            "5. Affichage : `3 3 2 0`.",
+          ),
+        },
+      ],
+    },
+    {
+      id: "dict-tuples-in",
+      notion: "Dictionnaire de listes de tuples et opérateur in",
+      lien: "?onglet=dict",
+      justification: l(
+        "Vérifie que vous savez parcourir la liste associée à une clé, tester si un tuple est présent dans",
+        "une autre liste avec `in` (les deux tuples doivent être **identiques**), puis lire un élément du tuple.",
+      ),
+      variantes: [
+        {
+          code: `
+d = {
+    "a" : [(1,2),(3,4),(5,6)],
+    "b" : [(7,8),(5,6),(1,2)]
+}
+
+for x in d["a"]:
+    if x in d["b"]:
+        print(x[1], end=" ")
+`,
+          reponse: "2 6",
+          explication: l(
+            "1. On parcourt les tuples de `d[\"a\"]` : `(1, 2)`, `(3, 4)`, `(5, 6)`.",
+            "2. `(1, 2)` est dans `d[\"b\"]` → affiche son élément d'indice 1 : `2`.",
+            "3. `(3, 4)` n'y est pas → rien.",
+            "4. `(5, 6)` y est → affiche `6`. Affichage : `2 6`.",
+          ),
+        },
+      ],
+    },
+    {
+      id: "dict-imbrique",
+      notion: "Dictionnaire imbriqué",
+      lien: "?onglet=dict",
+      justification: l(
+        "Vérifie que vous savez enchaîner les accès dans des structures imbriquées : `d[\"b\"][\"b2\"][1]` lit",
+        "la clé `\"b\"`, puis la clé `\"b2\"` du dictionnaire obtenu, puis l'élément d'indice 1 du tuple.",
+      ),
+      variantes: [
+        {
+          code: `
+d = {
+    "a": 1,
+    "b": {
+        "b1": [1,3,5],
+        "b2": ("a", "b")
+    },
+    "c": 4.5
+}
+c = d["b"]
+
+print(d["b"]["b2"][1], end=" ")
+
+for x in d.keys():
+    print(x, end=" ")
+
+for x in c["b1"]:
+    print(x, end=" ")
+`,
+          reponse: "b a b c 1 3 5",
+          explication: l(
+            "1. `d[\"b\"]` → le dictionnaire intérieur ; `[\"b2\"]` → `(\"a\", \"b\")` ; `[1]` → `b`.",
+            "2. Les clés de `d` : `a b c`.",
+            "3. `c` désigne `d[\"b\"]`, donc `c[\"b1\"]` → `[1, 3, 5]` → affiche `1 3 5`.",
+            "4. Affichage : `b a b c 1 3 5`.",
+          ),
+        },
+      ],
+    },
+    {
+      id: "liste-de-dict",
+      notion: "Liste de dictionnaires",
+      lien: "?onglet=dict",
+      justification: l(
+        "Vérifie que vous savez parcourir une liste de dictionnaires, puis les clés de chacun, et additionner",
+        "seulement les valeurs dont la clé fait partie d'une liste de clés recherchées.",
+      ),
+      variantes: [
+        {
+          code: `
+l = [{"a":4,"b":3},{"b":3},{"c":2},{"d":1}]
+c = ["b", "c"]
+
+s = 0
+for item in l:
+    for k in item.keys():
+        if k in c :
+            s += item[k]
+
+print(s, end=" ")
+`,
+          reponse: "8",
+          explication: l(
+            "1. `{\"a\": 4, \"b\": 3}` : seule la clé `\"b\"` est recherchée → `s = 3`.",
+            "2. `{\"b\": 3}` → `s = 6`.",
+            "3. `{\"c\": 2}` → `s = 8`.",
+            "4. `{\"d\": 1}` : `\"d\"` n'est pas recherchée → `s` reste `8`.",
+            "5. Affichage : `8`.",
           ),
         },
       ],

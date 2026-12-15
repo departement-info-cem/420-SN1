@@ -1133,6 +1133,15 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         melange = ["Alice", 42, 3.14, True]
         ```
 
+        Une liste peut aussi être **vide** : elle ne contient encore aucun élément. On la crée avec des crochets vides `[]`, ou avec la fonction `list()` :
+        ```python showLineNumbers executable
+        mesures = []        # liste vide
+        resultats = list()  # liste vide aussi
+        print(mesures)      # Affiche []
+        print(resultats)    # Affiche []
+        ```
+        Les deux écritures donnent exactement le même résultat. On remplit ensuite la liste avec `append()` (voir la section « Ajouter des éléments », plus bas).
+
         :::note-nt
         👀 Dans les commentaires `# Affiche ...` de cet onglet, on écrit **exactement** ce que Python affiche : un élément texte seul s'affiche **sans guillemets** (`Mario`), mais une liste s'affiche avec des guillemets **simples** autour de ses textes (`['Link', 'Kirby']`). \
         C'est aussi ce que vous devez écrire dans la colonne *affichage* d'une trace.
@@ -1242,7 +1251,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         print(heros)  # Affiche ['Mario', 'Link', 'Kirby', 'Sonic', 'Pikachu']
         ```
 
-        `append()` est particulièrement utile pour **construire une liste progressivement** à partir d'une liste vide :
+        `append()` est particulièrement utile pour **construire une liste progressivement** à partir d'une liste vide (`[]` ou `list()`) :
         ```python showLineNumbers executable
         ma_liste = []
         ma_liste.append("Mario")

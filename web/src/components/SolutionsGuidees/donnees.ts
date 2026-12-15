@@ -136,7 +136,7 @@ export const solutionsGuidees: SolutionsRencontre[] = [
   },
   {
     rencontre: 3,
-    titre: "⚙️ Fonctions, portée et tuples",
+    titre: "⚙️ Fonctions, portée, tuples et set",
     sections: [
       {
         icone: "🔨",
@@ -195,6 +195,12 @@ export const solutionsGuidees: SolutionsRencontre[] = [
             titre: "Une question de nanosecondes",
             url: "/pdf/r03_nanosecondes_solutionnaire.pdf",
             format: "pdf",
+          },
+          {
+            id: "r03-manipulation-d-ensembles",
+            titre: "Manipulation d'ensembles",
+            url: "https://youtu.be/jstmXBGThvc",
+            format: "video",
           },
         ],
       },
@@ -274,7 +280,7 @@ export const solutionsGuidees: SolutionsRencontre[] = [
   },
   {
     rencontre: 5,
-    titre: "🔄 For, zip et try/except",
+    titre: "🔄 For, zip, dict et try/except",
     sections: [
       {
         icone: "✏️",
@@ -352,6 +358,12 @@ export const solutionsGuidees: SolutionsRencontre[] = [
             url: "https://youtu.be/pb4GzKBia7Y",
             format: "video",
           },
+          {
+            id: "r05-dictionnaires-dictionnaire-imbrique",
+            titre: "Dictionnaires - Dictionnaire imbriqué",
+            url: "https://youtu.be/PhXHA-D7-Z4",
+            format: "video",
+          },
         ],
       },
       {
@@ -370,7 +382,7 @@ export const solutionsGuidees: SolutionsRencontre[] = [
   },
   {
     rencontre: 9,
-    titre: "📊 Graphiques, set et dict",
+    titre: "📊 Fichiers et graphiques",
     sections: [
       {
         icone: "🔨",
@@ -401,15 +413,15 @@ export const solutionsGuidees: SolutionsRencontre[] = [
             format: "video",
           },
           {
-            id: "r09-manipulation-d-ensembles",
-            titre: "Manipulation d'ensembles",
-            url: "https://youtu.be/jstmXBGThvc",
+            id: "r09-fichiers-texte",
+            titre: "Fichiers texte",
+            url: "https://youtu.be/Jc071AG2s_w",
             format: "video",
           },
           {
-            id: "r09-dictionnaires-dictionnaire-imbrique",
-            titre: "Dictionnaires - Dictionnaire imbriqué",
-            url: "https://youtu.be/PhXHA-D7-Z4",
+            id: "r09-fichier-json",
+            titre: "Fichier JSON",
+            url: "https://youtu.be/ZL2nV_RlE50",
             format: "video",
           },
           {
@@ -454,7 +466,7 @@ export const solutionsGuidees: SolutionsRencontre[] = [
   },
   {
     rencontre: 10,
-    titre: "🗂 Fichiers, 🔢 NumPy",
+    titre: "🔢 NumPy et simulation",
     sections: [
       {
         icone: "🔨",
@@ -494,18 +506,6 @@ export const solutionsGuidees: SolutionsRencontre[] = [
             id: "r10-manipulation-et-aleatoire",
             titre: "Manipulation et aléatoire",
             url: "https://youtu.be/sMtGszzDnKU",
-            format: "video",
-          },
-          {
-            id: "r10-fichier-json",
-            titre: "Fichier JSON",
-            url: "https://youtu.be/ZL2nV_RlE50",
-            format: "video",
-          },
-          {
-            id: "r10-fichiers-texte",
-            titre: "Fichiers texte",
-            url: "https://youtu.be/Jc071AG2s_w",
             format: "video",
           },
         ],

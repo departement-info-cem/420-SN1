@@ -9,7 +9,7 @@ import { CONSIGNES_SORTIE, l } from "./commun";
  */
 const questionnaire: Questionnaire = {
   id: "r10",
-  titre: "Rencontre 10 · Fichiers et NumPy",
+  titre: "Rencontre 10 · NumPy et simulation",
   seuilReussite: 90,
   consignes: CONSIGNES_SORTIE,
   questions: [

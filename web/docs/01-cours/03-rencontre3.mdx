@@ -1,6 +1,6 @@
 ---
-title: 3 - ⚙️ Fonctions, portée et tuples
-description: Fonction, Paramètres, Retour, Tuple, Portée, DRY, Commentaires, Modules, Pile d'appels
+title: 3 - ⚙️ Fonctions, portée, tuples et set
+description: Fonction, Paramètres, Retour, Tuple, Set, Portée, DRY, Commentaires, Modules, Pile d'appels
 hide_table_of_contents: true
 ---
 
@@ -17,6 +17,7 @@ import RappelIndentation from '@site/docs/_components/RappelIndentation.mdx';
 import DocumentationInterdite from '@site/docs/_components/DocumentationInterdite.mdx';
 import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/MessageSolutionsGuidees";
 import Feedback from "../../src/components/Feedback";
+import AideMemoireSet from '@site/docs/_components/AideMemoireSet.mdx';
 import TraceInteractive from "@site/src/components/TraceInteractive";
 import { traceAvecFonction, traceAvecFonctionsAvecParametres } from "@site/src/data/traces/r03";
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
@@ -701,6 +702,9 @@ import validationR03 from "@site/src/data/validations/r03";
 
         🔎 Lisez la dernière ligne : `NoneType` est le type de `None`. Quand vous voyez `NoneType` dans une erreur, demandez-vous : **« Ai-je oublié un `return`? »**
 
+        ♻️ **Besoin du résultat plusieurs fois?** Rangez-le dans une variable plutôt que de rappeler la fonction avec les mêmes arguments : `resultat = double(5)`, puis utilisez `resultat` autant de fois que nécessaire. \
+        Ce sera encore plus important dans les boucles (voir l'onglet [**DRY**](/cours/rencontre5?onglet=DRY#appel-repete) de la rencontre 5).
+
         ::::
 
         ---
@@ -987,6 +991,301 @@ import validationR03 from "@site/src/data/validations/r03";
 
         <Feedback surveyId="Rencontre #3 - Tuple" />
     </TabItem>
+
+    <TabItem value="set" label="Set">
+
+        :::info Introduction aux ensembles
+
+        Un ensemble (`set`) est une collection **non ordonnée** d'éléments **uniques**. \
+        Contrairement à une liste, un ensemble ne peut pas contenir de doublons et ses éléments n'ont pas d'index.
+
+        On l'utilise quand l'ordre n'a pas d'importance et qu'on veut garantir qu'un élément n'apparaît qu'une seule fois, \
+        ou effectuer des opérations mathématiques comme l'union, l'intersection et la différence.
+
+        :::
+
+        ---
+
+        :::info Créer un ensemble
+
+        On crée un ensemble avec des accolades `{}` et des valeurs séparées par des virgules :
+
+        ```python showLineNumbers
+        heros = {"Peach", "Link", "Kirby"}
+        ```
+
+        :::
+
+        ---
+
+        :::warning Créer un ensemble vide
+
+        `{}` crée un dictionnaire (une autre collection, vue à la [rencontre 5](/cours/rencontre5?onglet=dict)), pas un ensemble. \
+        Pour créer un ensemble vide, il faut utiliser `set()` :
+
+        ```python showLineNumbers
+        heros = set()
+        ```
+
+        :::
+
+        ---
+
+        :::info Ajouter un élément
+
+        On utilise `.add()` pour ajouter un élément. Si l'élément est déjà présent, il ne sera pas ajouté en double :
+
+        ```python showLineNumbers
+        heros = {"Peach", "Link", "Kirby"}
+        heros.add("Kirby")   # Ignoré, déjà présent
+        heros.add("Yoshi")   # Ajouté
+        print(heros)         # Résultat possible : {"Yoshi", "Kirby", "Peach", "Link"}
+        print(heros)         # Résultat possible : {"Link", "Peach", "Yoshi", "Kirby"}
+        ```
+
+        L'ordre des éléments peut varier d'un `print` à l'autre. Un ensemble ne garantit aucun ordre précis.
+
+        :::
+
+        ---
+
+        ::::info Supprimer un élément
+
+        On utilise `remove()` pour supprimer un élément d'un ensemble :
+
+        ```python showLineNumbers
+        heros = {"Peach", "Yoshi", "Kirby"}
+        heros.remove("Yoshi")
+        print(heros)  # {"Peach", "Kirby"} (ordre variable)
+        ```
+
+
+        ::::
+
+        ---
+
+        :::info Vérifier la présence d'un élément
+
+        On peut vérifier si un élément est dans un ensemble avec `in` :
+
+        ```python showLineNumbers executable
+        nombres = {1, 2, 3, 4, 5}
+
+        print(3 in nombres)  # True
+        print(9 in nombres)  # False
+        ```
+
+        👉 La vérification avec `in` est particulièrement rapide sur un ensemble, plus que sur une liste.
+
+        :::
+
+        ---
+
+        :::info Compter les éléments
+
+        On peut obtenir le nombre d'éléments d'un ensemble avec `len()` :
+
+        ```python showLineNumbers executable
+        nombres = {1, 2, 3, 4, 5}
+
+        print(len(nombres))  # 5
+        ```
+
+        :::
+
+        ---
+
+        :::info Convertir un ensemble en liste
+
+        Pour convertir un ensemble en une liste, il suffit d'appeler la fonction `list()` en passant l'ensemble en paramètre.
+        ```python showLineNumbers executable
+        mon_ensemble = {1, 2, 3, 4}
+        ma_liste = list(mon_ensemble)
+        print(f"Ma liste : {ma_liste}") # Ma liste : [1, 2, 3, 4] (ordre variable)
+        ```
+        :::
+
+        ---
+
+        :::info Convertir une liste en ensemble
+        Pour convertir une liste en un ensemble, il suffit d'appeler la fonction `set()` en passant la liste en paramètre.
+        ```python showLineNumbers executable
+        ma_liste = [1, 2, 2, 3, 4]
+        mon_ensemble = set(ma_liste)
+        print(f"Mon ensemble : {mon_ensemble}")  # Mon ensemble : {1, 2, 3, 4} (ordre variable)
+        ```
+        On remarque que les doublons de la liste ont été automatiquement supprimés lors de la conversion en ensemble.\
+        Cette propriété est très utile pour éliminer les répétitions d'une liste.
+        :::
+
+        ---
+
+        :::info Union, intersection et différence
+
+        On peut combiner deux ensembles avec des opérateurs mathématiques :
+
+        ```python showLineNumbers executable
+        groupe_a = {1, 2, 3}
+        groupe_b = {3, 4, 5}
+        ```
+
+        **Union `|`** : tous les éléments des deux ensembles réunis, sans doublons. Comme si on fusionnait deux groupes en retirant les répétitions.
+        ```python showLineNumbers
+        print(groupe_a | groupe_b)  # {1, 2, 3, 4, 5}
+        ```
+
+        **Intersection `&`** : uniquement les éléments présents dans les **deux** ensembles à la fois. Ce qu'ils ont en commun.
+        ```python showLineNumbers
+        print(groupe_a & groupe_b)  # {3}
+        ```
+
+        **Différence `-`** : les éléments qui sont dans le premier ensemble mais **pas** dans le second. Ce que le premier a en exclusivité.
+        ```python showLineNumbers
+        print(groupe_a - groupe_b)  # {1, 2}
+        ```
+
+        <img src={require('/img/cours/SetUnionIntersectionDifference.png').default} width="50%"/>
+
+        :::
+
+        ---
+
+        :::danger L'ordre des éléments n'est pas garanti!
+
+        Contrairement aux listes, un ensemble ne conserve aucun ordre. \
+        Avec `print(heros)`, les éléments peuvent apparaître dans un ordre différent à chaque exécution :
+
+        ```
+        # Exécution 1 :
+        {'Kirby', 'Peach', 'Yoshi'}
+
+        # Exécution 2 :
+        {'Yoshi', 'Kirby', 'Peach'}
+
+        # Exécution 3 :
+        {'Peach', 'Yoshi', 'Kirby'}
+        ```
+
+        C'est la même chose quand on parcourt un ensemble avec une boucle `for` ([rencontre 5](/cours/rencontre5?onglet=for)) : l'ordre des tours n'est pas garanti.
+
+        Si l'ordre est important, on utilise une **liste** plutôt qu'un ensemble.
+
+        :::
+
+        ---
+
+        :::danger Erreurs possibles avec les ensembles
+
+        **`KeyError`** Se produit lorsqu'on tente de **supprimer** un élément absent avec `remove()` :
+        ```python
+        heros = {"Peach", "Yoshi", "Kirby"}
+        heros.remove("Pikachu")  # ❌ KeyError: 'Pikachu'
+        ```
+
+        Pour éviter cette erreur, on utilise `discard()`, qui ne fait rien si l'élément est absent :
+        ```python
+        heros.discard("Pikachu")  # Ne fait rien si absent
+        ```
+
+        À la [rencontre 4](/cours/rencontre4?onglet=if), on pourra aussi vérifier d'abord avec `if "Pikachu" in heros:`.
+
+        :::
+
+        ---
+
+        :::tip Utilisations courantes des ensembles
+        Les ensembles sont très utiles pour :
+        - **Éliminer les doublons** d'une liste (convertir une liste en ensemble supprime automatiquement les répétitions).
+        - **Vérifier rapidement** si un élément est présent dans une collection (plus rapide qu'une liste).
+        - **Effectuer des opérations mathématiques** sur des groupes de données : union, intersection, différence.
+        :::
+
+        ---
+
+
+        :::tip ✍️ À vous de prédire
+
+        Chaque question part des deux ensembles ci-dessous. Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        ```python showLineNumbers
+        especes_a = {"loup", "lynx", "renard"}
+        especes_b = {"renard", "orignal", "lynx"}
+        ```
+
+        ⚠️ Un ensemble ne garantit aucun ordre : pour les ensembles affichés, **l'ordre des éléments n'a pas d'importance**.
+
+        <Question numero={1}>
+
+        ```python
+        especes_a.add("loup")
+        especes_a.add("ours")
+        print(len(especes_a))
+        ```
+
+        <Reponse activite="r03-set-predire" numero={1}>
+
+            `4` : `"loup"` est déjà dans l'ensemble, il n'est donc pas ajouté une 2e fois. Seul `"ours"` s'ajoute.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        print("orignal" in especes_a)
+        ```
+
+        <Reponse activite="r03-set-predire" numero={2}>
+
+            `False` : l'orignal est seulement dans `especes_b`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        print(especes_a & especes_b)
+        ```
+
+        <Reponse activite="r03-set-predire" numero={3}>
+
+            `{'lynx', 'renard'}` (dans n'importe quel ordre) : l'intersection garde les espèces présentes dans **les deux** ensembles.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        print(especes_b - especes_a)
+        ```
+
+        <Reponse activite="r03-set-predire" numero={4}>
+
+            `{'orignal'}` : la différence garde ce qui est dans `especes_b` **mais pas** dans `especes_a`.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
+        ---
+
+        :::note AIDE-MÉMOIRE : ensembles
+
+        <AideMemoireSet />
+
+        :::
+
+        <Feedback surveyId="Rencontre #3 - Ensemble (set)" />
+    </TabItem>
+
 
     <TabItem value="portee" label="Portée">
 
@@ -2611,6 +2910,74 @@ import validationR03 from "@site/src/data/validations/r03";
 
                 ---
 
+                ::::info Exercice - Manipulation d'ensembles
+                📁 Utilisez le fichier `r03_ensembles.py` pour votre réponse.
+
+                Les ensembles (`set`) permettent de stocker des éléments uniques et d'effectuer des opérations mathématiques comme l'union, l'intersection ou la différence.
+
+                À partir des ensembles suivants :
+
+                ```python showLineNumbers
+                ensemble1 = {1, 2, 3, 4, 5}
+                ensemble2 = {4, 5, 6, 7, 8}
+                ```
+
+                Vous devez créer **3 nouveaux ensembles** et compléter **1 cas de conversion**.
+
+                Pour les cas 1 à 3, utilisez les **opérations ensemblistes** (union, intersection et différence) pour obtenir les résultats demandés.
+
+                - Chaque résultat doit être obtenu par **une seule opération entre `ensemble1` et `ensemble2`**.
+                - Vous devez déterminer quelle opération convient à chaque cas.
+                - Vous ne devez pas modifier les ensembles de départ ni construire les résultats élément par élément (avec `add()`, `remove()`, etc.).
+
+                Pour le cas 4, utilisez les conversions appropriées pour éliminer les doublons et obtenir une liste triée.
+
+                <br/>
+
+                ##### 🧩 CAS À COMPLÉTER
+
+                1. <i>Résultat attendu : \{1, 2, 3, 4, 5, 6, 7, 8}</i>
+
+                2. <i>Résultat attendu : \{4, 5}</i>
+
+                3. <i>Résultat attendu : \{1, 2, 3}</i>
+
+                4. La liste suivante contient des doublons. Convertissez-la en ensemble pour les supprimer, puis obtenez une liste triée.
+                   ```python
+                   mesures = [3, 7, 3, 1, 7, 9, 1, 5]
+                   ```
+                   <i>Résultat attendu : [1, 3, 5, 7, 9]</i>
+
+                :::tip Indice
+                La fonction `sorted()` retourne une liste triée à partir d'un ensemble.
+                :::
+
+                <br/>
+
+                ##### ✅ FORMAT ATTENDU
+
+                Pour les cas 1 à 3, utilisez le format suivant :
+
+                ```python showLineNumbers
+                casX = ensemble1 ... ensemble2  # Remplacez les "..." par l'opérateur approprié
+                print(casX)
+                ```
+
+                Pour le cas 4 :
+
+                ```python showLineNumbers
+                cas4 = ...  # Conversion et tri
+                print(cas4)
+                ```
+
+                :::note Notions visées
+                Ensembles (`set`), union, intersection, différence, conversion de types et tri avec `sorted()`.
+                :::
+
+                ::::
+
+                ---
+
                 ## ✏️ Exercices sur papier
 
                 <DocumentationInterdite />
@@ -2639,6 +3006,38 @@ import validationR03 from "@site/src/data/validations/r03";
 
                 :::note Notions visées
                 Définition de fonction, paramètres, `return`, opérateurs arithmétiques (`**`), `round()` / format à 2 décimales
+                :::
+
+                ::::
+
+                ---
+
+                ::::info Exercice - Prédire le résultat avec des ensembles
+
+                Écrivez sur papier ce qui sera affiché dans la console par l'exécution du code ci-dessous.
+
+                **N'exécutez pas le code avant d'avoir terminé vos réponses !**
+
+                ⚠️ Un ensemble ne garantit aucun ordre : pour les ensembles affichés, **l'ordre des éléments n'a pas d'importance**. Par exemple, `{'C', 'G'}` et `{'G', 'C'}` sont la même réponse.
+
+                ```python showLineNumbers
+                virus_a = {"T", "G", "Uroboros"}
+                virus_b = {"G", "C", "Las Plagas"}
+
+                virus_a.add("T")
+                virus_a.add("C")
+
+                print(len(virus_a))
+                print("Uroboros" in virus_b)
+                print(virus_a & virus_b)
+                print(virus_a - virus_b)
+                print(virus_a | virus_b)
+                ```
+
+                📁 Utilisez le fichier `r03_comprehension_set.py` pour valider votre réponse en exécutant le code.
+
+                :::note Notions visées
+                Ensembles (`set`), unicité des éléments, `add()`, `len()`, opérateur `in`, union, intersection, différence
                 :::
 
                 ::::

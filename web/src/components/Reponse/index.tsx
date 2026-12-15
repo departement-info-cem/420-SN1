@@ -13,7 +13,7 @@ const FORMAT_ACTIVITE = /^r[0-9]{2}-[a-z0-9-]{1,60}$/;
 
 interface Props {
   /**
-   * Identifiant fixe de l'activité « À vous de prédire » : rNN-onglet-sujet (ex. « r10-texte-predire »).
+   * Identifiant fixe de l'activité « À vous de prédire » : rNN-onglet-sujet (ex. « r09-texte-predire »).
    * Les deux chiffres donnent la rencontre. Ne jamais le changer une fois publié : le journal s'en sert.
    */
   activite: string;
@@ -57,7 +57,7 @@ function marquerOuverte(cle: string): void {
  *
  * Utilisation dans un MDX :
  *
- *     <Reponse activite="r10-texte-predire" numero={1}>
+ *     <Reponse activite="r09-texte-predire" numero={1}>
  *
  *     `B` seulement : la 2e ouverture en mode `"w"` efface le `A`.
  *
