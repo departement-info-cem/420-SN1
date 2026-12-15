@@ -2425,6 +2425,14 @@ import validationR11 from "@site/src/data/validations/r11";
 
                 <DocumentationAutorisee />
 
+                :::tip 🎯 Ce qui est évalué à l'examen et au TP2
+                Les questions Pandas de l'examen et du TP2 reprennent les mêmes gestes que ces exercices : **filtrer** (une ou deux conditions), **trier puis garder les *n* premiers**, **compter** et **calculer une statistique après un filtre**. Prenez dès maintenant les habitudes demandées à l'examen :
+                - filtrez, triez et calculez **avec Pandas**, sans boucle;
+                - utilisez une boucle **seulement pour afficher** les résultats (une ligne par nom);
+                - n'écrivez **aucun résultat en dur** : tout doit être calculé à partir des données;
+                - produisez un affichage **exactement** identique au résultat attendu.
+                :::
+
                 ::::info Exercice - Analyse : Modèles de véhicules
                 📁 Utilisez le fichier `r11_modeles_vehicules.py` pour votre réponse.
 
@@ -2435,57 +2443,35 @@ import validationR11 from "@site/src/data/validations/r11";
                 Attention : si vous l'avez téléchargé plus d'une fois, il peut s'appeler `mpg_dataset (1).csv`, ce qui n'est **pas** le même nom pour Python.
                 :::
 
-                :::tip 🔍 Explorer les données avant de coder
-                Avant d'écrire du code, prenez le temps d'**explorer le fichier CSV** : double-cliquez dessus dans PyCharm et utilisez le mode **Data** en bas de l'éditeur pour voir les colonnes, trier et filtrer les données ([voir l'astuce dans l'onglet Explorer](/cours/rencontre11?onglet=pandas#explorer-csv-pycharm)). Cela vous aidera à comprendre ce que contient chaque colonne et à valider vos résultats.
+                :::info 🚗 Le fichier mpg_dataset.csv
+                Ce fichier regroupe 398 modèles de voitures des années 1970 à 1982. Chaque ligne est un modèle, décrit par 9 colonnes :
+
+                | Colonne | Contenu | Valeurs possibles |
+                |---|---|---|
+                | `mpg` | consommation, en milles par gallon : **plus c'est élevé, plus la voiture est économe** | de `9.0` à `46.6` |
+                | `cylinders` | nombre de cylindres du moteur | `3`, `4`, `5`, `6`, `8` |
+                | `displacement` | cylindrée du moteur (pouces cubes) | ex. `307.0` |
+                | `horsepower` | puissance (chevaux), vide pour 6 modèles | de `46.0` à `230.0` |
+                | `weight` | poids (livres) | de `1613` à `5140` |
+                | `acceleration` | temps pour passer de 0 à 60 milles à l'heure (secondes) : **plus c'est élevé, plus la voiture est lente** | de `8.0` à `24.8` |
+                | `model_year` | année du modèle, sur 2 chiffres | de `70` à `82` |
+                | `origin` | région d'origine | `"usa"`, `"japan"`, `"europe"` |
+                | `name` | nom du modèle | ex. `"toyota corolla 1200"` |
+
+                Les valeurs de texte sont **en anglais** et **en minuscules** (`"japan"`, pas `"Japon"`) : un filtre doit utiliser exactement ces valeurs.
                 :::
 
-                **Exploration**
-
-                1. Chargez les données dans un *DataFrame*.
-                2. Affichez le résumé technique avec `info()` (types, valeurs manquantes, taille).
-                3. Affichez les types de données de chaque colonne avec `dtypes`.
-                4. Affichez les statistiques descriptives avec `describe()`.
-
-                Résultat attendu pour `dtypes` :
-                ```
-                mpg             float64
-                cylinders         int64
-                displacement    float64
-                horsepower      float64
-                weight            int64
-                acceleration    float64
-                model_year        int64
-                origin              str
-                name                str
-                dtype: object
-                ```
-
-                Résultat attendu pour `describe()` :
-                ```
-                              mpg   cylinders  displacement  horsepower       weight  acceleration  model_year
-                count  398.000000  398.000000    398.000000  392.000000   398.000000    398.000000  398.000000
-                mean    23.514573    5.454774    193.425879  104.469388  2970.424623     15.568090   76.010050
-                std      7.815984    1.701004    104.269838   38.491160   846.841774      2.757689    3.697627
-                min      9.000000    3.000000     68.000000   46.000000  1613.000000      8.000000   70.000000
-                25%     17.500000    4.000000    104.250000   75.000000  2223.750000     13.825000   73.000000
-                50%     23.000000    4.000000    148.500000   93.500000  2803.500000     15.500000   76.000000
-                75%     29.000000    8.000000    262.000000  126.000000  3608.000000     17.175000   79.000000
-                max     46.600000    8.000000    455.000000  230.000000  5140.000000     24.800000   82.000000
-                ```
+                1. Chargez les données dans un *DataFrame*. Avant de coder la suite, explorez le fichier en mode **Data** de PyCharm ([voir l'astuce dans l'onglet Explorer](/cours/rencontre11?onglet=pandas#explorer-csv-pycharm)) ou avec `head()` : quelles colonnes contient-il, et quelles valeurs y sont inscrites?
 
                 **Filtrage et tri**
 
-                4. Filtrez et affichez les modèles japonais ayant une accélération de 19.4 et plus.
-
-                :::note 🔁 Besoin de parcourir le DataFrame
-                Le filtre retourne un nouveau *DataFrame*, mais pour afficher chaque modèle sur sa propre ligne (avec `    - ` devant), il faut le **parcourir**. Si une seule colonne est nécessaire (ici `name`), on peut boucler directement sur cette colonne avec `for nom in df_filtre["name"]:`. Si plusieurs colonnes sont nécessaires (comme à la question suivante), on utilise plutôt `for index, row in df_filtre.iterrows():` et on accède aux valeurs avec `row["colonne"]`. Voir l'onglet [**Parcourir**](/cours/rencontre11?onglet=pandasparcourir).
-                :::
+                2. Filtrez et affichez les modèles japonais ayant une accélération de 19.4 et plus.
 
                 :::warning ⚠️ Observez les données avant d'écrire un filtre
                 Comment savoir qu'une voiture est **japonaise** selon ce fichier? Quelle colonne contient cette information, et quelle valeur exacte y est inscrite? \
                 Un filtre ne fonctionne que si le **nom de la colonne** et la **valeur** recherchée correspondent exactement à ce qui se trouve dans le fichier (orthographe, langue, majuscules/minuscules). Par exemple, `"Japon"`, `"Japanese"` et `"JAPAN"` sont trois valeurs différentes pour Python. Si la valeur ne correspond à rien, le filtre ne génère **aucune erreur** : il retourne simplement un *DataFrame* vide.
 
-                Avant de coder, ouvrez le CSV en mode **Data** ou affichez les valeurs possibles d'une colonne avec `df["colonne"].unique()`.
+                Avant de coder, ouvrez le CSV en mode **Data** ou affichez les valeurs possibles d'une colonne avec `df["colonne"].unique().tolist()`.
                 :::
 
                 Résultat attendu :
@@ -2496,7 +2482,7 @@ import validationR11 from "@site/src/data/validations/r11";
                     - datsun 210 mpg
                 ```
 
-                5. Filtrez et affichez les 5 voitures avec le plus de horsepower.
+                3. Affichez les 5 voitures avec le plus de horsepower.
 
                 Résultat attendu :
                 ```
@@ -2510,15 +2496,36 @@ import validationR11 from "@site/src/data/validations/r11";
 
                 **Comptage**
 
-                6. Affichez le nombre de voitures japonaises avec un poids supérieur à 2500.
+                4. Affichez le nombre de voitures japonaises avec un poids supérieur à 2500.
 
                 Résultat attendu :
                 ```
                 Le nombre de voitures japonaises avec un poids supérieur à 2500 : 17
                 ```
 
+                **Statistiques**
+
+                5. Affichez la consommation moyenne (`mpg`) des voitures japonaises, avec 2 décimales.
+
+                Résultat attendu :
+                ```
+                La consommation moyenne des voitures japonaises : 30.45 mpg
+                ```
+
+                **Combiner**
+
+                6. Affichez le nom et la consommation (`mpg`) des 3 voitures européennes les plus économes (celles qui ont le `mpg` le plus élevé).
+
+                Résultat attendu :
+                ```
+                Les 3 voitures européennes les plus économes :
+                    - vw rabbit c (diesel) : 44.3 mpg
+                    - vw pickup : 44.0 mpg
+                    - vw dasher (diesel) : 43.4 mpg
+                ```
+
                 :::note Notions visées
-                Pandas, chargement CSV `read_csv()`, `info()`, `dtypes`, `describe()`, filtrage booléen, tri `sort_values()`, comptage
+                Pandas, chargement CSV `read_csv()`, filtrage booléen avec deux conditions (`&`), tri `sort_values()` et `head()`, parcours pour afficher, comptage avec `len()`, statistique après un filtre (`mean()`), combinaison filtre → tri → `head()` → parcours
                 :::
 
                 ::::
@@ -2530,29 +2537,11 @@ import validationR11 from "@site/src/data/validations/r11";
 
                 Téléchargez le fichier <a href={useBaseUrl('/ressources/csv/Turing.csv')} download="Turing.csv">Turing.csv</a> et placez-le dans le même dossier que votre script. Il contient tous les gagnants du Prix Turing.
 
-                **Exploration**
-
                 1. Chargez les données dans un *DataFrame*.
-                2. Affichez le nombre de lignes et de colonnes du *DataFrame* ainsi que la liste de ses colonnes.
-
-                Résultat attendu :
-                ```
-                Dimensions : (79, 4)
-                Colonnes   : ['year', 'laureate', 'contribution', 'affiliation']
-                ```
-
-                **Comptage**
-
-                3. Affichez le nombre total de lauréats.
-
-                Résultat attendu :
-                ```
-                Nombre total de lauréats : 79
-                ```
 
                 **Filtrage**
 
-                4. Affichez les lauréats dont la contribution contient le mot `'intelligence'`.
+                2. Affichez les lauréats dont la contribution contient le mot `'intelligence'`.
 
                 Résultat attendu :
                 ```
@@ -2563,32 +2552,7 @@ import validationR11 from "@site/src/data/validations/r11";
                     - Raj Reddy
                 ```
 
-                5. Affichez les lauréats affiliés à MIT **ou** Stanford.
-
-                Résultat attendu :
-                ```
-                Lauréats affiliés à MIT ou Stanford :
-                    - Marvin Minsky (MIT)
-                    - John McCarthy (Stanford University)
-                    - Donald E. Knuth (Stanford University)
-                    - Robert W. Floyd (Stanford University)
-                    - Fernando J. Corbató (MIT)
-                    - Edward A. Feigenbaum (Stanford University)
-                    - Douglas C. Engelbart (Stanford Research Institute (SRI))
-                    - Ronald L. Rivest (MIT)
-                    - Barbara H. Liskov (MIT)
-                    - Shafi Goldwasser (MIT / Weizmann Institute)
-                    - Silvio Micali (MIT)
-                    - Michael Stonebraker (MIT)
-                    - Whitfield Diffie (Stanford / Sun Microsystems)
-                    - Martin E. Hellman (Stanford University)
-                    - Tim Berners-Lee (CERN / W3C / MIT)
-                    - John L. Hennessy (Stanford University)
-                    - Patrick M. Hanrahan (Stanford University / Pixar)
-                    - Jeffrey D. Ullman (Stanford University)
-                ```
-
-                6. Affichez les lauréats ayant reçu le prix entre 1980 et 1990 inclusivement.
+                3. Affichez les lauréats ayant reçu le prix entre 1980 et 1990 inclusivement.
 
                 Résultat attendu :
                 ```
@@ -2608,23 +2572,11 @@ import validationR11 from "@site/src/data/validations/r11";
                     - 1990 : Fernando J. Corbató
                 ```
 
-                7. Affichez les 5 lauréats les plus récents.
+                **Transformation et comptage**
 
-                Résultat attendu :
-                ```
-                Les 5 lauréats les plus récents :
-                    - 2024 : Richard S. Sutton
-                    - 2024 : Andrew G. Barto
-                    - 2023 : Avi Wigderson
-                    - 2022 : Robert M. Metcalfe
-                    - 2021 : Jack J. Dongarra
-                ```
+                4. Créez une nouvelle colonne `decennie` en appliquant la formule `(year // 10) * 10` utilisant la colonne `year` (ex. 1986 → 1980, 2023 → 2020).
 
-                **Statistiques**
-
-                8. Créez une nouvelle colonne `decennie` en appliquant la formule `(year // 10) * 10` utilisant la colonne `year` (ex. 1986 → 1980, 2023 → 2020).
-
-                9. Affichez le nombre de lauréats de chaque décennie, de la plus ancienne (1960) à la plus récente (2020).
+                5. Affichez le nombre de lauréats de chaque décennie, de la plus ancienne (1960) à la plus récente (2020).
 
                 :::note 💡 Notions utiles
                 - Une boucle `for` sur `range(1960, 2030, 10)` donne chaque décennie : 1960, 1970, …, 2020.
@@ -2643,8 +2595,17 @@ import validationR11 from "@site/src/data/validations/r11";
                     - 2020s : 7 lauréats
                 ```
 
+                **Statistiques**
+
+                6. Affichez le nombre d'affiliations différentes parmi les lauréats.
+
+                Résultat attendu :
+                ```
+                Nombre d'affiliations différentes : 52
+                ```
+
                 :::note Notions visées
-                Pandas, dimensions (`shape`), liste des colonnes, filtrage par texte `str.contains()`, conditions multiples (`|`), tri, création de nouvelle colonne, filtre dans une boucle et comptage avec `len()`
+                Pandas, filtrage par texte `str.contains()`, filtre sur une plage de valeurs (`&`), création de nouvelle colonne, filtre dans une boucle et comptage avec `len()`, valeurs distinctes avec `nunique()`
                 :::
 
                 ::::
@@ -2655,6 +2616,22 @@ import validationR11 from "@site/src/data/validations/r11";
                 📁 Utilisez le fichier `r11_statistiques_sous_ensemble.py` pour votre réponse.
 
                 Téléchargez le fichier <a href={useBaseUrl('/ressources/csv/tips_dataset.csv')} download="tips_dataset.csv">tips_dataset.csv</a> et placez-le dans le même dossier que votre script.
+
+                :::info 🍽️ Le fichier tips_dataset.csv
+                Ce fichier regroupe 244 repas servis dans un restaurant. Chaque ligne est un repas (une table), décrit par 7 colonnes :
+
+                | Colonne | Contenu | Valeurs possibles |
+                |---|---|---|
+                | `total_bill` | montant total de la facture ($) | ex. `16.99` |
+                | `tip` | pourboire laissé ($) | ex. `1.01` |
+                | `sex` | sexe de la personne qui a payé | `"Female"`, `"Male"` |
+                | `smoker` | table fumeurs ou non | `"Yes"`, `"No"` |
+                | `day` | jour du repas | `"Thur"`, `"Fri"`, `"Sat"`, `"Sun"` |
+                | `time` | moment du repas | `"Lunch"` (dîner), `"Dinner"` (souper) |
+                | `size` | nombre de personnes à la table | de `1` à `6` |
+
+                Les valeurs de texte sont **en anglais** et **abrégées** (`"Sat"`, pas `"Samedi"`) : un filtre doit utiliser exactement ces valeurs. Explorez le fichier en mode **Data** de PyCharm avant de coder.
+                :::
 
                 Pour chaque question, appliquez la recette de l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre) : **filtrez d'abord** les lignes concernées, sélectionnez la colonne, **puis** calculez la statistique (voir [**Une statistique sur une partie des données**](/cours/rencontre11?onglet=pandasgrouper)). Affichez les montants avec 2 décimales.
 
@@ -2667,33 +2644,17 @@ import validationR11 from "@site/src/data/validations/r11";
                 Facture moyenne le dimanche : 21.41 $
                 ```
 
-                3. Calculez et affichez le **total des pourboires** (`tip`) du souper (`"Dinner"`) et du dîner (`"Lunch"`).
+                3. Calculez et affichez la **taille moyenne du groupe** (`size`) pour chaque jour présent dans le fichier. Utilisez une boucle `for` sur les jours présents dans le fichier, obtenus avec `df["day"].unique().tolist()`, plutôt que d'écrire les jours en dur et de répéter le même code. Les jours sont alors donnés dans leur **ordre d'apparition** dans le fichier.
 
                 Résultat attendu :
                 ```
-                Total des pourboires au souper : 546.07 $
-                Total des pourboires au dîner : 185.51 $
-                ```
-
-                4. Calculez et affichez la **facture moyenne** des tables fumeurs (`smoker` vaut `"Yes"`) et non-fumeurs (`"No"`).
-
-                Résultat attendu :
-                ```
-                Facture moyenne des fumeurs : 20.76 $
-                Facture moyenne des non-fumeurs : 19.19 $
-                ```
-
-                5. Calculez et affichez la **taille moyenne du groupe** (`size`) pour chaque jour présent dans le fichier. Utilisez une boucle `for` sur la liste `["Thur", "Fri", "Sat", "Sun"]` plutôt que de répéter le même code 4 fois.
-
-                Résultat attendu :
-                ```
+                Taille moyenne du groupe le Sun : 2.84 personnes
+                Taille moyenne du groupe le Sat : 2.52 personnes
                 Taille moyenne du groupe le Thur : 2.45 personnes
                 Taille moyenne du groupe le Fri : 2.11 personnes
-                Taille moyenne du groupe le Sat : 2.52 personnes
-                Taille moyenne du groupe le Sun : 2.84 personnes
                 ```
 
-                6. Affichez le **nombre de repas** selon le sexe de la personne qui a payé (`sex`) avec `value_counts()`.
+                4. Affichez le **nombre de repas** selon le sexe de la personne qui a payé (`sex`) avec `value_counts()`.
 
                 Résultat attendu :
                 ```
@@ -2707,15 +2668,12 @@ import validationR11 from "@site/src/data/validations/r11";
                 Si toutes vos moyennes sont identiques (par exemple 19.79 $ pour chaque jour), c'est que vous avez calculé la statistique sur **tout** le *DataFrame* : le filtre a été oublié ou n'a pas été utilisé à l'étape suivante.
                 :::
 
-                En observant ces résultats, répondez aux questions suivantes :
+                En observant ces résultats :
                 - Le samedi ou le dimanche génère-t-il les factures les plus élevées?
-                - Le souper ou le dîner génère-t-il plus de pourboires au total? Pourquoi selon vous?
-                - Est-ce que les fumeurs dépensent plus en moyenne que les non-fumeurs?
                 - Quel jour vient-on en plus grand groupe? Est-ce cohérent avec la facture moyenne de ce jour?
-                - Les hommes ou les femmes paient-ils plus souvent l'addition dans ce jeu de données?
 
                 :::note Notions visées
-                Pandas, filtrage avant un calcul, statistiques (`mean`, `sum`), `value_counts()`, interprétation de résultats
+                Pandas, filtrage avant un calcul, statistiques (`mean`), boucle sur les valeurs uniques (`unique()`) avec un filtre, `value_counts()`
                 :::
 
                 ::::
@@ -2759,28 +2717,28 @@ import validationR11 from "@site/src/data/validations/r11";
 
                 **Nettoyage**
 
-                1. Affichez les lignes ne contenant **aucune valeur manquante**.
-
-                Résultat attendu :
-                ```
-                  prenom programme  session  note_finale  nb_absences
-                0    Léa    200.BA      3.0         78.0          2.0
-                2    Léa    200.BA      3.0         78.0          2.0
-                ```
-
-                2. Remplacez les valeurs manquantes comme suit, puis affichez le *DataFrame* corrigé :
-                    - `session` : remplacez par la **moyenne** des sessions
-                    - `note_finale` : remplacez par la **médiane** des notes
-                    - `nb_absences` : remplacez par `0`
+                1. Affichez les lignes où la **note finale** n'est pas manquante (les autres colonnes peuvent contenir des valeurs manquantes).
 
                 Résultat attendu :
                 ```
                     prenom programme  session  note_finale  nb_absences
                 0      Léa    200.BA      3.0         78.0          2.0
-                1   Mathis    200.BB      2.6         85.0          0.0
+                1   Mathis    200.BB      NaN         85.0          0.0
+                2      Léa    200.BA      3.0         78.0          2.0
+                4  Tristan    200.BA      NaN         91.0          NaN
+                5      NaN    200.BB      4.0         67.0          1.0
+                ```
+
+                2. Remplacez les notes finales manquantes par la **médiane** des notes, puis affichez le *DataFrame* corrigé.
+
+                Résultat attendu :
+                ```
+                    prenom programme  session  note_finale  nb_absences
+                0      Léa    200.BA      3.0         78.0          2.0
+                1   Mathis    200.BB      NaN         85.0          0.0
                 2      Léa    200.BA      3.0         78.0          2.0
                 3  Yasmine    200.BC      2.0         78.0          5.0
-                4  Tristan    200.BA      2.6         91.0          0.0
+                4  Tristan    200.BA      NaN         91.0          NaN
                 5      NaN    200.BB      4.0         67.0          1.0
                 6    Émile    200.BC      1.0         78.0          3.0
                 ```
@@ -2793,9 +2751,9 @@ import validationR11 from "@site/src/data/validations/r11";
                 ```
                     prenom programme  session  note_finale  nb_absences
                 0      Léa    200.BA      3.0         78.0          2.0
-                1   Mathis    200.BB      2.6         85.0          0.0
+                1   Mathis    200.BB      NaN         85.0          0.0
                 3  Yasmine    200.BC      2.0         78.0          5.0
-                4  Tristan    200.BA      2.6         91.0          0.0
+                4  Tristan    200.BA      NaN         91.0          NaN
                 5      NaN    200.BB      4.0         67.0          1.0
                 6    Émile    200.BC      1.0         78.0          3.0
                 ```
@@ -2811,18 +2769,8 @@ import validationR11 from "@site/src/data/validations/r11";
                 4  Tristan         91.0
                 ```
 
-                5. Affichez les 3 premières lignes et les colonnes `prenom`, `programme` et `session` du *DataFrame*.
-
-                Résultat attendu :
-                ```
-                   prenom programme  session
-                0     Léa    200.BA      3.0
-                1  Mathis    200.BB      2.6
-                3  Yasmine    200.BC      2.0
-                ```
-
                 :::note Notions visées
-                Création d'un *DataFrame* depuis un dictionnaire, valeurs manquantes `dropna()`, `fillna()`, `mean`/`median`, suppression de doublons `drop_duplicates()`, sélection de colonnes, `head()`
+                Création d'un *DataFrame* depuis un dictionnaire, valeurs manquantes `dropna(subset=...)`, `fillna()` avec la médiane, suppression de doublons `drop_duplicates()`, filtre puis sélection de colonnes
                 :::
 
                 ::::
@@ -2832,36 +2780,28 @@ import validationR11 from "@site/src/data/validations/r11";
                 ::::info Exercice - Visualisation : Pourboire par personne
                 📁 Utilisez le fichier `r11_pourboire_par_personne.py` pour votre réponse.
 
-                Téléchargez le fichier <a href={useBaseUrl('/ressources/csv/tips_dataset.csv')} download="tips_dataset.csv">tips_dataset.csv</a> et placez-le dans le même dossier que votre script.
+                Téléchargez le fichier <a href={useBaseUrl('/ressources/csv/tips_dataset.csv')} download="tips_dataset.csv">tips_dataset.csv</a> et placez-le dans le même dossier que votre script. C'est le même fichier que dans l'exercice « Statistiques sur une partie des données », où ses colonnes sont décrites.
 
                 **Transformation**
 
                 1. Chargez les données dans un *DataFrame*.
                 2. Créez une nouvelle colonne `tip_par_person` qui calcule le pourboire par personne (`tip` divisé par `size`).
-                3. Affichez les 5 premières lignes du *DataFrame* modifié.
-
-                Résultat attendu :
-                ```
-                   total_bill   tip     sex smoker  day    time  size  tip_par_person
-                0       16.99  1.01  Female     No  Sun  Dinner     2        0.505000
-                1       10.34  1.66    Male     No  Sun  Dinner     3        0.553333
-                2       21.01  3.50    Male     No  Sun  Dinner     3        1.166667
-                3       23.68  3.31    Male     No  Sun  Dinner     2        1.655000
-                4       24.59  3.61  Female     No  Sun  Dinner     4        0.902500
-                ```
 
                 **Visualisation**
 
-                4. Générez un histogramme de `tip_par_person` avec `bins=10` pour visualiser la distribution des pourboires par personne.
-                5. Générez un boxplot de `tip_par_person` regroupé par taille de groupe (`size`) pour voir comment le pourboire par personne varie selon la taille du groupe.
+                3. Tracez **deux nuages de points** avec `plt.scatter()` (un appel par groupe), avec la facture totale (`total_bill`) en x et le pourboire par personne (`tip_par_person`) en y :
+                    - les tables non-fumeurs (`smoker` vaut `"No"`) en `"steelblue"`;
+                    - les tables fumeurs (`smoker` vaut `"Yes"`) en `"red"`;
+                    - une légende identifiant les deux groupes, un titre et les étiquettes des axes.
+                4. Générez un boxplot de `tip_par_person` regroupé par taille de groupe (`size`) pour voir comment le pourboire par personne varie selon la taille du groupe.
 
                 Résultats attendus :
                 <Row>
                   <Column size={6}>
                     <div style={{ textAlign: "left" }}>
                       <img
-                        src={require('/img/cours/r11_exercice_2a.png').default}
-                        alt="Histogramme du pourboire par personne"
+                        src={require('/img/cours/r11_exercice_nuage_fumeurs.png').default}
+                        alt="Nuages de points du pourboire par personne selon la facture, fumeurs et non-fumeurs"
                         style={{ maxWidth: '100%', height: 'auto' }}
                       />
                     </div>
@@ -2879,10 +2819,10 @@ import validationR11 from "@site/src/data/validations/r11";
 
                 <br />
 
-                Voyez-vous des tendances intéressantes ? Par exemple, est-ce que le pourboire par personne augmente ou diminue avec la taille du groupe?
+                Voyez-vous des tendances intéressantes? Par exemple, est-ce que le pourboire par personne augmente ou diminue avec la taille du groupe?
 
                 :::note Notions visées
-                Pandas, création de colonne calculée, `head()`, visualisation (histogramme avec `bins`, boxplot par groupe)
+                Pandas, création de colonne calculée, filtre pour séparer deux groupes, visualisation (deux nuages de points avec légende, boxplot par groupe)
                 :::
 
                 ::::
@@ -2900,26 +2840,32 @@ import validationR11 from "@site/src/data/validations/r11";
 
                 ::::info Exercice - Écrire du code sans PyCharm
 
-                Sur papier, sans ordinateur, écrivez un code demandant à l'utilisateur de saisir un nombre. \
-                Tant que le nombre saisi est positif, le programme redemande de saisir un nouveau nombre. \
-                Lorsqu'un nombre saisi est négatif, le programme affiche tous les nombres saisis ainsi que leur somme. \
-                Le programme prend alors fin.
+                Sur papier, sans ordinateur, écrivez un programme qui parcourt la liste `nombres` ci-dessous **avec une boucle `while`**, du début vers la fin. \
+                Le programme garde chaque nombre parcouru dans une nouvelle liste, et **s'arrête au premier nombre négatif** (ce nombre est gardé lui aussi). \
+                Il affiche ensuite les nombres gardés ainsi que leur somme.
 
-                #### Exemple d'exécution
+                ```python
+                nombres = [20, 50, 10, -5, 30, 15]
+                ```
+
+                #### Résultat attendu
 
                 ```
-                Saisir un nombre : 20
-                Saisir un nombre : 50
-                Saisir un nombre : 10
-                Saisir un nombre : -5
-                Nombres saisis : [20, 50, 10, -5]
+                Nombres lus : [20, 50, 10, -5]
                 Somme : 75
                 ```
 
-                📁 Utilisez le fichier `r11_sans_pycharm.py` pour valider votre réponse à l'aide de **Pycharm**.
+                Votre programme doit fonctionner **peu importe la liste** : s'il n'y a aucun nombre négatif, il garde tous les nombres. Par exemple, avec `nombres = [8, 3, 12]`, il affiche :
+
+                ```
+                Nombres lus : [8, 3, 12]
+                Somme : 23
+                ```
+
+                📁 Utilisez le fichier `r11_sans_pycharm.py` pour valider votre réponse à l'aide de **PyCharm**.
 
                 :::note Notions visées
-                Boucle `while`, saisie utilisateur `input()`, accumulation dans une liste, calcul de somme
+                Boucle `while` avec une condition d'arrêt, parcours d'une liste par indice, accumulation dans une liste, calcul de somme, f-strings
                 :::
 
                 ::::
