@@ -121,50 +121,70 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Pour chaque fichier, devinez si son contenu est **lisible** ou **illisible** quand on l'ouvre dans le Bloc-notes.
 
-        1. `script.py`
+        <Question numero={1}>
 
-        <details>
-            <summary>Réponse 1</summary>
+        `script.py`
+
+
+        <Reponse activite="r10-fichier-deviner" numero={1}>
 
             **Lisible** : un script Python est un fichier texte. C'est d'ailleurs ce que vous écrivez dans PyCharm depuis le début de la session.
 
-        </details>
+        </Reponse>
 
-        2. `photo.jpg`
+        </Question>
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Question numero={2}>
+
+        `photo.jpg`
+
+
+        <Reponse activite="r10-fichier-deviner" numero={2}>
 
             **Illisible** : une image est un fichier binaire (la couleur de chaque pixel).
 
-        </details>
+        </Reponse>
 
-        3. `donnees.json`
+        </Question>
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Question numero={3}>
+
+        `donnees.json`
+
+
+        <Reponse activite="r10-fichier-deviner" numero={3}>
 
             **Lisible** : un fichier JSON est un fichier texte.
 
-        </details>
+        </Reponse>
 
-        4. `chanson.mp3`
+        </Question>
 
-        <details>
-            <summary>Réponse 4</summary>
+        <Question numero={4}>
+
+        `chanson.mp3`
+
+
+        <Reponse activite="r10-fichier-deviner" numero={4}>
 
             **Illisible** : un fichier audio est un fichier binaire (la vibration du son).
 
-        </details>
+        </Reponse>
 
-        5. `rapport.docx`
+        </Question>
 
-        <details>
-            <summary>Réponse 5</summary>
+        <Question numero={5}>
+
+        `rapport.docx`
+
+
+        <Reponse activite="r10-fichier-deviner" numero={5}>
 
             **Illisible** : un document Word contient du texte, mais il est enregistré avec sa mise en forme sous une forme codée. C'est donc un fichier binaire.
 
-        </details>
+        </Reponse>
+
+        </Question>
 
 
         :::
@@ -477,7 +497,8 @@ import validationR10 from "@site/src/data/validations/r10";
 
         Pour chaque programme, prédisez le contenu du fichier `test.txt` après l'exécution. Au départ, `test.txt` **n'existe pas**.
 
-        **1.**
+        <Question numero={1}>
+
         ```python
         with open("test.txt", "w", encoding="utf-8") as fichier:
             fichier.write("A\n")
@@ -485,14 +506,16 @@ import validationR10 from "@site/src/data/validations/r10";
             fichier.write("B\n")
         ```
 
-        <details>
-            <summary>Réponse 1</summary>
+        <Reponse activite="r10-texte-predire" numero={1}>
 
             `B` seulement : la 2e ouverture en mode `"w"` efface le `A`.
 
-        </details>
+        </Reponse>
 
-        **2.**
+        </Question>
+
+        <Question numero={2}>
+
         ```python
         with open("test.txt", "w", encoding="utf-8") as fichier:
             fichier.write("A\n")
@@ -500,39 +523,44 @@ import validationR10 from "@site/src/data/validations/r10";
             fichier.write("B\n")
         ```
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Reponse activite="r10-texte-predire" numero={2}>
 
             `A` puis `B`, sur deux lignes : le mode `"a"` ajoute à la fin sans effacer.
 
-        </details>
+        </Reponse>
 
-        **3.**
+        </Question>
+
+        <Question numero={3}>
+
         ```python
         with open("test.txt", "w", encoding="utf-8") as fichier:
             fichier.write("A")
             fichier.write("B")
         ```
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Reponse activite="r10-texte-predire" numero={3}>
 
             `AB`, sur une seule ligne : `write()` n'ajoute pas de saut de ligne.
 
-        </details>
+        </Reponse>
 
-        **4.**
+        </Question>
+
+        <Question numero={4}>
+
         ```python
         with open("test.txt", "w", encoding="utf-8") as fichier:
             print("A")
         ```
 
-        <details>
-            <summary>Réponse 4</summary>
+        <Reponse activite="r10-texte-predire" numero={4}>
 
             Le fichier est **vide** : `print()` affiche `A` à l'écran, mais n'écrit rien dans le fichier.
 
-        </details>
+        </Reponse>
+
+        </Question>
 
 
         :::
@@ -758,32 +786,44 @@ import validationR10 from "@site/src/data/validations/r10";
             experience = json.load(fichier)
         ```
 
-        1. `print(experience["tentative"])`
+        <Question numero={1}>
 
-        <details>
-            <summary>Réponse 1</summary>
+        `print(experience["tentative"])`
+
+
+        <Reponse activite="r10-json-predire" numero={1}>
 
             `3`
 
-        </details>
+        </Reponse>
 
-        2. `print(experience["reactifs"][1])`
+        </Question>
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Question numero={2}>
+
+        `print(experience["reactifs"][1])`
+
+
+        <Reponse activite="r10-json-predire" numero={2}>
 
             `NaOH` : l'indice `1` est le **2e** élément de la liste.
 
-        </details>
+        </Reponse>
 
-        3. `print(experience["reaction_observee"])`
+        </Question>
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Question numero={3}>
+
+        `print(experience["reaction_observee"])`
+
+
+        <Reponse activite="r10-json-predire" numero={3}>
 
             `True` : le `true` du fichier JSON redevient `True` en Python.
 
-        </details>
+        </Reponse>
+
+        </Question>
 
 
         :::
@@ -1363,6 +1403,85 @@ import validationR10 from "@site/src/data/validations/r10";
 
         ---
 
+        :::tip ✍️ À vous de prédire
+
+        Liste Python ou tableau NumPy? Sans exécuter le code, prédisez ce qu'affiche chaque programme, puis vérifiez dans PyCharm.
+
+        ```python showLineNumbers
+        import numpy as np
+        import math
+
+        mesures_liste = [2, 4, 6]
+        mesures_tab = np.array([2, 4, 6])
+        ```
+
+        <Question numero={1}>
+
+        ```python
+        print(mesures_liste * 2)
+        ```
+
+        <Reponse activite="r10-vectorise-predire" numero={1}>
+
+            `[2, 4, 6, 2, 4, 6]` : avec une **liste**, `* 2` **répète** la liste deux fois. Aucun calcul n'est fait sur les nombres.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        print(mesures_tab * 2)
+        ```
+
+        <Reponse activite="r10-vectorise-predire" numero={2}>
+
+            `[ 4  8 12]` : avec un **tableau NumPy**, `* 2` multiplie **chaque élément** par 2.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        print([1, 2] + [10, 20])
+        print(np.array([1, 2]) + np.array([10, 20]))
+        ```
+
+        <Reponse activite="r10-vectorise-predire" numero={3}>
+
+            ```
+            [1, 2, 10, 20]
+            [11 22]
+            ```
+            Avec des listes, `+` **colle** les deux listes bout à bout. Avec des tableaux NumPy, `+` **additionne** les éléments position par position.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        print(math.sqrt(mesures_tab))
+        ```
+
+        <Reponse activite="r10-vectorise-predire" numero={4}>
+
+            Une **erreur** : `TypeError: only 0-dimensional arrays can be converted to Python scalars`. \
+            `math.sqrt()` ne travaille que sur **une seule valeur**. Avec un tableau, il faut `np.sqrt(mesures_tab)`, qui donne `[1.41421356 2.         2.44948974]`.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
+        ---
+
         ::::note 📋 AIDE-MÉMOIRE : Calcul vectorisé
 
         <AideMemoireNumpyVectorise />
@@ -1524,32 +1643,44 @@ import validationR10 from "@site/src/data/validations/r10";
         b = np.array([6, 2, 3])
         ```
 
-        1. `np.maximum(t, 0)`
+        <Question numero={1}>
 
-        <details>
-            <summary>Réponse 1</summary>
+        `np.maximum(t, 0)`
+
+
+        <Reponse activite="r10-bornes-predire" numero={1}>
 
             `[0 2 8]` : `np.maximum()` impose un **minimum** de 0 : seul `-3` remonte à 0.
 
-        </details>
+        </Reponse>
 
-        2. `np.clip(t, 0, 5)`
+        </Question>
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Question numero={2}>
+
+        `np.clip(t, 0, 5)`
+
+
+        <Reponse activite="r10-bornes-predire" numero={2}>
 
             `[0 2 5]` : `-3` remonte à 0 et `8` redescend à 5.
 
-        </details>
+        </Reponse>
 
-        3. `np.minimum(a, b)`
+        </Question>
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Question numero={3}>
+
+        `np.minimum(a, b)`
+
+
+        <Reponse activite="r10-bornes-predire" numero={3}>
 
             `[4 2 1]` : à chaque position, la plus petite des deux valeurs (4 contre 6, 9 contre 2, 1 contre 3).
 
-        </details>
+        </Reponse>
+
+        </Question>
 
 
         :::
@@ -1929,6 +2060,85 @@ import validationR10 from "@site/src/data/validations/r10";
         Filtre `t[t > 0]` : le tableau résultant est **plus court** (seuls les éléments qui satisfont sont conservés). \
         `np.where()` : le tableau résultant a **la même longueur** (chaque élément reçoit une valeur selon la condition).
         :::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Des mesures de pH sont stockées dans un tableau NumPy. Sans exécuter le code, prédisez ce qu'affiche chaque programme, puis vérifiez dans PyCharm.
+
+        ```python showLineNumbers
+        import numpy as np
+
+        ph = np.array([6.5, 7.8, 5.2, 8.4, 7.0])
+        ```
+
+        <Question numero={1}>
+
+        ```python
+        masque = ph > 7
+        print(masque)
+        ```
+
+        <Reponse activite="r10-conditions-predire" numero={1}>
+
+            `[False  True False  True False]` : un masque contient un booléen **par élément**. `7.0 > 7` est faux : le pH de 7.0 n'est pas gardé.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        masque = ph > 7
+        print(ph[masque])
+        ```
+
+        <Reponse activite="r10-conditions-predire" numero={2}>
+
+            `[7.8 8.4]` : le masque garde seulement les éléments où il vaut `True`, dans leur ordre d'origine.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        print(np.sum(ph > 7))
+        ```
+
+        <Reponse activite="r10-conditions-predire" numero={3}>
+
+            `2` : chaque `True` compte pour 1 et chaque `False` pour 0. `np.sum()` d'un masque **compte** donc les éléments qui respectent la condition.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        print(ph[(ph > 6) & (ph < 8)])
+        print(ph[(ph > 6) | (ph < 8)])
+        ```
+
+        <Reponse activite="r10-conditions-predire" numero={4}>
+
+            ```
+            [6.5 7.8 7. ]
+            [6.5 7.8 5.2 8.4 7. ]
+            ```
+            Avec `&` (ET), les **deux** conditions doivent être vraies : on garde les pH entre 6 et 8. \
+            Avec `|` (OU), **une seule** suffit : ici, chaque pH est soit plus grand que 6, soit plus petit que 8, donc **tout** est gardé.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
 
         ---
 

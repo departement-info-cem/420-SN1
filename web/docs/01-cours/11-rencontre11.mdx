@@ -792,32 +792,44 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Sans exécuter le code, prédisez **quels éléments** (symboles) sont gardés. Vérifiez ensuite dans PyCharm.
 
-        1. `df[df["masse_atomique"] < 30]`
+        <Question numero={1}>
 
-        <details>
-            <summary>Réponse 1</summary>
+        `df[df["masse_atomique"] < 30]`
+
+
+        <Reponse activite="r11-filtrer-predire" numero={1}>
 
             `H`, `O`, `Na` : les masses 1.008, 15.999 et 22.99 sont inférieures à 30.
 
-        </details>
+        </Reponse>
 
-        2. `df[(df["etat"] == "Solide") | (df["famille"] == "Halogène")]`
+        </Question>
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Question numero={2}>
+
+        `df[(df["etat"] == "Solide") | (df["famille"] == "Halogène")]`
+
+
+        <Reponse activite="r11-filtrer-predire" numero={2}>
 
             `Na`, `Cl`, `Fe`, `Br` : les solides (Na, Fe) **ou** les halogènes (Cl, Br).
 
-        </details>
+        </Reponse>
 
-        3. `df[(df["point_fusion_C"] < 0) & (df["etat"] != "Gaz")]`
+        </Question>
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Question numero={3}>
+
+        `df[(df["point_fusion_C"] < 0) & (df["etat"] != "Gaz")]`
+
+
+        <Reponse activite="r11-filtrer-predire" numero={3}>
 
             `Br`, `Hg` : les deux liquides fondent sous 0 °C; les gaz sont exclus par la 2e condition.
 
-        </details>
+        </Reponse>
+
+        </Question>
 
 
         :::
@@ -1058,32 +1070,44 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Pour chaque instruction, quel élément se retrouve **en première ligne**?
 
-        1. `df.sort_values(by="electronegativite", ascending=False)`
+        <Question numero={1}>
 
-        <details>
-            <summary>Réponse 1</summary>
+        `df.sort_values(by="electronegativite", ascending=False)`
+
+
+        <Reponse activite="r11-trier-predire" numero={1}>
 
             L'**oxygène** (3.44), l'électronégativité la plus haute de l'extrait.
 
-        </details>
+        </Reponse>
 
-        2. `df.sort_values(by="symbole")`
+        </Question>
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Question numero={2}>
+
+        `df.sort_values(by="symbole")`
+
+
+        <Reponse activite="r11-trier-predire" numero={2}>
 
             L'**argon** : `"Ar"` vient en premier dans l'ordre alphabétique.
 
-        </details>
+        </Reponse>
 
-        3. `df.sort_values(by="point_fusion_C", ascending=False)`
+        </Question>
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Question numero={3}>
+
+        `df.sort_values(by="point_fusion_C", ascending=False)`
+
+
+        <Reponse activite="r11-trier-predire" numero={3}>
 
             Le **fer** (1538 °C), le point de fusion le plus élevé.
 
-        </details>
+        </Reponse>
+
+        </Question>
 
 
         :::
@@ -1345,6 +1369,71 @@ import validationR11 from "@site/src/data/validations/r11";
 
         ---
 
+        :::tip ✍️ À vous de prédire
+
+        On reprend l'extrait de 8 éléments (`df`). Sans exécuter le code, répondez à chaque question, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        `df["symbole"]` donne-t-il une **Series** ou un **DataFrame**?
+
+        <Reponse activite="r11-selectionner-predire" numero={1}>
+
+            Une **Series** : avec des crochets **simples** et un seul nom, on obtient la colonne elle-même (une seule série de valeurs).
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        `df[["symbole"]]` donne-t-il une **Series** ou un **DataFrame**?
+
+        <Reponse activite="r11-selectionner-predire" numero={2}>
+
+            Un **DataFrame** d'une seule colonne : avec des crochets **doubles**, on donne une **liste** de noms de colonnes, et on obtient toujours un tableau.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        df_liquides = df[df["etat"] == "Liquide"]
+        print(df_liquides["nom"].tolist()[0])
+        ```
+
+        <Reponse activite="r11-selectionner-predire" numero={3}>
+
+            `Brome` : le filtre garde le brome et le mercure, dans leur ordre d'origine. `.tolist()[0]` donne le **premier élément** de la liste.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        df_liquides = df[df["etat"] == "Liquide"]
+        print(df_liquides["nom"][0])
+        ```
+
+        <Reponse activite="r11-selectionner-predire" numero={4}>
+
+            Une **erreur** : `KeyError: 0`. \
+            Sur une Series, `[0]` cherche la ligne d'**index** 0 (l'hydrogène), et non la première position. Le filtre a retiré cette ligne : le brome et le mercure ont gardé leurs index 6 et 7. \
+            Pour le premier élément, il faut `.tolist()[0]`.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
+        ---
+
         ::::note 📋 AIDE-MÉMOIRE : Sélectionner dans un DataFrame
 
         <AideMemoirePandasSelectionner />
@@ -1439,47 +1528,59 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Sans exécuter le code, prédisez ce qui est affiché. Vérifiez ensuite dans PyCharm.
 
-        1. Combien de tours fait cette boucle?
-            ```python
-            df_liquides = df[df["etat"] == "Liquide"]
-            for index, row in df_liquides.iterrows():
-                print(row["nom"])
-            ```
+        <Question numero={1}>
 
-        <details>
-            <summary>Réponse 1</summary>
+        Combien de tours fait cette boucle?
+
+        ```python
+        df_liquides = df[df["etat"] == "Liquide"]
+        for index, row in df_liquides.iterrows():
+            print(row["nom"])
+        ```
+
+        <Reponse activite="r11-parcourir-predire" numero={1}>
 
             **2 tours** : le filtre garde 2 lignes (Brome et Mercure), donc la boucle fait un tour par ligne.
 
-        </details>
+        </Reponse>
 
-        2. Qu'affiche ce code?
-            ```python
-            for n in df_gaz["symbole"]:
-                print(n)
-            ```
+        </Question>
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Question numero={2}>
+
+        Qu'affiche ce code?
+
+        ```python
+        for n in df_gaz["symbole"]:
+            print(n)
+        ```
+
+        <Reponse activite="r11-parcourir-predire" numero={2}>
 
             `H`, `O`, `Cl` puis `Ar`, un par ligne : un tour par valeur de la colonne `symbole`.
 
-        </details>
+        </Reponse>
 
-        3. Qu'affiche ce code?
-            ```python
-            df_tries = df_gaz.sort_values(by="masse_atomique", ascending=False)
-            df_lourds = df_tries.head(2)
-            for index, row in df_lourds.iterrows():
-                print(row["nom"])
-            ```
+        </Question>
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Question numero={3}>
+
+        Qu'affiche ce code?
+
+        ```python
+        df_tries = df_gaz.sort_values(by="masse_atomique", ascending=False)
+        df_lourds = df_tries.head(2)
+        for index, row in df_lourds.iterrows():
+            print(row["nom"])
+        ```
+
+        <Reponse activite="r11-parcourir-predire" numero={3}>
 
             `Argon` puis `Chlore` : on trie d'abord (le plus lourd en premier), on garde 2 lignes, **puis** on parcourt.
 
-        </details>
+        </Reponse>
+
+        </Question>
 
 
         :::
@@ -1700,10 +1801,12 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Dans les réponses, `df` contient le fichier complet : `df = pd.read_csv("elements.csv")`.
 
-        1. Les noms des **halogènes**, en ordre alphabétique.
+        <Question numero={1}>
 
-        <details>
-            <summary>Réponse 1</summary>
+        Les noms des **halogènes**, en ordre alphabétique.
+
+
+        <Reponse activite="r11-ordre-jouer" numero={1}>
 
             ```python
             # Filtrer → Trier → Sélectionner
@@ -1711,12 +1814,16 @@ import validationR11 from "@site/src/data/validations/r11";
             # → Brome, Chlore, Fluor
             ```
 
-        </details>
+        </Reponse>
 
-        2. Le symbole et la masse des **5 métaux de transition les plus légers**.
+        </Question>
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Question numero={2}>
+
+        Le symbole et la masse des **5 métaux de transition les plus légers**.
+
+
+        <Reponse activite="r11-ordre-jouer" numero={2}>
 
             ```python
             # Filtrer → Trier (croissant) → head(5) → colonnes
@@ -1724,12 +1831,16 @@ import validationR11 from "@site/src/data/validations/r11";
             # → Sc, Ti, V, Cr, Mn
             ```
 
-        </details>
+        </Reponse>
 
-        3. Le nom et le point de fusion des **3 solides qui fondent à la plus basse température**.
+        </Question>
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Question numero={3}>
+
+        Le nom et le point de fusion des **3 solides qui fondent à la plus basse température**.
+
+
+        <Reponse activite="r11-ordre-jouer" numero={3}>
 
             ```python
             # Filtrer → Trier (croissant) → head(3) → colonnes
@@ -1737,7 +1848,9 @@ import validationR11 from "@site/src/data/validations/r11";
             # → Gallium (29.76), Phosphore (44.15), Potassium (63.5)
             ```
 
-        </details>
+        </Reponse>
+
+        </Question>
 
         :::
 
@@ -1937,6 +2050,79 @@ import validationR11 from "@site/src/data/validations/r11";
 
         ---
 
+        :::tip ✍️ À vous de prédire
+
+        On repart du `df_joueurs` **d'origine**, tel qu'il est créé au début de l'onglet (avant les `fillna()` ci-dessus). Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        print(len(df_joueurs.dropna(subset=["Niveau"])))
+        ```
+
+        <Reponse activite="r11-nettoyer-predire" numero={1}>
+
+            `3` : on retire seulement les lignes où `Niveau` est vide (DarkLink, NovaStar et Pixel). Il reste les deux Sakura99 et GhostX.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        print(len(df_joueurs.drop_duplicates()))
+        ```
+
+        <Reponse activite="r11-nettoyer-predire" numero={2}>
+
+            `5` : seule la 2e ligne de Sakura99 est une **copie exacte** d'une autre ligne. Les lignes avec des `NaN` ne sont pas des doublons pour autant.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        df_sans_doublons = df_joueurs.drop_duplicates()
+        print(len(df_sans_doublons.dropna()))
+        ```
+
+        <Reponse activite="r11-nettoyer-predire" numero={3}>
+
+            `1` : après le retrait du doublon, `dropna()` (sans `subset`) retire toutes les lignes qui ont **au moins une** case vide. Seule la ligne de Sakura99 est complète.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        print(df_joueurs["Score"].mean())
+        print(df_joueurs["Score"].fillna(0).mean())
+        ```
+
+        <Reponse activite="r11-nettoyer-predire" numero={4}>
+
+            ```
+            3575.0
+            2383.3333333333335
+            ```
+            `mean()` **ignore** les `NaN` : (4200 + 4200 + 3100 + 2800) / 4 = 3575. \
+            Avec `fillna(0)`, les deux scores manquants comptent comme des **zéros** : (4200 + 0 + 4200 + 3100 + 0 + 2800) / 6 ≈ 2383.33. \
+            Remplacer par 0 change le résultat : à faire seulement si une valeur absente veut vraiment dire zéro.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
+        ---
+
         :::note 📋 AIDE-MÉMOIRE : Nettoyer un DataFrame
 
         <AideMemoirePandasNettoyer />
@@ -2111,32 +2297,44 @@ import validationR11 from "@site/src/data/validations/r11";
 
         On reprend l'extrait de 8 éléments (`df`). Sans exécuter le code, prédisez le résultat, puis vérifiez dans PyCharm.
 
-        1. Après `df["est_liquide"] = df["etat"] == "Liquide"`, combien de `True` contient la colonne `est_liquide`?
+        <Question numero={1}>
 
-        <details>
-            <summary>Réponse 1</summary>
+        Après `df["est_liquide"] = df["etat"] == "Liquide"`, combien de `True` contient la colonne `est_liquide`?
+
+
+        <Reponse activite="r11-transformer-predire" numero={1}>
 
             **2** : le brome et le mercure sont les seuls liquides.
 
-        </details>
+        </Reponse>
 
-        2. Que vaut `point_fusion_K` pour le fer?
+        </Question>
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Question numero={2}>
+
+        Que vaut `point_fusion_K` pour le fer?
+
+
+        <Reponse activite="r11-transformer-predire" numero={2}>
 
             **1811.15** : 1538 + 273.15.
 
-        </details>
+        </Reponse>
 
-        3. Que vaut `masse_par_numero` pour l'oxygène, environ?
+        </Question>
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Question numero={3}>
+
+        Que vaut `masse_par_numero` pour l'oxygène, environ?
+
+
+        <Reponse activite="r11-transformer-predire" numero={3}>
 
             **Environ 2** : 15.999 / 8 = 1.999875.
 
-        </details>
+        </Reponse>
+
+        </Question>
 
 
         :::
@@ -2289,36 +2487,48 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Avec le même `df` (les 8 éléments du tableau plus haut), prédisez le résultat sans exécuter le code, puis vérifiez dans PyCharm.
 
-        1. `df["famille"].nunique()`
+        <Question numero={1}>
 
-        <details>
-            <summary>Réponse 1</summary>
+        `df["famille"].nunique()`
+
+
+        <Reponse activite="r11-grouper-predire" numero={1}>
 
             `5` : `Non-métal`, `Métal alcalin`, `Halogène`, `Gaz noble` et `Métal de transition` (les répétitions ne comptent qu'une fois).
 
-        </details>
+        </Reponse>
 
-        2. `df["electronegativite"].count()`
+        </Question>
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Question numero={2}>
+
+        `df["electronegativite"].count()`
+
+
+        <Reponse activite="r11-grouper-predire" numero={2}>
 
             `7` : l'argon n'a pas d'électronégativité (`NaN`), sa case n'est pas comptée.
 
-        </details>
+        </Reponse>
 
-        3. La somme des masses des liquides :
-            ```python
-            df_liquides = df[df["etat"] == "Liquide"]
-            print(df_liquides["masse_atomique"].sum())
-            ```
+        </Question>
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Question numero={3}>
+
+        La somme des masses des liquides :
+
+        ```python
+        df_liquides = df[df["etat"] == "Liquide"]
+        print(df_liquides["masse_atomique"].sum())
+        ```
+
+        <Reponse activite="r11-grouper-predire" numero={3}>
 
             `280.494` : on filtre d'abord les 2 liquides (le brome, 79.904, et le mercure, 200.59), puis on additionne leurs masses.
 
-        </details>
+        </Reponse>
+
+        </Question>
 
 
         :::
@@ -2466,32 +2676,44 @@ import validationR11 from "@site/src/data/validations/r11";
 
         Pour chaque question, quel graphique utiliseriez-vous : un **histogramme**, une **boîte à moustaches** ou un **nuage de points**?
 
-        1. Comment se répartissent les masses atomiques des 41 éléments?
+        <Question numero={1}>
 
-        <details>
-            <summary>Réponse 1</summary>
+        Comment se répartissent les masses atomiques des 41 éléments?
+
+
+        <Reponse activite="r11-visualiser-choisir" numero={1}>
 
             Un **histogramme** de `masse_atomique` : on regarde la répartition des valeurs d'**une** colonne.
 
-        </details>
+        </Reponse>
 
-        2. Les métaux de transition ont-ils une électronégativité plus élevée que les métaux alcalins?
+        </Question>
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Question numero={2}>
+
+        Les métaux de transition ont-ils une électronégativité plus élevée que les métaux alcalins?
+
+
+        <Reponse activite="r11-visualiser-choisir" numero={2}>
 
             Une **boîte à moustaches** de `electronegativite` par `famille` : on compare une colonne **entre des groupes**.
 
-        </details>
+        </Reponse>
 
-        3. Le point de fusion augmente-t-il avec la masse atomique?
+        </Question>
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Question numero={3}>
+
+        Le point de fusion augmente-t-il avec la masse atomique?
+
+
+        <Reponse activite="r11-visualiser-choisir" numero={3}>
 
             Un **nuage de points** avec `masse_atomique` en X et `point_fusion_C` en Y : on cherche une **relation entre deux** colonnes numériques.
 
-        </details>
+        </Reponse>
+
+        </Question>
 
 
         :::

@@ -13,6 +13,8 @@ import ConsoleWindow from "@site/src/components/ConsoleWindow";
 import WeeklySchedule from "@site/src/components/WeeklySchedule";
 import NonVoyant from "@site/src/components/NonVoyant";
 import Quiz from "@site/src/components/Quiz";
+import Reponse from "@site/src/components/Reponse";
+import Question from "@site/src/components/Reponse/Question";
 
 export default {
   ...MDXComponents,
@@ -30,4 +32,6 @@ export default {
   WeeklySchedule,
   NonVoyant,
   Quiz,
+  Reponse,
+  Question,
 };

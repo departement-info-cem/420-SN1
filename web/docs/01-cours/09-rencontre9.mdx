@@ -187,40 +187,54 @@ import validationR09 from "@site/src/data/validations/r09";
         distances = [0.39, 0.72, 1.0]   # distance au Soleil, en unités astronomiques
         ```
 
-        **1.**
+        <Question numero={1}>
+
         ```python
         for i, planete in enumerate(planetes):
             print(i, planete)
         ```
 
-        <details>
-            <summary>Réponse 1</summary>
+        <Reponse activite="r09-enumerate-predire" numero={1}>
 
-            Mercure
+            La position commence à `0` :
+            ```
+            0 Mercure
+            1 Vénus
+            2 Terre
+            ```
 
-        </details>
+        </Reponse>
 
-        **2.**
+        </Question>
+
+        <Question numero={2}>
+
         ```python
         for numero, planete in enumerate(planetes, start=1):
             print(f"{numero}. {planete}")
         ```
 
-        <details>
-            <summary>Réponse 2</summary>
+        <Reponse activite="r09-enumerate-predire" numero={2}>
 
-            Vénus
+            Avec `start=1`, la numérotation commence à `1` :
+            ```
+            1. Mercure
+            2. Vénus
+            3. Terre
+            ```
 
-        </details>
+        </Reponse>
 
-        **3.**
+        </Question>
+
+        <Question numero={3}>
+
         ```python
         for numero, (planete, distance) in enumerate(zip(planetes, distances), start=1):
             print(numero, planete, distance)
         ```
 
-        <details>
-            <summary>Réponse 3</summary>
+        <Reponse activite="r09-enumerate-predire" numero={3}>
 
             `zip()` jumelle chaque planète avec sa distance, puis `enumerate()` ajoute le numéro :
             ```
@@ -229,8 +243,9 @@ import validationR09 from "@site/src/data/validations/r09";
             3 Terre 1.0
             ```
 
-        </details>
+        </Reponse>
 
+        </Question>
 
         :::
 
@@ -315,6 +330,62 @@ import validationR09 from "@site/src/data/validations/r09";
         ```
         C'est possible, mais rapidement difficile à lire. Dès qu'on a besoin de plus de deux possibilités, préférez la forme standard `if/elif/else`.
         :::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qu'affiche chaque programme, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        temperature = 28
+        print("chaud" if temperature > 25 else "froid")
+        ```
+
+        <Reponse activite="r09-compacte-predire" numero={1}>
+
+            `chaud` : la condition `28 > 25` est vraie, donc on garde la valeur **avant** le `if`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        temperature = -3
+        etat = "solide" if temperature < 0 else "liquide"
+        print(etat)
+        ```
+
+        <Reponse activite="r09-compacte-predire" numero={2}>
+
+            `solide` : la condition `-3 < 0` est vraie, donc `etat` reçoit la valeur avant le `if`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        temperature = 15
+        print("chaud" if temperature > 25 else "doux" if temperature > 10 else "froid")
+        ```
+
+        <Reponse activite="r09-compacte-predire" numero={3}>
+
+            `doux` : `15 > 25` est faux, on passe donc au `else`, qui contient une 2e forme compacte. \
+            Là, `15 > 10` est vrai : on garde `"doux"`.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
 
         ---
 
@@ -461,33 +532,55 @@ import validationR09 from "@site/src/data/validations/r09";
 
         ---
 
-        :::warning Pour aller plus loin : Imbrication (hors du cadre de ce cours)
+        :::tip ✍️ À vous de prédire
 
-        Il est possible d'imbriquer des compréhensions de liste à l'intérieur d'autres compréhensions de liste. \
-        Ce concept, appelé *nested list comprehensions*, n'est **pas requis dans le cadre de ce cours**, mais il est bon de savoir que ça existe.
+        Sans exécuter le code, prédisez la liste affichée **et son nombre d'éléments**, puis vérifiez dans PyCharm.
 
-        👉 Si ce qui suit semble difficile à suivre, c'est tout à fait normal. Cette notion dépasse les attentes du cours. Vous pouvez passer directement à l'onglet suivant sans culpabiliser.
-
-        Une compréhension de liste imbriquée, c'est simplement une compréhension de liste dont l'`expression`
-        est elle-même une compréhension de liste. Par exemple, pour créer une liste de listes :
-        ```python showLineNumbers executable
-        liste = [[j for j in range(i)] for i in range(5)]
-        print(liste)  # Affiche [[], [0], [0, 1], [0, 1, 2], [0, 1, 2, 3]]
+        ```python showLineNumbers
+        mesures = [12, 7, 15, 3, 9]
         ```
 
-        La compréhension extérieure (`for i in range(5)`) génère 5 éléments. \
-        Pour chaque valeur de `i`, la compréhension intérieure (`[j for j in range(i)]`) crée une sous-liste contenant les entiers de `0` à `i - 1`.
+        <Question numero={1}>
 
-        Le même résultat avec des boucles `for` classiques :
-        ```python showLineNumbers executable
-        liste = []
-        for i in range(5):
-            sous_liste = []
-            for j in range(i):
-                sous_liste.append(j)
-            liste.append(sous_liste)
-        print(liste)  # Affiche [[], [0], [0, 1], [0, 1, 2], [0, 1, 2, 3]]
+        ```python
+        print([m * 2 for m in mesures])
         ```
+
+        <Reponse activite="r09-listcomp-predire" numero={1}>
+
+            `[24, 14, 30, 6, 18]` : **5** éléments. Sans condition, chaque élément est transformé (multiplié par 2).
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        print([m for m in mesures if m >= 9])
+        ```
+
+        <Reponse activite="r09-listcomp-predire" numero={2}>
+
+            `[12, 15, 9]` : **3** éléments. Le `if` **à la fin** est un filtre : il garde seulement les mesures d'au moins 9.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        print(["haut" if m >= 9 else "bas" for m in mesures])
+        ```
+
+        <Reponse activite="r09-listcomp-predire" numero={3}>
+
+            `['haut', 'bas', 'haut', 'bas', 'haut']` : **5** éléments. Le `if ... else` **au début** transforme chaque élément : aucun n'est retiré.
+
+        </Reponse>
+
+        </Question>
 
         :::
 
@@ -725,6 +818,80 @@ import validationR09 from "@site/src/data/validations/r09";
 
         ---
 
+
+        :::tip ✍️ À vous de prédire
+
+        Chaque question part des deux ensembles ci-dessous. Sans exécuter le code, prédisez ce qui est affiché, puis vérifiez dans PyCharm.
+
+        ```python showLineNumbers
+        especes_a = {"loup", "lynx", "renard"}
+        especes_b = {"renard", "orignal", "lynx"}
+        ```
+
+        ⚠️ Un ensemble ne garantit aucun ordre : pour les ensembles affichés, **l'ordre des éléments n'a pas d'importance**.
+
+        <Question numero={1}>
+
+        ```python
+        especes_a.add("loup")
+        especes_a.add("ours")
+        print(len(especes_a))
+        ```
+
+        <Reponse activite="r09-set-predire" numero={1}>
+
+            `4` : `"loup"` est déjà dans l'ensemble, il n'est donc pas ajouté une 2e fois. Seul `"ours"` s'ajoute.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        print("orignal" in especes_a)
+        ```
+
+        <Reponse activite="r09-set-predire" numero={2}>
+
+            `False` : l'orignal est seulement dans `especes_b`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        print(especes_a & especes_b)
+        ```
+
+        <Reponse activite="r09-set-predire" numero={3}>
+
+            `{'lynx', 'renard'}` (dans n'importe quel ordre) : l'intersection garde les espèces présentes dans **les deux** ensembles.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        print(especes_b - especes_a)
+        ```
+
+        <Reponse activite="r09-set-predire" numero={4}>
+
+            `{'orignal'}` : la différence garde ce qui est dans `especes_b` **mais pas** dans `especes_a`.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
+        ---
 
         :::note AIDE-MÉMOIRE : ensembles
 
@@ -985,6 +1152,91 @@ import validationR09 from "@site/src/data/validations/r09";
         - **Stocker des données structurées** (comme les informations d'un joueur : nom, score, niveau).
         - **Compter des occurrences** (par exemple, combien de fois chaque mot apparaît dans un texte).
         - **Regrouper des données associées** (comme associer chaque héros à son score).
+        :::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, prédisez ce qu'affiche chaque programme, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        ```python
+        capteur = {"temperature": 21.5, "humidite": 40}
+
+        for cle, valeur in capteur.items():
+            print(f"{cle} = {valeur}")
+        ```
+
+        <Reponse activite="r09-dict-predire" numero={1}>
+
+            ```
+            temperature = 21.5
+            humidite = 40
+            ```
+            `.items()` donne chaque paire `(clé, valeur)`, dans l'ordre où elles ont été ajoutées au dictionnaire.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        ```python
+        symboles = ["H", "C", "N"]
+        masses = [1.008, 12.011, 14.007]
+
+        masses_atomiques = dict(zip(symboles, masses))
+        print(masses_atomiques["C"])
+        ```
+
+        <Reponse activite="r09-dict-predire" numero={2}>
+
+            `12.011` : `zip()` jumelle chaque symbole avec sa masse, `dict()` en fait un dictionnaire, puis on retrouve la masse **par son symbole**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        ```python
+        capteur = {"temperature": 21.5, "humidite": 40}
+
+        capteur["temperature"] = 23.0
+        print(len(capteur))
+
+        capteur["pression"] = 101.3
+        print(len(capteur))
+        ```
+
+        <Reponse activite="r09-dict-predire" numero={3}>
+
+            `2`, puis `3`. \
+            La clé `"temperature"` existe déjà : sa valeur est **modifiée**, le nombre de paires ne change pas. \
+            La clé `"pression"` n'existe pas : une nouvelle paire est **ajoutée**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        ```python
+        capteur = {"temperature": 21.5, "humidite": 40}
+        print(capteur["vent"])
+        ```
+
+        <Reponse activite="r09-dict-predire" numero={4}>
+
+            Une **erreur** : `KeyError: 'vent'`. \
+            Accéder à une clé absente ne donne ni `None` ni `0` : le programme s'arrête. Pour l'éviter, on vérifie d'abord avec `if "vent" in capteur:`.
+
+        </Reponse>
+
+        </Question>
+
         :::
 
         ---
@@ -1746,6 +1998,77 @@ import validationR09 from "@site/src/data/validations/r09";
         :::
 
         ::::
+
+        :::tip 🐛 Qu'est-ce qui cloche?
+
+        Pour chaque programme, prédisez ce qui s'affiche (ou ce qui est sauvegardé) et trouvez ce qui cloche. Les listes `x`, `y1` et `y2` contiennent des nombres et ont la même longueur.
+
+        <Question numero={1}>
+
+        La légende s'affiche-t-elle?
+
+        ```python
+        plt.plot(x, y1)
+        plt.plot(x, y2)
+        plt.legend()
+        plt.show()
+        ```
+
+        <Reponse activite="r09-matplotlib-cloche" numero={1}>
+
+            **Non** : les deux courbes s'affichent, mais **sans légende**, car aucun `plt.plot()` n'a de `label`. \
+            Matplotlib affiche seulement un avertissement dans la console (`No artists with labels found to put in legend`). \
+            Correction : `plt.plot(x, y1, label="y1")` et `plt.plot(x, y2, label="y2")`.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        Qu'est-ce qui s'affiche?
+
+        ```python
+        plt.show()
+        plt.plot(x, y1)
+        ```
+
+        <Reponse activite="r09-matplotlib-cloche" numero={2}>
+
+            **Aucune courbe** : `plt.show()` est appelée avant le tracé, donc il n'y a encore rien à afficher. La courbe est tracée ensuite, mais n'est jamais montrée. \
+            Correction : `plt.show()` toujours **en dernier**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        Que contient le fichier `graphique2.png`?
+
+        ```python
+        plt.plot(x, y1)
+        plt.title("Graphique 1")
+        plt.savefig("graphique1.png")
+
+        plt.plot(x, y2)
+        plt.title("Graphique 2")
+        plt.savefig("graphique2.png")
+        ```
+
+        <Reponse activite="r09-matplotlib-cloche" numero={3}>
+
+            **Les deux courbes** (`y1` et `y2`), avec le titre « Graphique 2 » : sans nouvelle figure, la 2e courbe s'ajoute à la 1re. \
+            Correction : appeler `plt.figure()` avant de commencer le 2e graphique.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+
+        ---
 
         <Feedback surveyId="Rencontre #9 - Matplotlib" />
     </TabItem>

@@ -34,6 +34,8 @@ rules_version = '2';
 //   type « consultation-solution » : details { rencontre: int, solution: string } (web/src/components/SolutionsGuidees)
 //   type « consultation-comparaison » : details { rencontre: int, exercice: string } (web/src/components/Exercices,
 //     ouverture de la comparaison avec la solution possible)
+//   type « consultation-reponse » : details { rencontre: int, activite: string, numero: int }
+//     (web/src/components/Reponse, première ouverture d'une réponse d'une activité « À vous de prédire »)
 //   Créé par l'étudiant, jamais modifié ni supprimé, lu par les enseignants dont la liste « groupes » contient
 //   le groupe de l'étudiant.
 // retroactions/{auto} : rétroaction sur une section du cours (web/src/components/Feedback, consultée dans
@@ -267,6 +269,13 @@ service cloud.firestore {
             && details.keys().hasAll(['rencontre', 'exercice'])
             && details.exercice is string
             && details.exercice.matches('^[a-z0-9_]{1,80}$'))
+          || (type == 'consultation-reponse'
+            && details.keys().hasOnly(['rencontre', 'activite', 'numero'])
+            && details.keys().hasAll(['rencontre', 'activite', 'numero'])
+            && details.activite is string
+            && details.activite.matches('^r[0-9]{2}-[a-z0-9-]{1,60}$')
+            && details.numero is int
+            && details.numero >= 1 && details.numero <= 20)
         );
     }
 

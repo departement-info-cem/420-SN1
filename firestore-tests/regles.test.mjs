@@ -744,6 +744,49 @@ await cas("prof 1010 lit les événements de comparaison de A", PERMIS, async ()
   return getDocs(journalDe(db(profGroupe1010), etudiantA));
 });
 
+// ── journalisation : réponses des activités « À vous de prédire » ─────────────
+
+const evenementReponse = (p, details = { rencontre: 10, activite: "r10-texte-modes", numero: 2 }) => ({ ...evenementValide(p), type: "consultation-reponse", details });
+
+groupe("Journalisation : réponses", "ouvrir une réponse d'une activité « À vous de prédire » est journalisé, avec une activité et un numéro bien formés");
+await cas("A journalise l'ouverture d'une réponse", PERMIS, () => setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA)));
+await cas("événement de réponse avec une activité mal formée (sans préfixe rNN)", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA, { rencontre: 10, activite: "texte-modes", numero: 2 }));
+});
+await cas("événement de réponse avec une majuscule dans l'activité", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA, { rencontre: 10, activite: "r10-Texte", numero: 2 }));
+});
+await cas("événement de réponse avec un numéro texte", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA, { rencontre: 10, activite: "r10-texte-modes", numero: "2" }));
+});
+await cas("événement de réponse avec un numéro 0", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA, { rencontre: 10, activite: "r10-texte-modes", numero: 0 }));
+});
+await cas("événement de réponse avec un numéro de plus de 20", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA, { rencontre: 10, activite: "r10-texte-modes", numero: 21 }));
+});
+await cas("événement de réponse sans numéro", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA, { rencontre: 10, activite: "r10-texte-modes" }));
+});
+await cas("événement de réponse avec un champ supplémentaire", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA, { rencontre: 10, activite: "r10-texte-modes", numero: 2, exercice: "x" }));
+});
+await cas("événement de réponse avec les détails d'une comparaison", REFUSE, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA))); // témoin
+  return setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA, { rencontre: 5, exercice: "r05_cible" }));
+});
+await cas("prof 1010 lit les événements de réponse de A", PERMIS, async () => {
+  await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementReponse(etudiantA)));
+  return getDocs(journalDe(db(profGroupe1010), etudiantA));
+});
+
 // ── autorisations ──────────────────────────────────────────────────────────────
 
 groupe("Liste d'autorisation", "un étudiant a un « groupe », un enseignant une liste « groupes »; seuls les enseignants la gèrent");

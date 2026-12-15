@@ -384,6 +384,10 @@ export type Evenement =
   | {
       type: "consultation-comparaison";
       details: { rencontre: number; exercice: string };
+    }
+  | {
+      type: "consultation-reponse";
+      details: { rencontre: number; activite: string; numero: number };
     };
 
 export async function journaliser(uid: string, courriel: string, evenement: Evenement): Promise<void> {
