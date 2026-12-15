@@ -945,6 +945,7 @@ import validationR10 from "@site/src/data/validations/r10";
         | **Filtres et masques** | Filtrer, vérifier et transformer selon des conditions |
         | **Restructurer sauvegarder** | Restructurer, combiner et sauvegarder des tableaux |
         | **NumPy et Matplotlib** | Tracer des graphiques à partir de tableaux NumPy |
+        | **Simulation** | Simuler un phénomène pas à pas, puis avec le hasard (méthode de Monte-Carlo) |
 
         :::
 
@@ -2415,6 +2416,244 @@ import validationR10 from "@site/src/data/validations/r10";
         ::::
 
         <Feedback surveyId="Rencontre #10 - NumPy et Matplotlib" />
+    </TabItem>
+
+    <TabItem value="simulation" label="Simulation">
+
+        :::tip 🔬 Simuler, c'est quoi?
+
+        Une **simulation**, c'est faire évoluer un phénomène **dans l'ordinateur** plutôt que dans la réalité.
+        On décrit le phénomène avec une **règle** (souvent une loi scientifique), puis on laisse le programme l'appliquer encore et encore, beaucoup plus vite et plus souvent qu'on pourrait le faire en laboratoire.
+
+        Les scientifiques simulent ce qu'il est impossible, trop cher ou trop dangereux d'observer directement :
+        - 🌦️ la **météo** et le **climat** des prochaines décennies;
+        - 🦠 la propagation d'une **épidémie**;
+        - 🧪 le mouvement de millions de **molécules**;
+        - 🚗 un **accident de voiture**, avant de construire le prototype.
+
+        Cet onglet présente les deux grandes familles de simulations, avec les outils que vous connaissez déjà : des boucles, des listes, NumPy et Matplotlib.
+
+        :::
+
+        ---
+
+        :::info 🧭 La recette d'une simulation pas à pas
+
+        1. **L'état de départ** : les valeurs au temps 0 (une température, une position…).
+        2. **La règle** : comment calculer l'état **suivant** à partir de l'état **actuel**.
+        3. **Le pas de temps** : de combien le temps avance à chaque tour (1 seconde, 1 minute…).
+        4. **La boucle** : on applique la règle à chaque tour, et on **garde** chaque valeur dans une liste.
+        5. **Le graphique** : on trace les valeurs gardées pour voir le phénomène évoluer.
+
+        :::
+
+        ---
+
+        ::::info ☕ Exemple 1 : le café qui refroidit
+
+        À la [rencontre 4](/cours/rencontre4?onglet=while), vous avez fait refroidir une tasse de café avec une boucle `while`. On reprend l'idée, mais cette fois on **garde chaque température** pour tracer l'évolution.
+
+        **La règle** (la loi de refroidissement de Newton, simplifiée) : à chaque minute, le café perd une partie (`k`) de l'**écart** entre sa température et celle de la pièce. Plus le café est chaud, plus il refroidit vite.
+
+        ```python showLineNumbers
+        import matplotlib.pyplot as plt
+
+        temperature = 90.0        # °C : le café au départ
+        temperature_piece = 20.0  # °C : la température de la pièce
+        k = 0.1                   # vitesse de refroidissement (par minute)
+
+        temps = [0]
+        temperatures = [temperature]
+
+        for minute in range(1, 31):     # 30 pas de 1 minute
+            temperature = temperature + k * (temperature_piece - temperature)
+            temps.append(minute)
+            temperatures.append(temperature)
+
+        print(f"Après 30 minutes : {temperature:.1f} °C")
+
+        plt.plot(temps, temperatures)
+        plt.title("Café qui refroidit (simulation pas à pas)")
+        plt.xlabel("Temps (min)")
+        plt.ylabel("Température (°C)")
+        plt.grid()
+        plt.show()
+        ```
+
+        Résultat :
+        ```
+        Après 30 minutes : 23.0 °C
+        ```
+
+        <img src={require('/img/cours/r10_simulation_cafe.png').default} width="60%"/>
+
+        Les 5 étapes de la recette sont là :
+        - l'état de départ (lignes 3 à 5);
+        - la règle (ligne 11);
+        - le pas de 1 minute (ligne 10);
+        - la boucle qui garde les valeurs (lignes 10 à 13);
+        - le graphique (lignes 17 à 22).
+
+        :::warning ⏱️ Le choix du pas de temps
+        Une simulation **approxime** la réalité : le café refroidit en continu, mais le programme ne calcule sa température qu'une fois par pas. \
+        Plus le pas est **petit**, plus la simulation est précise, mais plus elle demande de calculs.
+
+        <img src={require('/img/cours/r10_simulation_pas.png').default} width="60%"/>
+
+        Avec un pas de **15 minutes**, la simulation devient absurde : le café descend à −15 °C, plus froid que la pièce! \
+        👉 Une simulation doit toujours être **vérifiée** : si le résultat est impossible dans la réalité, le modèle ou le pas de temps est à revoir.
+        :::
+
+        ::::
+
+        ---
+
+        ::::info 🎯 Exemple 2 : estimer π avec le hasard (méthode de Monte-Carlo)
+
+        Une simulation peut aussi utiliser le **hasard** : on répète une expérience aléatoire des milliers de fois, et on observe le résultat **moyen**. C'est la méthode de **Monte-Carlo**.
+
+        **L'expérience** : on lance des points au hasard dans un carré de côté 1. Le quart de cercle de rayon 1 couvre π/4 de la surface du carré : environ **78,5 %** des points tombent donc dedans.
+
+        En comptant ces points, on peut estimer π :
+
+        $$
+        \pi \approx 4 \times \frac{\text{nombre de points dans le cercle}}{\text{nombre total de points}}
+        $$
+
+        Un point `(x, y)` est dans le cercle si $x^2 + y^2 \leq 1$.
+
+        Avec NumPy, on lance tous les points d'un coup et on utilise un **masque par condition**, comme dans l'onglet [**Filtres et masques**](/cours/rencontre10?onglet=numpy-conditions) :
+
+        ```python showLineNumbers
+        import numpy as np
+        import matplotlib.pyplot as plt
+
+        n = 2000                          # nombre de points lancés
+        x = np.random.uniform(0, 1, n)
+        y = np.random.uniform(0, 1, n)
+
+        masque_dedans = x**2 + y**2 <= 1
+        masque_dehors = x**2 + y**2 > 1
+
+        pi_estime = 4 * np.sum(masque_dedans) / n
+        print(f"Estimation de pi : {pi_estime}")
+
+        plt.figure(figsize=(5, 5))
+        plt.scatter(x[masque_dedans], y[masque_dedans], s=4, label="dans le cercle")
+        plt.scatter(x[masque_dehors], y[masque_dehors], s=4, label="hors du cercle")
+        plt.title(f"Monte-Carlo : {n} points, pi ≈ {pi_estime}")
+        plt.legend(loc="lower left")
+        plt.show()
+        ```
+
+        Exemple de résultat (il change à chaque exécution, puisque les points sont aléatoires) :
+        ```
+        Estimation de pi : 3.128
+        ```
+
+        <img src={require('/img/cours/r10_simulation_pi.png').default} width="45%"/>
+
+        - `np.sum(masque_dedans)` **compte** les points dans le cercle : chaque `True` compte pour 1.
+        - Aucune boucle n'est nécessaire : NumPy lance et teste les 2000 points en une seule instruction.
+
+        :::tip 📈 Plus d'essais, meilleure estimation
+        Voici les estimations obtenues lors d'une exécution, en augmentant le nombre de points :
+
+        | Nombre de points `n` | Estimation de π | Écart avec π (3.14159…) |
+        |---:|---:|---:|
+        | 100 | 3.24 | 0.098 |
+        | 1 000 | 3.068 | 0.074 |
+        | 10 000 | 3.1508 | 0.0092 |
+        | 100 000 | 3.13576 | 0.0058 |
+        | 1 000 000 | 3.140048 | 0.0015 |
+
+        Plus on lance de points, plus l'estimation se rapproche de π.
+
+        C'est le principe de toutes les simulations aléatoires : **un grand nombre d'essais** compense le hasard de chaque essai.
+        :::
+
+        ::::
+
+        ---
+
+        :::tip ✍️ À vous de prédire
+
+        Sans exécuter le code, répondez à chaque question, puis vérifiez dans PyCharm.
+
+        <Question numero={1}>
+
+        Avec la règle du café, que vaut la température après **un seul** pas?
+
+        ```python
+        temperature = 90.0
+        temperature_piece = 20.0
+        k = 0.1
+
+        temperature = temperature + k * (temperature_piece - temperature)
+        print(temperature)
+        ```
+
+        <Reponse activite="r10-simulation-predire" numero={1}>
+
+            `83.0` : l'écart avec la pièce est de 20 − 90 = −70 °C. Le café en perd 10 % : 90 + 0.1 × (−70) = 90 − 7 = 83.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={2}>
+
+        Même calcul, mais avec `k = 0.3`. Que vaut la température après un pas? Le café refroidit-il plus vite ou moins vite?
+
+        <Reponse activite="r10-simulation-predire" numero={2}>
+
+            `69.0` : 90 + 0.3 × (−70) = 90 − 21 = 69. Avec un `k` plus grand, le café perd une plus grande partie de l'écart à chaque minute : il refroidit **plus vite**.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={3}>
+
+        Si on simule le café pendant très longtemps (des heures), atteindra-t-il **exactement** 20 °C?
+
+        <Reponse activite="r10-simulation-predire" numero={3}>
+
+            **Non** : à chaque pas, il ne perd que 10 % de l'écart **restant**. L'écart diminue sans jamais devenir exactement 0 : la température **s'approche** de 20 °C sans l'atteindre (23.0 °C après 30 minutes).
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={4}>
+
+        Dans la simulation de Monte-Carlo, que vaut **environ** `np.sum(masque_dedans) / n`?
+
+        <Reponse activite="r10-simulation-predire" numero={4}>
+
+            **Environ 0.785** : c'est la proportion des points tombés dans le quart de cercle, soit π/4. C'est pour cette raison qu'on multiplie par 4 pour estimer π.
+
+        </Reponse>
+
+        </Question>
+
+        <Question numero={5}>
+
+        Si on relance le programme de Monte-Carlo sans rien changer, obtient-on la même estimation de π?
+
+        <Reponse activite="r10-simulation-predire" numero={5}>
+
+            **Non** : les points sont tirés au hasard, donc l'estimation change à chaque exécution : on obtient une valeur proche de 3.14, mais jamais deux fois exactement la même.
+
+            Pour obtenir toujours le même résultat, on fixe le point de départ du hasard avec `np.random.seed(...)` (voir l'onglet [**Tableaux NumPy**](/cours/rencontre10?onglet=numpy-tableaux#generation-aleatoire)). Plus `n` est grand, plus les estimations se regroupent près de 3.14159.
+
+        </Reponse>
+
+        </Question>
+
+        :::
+
+        <Feedback surveyId="Rencontre #10 - Simulation" />
     </TabItem>
 
     <TabItem value="Activités" label="Activités">
