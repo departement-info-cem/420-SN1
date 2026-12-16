@@ -1,6 +1,6 @@
 ---
 title: 4 - 🔍 Conditions, while et raise
-description: Expressions booléennes, if, elif, else, Comparaison, Imbrication, raise, Affectation, while
+description: Expressions booléennes, if, elif, else, Comparaison, Imbrication, DRY, raise, Affectation, while
 hide_table_of_contents: true
 ---
 
@@ -19,6 +19,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 import AideMemoireExpressionsBoolennes from '@site/docs/_components/AideMemoireExpressionsBoolennes.mdx';
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import validationR04 from "@site/src/data/validations/r04";
+import TentativeExercice from "@site/src/components/TentativeExercice";
 import TraceInteractive from "@site/src/components/TraceInteractive";
 import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/traces/r04";
 
@@ -124,11 +125,13 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::warning Attention à l'égalité entre nombres à virgule
         ```python executable
-        print(0.1 + 0.2 == 0.3)            # False!
-        print(round(0.1 + 0.2, 2) == 0.3)  # True
+        import math
+
+        print(0.1 + 0.2 == 0.3)              # False!
+        print(math.isclose(0.1 + 0.2, 0.3))  # True
         ```
         Les nombres à virgule (`float`) ne sont pas toujours représentés exactement (voir l'onglet [Précision des flottants](/cours/rencontre2?onglet=precision-flottants) de la rencontre 2). \
-        Pour comparer des `float`, arrondissez-les d'abord à la précision voulue.
+        Pour comparer des `float`, utilisez `math.isclose()` plutôt que `==`.
         :::
 
         ---
@@ -252,7 +255,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
             ```
             False
             ```
-            `0.1 + 0.2` donne en réalité `0.30000000000000004`, à cause de la précision des `float`. Pour comparer, on arrondit d'abord : `round(0.1 + 0.2, 2) == 0.3`.
+            `0.1 + 0.2` donne en réalité `0.30000000000000004`, à cause de la précision des `float`. Pour comparer des `float`, on utilise plutôt `math.isclose(0.1 + 0.2, 0.3)`, qui donne `True`.
 
         </Reponse>
 
@@ -988,6 +991,131 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
 
         <Feedback surveyId="Rencontre #4 - Imbrication" />
+    </TabItem>
+
+    <TabItem value="DRY" label="DRY">
+
+        :::info DRY : *Don't Repeat Yourself*
+        À la [rencontre 3](/cours/rencontre3?onglet=DRY), vous avez évité la répétition en créant des **fonctions**. \
+        Le principe DRY (« ne vous répétez pas ») s'applique aussi aux **structures conditionnelles** : une instruction répétée dans **tous** les blocs d'un `if/elif/else` peut être sortie du bloc.
+
+        👉 À la [rencontre 5](/cours/rencontre5?onglet=DRY), vous verrez un 3ᵉ outil contre la répétition : la **boucle `for`**.
+        :::
+
+        ---
+
+        :::info Une instruction présente dans tous les blocs n'est pas conditionnelle!
+        Si une instruction se retrouve à la fois dans le `if` **et** dans le `else`, elle s'exécutera dans **tous les cas** de toute façon. \
+        Elle devrait donc être placée **en dehors** du bloc conditionnel : soit **avant**, soit **après**, selon sa position dans les blocs.
+        :::
+
+        ---
+
+        :::danger ⚠️ Avant le bloc — exemple avec une instruction redondante au début
+        Repérez l'instruction répétée inutilement dans les deux blocs :
+        ```python showLineNumbers executable
+        # Version redondante
+        temperature = 37.8
+
+        if temperature > 37.5:
+            print("Initialisation du protocole de mesure...")  # ❌ Répété au début des 2 blocs!
+            print("⚠️ Fièvre détectée : consulter un médecin.")
+        else:
+            print("Initialisation du protocole de mesure...")  # ❌ Répété au début des 2 blocs!
+            print("✅ Température normale.")
+        ```
+        Peu importe la valeur de `temperature`, l'initialisation du protocole est **toujours** affichée.\
+        La répéter dans les deux blocs est inutile et rend le code plus difficile à maintenir.
+        :::
+
+        ---
+
+        :::tip ✅ La bonne approche : sortir l'instruction commune avant le bloc
+        ```python showLineNumbers executable
+        # Version sans redondance
+        temperature = 37.8
+
+        print("Initialisation du protocole de mesure...")  # ✅ Exécuté dans tous les cas avant les 2 blocs
+
+        if temperature > 37.5:
+            print("⚠️ Fièvre détectée : consulter un médecin.")
+        else:
+            print("✅ Température normale.")
+        ```
+        Le code est plus court, plus lisible, et plus facile à modifier : si le message d'initialisation change, on n'a qu'**un seul endroit** à modifier.
+        :::
+
+        ---
+
+        :::danger ⚠️ Après le bloc — exemple avec une instruction redondante à la fin
+        Même problème, mais cette fois l'instruction répétée se trouve à la **fin** de chaque bloc :
+        ```python showLineNumbers executable
+        # Version redondante
+        masse_g = 5.2
+        volume_mL = 10.0
+
+        if masse_g > 0 and volume_mL > 0:
+            densite = masse_g / volume_mL
+            print(f"Densité calculée : {densite} g/mL")
+            print("--- Fin de l'analyse ---")  # ❌ Répété à la fin des 2 blocs!
+        else:
+            print("⚠️ Paramètres invalides, calcul impossible.")
+            print("--- Fin de l'analyse ---")  # ❌ Répété à la fin des 2 blocs!
+        ```
+        :::
+
+        ---
+
+        :::tip ✅ La bonne approche : sortir l'instruction commune après le bloc
+        ```python showLineNumbers executable
+        # Version sans redondance
+        masse_g = 5.2
+        volume_mL = 10.0
+
+        if masse_g > 0 and volume_mL > 0:
+            densite = masse_g / volume_mL
+            print(f"Densité calculée : {densite} g/mL")
+        else:
+            print("⚠️ Paramètres invalides, calcul impossible.")
+
+        print("--- Fin de l'analyse ---")  # ✅ Exécuté dans tous les cas après les 2 blocs
+        ```
+        :::
+
+        ---
+
+        :::note 🧠 Récapitulatif — où placer les instructions communes?
+
+        | Position de la redondance | Solution |
+        |---------------------------|----------|
+        | Au **début** de chaque bloc | Placer l'instruction **avant** le bloc `if` |
+        | À la **fin** de chaque bloc | Placer l'instruction **après** le bloc `if/else` |
+        | Au **début et à la fin** | Placer une instruction **avant** et une **après** |
+
+        👉 La règle est simple : si une instruction s'exécute **dans tous les cas**, elle ne devrait **jamais** se retrouver à l'intérieur d'un `if` ou d'un `else`.
+
+        ⚠️ On ne peut sortir une instruction que si elle se trouve dans **chacun** des blocs : le `if`, **chaque** `elif` et le `else`. \
+        S'il manque dans un seul bloc, elle ne s'exécute pas dans tous les cas : elle doit donc rester à l'intérieur.
+        :::
+
+        ---
+
+        :::warning Attention — ne pas confondre redondance et répétition intentionnelle!
+        Parfois, deux instructions se ressemblent mais **ne sont pas identiques** : elles ne peuvent donc pas être sorties du bloc.
+        ```python showLineNumbers executable
+        # ✅ Ce n'est PAS de la redondance, car les messages sont différents!
+        ph = 4.2
+
+        if ph < 7:
+            print(f"Le pH de {ph} indique une solution acide.")
+        else:
+            print(f"Le pH de {ph} indique une solution basique ou neutre.")
+        ```
+        Ici, les deux `print` contiennent du texte différent. Ils doivent rester dans leurs blocs respectifs.
+        :::
+
+
+        <Feedback surveyId="Rencontre #4 - DRY" />
     </TabItem>
 
     <TabItem value="exceptions-validation" label="raise">
@@ -2107,12 +2235,90 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
                 ---
 
+                ::::info Exercice - REFACTORISATION : LES BULLETINS SCOLAIRES 📋
+                📁 Utilisez le fichier `r04_refactorisation_bulletins.py` pour votre réponse.
+
+                Le code ci-dessous affiche un mini-bulletin pour un.e étudiant.e. \
+                Il fonctionne correctement, mais il est **truffé de répétitions inutiles** dans les blocs `if/elif/else`.
+
+                Votre mission : le **réécrire proprement** en appliquant le principe **DRY**.
+
+                ```python showLineNumbers
+                nom = "Félix"
+                note = 72
+
+                if note >= 90:
+                    print("=== Bulletin scolaire ===")
+                    print(f"Étudiant : {nom}")
+                    print(f"Note : {note} %")
+                    print("Mention : Excellent")
+                    print("Félicitations!")
+                    print("=========================")
+                elif note >= 75:
+                    print("=== Bulletin scolaire ===")
+                    print(f"Étudiant : {nom}")
+                    print(f"Note : {note} %")
+                    print("Mention : Bien")
+                    print("Félicitations!")
+                    print("=========================")
+                elif note >= 60:
+                    print("=== Bulletin scolaire ===")
+                    print(f"Étudiant : {nom}")
+                    print(f"Note : {note} %")
+                    print("Mention : Passable")
+                    print("Bonne continuation.")
+                    print("=========================")
+                else:
+                    print("=== Bulletin scolaire ===")
+                    print(f"Étudiant : {nom}")
+                    print(f"Note : {note} %")
+                    print("Mention : Échec")
+                    print("Bonne continuation.")
+                    print("=========================")
+                ```
+
+                #### 🛠️ **INSTRUCTIONS**
+
+                1. **Identifiez** toutes les instructions redondantes dans le code ci-dessus : \
+                   *Comptez combien de fois chaque `print` apparaît. Lesquels se retrouvent dans les **4 blocs**? Lesquels varient d'un bloc à l'autre?*
+
+                2. **Créez une fonction** `afficher_bulletin(nom, note)` qui réécrit ce code proprement, sans répétition. \
+                   Validez votre fonction avec ces deux appels :
+                    ```python
+                    afficher_bulletin("Félix", 72)
+                    afficher_bulletin("Dayron", 91)
+                    ```
+
+                ✅ **Sortie attendue**
+                ```
+                === Bulletin scolaire ===
+                Étudiant : Félix
+                Note : 72 %
+                Mention : Passable
+                Bonne continuation.
+                =========================
+                === Bulletin scolaire ===
+                Étudiant : Dayron
+                Note : 91 %
+                Mention : Excellent
+                Félicitations!
+                =========================
+                ```
+
+                :::note Notions visées
+                Refactorisation (principe DRY), structures conditionnelles (`if`/`elif`/`else`), définition de fonction, f-strings
+                :::
+
+                ::::
+
+                ---
+
                 ## ✏️ Exercices sur papier
 
                 <DocumentationInterdite />
 
                 ::::info Exercice - Indice de masse corporelle (IMC)
-                📁 Utilisez le fichier `r04_imc.py` pour votre réponse.
+                Écrivez votre réponse **sans documentation** (comme à l'examen) dans la boîte ci-dessous. Une fois votre tentative soumise, exécutez-la directement à l'écran ou copiez-la dans le fichier `r04_imc.py` pour la tester dans PyCharm.
 
                 Écrivez un programme qui calcule et interprète l'indice de masse corporelle (IMC) d'une personne selon la formule :
 
@@ -2134,7 +2340,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
                 - Définissez une fonction `interpreter_imc(imc)` qui retourne la catégorie correspondante (elle ne doit pas faire de `print`).
                 - Affichez le résultat selon le format ci-dessous.
 
-                Le début de votre programme est le suivant :
+                Le début de votre programme est le suivant (il est déjà placé dans la boîte de saisie) :
                 ```python executable
                 masse = 70    # en kg
                 taille = 1.75 # en mètres
@@ -2148,8 +2354,53 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
                 Catégorie : Poids normal
                 ```
 
+                <TentativeExercice id="r04_imc" depart={`
+                    masse = 70    # en kg
+                    taille = 1.75 # en mètres
+                `} />
+
                 :::note Notions visées
                 Définition de fonctions, paramètres, `return`, structures conditionnelles (`if`/`elif`/`else`), opérateurs arithmétiques (`**`), format à 1 décimale
+                :::
+
+                ::::
+
+                ---
+
+                ## 🚀 Pour aller plus loin
+
+                Ces exercices sont **facultatifs** : faites-les si vous avez terminé les exercices de création et les exercices sur papier, ou à la maison pour vous pratiquer davantage.
+
+                ---
+
+                ::::info Exercice - Jeu de devinette numérique
+
+                📁 Utilisez le fichier `r04_devine.py` pour votre réponse.
+
+                Écrivez un programme qui choisit un nombre entier aléatoire entre 0 et 100. \
+                L'utilisateur doit deviner ce nombre.
+
+                Tant que la réponse est incorrecte, le programme indique si le nombre à deviner est plus haut ou plus bas. \
+                Lorsqu'il trouve le bon nombre, le programme le félicite.
+
+                <i>Exemple de messages</i> : \
+                → <i>"Plus haut!"</i>  \
+                → <i>"Plus bas!"</i> \
+                → <i>"Bravo humain, vous avez trouvé le nombre!"</i>
+
+                :::tip
+                Pour ce numéro, vous devez utiliser la fonction `input()` et `int()` (voir l'onglet facultatif [*input()*](/cours/rencontre4?onglet=input)). \
+                Il est possible d'utiliser ces fonctions à l'intérieur d'une boucle!
+                :::
+
+                :::warning La fonction input met le programme sur pause!
+                Lorsque la fonction `input(...)` est exécutée, le programme se met en pause. \
+                Le programme attend que l'utilisateur.rice écrive quelque chose dans la console et qu'il ou elle appuie sur la touche ENTRÉE. \
+                C'est donc **normal** que l'instruction suivante ne soit pas exécutée tant que vous n'avez pas saisi quelque chose dans la console!
+                :::
+
+                :::note Notions visées
+                Boucle `while`, module `random`, `input()`, `int()`, structures conditionnelles, condition d'arrêt
                 :::
 
                 ::::
@@ -2162,6 +2413,108 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         </Tabs>
     </TabItem>
 
+
+    <TabItem value="input" label="*input()*">
+
+        :::warning Onglet facultatif
+        Les onglets dont le titre est entouré d'étoiles (comme celui-ci) sont **facultatifs** : ils ne font pas partie de la matière évaluée de la rencontre. \
+        Cet onglet vous sera utile pour l'exercice facultatif *Jeu de devinette numérique* et pour certains exemples des rencontres suivantes.
+        :::
+
+        ---
+
+        :::info La fonction `input()`
+        La fonction `input()` permet de demander à l'utilisateur de **saisir** une valeur au clavier. \
+        Elle peut être utilisée avec ou sans paramètre :
+        - sans paramètre, elle attend simplement une saisie;
+        - avec un paramètre, elle affiche d'abord un message pour guider l'utilisateur.
+
+        Essayez ce code dans un script Python :
+        ```python showLineNumbers executable
+        # Sans paramètre
+        saisie_utilisateur = input()   # Attend une saisie de l'utilisateur
+        print(saisie_utilisateur)
+
+        # Avec un paramètre
+        prenom = input("Veuillez saisir votre prénom : ")
+        print(prenom)
+        ```
+        💡 Terminez toujours le message par une **espace** (`"... prénom : "`) : sinon, ce que l'utilisateur tape se colle directement au texte.
+        :::
+
+        ---
+
+        :::warning La fonction `input()` met le programme sur pause!
+        Lorsque `input(...)` est exécutée, le programme **attend** que l'utilisateur écrive quelque chose et appuie sur la touche **Entrée**. \
+        C'est donc **normal** que l'instruction suivante ne soit pas exécutée tant que vous n'avez rien saisi!
+
+        Dans *PyCharm* :
+        - **cliquez dans la console** (fenêtre *Run*) avant de taper votre réponse, puis appuyez sur **Entrée**;
+        - en mode débogage, la réponse se tape dans la console de la fenêtre *Debug*. Le programme semble « figé » tant que vous n'avez pas répondu : il ne plante pas, il vous attend!
+        :::
+
+        ---
+
+        :::info `input()` retourne toujours du texte
+        La fonction `input(...)` retourne **TOUJOURS** une chaîne de caractères (`str`), même si l'utilisateur saisit un nombre. \
+        Pour utiliser la valeur dans un calcul, il faut la convertir avec `int()` ou `float()` :
+        ```python showLineNumbers executable
+        # Demander un nombre entier (int)
+        age = int(input("Entrez votre âge : "))
+        print(f"Dans 10 ans, vous aurez {age + 10} ans.")
+
+        # Demander un nombre décimal (float)
+        taille = float(input("Entrez votre taille en mètres : "))
+        print(f"Votre taille en centimètres est {taille * 100} cm.")
+        ```
+        `int()` convertit la chaîne en nombre entier et `float()` en nombre décimal.
+        :::
+
+        ---
+
+        :::danger ⚠️ Ce qui arrive si on oublie la conversion
+        Sans `int()` ou `float()`, Python traite la saisie comme du **texte** :
+        ```python showLineNumbers executable entrees="17"
+        age = input("Entrez votre âge : ")    # L'utilisateur tape 17
+        print(age + 10)                       # ❌ TypeError: can only concatenate str (not "int") to str
+        ```
+        ```python showLineNumbers executable entrees="5|3"
+        a = input("Premier nombre : ")        # L'utilisateur tape 5
+        b = input("Deuxième nombre : ")       # L'utilisateur tape 3
+        print(a + b)                          # 53  (les deux textes sont collés, ce n'est pas une addition!)
+        print(a * 3)                          # 555 (le texte est répété 3 fois!)
+        ```
+        👉 Si vous obtenez un `TypeError` avec `str`, ou un résultat « collé » comme `53`, vérifiez d'abord que vous avez bien converti la saisie.
+        :::
+
+        ---
+
+        :::warning Attention à la virgule décimale!
+        En français, on écrit souvent `1,75`. Mais Python utilise le **point** comme séparateur décimal :
+        ```python executable
+        float("1.75")   # ✅ 1.75
+        float("1,75")   # ❌ ValueError: could not convert string to float: '1,75'
+        ```
+        Quand votre programme demande un nombre décimal, tapez-le avec un **point** (`1.75`).
+        :::
+
+        ---
+
+        :::tip `input()` dans une boucle
+        On peut placer un `input()` dans une boucle `while` pour **redemander** tant que la réponse ne convient pas :
+        ```python showLineNumbers executable
+        reponse = ""
+        while reponse != "oui":
+            reponse = input("Avez-vous terminé? (oui/non) : ")
+        print("Bravo!")
+        ```
+        - `reponse` est initialisée à une chaîne vide avant la boucle, pour que la condition soit vraie au premier tour.
+        - Tant que l'utilisateur ne tape pas exactement `oui`, la question est reposée.
+        :::
+
+
+        <Feedback surveyId="Rencontre #4 - input()" />
+    </TabItem>
 
     <TabItem value="match" label="*match/case*">
 

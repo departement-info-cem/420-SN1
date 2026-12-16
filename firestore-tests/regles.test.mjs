@@ -295,6 +295,8 @@ await cas("B crée sa fiche puis un questionnaire", PERMIS, async () => {
   return setDoc(exerciceDe(db(etudiantB), etudiantB), exerciceValide());
 });
 await cas("A enregistre une trace", PERMIS, () => setDoc(exerciceDe(db(etudiantA), etudiantA, "traces", "portee-locale"), exerciceValide()));
+await cas("A enregistre une tentative", PERMIS, () => setDoc(exerciceDe(db(etudiantA), etudiantA, "tentatives", "r02_vitesse_impact"), exerciceValide()));
+await cas("A lit une tentative", PERMIS, () => getDoc(exerciceDe(db(etudiantA), etudiantA, "tentatives", "r02_vitesse_impact")));
 await cas("A supprime un questionnaire", PERMIS, () => deleteDoc(exerciceDe(db(etudiantA), etudiantA)));
 await cas("A supprime sa fiche", PERMIS, () => deleteDoc(ficheDe(db(etudiantA), etudiantA)));
 
@@ -310,7 +312,7 @@ await cas("fiche avec un champ supplémentaire (ex. groupe)", REFUSE, async () =
   await assertSucceeds(setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.courriel))); // témoin
   return setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.courriel, { groupe: "2020" }));
 });
-await casFormeExercice("sous-collection inconnue (autre que questionnaires et traces)", (e) => e, "notes", "r02");
+await casFormeExercice("sous-collection inconnue (autre que questionnaires, traces et tentatives)", (e) => e, "notes", "r02");
 await casFormeExercice("identifiant avec des caractères interdits", (e) => e, "questionnaires", "r02 copie!");
 await casFormeExercice("donnees n'est pas une chaîne (objet)", (e) => ({ ...e, donnees: { tentative: null } }));
 await casFormeExercice("donnees de plus de 100 000 caractères", (e) => ({ ...e, donnees: "x".repeat(100001) }));
@@ -325,6 +327,7 @@ groupe("Progression : autres étudiants", "personne d'autre que le propriétaire
 await cas("B (même groupe) lit la fiche de A", REFUSE, () => getDoc(ficheDe(db(etudiantB), etudiantA)));
 await cas("B (même groupe) lit un questionnaire de A", REFUSE, () => getDoc(exerciceDe(db(etudiantB), etudiantA)));
 await cas("B (même groupe) liste les traces de A", REFUSE, () => getDocs(exercicesDe(db(etudiantB), etudiantA, "traces")));
+await cas("B (même groupe) lit une tentative de A", REFUSE, () => getDoc(exerciceDe(db(etudiantB), etudiantA, "tentatives", "r02_vitesse_impact")));
 await cas("B écrit un questionnaire de A", REFUSE, () => setDoc(exerciceDe(db(etudiantB), etudiantA), exerciceValide()));
 await cas("B remplace la fiche de A par son courriel", REFUSE, () => setDoc(ficheDe(db(etudiantB), etudiantA), ficheValide(etudiantB.courriel)));
 await cas("B supprime une trace de A", REFUSE, () => deleteDoc(exerciceDe(db(etudiantB), etudiantA, "traces", "trace-script")));
@@ -334,6 +337,7 @@ groupe("Progression : enseignants", "exigence : lecture seule, et seulement pour
 await cas("prof 1010 lit la fiche de A", PERMIS, () => getDoc(ficheDe(db(profGroupe1010), etudiantA)));
 await cas("prof 1010 lit un questionnaire de A", PERMIS, () => getDoc(exerciceDe(db(profGroupe1010), etudiantA)));
 await cas("prof 1010 liste les traces de A", PERMIS, () => getDocs(exercicesDe(db(profGroupe1010), etudiantA, "traces")));
+await cas("prof 1010 liste les tentatives de A", PERMIS, () => getDocs(exercicesDe(db(profGroupe1010), etudiantA, "tentatives")));
 await cas("prof 1010 lit un questionnaire d'un étudiant du groupe 2020", REFUSE, () =>
   getDoc(exerciceDe(db(profGroupe1010), etudiantAutreGroupe)));
 await cas("prof 1010 liste les questionnaires d'un étudiant du groupe 2020", REFUSE, () =>
@@ -344,6 +348,8 @@ await cas("prof à l'ancien format (groupe 1010, sans « groupes ») lit un ques
   getDoc(exerciceDe(db(profAncienFormat), etudiantA)));
 await cas("prof 1010 modifie un questionnaire de A", REFUSE, () => setDoc(exerciceDe(db(profGroupe1010), etudiantA), exerciceValide()));
 await cas("prof 1010 supprime une trace de A", REFUSE, () => deleteDoc(exerciceDe(db(profGroupe1010), etudiantA, "traces", "trace-script")));
+await cas("prof 1010 modifie une tentative de A", REFUSE, () =>
+  setDoc(exerciceDe(db(profGroupe1010), etudiantA, "tentatives", "r02_vitesse_impact"), exerciceValide()));
 await cas("prof 1010 liste la collection progression", REFUSE, () => getDocs(collection(db(profGroupe1010), "progression")));
 await cas("prof 1010 lit un exercice de B, sans fiche", REFUSE, () => getDoc(exerciceDe(db(profGroupe1010), etudiantB)));
 

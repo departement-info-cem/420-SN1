@@ -16,6 +16,7 @@ rules_version = '2';
 // progression/{uid} : fiche de progression de l'étudiant, { courriel, majLe: timestamp }
 //   progression/{uid}/questionnaires/{id} : questionnaire d'auto-validation (web/src/components/ValidationConnaissances)
 //   progression/{uid}/traces/{id} : trace d'exécution interactive (web/src/components/TraceInteractive)
+//   progression/{uid}/tentatives/{id} : tentative d'un exercice « comme à l'examen » (web/src/components/TentativeExercice)
 //   { version: 1, donnees: string (JSON de la sauvegarde du composant), modifieLe: int, majLe: timestamp }
 //   Lus par l'étudiant et par les enseignants dont la liste « groupes » contient le groupe de l'étudiant.
 //   progression/{uid}/exercices/{id} : état d'un exercice de programmation (web/src/components/Exercices),
@@ -176,7 +177,7 @@ service cloud.firestore {
       allow delete: if connecte() && uid == request.auth.uid;
     }
 
-    // Progression (questionnaires d'auto-validation et traces d'exécution interactives) :
+    // Progression (questionnaires d'auto-validation, traces d'exécution interactives et tentatives d'exercices) :
     // - le propriétaire la lit et la modifie;
     // - un enseignant la lit (lecture seule) s'il a le groupe de l'étudiant dans sa liste « groupes »;
     // - personne d'autre.
@@ -206,11 +207,11 @@ service cloud.firestore {
       // composant) : les règles vérifient la forme et la taille du document.
       match /{type}/{id} {
         // « exercices » : lecture seulement (écrit par le serveur, voir l'en-tête); aucune règle d'écriture ci-dessous.
-        allow get, list: if autorise() && uid == request.auth.uid && type in ['questionnaires', 'traces', 'exercices'];
-        allow get, list: if type in ['questionnaires', 'traces', 'exercices'] && enseigneA(courrielProgression(uid));
+        allow get, list: if autorise() && uid == request.auth.uid && type in ['questionnaires', 'traces', 'tentatives', 'exercices'];
+        allow get, list: if type in ['questionnaires', 'traces', 'tentatives', 'exercices'] && enseigneA(courrielProgression(uid));
 
         allow create, update: if autorise() && uid == request.auth.uid
-          && type in ['questionnaires', 'traces']
+          && type in ['questionnaires', 'traces', 'tentatives']
           && id.matches('^[A-Za-z0-9_-]{1,80}$')
           && request.resource.data.keys().hasOnly(['version', 'donnees', 'modifieLe', 'majLe'])
           && request.resource.data.keys().hasAll(['version', 'donnees', 'modifieLe', 'majLe'])

@@ -2537,10 +2537,62 @@ import validationR09 from "@site/src/data/validations/r09";
 
                 ---
 
+                ::::info Exercice - Dictionnaires - Dictionnaire imbriqué
+                📁 Utilisez le fichier `r09_dictionnaires_imbrique.py` pour votre réponse.
+
+                Les données de température d'une journée d'une ville sont stockées sous forme de dictionnaire (rappel : les dictionnaires ont été vus à la [rencontre 5](/cours/rencontre5?onglet=dict)).
+
+                ```python showLineNumbers
+                info = {
+                    "lieu": "Raccoon City",
+                    "date": "2025-07-12",
+                    "temperatures_C": {
+                        "Matin": 18.2,
+                        "Midi": 22.5,
+                        "Après-midi": 24.1,
+                        "Soir": 20.3
+                    }
+                }
+                ```
+
+                Écrivez un programme qui :
+
+                1. Affiche le lieu et la date en en-tête.
+                2. Affiche chaque moment de la journée avec sa température, alignés en colonnes.
+                3. Calcule et affiche la température moyenne.
+
+                Le résultat doit correspondre exactement au format suivant (y compris les espaces, les lignes vides et les indentations) :
+                ```
+                Températures à Raccoon City le 2025-07-12
+
+                    Matin       : 18.2 °C
+                    Midi        : 22.5 °C
+                    Après-midi  : 24.1 °C
+                    Soir        : 20.3 °C
+
+                Température moyenne : 21.28 °C
+                ```
+
+                :::tip Indice - Accès au dictionnaire imbriqué
+                Pour accéder aux températures, utilisez `info['temperatures_C']`. C'est lui-même un dictionnaire que vous pouvez parcourir avec `.items()`.
+                :::
+
+                :::tip Indice - Alignement
+                Consultez l'[aide-mémoire sur les f-strings](/aidememoire/f-string) pour les options de formatage permettant d'aligner du texte sur une largeur fixe.
+                :::
+
+                :::note Notions visées
+                Dictionnaires imbriqués, accès par clé, `.items()`, calcul de moyenne, alignement avec f-strings
+                :::
+
+                ::::
+
+                ---
+
                 ::::info Exercice - Graphique - Températures en barres
                 📁 Utilisez le fichier `r09_graphique_temperatures_barres.py` pour votre réponse.
 
-                Les températures d'une journée sont stockées dans un dictionnaire imbriqué (les dictionnaires ont été vus à la [rencontre 5](/cours/rencontre5?onglet=dict)) :
+                Reprenez le dictionnaire imbriqué de l'exercice précédent :
 
                 ```python showLineNumbers
                 info = {

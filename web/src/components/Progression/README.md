@@ -6,6 +6,7 @@ Enregistre dans Firebase la progression des exercices interactifs :
 | --- | --- |
 | `ValidationConnaissances` (questionnaires d'auto-validation) | `progression/{uid}/questionnaires/{id}` |
 | `TraceInteractive` (traces d'exécution interactives) | `progression/{uid}/traces/{id}` |
+| `TentativeExercice` (exercices « comme à l'examen » saisis dans le site) | `progression/{uid}/tentatives/{id}` |
 
 La fiche `progression/{uid}` contient le courriel de la session : les règles s'en servent pour retrouver
 le groupe de l'étudiant·e quand un·e enseignant·e lit ses exercices.
@@ -14,7 +15,7 @@ le groupe de l'étudiant·e quand un·e enseignant·e lit ses exercices.
 
 ```tsx
 const { sauvegarde, mettreAJour, etat, erreur, enregistrement } = useProgression<Sauvegarde>({
-  type: "traces",           // ou "questionnaires"
+  type: "traces",           // ou "questionnaires", "tentatives"
   id: trace.id,             // lettres, chiffres, - et _ (80 caractères au plus)
   analyser: lireSauvegarde, // JSON enregistré (ou null) → sauvegarde; doit tolérer un contenu invalide
 });

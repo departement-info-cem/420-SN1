@@ -1,0 +1,121 @@
+/* Tentative d'un exercice « comme à l'examen » : reprend les variables (--tr-…) de TraceInteractive (.conteneur). */
+
+.conteneur {
+  padding: 1.1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.titre {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.note {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--ifm-color-emphasis-700);
+  margin: 0;
+}
+
+.consigne {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.editeur {
+  overflow: hidden;
+}
+
+/* Texte brut : pas de coloration, police à chasse fixe, défilement horizontal plutôt que retour à la ligne. */
+.zoneTexte {
+  min-height: 9rem;
+  overflow-x: auto;
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.boutons button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.confirmation {
+  margin-top: 0;
+  flex-direction: column;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.pastille {
+  display: inline-block;
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--tr-accent-doux);
+  color: var(--tr-accent);
+}
+
+.pastilleCorrigee {
+  background: var(--tr-bon-doux);
+  color: var(--tr-bon);
+}
+
+.lecture {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  background: transparent;
+  font-size: 0.85rem;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.corrigee {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--tr-bord-fort);
+}
+
+/* Le panneau d'exécution est conçu pour se coller sous un bloc de code : on le décolle ici. */
+.conteneur :global(section[aria-label="Exécution du code"]) {
+  margin: 0;
+  border-radius: 12px;
+}
+
+/* Encadré « Pourquoi soumettre une tentative, même imparfaite? » */
+.pourquoi {
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  border-left: 4px solid var(--tr-accent);
+  background: var(--tr-accent-doux);
+  font-size: 0.88rem;
+}
+
+.pourquoi ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.2rem;
+}
+
+.pourquoi li + li {
+  margin-top: 0.25rem;
+}
+
+.pourquoiTitre {
+  margin: 0;
+  font-weight: 700;
+}

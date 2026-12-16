@@ -288,10 +288,10 @@ export function enregistrerAideMemoire(uid: string, courriel: string, donnees: D
   });
 }
 
-// ── Progression : questionnaires d'auto-validation et traces interactives (src/components/Progression) ──
+// ── Progression : questionnaires d'auto-validation, traces interactives et tentatives d'exercices (src/components/Progression) ──
 
 /** Sous-collection de progression/{uid} (garder synchronisé avec firestore.rules). */
-export type TypeProgression = "questionnaires" | "traces";
+export type TypeProgression = "questionnaires" | "traces" | "tentatives";
 
 /**
  * Suit un exercice de la personne connectée : progression/{uid}/{type}/{id}.

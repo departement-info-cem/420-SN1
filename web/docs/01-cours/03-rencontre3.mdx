@@ -22,6 +22,7 @@ import TraceInteractive from "@site/src/components/TraceInteractive";
 import { traceAvecFonction, traceAvecFonctionsAvecParametres } from "@site/src/data/traces/r03";
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import validationR03 from "@site/src/data/validations/r03";
+import TentativeExercice from "@site/src/components/TentativeExercice";
 
 # ⚙️ Création de fonctions
 
@@ -1934,7 +1935,7 @@ import validationR03 from "@site/src/data/validations/r03";
         👉 Créer un module permet de **regrouper des fonctions** autour d'un même thème et de les **réutiliser dans plusieurs programmes**, sans jamais les copier-coller à la main. \
         C'est le prolongement naturel du principe [DRY](/cours/rencontre3?onglet=DRY) : au lieu de répéter du code dans un même fichier, on évite de le répéter **d'un fichier à l'autre**.
 
-        📖 La [recette sur les modules](/recettes/creer-module) montre pas à pas comment créer un module dans PyCharm. Cet onglet va plus loin : il explique **ce qui se passe réellement** lors d'un `import`.
+        📖 La [recette sur les modules](/recettes/creer-module) montre pas à pas comment créer un module dans PyCharm. Cet onglet explique aussi **ce qui se passe** lors d'un `import`.
 
         :::
 
@@ -1999,7 +2000,14 @@ import validationR03 from "@site/src/data/validations/r03";
         2. Il **exécute tout le fichier**, de la première à la dernière ligne, exactement comme si vous l'aviez lancé.
         3. Il **rend disponible** tout ce que ce fichier a créé (fonctions, variables) sous le nom `physique`.
 
-        👉 Vous pouvez donc imaginer un `import` comme un **copier/coller automatique** du contenu du module au début de votre programme :
+        👉 Retenez surtout l'étape 2 : **tout le fichier du module est exécuté**. Ses conséquences sont expliquées juste en dessous.
+
+        ::::
+
+        <details>
+            <summary>🔎 Pour aller plus loin (facultatif) : un `import`, c'est un peu comme un copier/coller</summary>
+
+        Vous pouvez imaginer un `import` comme un **copier/coller automatique** du contenu du module au début de votre programme :
 
         <Row>
             <Column size={6}>
@@ -2051,14 +2059,14 @@ import validationR03 from "@site/src/data/validations/r03";
         Vous pouvez l'ignorer : il sera recréé automatiquement au besoin.
         :::
 
-        ::::
+        </details>
 
         ---
 
         ::::warning ⚠️ Impact des instructions dans la portée globale d'un module
 
         Puisqu'un `import` **exécute tout le fichier du module**, toutes les instructions placées dans sa **portée globale** (à l'extérieur des fonctions) sont exécutées au moment de l'import. \
-        Un `def` ne fait que **définir** une fonction (rien ne s'affiche), mais un `print()`, un `input()` ou un appel de fonction, lui, **s'exécute vraiment**!
+        Un `def` ne fait que **définir** une fonction (rien ne s'affiche), mais un `print()` ou un appel de fonction, lui, **s'exécute vraiment**!
 
         Supposons que vous ayez testé votre fonction directement dans le module :
 
@@ -2098,7 +2106,7 @@ import validationR03 from "@site/src/data/validations/r03";
 
         😕 La première ligne ne vient pas de notre programme : c'est le **test** de la ligne 8 de `physique.py`, exécuté pendant l'`import`. \
         (Le `...0001` vient de la [précision des flottants](/cours/rencontre2?onglet=precision-flottants) vue à la rencontre 2 : la fonction est correcte.) \
-        Imaginez maintenant que le module contienne un `input()` : votre programme poserait une question inattendue avant même de commencer!
+        Imaginez maintenant un module qui contient des dizaines de tests : chaque programme qui l'importe les afficherait tous avant même de commencer!
 
         :::tip-nt
         ✅ **Règle :** la portée globale d'un module devrait contenir uniquement :
@@ -2106,51 +2114,16 @@ import validationR03 from "@site/src/data/validations/r03";
         - des **constantes** (comme `GRAVITE_TERRE`);
         - des **définitions de fonctions** (`def`).
 
-        Tout le reste (tests, `print()`, `input()`, appels de fonctions) va dans un bloc `if __name__ == "__main__":` (voir ci-dessous).
+        Tout le reste (tests, `print()`, appels de fonctions) n'a pas sa place dans la portée globale du module :
+        - testez vos fonctions dans le **programme qui importe** le module (comme `r03_poids.py`);
+        - ou mettez vos tests **en commentaire** avant d'importer le module ailleurs.
+
+        🧪 Dans les TP, le fichier de départ contient une **« zone de tests »** déjà prête, où vos tests ne s'exécutent pas lors d'un `import` : son fonctionnement est expliqué directement dans le fichier.
         :::
 
         :::note-nt
         🔗 Lien avec l'onglet [Portée](/cours/rencontre3?onglet=portee) : les variables globales d'un module sont accessibles par le programme qui l'importe (ex. : `physique.GRAVITE_TERRE`). C'est pratique pour des **constantes**, mais la bonne pratique tient toujours : une fonction du module **ne devrait pas dépendre de variables globales**. Elle reçoit ce dont elle a besoin **en paramètre**, sinon elle risque de ne plus fonctionner une fois importée ailleurs.
         :::
-
-        ::::
-
-        ---
-
-        ::::info `if __name__ == "__main__":`
-
-        Comment garder nos tests dans le module, **sans** qu'ils s'exécutent lors d'un `import`? \
-        Python fournit une variable spéciale, `__name__` (deux `_` de chaque côté), qui existe automatiquement dans **chaque fichier** :
-
-        | Comment le fichier est utilisé                  | Valeur de `__name__` dans ce fichier |
-        | ----------------------------------------------- | ------------------------------------ |
-        | Exécuté **directement** (bouton ▶ dans PyCharm) | `"__main__"`                         |
-        | **Importé** par un autre fichier                | le nom du module, ex. : `"physique"` |
-
-        Il suffit donc de vérifier cette valeur pour savoir si le fichier est « le programme principal » ou s'il est importé :
-
-        :::note-nt
-        🔜 Le `if` (une condition) et la comparaison `==` seront vus à la [rencontre 4](/cours/rencontre4). \
-        Pour l'instant, retenez cette ligne comme une **formule** : le code **indenté** en dessous s'exécute **seulement** si on lance ce fichier directement.
-        :::
-
-        ```python title="physique.py" showLineNumbers {7-10} executable
-        GRAVITE_TERRE = 9.81  # m/s²
-
-        def calculer_poids(masse, gravite):
-            """Retourne le poids (N) d'un objet."""
-            return masse * gravite
-
-        if __name__ == "__main__":
-            # Ce bloc s'exécute seulement si on lance physique.py directement
-            print(calculer_poids(10, GRAVITE_TERRE))  # 98.10000000000001
-            print(calculer_poids(10, 1.62))           # Sur la Lune : 16.200000000000003
-        ```
-
-        | Action                               | Résultat                                                         |
-        | ------------------------------------ | ---------------------------------------------------------------- |
-        | Exécuter `physique.py`               | Les tests des lignes 9 et 10 s'affichent : on peut tester le module. |
-        | Exécuter `r03_poids.py` (qui importe `physique`) | `__name__` vaut `"physique"` : le bloc est ignoré, seul `Poids : 735.75 N` s'affiche. |
 
         ::::
 
@@ -2171,9 +2144,8 @@ import validationR03 from "@site/src/data/validations/r03";
 
         :::note 📌 En résumé
         - Un **module** est un simple fichier `.py`; on l'importe avec son nom, **sans** `.py`.
-        - `import` **exécute tout le fichier** du module, un peu comme un copier/coller, puis rend son contenu disponible.
-        - La portée globale d'un module ne contient que des `import`, des **constantes** et des `def`.
-        - Les tests et le code à exécuter vont dans `if __name__ == "__main__":`.
+        - `import` **exécute tout le fichier** du module, puis rend son contenu disponible.
+        - La portée globale d'un module ne contient que des `import`, des **constantes** et des `def` : les tests vont ailleurs.
         :::
 
 
@@ -2984,7 +2956,7 @@ import validationR03 from "@site/src/data/validations/r03";
                 <DocumentationInterdite />
 
                 ::::info Exercice - Force centripète
-                📁 Utilisez le fichier `r03_force_centripete.py` pour votre réponse.
+                Écrivez votre réponse **sans documentation** (comme à l'examen) dans la boîte ci-dessous. Une fois votre tentative soumise, exécutez-la directement à l'écran ou copiez-la dans le fichier `r03_force_centripete.py` pour la tester dans PyCharm.
 
                 Écrivez un programme qui calcule la force nécessaire ($F_c$) pour maintenir un objet en mouvement circulaire (comme une voiture dans un virage).
 
@@ -3005,6 +2977,8 @@ import validationR03 from "@site/src/data/validations/r03";
                 La force centripète résultante est de 15000.00 N
                 ```
 
+                <TentativeExercice id="r03_force_centripete" />
+
                 :::note Notions visées
                 Définition de fonction, paramètres, `return`, opérateurs arithmétiques (`**`), `round()` / format à 2 décimales
                 :::
@@ -3015,9 +2989,9 @@ import validationR03 from "@site/src/data/validations/r03";
 
                 ::::info Exercice - Prédire le résultat avec des ensembles
 
-                Écrivez sur papier ce qui sera affiché dans la console par l'exécution du code ci-dessous.
+                Écrivez dans la boîte ci-dessous ce qui sera affiché dans la console par l'exécution du code ci-dessous.
 
-                **N'exécutez pas le code avant d'avoir terminé vos réponses !**
+                **N'exécutez pas le code avant d'avoir soumis votre prédiction !**
 
                 ⚠️ Un ensemble ne garantit aucun ordre : pour les ensembles affichés, **l'ordre des éléments n'a pas d'importance**. Par exemple, `{'C', 'G'}` et `{'G', 'C'}` sont la même réponse.
 
@@ -3035,7 +3009,21 @@ import validationR03 from "@site/src/data/validations/r03";
                 print(virus_a | virus_b)
                 ```
 
-                📁 Utilisez le fichier `r03_comprehension_set.py` pour valider votre réponse en exécutant le code.
+                <TentativeExercice id="r03_comprehension_set" genre="prediction" code={`
+                    virus_a = {"T", "G", "Uroboros"}
+                    virus_b = {"G", "C", "Las Plagas"}
+
+                    virus_a.add("T")
+                    virus_a.add("C")
+
+                    print(len(virus_a))
+                    print("Uroboros" in virus_b)
+                    print(virus_a & virus_b)
+                    print(virus_a - virus_b)
+                    print(virus_a | virus_b)
+                `} />
+
+                📁 Vous pouvez aussi valider votre réponse en exécutant le code dans le fichier `r03_comprehension_set.py`.
 
                 :::note Notions visées
                 Ensembles (`set`), unicité des éléments, `add()`, `len()`, opérateur `in`, union, intersection, différence

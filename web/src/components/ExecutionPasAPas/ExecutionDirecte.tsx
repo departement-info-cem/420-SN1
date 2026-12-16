@@ -22,6 +22,9 @@ export default function ExecutionDirecte({
   entrees: entreesInitiales = [],
   fichiers = [],
   onFermer,
+  modifiable = true,
+  marquerErreur = false,
+  titre = "Exécution",
 }: {
   code: string;
   /** Valeurs données d'avance aux `input()` (sinon, elles sont demandées dans la console). */
@@ -29,6 +32,12 @@ export default function ExecutionDirecte({
   /** Fichiers du site (ex. « /ressources/csv/elements.csv ») copiés à côté du programme avant l'exécution. */
   fichiers?: string[];
   onFermer?: () => void;
+  /** Bouton « ✏️ Modifier » (faux : le code s'exécute tel quel, ex. la tentative d'un·e étudiant·e). */
+  modifiable?: boolean;
+  /** En cas d'erreur, afficher le code avec la ligne fautive marquée (utile quand le code n'est pas affiché juste au-dessus). */
+  marquerErreur?: boolean;
+  /** Titre du panneau. */
+  titre?: string;
 }): JSX.Element {
   const { siteConfig } = useDocusaurusContext();
   const [etat, setEtat] = useState<Etat>(pyodideCharge() ? "paquets" : "chargement");
@@ -130,10 +139,10 @@ export default function ExecutionDirecte({
     <section className={clsx(ts.conteneur, styles.panneau)} aria-label="Exécution du code">
       <header className={styles.entete}>
         <span className={styles.titre}>
-          <span aria-hidden>🐍</span> Exécution
+          <span aria-hidden>🐍</span> {titre}
         </span>
         <span className={styles.boutonsEntete}>
-          {!edition && !enCours && (
+          {modifiable && !edition && !enCours && (
             <button
               type="button"
               className={styles.boutonModifier}
@@ -207,6 +216,10 @@ export default function ExecutionDirecte({
               <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> exécuter · <kbd>Tab</kbd> indenter
             </span>
           </div>
+        </div>
+      ) : !modifie && marquerErreur && !enCours && resultat?.erreur?.ligne != null ? (
+        <div className={styles.directCode}>
+          <PanneauCode code={codeCourant} ligneCourante={null} lignePrecedente={null} ligneErreur={resultat.erreur.ligne} />
         </div>
       ) : (
         modifie && (

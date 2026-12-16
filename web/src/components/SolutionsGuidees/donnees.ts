@@ -262,6 +262,13 @@ export const solutionsGuidees: SolutionsRencontre[] = [
             url: "https://youtu.be/ocCQDB7SUTw",
             format: "video",
           },
+          {
+            // Exercice déplacé de la rencontre 5 : l'identifiant publié est conservé.
+            id: "r05-refactorisation-les-bulletins-scolaires",
+            titre: "Refactorisation : les bulletins scolaires",
+            url: "https://youtu.be/GYZc7B5Vvgo",
+            format: "video",
+          },
         ],
       },
       {
@@ -272,6 +279,19 @@ export const solutionsGuidees: SolutionsRencontre[] = [
             id: "r04-indice-de-masse-corporelle-imc",
             titre: "Indice de masse corporelle (IMC)",
             url: "https://youtu.be/jeTw_JBIUtw",
+            format: "video",
+          },
+        ],
+      },
+      {
+        icone: "🚀",
+        titre: "Pour aller plus loin",
+        solutions: [
+          {
+            // Exercice déplacé de la rencontre 5 : l'identifiant publié est conservé.
+            id: "r05-jeu-de-devinette-numerique",
+            titre: "Jeu de devinette numérique",
+            url: "https://youtu.be/zmZr5DtJJZY",
             format: "video",
           },
         ],
@@ -335,18 +355,6 @@ export const solutionsGuidees: SolutionsRencontre[] = [
             format: "video",
           },
           {
-            id: "r05-jeu-de-devinette-numerique",
-            titre: "Jeu de devinette numérique",
-            url: "https://youtu.be/zmZr5DtJJZY",
-            format: "video",
-          },
-          {
-            id: "r05-refactorisation-les-bulletins-scolaires",
-            titre: "Refactorisation : les bulletins scolaires",
-            url: "https://youtu.be/GYZc7B5Vvgo",
-            format: "video",
-          },
-          {
             id: "r05-generer-un-nombre-dry-boucle-simple",
             titre: "Générer un nombre - DRY : boucle simple",
             url: "https://youtu.be/1uMF5j-vBt0",
@@ -359,9 +367,10 @@ export const solutionsGuidees: SolutionsRencontre[] = [
             format: "video",
           },
           {
-            id: "r05-dictionnaires-dictionnaire-imbrique",
-            titre: "Dictionnaires - Dictionnaire imbriqué",
-            url: "https://youtu.be/PhXHA-D7-Z4",
+            // Nouvel exercice : solution à venir.
+            id: "r05-calcul-de-densites-securitaire",
+            titre: "Calcul de densités sécuritaire",
+            url: null,
             format: "video",
           },
         ],
@@ -440,6 +449,13 @@ export const solutionsGuidees: SolutionsRencontre[] = [
             id: "r09-graphique-temperatures-annuelles",
             titre: "Graphique - Températures annuelles",
             url: "https://youtu.be/h9LieDJAsn4",
+            format: "video",
+          },
+          {
+            // Exercice déplacé de la rencontre 5 : l'identifiant publié est conservé.
+            id: "r05-dictionnaires-dictionnaire-imbrique",
+            titre: "Dictionnaires - Dictionnaire imbriqué",
+            url: "https://youtu.be/PhXHA-D7-Z4",
             format: "video",
           },
           {
