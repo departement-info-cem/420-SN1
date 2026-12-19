@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import clsx from "clsx";
+import { Highlight } from "prism-react-renderer";
+import { usePrismTheme } from "@docusaurus/theme-common";
 import styles from "./Exercices.module.css";
 import { dateLisible, LIBELLES, libelleExecution, lignesNumerotees, remarqueVisible } from "./calculs";
 import { useExercices } from "./ExercicesContext";
@@ -40,27 +42,40 @@ function IconeNotion({ etat }: { etat: LectureNotion["etat"] }): JSX.Element {
   );
 }
 
-/** Code numéroté; les lignes signalées (erreur, amélioration) sont surlignées et annoncées aux lecteurs d'écran. */
+/**
+ * Code Python numéroté et coloré (thème Prism du site, comme les blocs de code du cours); les lignes signalées
+ * (erreur, amélioration) sont surlignées et annoncées aux lecteurs d'écran.
+ */
 function CodeNumerote({ code, lignes = [], titre }: { code: string; lignes?: LigneSignalee[]; titre: string }): JSX.Element {
+  const theme = usePrismTheme();
+  const numerotees = lignesNumerotees(code, lignes);
+  // Même découpage que lignesNumerotees (fins de ligne normalisées, lignes vides finales retirées) : tokens[i] ↔ numerotees[i].
+  const source = numerotees.map((l) => l.texte).join("\n");
   return (
-    <pre className={clsx(styles.code, styles.codeNumerote)} aria-label={titre} tabIndex={0}>
-      {lignesNumerotees(code, lignes).map((l) => (
-        <span
-          key={l.numero}
-          className={clsx(
-            styles.codeLigne,
-            l.types.includes("erreur") ? styles.ligneErreur : l.types.includes("amelioration") && styles.ligneAmelioration,
-          )}
-        >
-          <span className={styles.numero} aria-hidden="true">
-            {l.numero}
-          </span>
-          <span>{l.texte || " "}</span>
-          {l.types.length > 0 && <span className="sr-only"> (ligne {l.numero} : {l.types.map((t) => LIBELLE_LIGNE[t]).join(", ")})</span>}
-          {"\n"}
-        </span>
-      ))}
-    </pre>
+    <Highlight theme={theme} code={source} language="python">
+      {({ className, style, tokens, getTokenProps }) => (
+        <pre className={clsx(className, styles.code, styles.codeNumerote)} style={style} aria-label={titre} tabIndex={0}>
+          {numerotees.map((l, i) => (
+            <span
+              key={l.numero}
+              className={clsx(
+                styles.codeLigne,
+                l.types.includes("erreur") ? styles.ligneErreur : l.types.includes("amelioration") && styles.ligneAmelioration,
+              )}
+            >
+              <span className={styles.numero} aria-hidden="true">
+                {l.numero}
+              </span>
+              <span>
+                {l.texte ? (tokens[i] ?? []).map((token, k) => <span key={k} {...getTokenProps({ token })} />) : " "}
+              </span>
+              {l.types.length > 0 && <span className="sr-only"> (ligne {l.numero} : {l.types.map((t) => LIBELLE_LIGNE[t]).join(", ")})</span>}
+              {"\n"}
+            </span>
+          ))}
+        </pre>
+      )}
+    </Highlight>
   );
 }
 
