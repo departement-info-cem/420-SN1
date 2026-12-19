@@ -7,7 +7,10 @@ import test from "node:test";
 import {
   compter,
   compterParRencontre,
+  dateLisible,
   lectureNotions,
+  lignesNumerotees,
+  peutComparer,
   pourcentParfaits,
   remarqueVisible,
   remarquesEnAttente,
@@ -32,7 +35,42 @@ const catalogue = [
   { id: "r05_stats", rencontre: 5, titre: "Statistiques", notions: [] },
 ];
 
-const doc = (statut, extra = {}) => ({ rencontre: 5, statut, statutLe: 0, notions: [], remarqueEtat: "aucune", ...extra });
+const doc = (statut, extra = {}) => ({
+  rencontre: 5,
+  statut,
+  statutLe: 0,
+  retroactionLe: 0,
+  lignes: [],
+  iagEnAttente: false,
+  notions: [],
+  remarqueEtat: "aucune",
+  ...extra,
+});
+
+test("peutComparer : seulement « parfait » et « à améliorer », avec un code à comparer", () => {
+  const code = { codeEtudiant: "x = 1", solutionPossible: "y = 2" };
+  assert.equal(peutComparer(doc("parfait", code)), true);
+  assert.equal(peutComparer(doc("a-ameliorer", code)), true);
+  assert.equal(peutComparer(doc("erreur", code)), false);
+  assert.equal(peutComparer(doc("parfait")), false);
+  assert.equal(peutComparer(undefined), false);
+});
+
+test("lignesNumerotees : numéros, fin de fichier et lignes signalées", () => {
+  const l = lignesNumerotees("a = 1\r\nb = 2\nprint(a)\n\n", [
+    { ligne: 2, type: "amelioration", source: "iag" },
+    { ligne: 2, type: "erreur", source: "execution" },
+  ]);
+  assert.deepEqual(l.map((x) => x.numero), [1, 2, 3]);
+  assert.equal(l[0].texte, "a = 1");
+  assert.deepEqual(l[1].types, ["amelioration", "erreur"]);
+  assert.deepEqual(l[2].types, []);
+});
+
+test("dateLisible : date en français, null si inconnue", () => {
+  assert.equal(dateLisible(0), null);
+  assert.match(dateLisible(Date.UTC(2026, 9, 14, 14, 42)), /14 octobre 2026.*10 h 42/);
+});
 
 test("compter : un exercice sans document est non commencé", () => {
   const exercices = new Map([
@@ -126,6 +164,41 @@ test("normaliserExercice : document conforme", () => {
   assert.equal(n.statutLe, 1700000000000);
   assert.equal(n.remarque, "Essaie la condition dans le while.");
   assert.equal(n.codeEtudiant, "x = 1");
+});
+
+test("normaliserExercice : champs du correcteur (tests, lignes, iagEnAttente, retroactionLe)", () => {
+  const n = normaliserExercice({
+    rencontre: 2,
+    statut: "a-ameliorer",
+    retroactionLe: { toMillis: () => 1800000000000 },
+    tests: { reussis: 1, total: 3 },
+    iagEnAttente: true,
+    lignes: [
+      { ligne: 7, type: "amelioration", source: "iag" },
+      { ligne: 3, type: "erreur", source: "execution" },
+      { ligne: 3, type: "erreur", source: "execution" },
+      { ligne: 0, type: "erreur", source: "execution" },
+      { ligne: 4, type: "autre", source: "iag" },
+      { ligne: 5, type: "erreur", source: "inconnue" },
+    ],
+  });
+  assert.equal(n.retroactionLe, 1800000000000);
+  assert.deepEqual(n.tests, { reussis: 1, total: 3 });
+  assert.equal(n.iagEnAttente, true);
+  assert.deepEqual(n.lignes.map((l) => l.ligne), [3, 7]);
+});
+
+test("normaliserExercice : anciens documents et tests incohérents", () => {
+  const n = normaliserExercice({ rencontre: 5, statut: "parfait", tests: { reussis: 4, total: 3 } });
+  assert.equal(n.tests, undefined);
+  assert.deepEqual(n.lignes, []);
+  assert.equal(n.iagEnAttente, false);
+  assert.equal(n.retroactionLe, 0);
+});
+
+test("normaliserExercice : jamais de solution possible pour un exercice en erreur", () => {
+  assert.equal(normaliserExercice({ rencontre: 5, statut: "erreur", solutionPossible: "y = 2" }).solutionPossible, undefined);
+  assert.equal(normaliserExercice({ rencontre: 5, statut: "parfait", solutionPossible: "y = 2" }).solutionPossible, "y = 2");
 });
 
 test("normaliserExercice : forme inattendue", () => {

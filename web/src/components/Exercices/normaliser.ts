@@ -3,7 +3,7 @@
  * lui fait pas aveuglément confiance (forme inattendue, ancien format) et ignore ce qui n'est pas conforme.
  * Sans dépendance au navigateur ni à Firebase : testé par calculs.test.mjs.
  */
-import type { EtatNotion, ExerciceDoc, RemarqueEtat, VerdictNotion } from "./types";
+import type { EtatNotion, ExerciceDoc, LigneSignalee, RemarqueEtat, VerdictNotion } from "./types";
 
 const STATUTS_VALIDES = ["parfait", "a-ameliorer", "erreur"] as const;
 const ETATS_VALIDES: EtatNotion[] = ["acquise", "a-revoir", "non-demontree"];
@@ -28,6 +28,32 @@ function verdict(brut: unknown): VerdictNotion | null {
   return { id: b.id, etat: b.etat as EtatNotion, ...(justification ? { justification } : {}) };
 }
 
+/** Lignes signalées valides, sans doublon, triées (au plus 50). */
+function lignes(brut: unknown): LigneSignalee[] {
+  if (!Array.isArray(brut)) return [];
+  const vues = new Set<string>();
+  const resultat: LigneSignalee[] = [];
+  for (const l of brut) {
+    const b = l as Record<string, unknown> | null;
+    if (!b || !Number.isInteger(b.ligne) || (b.ligne as number) < 1) continue;
+    if (b.type !== "erreur" && b.type !== "amelioration") continue;
+    if (b.source !== "execution" && b.source !== "iag") continue;
+    const cle = `${b.ligne}-${b.type}`;
+    if (vues.has(cle)) continue;
+    vues.add(cle);
+    resultat.push({ ligne: b.ligne as number, type: b.type, source: b.source });
+  }
+  return resultat.sort((a, b) => a.ligne - b.ligne).slice(0, 50);
+}
+
+function tests(brut: unknown): { reussis: number; total: number } | undefined {
+  const b = brut as Record<string, unknown> | null;
+  if (!b || !Number.isInteger(b.reussis) || !Number.isInteger(b.total)) return undefined;
+  const reussis = b.reussis as number;
+  const total = b.total as number;
+  return total > 0 && reussis >= 0 && reussis <= total ? { reussis, total } : undefined;
+}
+
 /** null : document absent ou non conforme (l'exercice est alors affiché comme non commencé). */
 export function normaliserExercice(donnees: unknown): ExerciceDoc | null {
   const d = donnees as Record<string, unknown> | null;
@@ -44,14 +70,20 @@ export function normaliserExercice(donnees: unknown): ExerciceDoc | null {
     .filter((v): v is VerdictNotion => v !== null)
     .map(({ justification, ...v }) => (remarqueEtat === "validee" && justification ? { ...v, justification } : v));
 
+  const resultatTests = tests(d.tests);
   return {
     rencontre: d.rencontre,
     statut,
     statutLe: millis(d.statutLe),
+    retroactionLe: millis(d.retroactionLe),
+    ...(resultatTests ? { tests: resultatTests } : {}),
+    lignes: lignes(d.lignes),
+    iagEnAttente: d.iagEnAttente === true,
     notions,
     remarqueEtat,
     ...(remarque ? { remarque } : {}),
     ...(texte(d.codeEtudiant) ? { codeEtudiant: texte(d.codeEtudiant) } : {}),
-    ...(texte(d.solutionPossible) ? { solutionPossible: texte(d.solutionPossible) } : {}),
+    // Jamais de solution pour un exercice en erreur, même si le document en contenait une (ancien format).
+    ...(statut !== "erreur" && texte(d.solutionPossible) ? { solutionPossible: texte(d.solutionPossible) } : {}),
   };
 }

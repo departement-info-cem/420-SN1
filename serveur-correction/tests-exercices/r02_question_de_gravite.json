@@ -1,0 +1,37 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "masse de l'énoncé (50 kg)",
+      "sortieContient": [
+        "50",
+        "185.5"
+      ]
+    },
+    {
+      "nom": "autre masse (80 kg)",
+      "remplacements": [
+        {
+          "motif": "^masse\\s*=.*$",
+          "par": "masse = 80"
+        }
+      ],
+      "sortieContient": [
+        "80",
+        "296.8"
+      ]
+    },
+    {
+      "nom": "masse nulle",
+      "remplacements": [
+        {
+          "motif": "^masse\\s*=.*$",
+          "par": "masse = 0"
+        }
+      ],
+      "sortieContient": [
+        "0.0"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "valeurs de l'énoncé",
+      "sortieContient": [
+        "15000.00"
+      ]
+    },
+    {
+      "nom": "autres valeurs",
+      "ajout": "print(\"TEST\", round(calculer_force_centripete(1000, 10, 20), 2))",
+      "sortieContient": [
+        "TEST 5000.0"
+      ]
+    }
+  ]
+}

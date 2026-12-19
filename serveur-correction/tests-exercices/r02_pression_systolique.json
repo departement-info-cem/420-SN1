@@ -1,0 +1,41 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "mesures de l'énoncé",
+      "sortieContient": [
+        "125",
+        "130",
+        "180",
+        "145.0"
+      ]
+    },
+    {
+      "nom": "autres mesures",
+      "remplacements": [
+        {
+          "motif": "^mesures\\s*=.*$",
+          "par": "mesures = [100, 120, 140]"
+        }
+      ],
+      "sortieContient": [
+        "100",
+        "120",
+        "140",
+        "120.0"
+      ]
+    },
+    {
+      "nom": "4 mesures (sum et len généralisent)",
+      "remplacements": [
+        {
+          "motif": "^mesures\\s*=.*$",
+          "par": "mesures = [100, 110, 120, 130]"
+        }
+      ],
+      "sortieContient": [
+        "115.0"
+      ]
+    }
+  ]
+}

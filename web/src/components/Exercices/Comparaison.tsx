@@ -1,28 +1,98 @@
 import React, { useEffect, useRef } from "react";
 import clsx from "clsx";
 import styles from "./Exercices.module.css";
-import { LIBELLES, remarqueVisible } from "./calculs";
+import { dateLisible, LIBELLES, lignesNumerotees, remarqueVisible } from "./calculs";
 import { useExercices } from "./ExercicesContext";
-import type { ExerciceCatalogue, ExerciceDoc, LectureNotion } from "./types";
+import type { ExerciceCatalogue, ExerciceDoc, LectureNotion, LigneSignalee } from "./types";
+
+const LIBELLE_NOTION: Record<LectureNotion["etat"], string> = {
+  acquise: "Acquise",
+  "a-revoir": "À revoir",
+  "non-demontree": "Non démontrée",
+  "a-venir": "À venir",
+};
+
+const LIBELLE_LIGNE: Record<LigneSignalee["type"], string> = { erreur: "erreur", amelioration: "amélioration possible" };
+
+/** Pictogramme d'état d'une notion (maquette de l'écran 3), décoratif : l'état est aussi écrit en toutes lettres. */
+function IconeNotion({ etat }: { etat: LectureNotion["etat"] }): JSX.Element {
+  const commun = { width: 14, height: 14, viewBox: "0 0 16 16", "aria-hidden": true, className: styles.iconeNotion } as const;
+  if (etat === "acquise") {
+    return (
+      <svg {...commun}>
+        <circle cx="8" cy="8" r="7" fill="var(--ex-parfait)" />
+        <path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="var(--ifm-background-color)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (etat === "a-revoir") {
+    return (
+      <svg {...commun}>
+        <path d="M8 1.5l7 12.5H1z" fill="var(--ex-revoir-icone)" strokeLinejoin="round" />
+        <path d="M8 6v4M8 11.6v.4" stroke="#1b1b1d" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...commun}>
+      <circle cx="8" cy="8" r="6" fill="none" stroke="var(--ex-neutre)" strokeWidth="1.6" strokeDasharray="3 2" />
+    </svg>
+  );
+}
+
+/** Code numéroté; les lignes signalées (erreur, amélioration) sont surlignées et annoncées aux lecteurs d'écran. */
+function CodeNumerote({ code, lignes = [], titre }: { code: string; lignes?: LigneSignalee[]; titre: string }): JSX.Element {
+  return (
+    <pre className={clsx(styles.code, styles.codeNumerote)} aria-label={titre} tabIndex={0}>
+      {lignesNumerotees(code, lignes).map((l) => (
+        <span
+          key={l.numero}
+          className={clsx(
+            styles.codeLigne,
+            l.types.includes("erreur") ? styles.ligneErreur : l.types.includes("amelioration") && styles.ligneAmelioration,
+          )}
+        >
+          <span className={styles.numero} aria-hidden="true">
+            {l.numero}
+          </span>
+          <span>{l.texte || " "}</span>
+          {l.types.length > 0 && <span className="sr-only"> (ligne {l.numero} : {l.types.map((t) => LIBELLE_LIGNE[t]).join(", ")})</span>}
+          {"\n"}
+        </span>
+      ))}
+    </pre>
+  );
+}
 
 /**
- * Écran 3 — Comparaison : le code de l'étudiant à côté d'une solution possible, la remarque validée
- * et les notions de l'exercice. Ouvrir la comparaison est journalisé (consultation-comparaison).
+ * Écran 3 — Comparaison (offerte pour « parfait » et « à améliorer » seulement, voir peutComparer) :
+ * la dernière version corrigée de l'étudiant, lignes signalées surlignées, à côté de la solution possible.
+ * La remarque et les justifications n'apparaissent qu'une fois validées par l'enseignant; les notions et la remarque
+ * ne sont montrées qu'avec le consentement à la rétroaction IAG. Ouvrir la comparaison est journalisé
+ * (consultation-comparaison).
  */
 export default function Comparaison({
   exo,
   doc,
   notions,
+  iag,
   onClose,
 }: {
   exo: ExerciceCatalogue;
   doc: ExerciceDoc;
   notions: LectureNotion[];
+  iag: boolean;
   onClose: () => void;
 }): JSX.Element {
   const { journaliserComparaison } = useExercices();
   const fermer = useRef<HTMLButtonElement>(null);
-  const remarque = remarqueVisible(doc);
+  const remarque = iag ? remarqueVisible(doc) : null;
+  const enAttente = iag && !remarque && doc.remarqueEtat === "en-attente";
+  const iagEnPreparation = iag && doc.iagEnAttente;
+  const dateStatut = dateLisible(doc.statutLe);
+  const lignesExecution = doc.lignes.filter((l) => l.source === "execution");
+  // Lignes de Qwen : seulement avec le consentement (elles sont déjà absentes du document sans consentement).
+  const lignes = iag ? doc.lignes : lignesExecution;
 
   useEffect(() => {
     journaliserComparaison(exo.rencontre, exo.id);
@@ -43,57 +113,102 @@ export default function Comparaison({
       <div className={styles.dialogue} role="dialog" aria-modal="true" aria-labelledby="titre-comparaison" onClick={(e) => e.stopPropagation()}>
         <div className={styles.dialogueEntete}>
           <div>
-            <h2 id="titre-comparaison">Comparaison — {exo.titre}</h2>
-            <span className={styles.badge + " " + (doc.statut === "parfait" ? styles.badgeParfait : doc.statut === "erreur" ? styles.badgeErreur : styles.badgeAmeliorer)}>
-              {LIBELLES[doc.statut]}
-            </span>
+            <h2 id="titre-comparaison">Comparer avec la solution possible : {exo.titre}</h2>
+            <div className={styles.meta}>
+              <span className={clsx(styles.badge, doc.statut === "parfait" ? styles.badgeParfait : styles.badgeAmeliorer)}>
+                {LIBELLES[doc.statut]}
+              </span>
+              {dateStatut && <span>Dernier changement de statut : {dateStatut}</span>}
+              {doc.tests && (
+                <span>
+                  Tests : {doc.tests.reussis} sur {doc.tests.total} réussi{doc.tests.reussis > 1 ? "s" : ""}
+                </span>
+              )}
+            </div>
           </div>
           <button ref={fermer} type="button" className={styles.fermer} onClick={onClose} aria-label="Fermer la comparaison">
             ×
           </button>
         </div>
 
-        {remarque && <p className={styles.remarque}>{remarque}</p>}
-
-        <div className={styles.colonnes}>
-          <div className={styles.colonne}>
-            <h3>Ton code</h3>
-            {doc.codeEtudiant ? <pre className={styles.code}>{doc.codeEtudiant}</pre> : <p className={styles.vide}>Aucun code n'a été conservé pour cet exercice.</p>}
-          </div>
-          <div className={styles.colonne}>
-            <h3>Une solution possible</h3>
-            {doc.solutionPossible ? (
-              <pre className={styles.code}>{doc.solutionPossible}</pre>
-            ) : (
-              <p className={styles.vide}>Aucune solution possible n'est disponible pour cet exercice.</p>
+        {iag && (remarque || enAttente || iagEnPreparation) && (
+          <section aria-labelledby="titre-remarques">
+            <h3 id="titre-remarques">Remarques</h3>
+            {remarque && (
+              <>
+                <p className={styles.soustitre}>Rétroaction préparée par IAG et validée par ton enseignant</p>
+                <p className={styles.remarque}>{remarque}</p>
+              </>
             )}
-            <p className={styles.note}>Il existe souvent plusieurs bonnes façons de résoudre un exercice : compare les idées, pas les lignes.</p>
-          </div>
-        </div>
+            {!remarque && (enAttente || iagEnPreparation) && (
+              <>
+                <p className={styles.soustitre}>
+                  {iagEnPreparation
+                    ? "La rétroaction IAG est en préparation : elle s'affichera ici une fois validée par ton enseignant"
+                    : "La rétroaction n'a pas encore été validée par ton enseignant"}
+                </p>
+                {doc.statut === "a-ameliorer" && (
+                  <p className={styles.remarque}>
+                    Le statut « À améliorer » est établi automatiquement : il y a une faible chance qu'il s'agisse d'un faux
+                    positif, c'est-à-dire que ton code soit en fait correct. Compare avec la solution possible, puis discute-en
+                    avec ton enseignant pour comprendre ce qui peut être amélioré (ou confirmer que ton code est bon).
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+        )}
 
-        {notions.length > 0 && (
-          <>
-            <h3>Notions de l'exercice</h3>
-            <ul className={styles.listeNotions}>
+        {iag && notions.length > 0 && (
+          <section aria-labelledby="titre-notions">
+            <div className={styles.enteteSection}>
+              <h3 id="titre-notions">Notions de l'exercice</h3>
+              <span className={styles.soustitre}>Verdicts déterminés par IAG</span>
+            </div>
+            <ul className={styles.grilleNotions}>
               {notions.map((n) => (
-                <li key={n.id}>
-                  <strong>
-                    {n.label} — {n.etat === "acquise" ? "acquise" : n.etat === "a-revoir" ? "à revoir" : n.etat === "non-demontree" ? "non démontrée" : "à venir"}
-                  </strong>
-                  {n.justification ? (
-                    <span className={styles.justification}>{n.justification}</span>
-                  ) : (
-                    doc.remarqueEtat === "en-attente" &&
-                    (n.etat === "acquise" || n.etat === "a-revoir") && (
-                      <span className={styles.justification}>Justification en attente de validation par ton enseignant.</span>
-                    )
-                  )}
+                <li key={n.id} className={styles.carteNotion}>
+                  <div className={styles.notionEntete}>
+                    <span className={styles.notionNom}>
+                      <IconeNotion etat={n.etat} />
+                      {n.label}
+                    </span>
+                    <span className={styles.notionEtat}>{LIBELLE_NOTION[n.etat]}</span>
+                  </div>
+                  {n.justification && <div className={styles.notionJustification}>{n.justification}</div>}
                 </li>
               ))}
             </ul>
-            <p className={styles.note}>« Non démontrée » signifie que l'exercice ne permet pas de conclure, pas que tu ne maîtrises pas la notion.</p>
-          </>
+            <p className={styles.note}>« Non démontrée » veut dire que l'exercice ne permet pas de conclure. Ce n'est pas un échec.</p>
+          </section>
         )}
+
+        <p className={styles.note}>Ta solution peut être différente et quand même bonne. Compare surtout la logique, pas les noms de variables.</p>
+
+        <div className={styles.colonnes}>
+          <div className={styles.colonne}>
+            <h3>Ta dernière version</h3>
+            {doc.codeEtudiant ? (
+              <CodeNumerote code={doc.codeEtudiant} lignes={lignes} titre="Ta dernière version" />
+            ) : (
+              <p className={styles.vide}>Aucun code n'a été conservé pour cet exercice.</p>
+            )}
+            {lignes.length > 0 && (
+              <p className={styles.note}>
+                <span className={clsx(styles.pastille, styles.ligneErreur)} aria-hidden="true" /> erreur{" "}
+                <span className={clsx(styles.pastille, styles.ligneAmelioration)} aria-hidden="true" /> amélioration possible
+              </p>
+            )}
+          </div>
+          <div className={styles.colonne}>
+            <h3>Solution possible</h3>
+            {doc.solutionPossible ? (
+              <CodeNumerote code={doc.solutionPossible} titre="Solution possible" />
+            ) : (
+              <p className={styles.vide}>Aucune solution possible n'est disponible pour cet exercice.</p>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

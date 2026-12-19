@@ -27,9 +27,9 @@ const OPTIONS = {
 let db = null;
 function firestore() {
   if (!db) {
-    const { initializeApp } = require("firebase-admin/app");
+    const { getApps, initializeApp } = require("firebase-admin/app");
     const { getFirestore } = require("firebase-admin/firestore");
-    db = getFirestore(initializeApp());
+    db = getFirestore(getApps()[0] ?? initializeApp());
   }
   return db;
 }
@@ -107,9 +107,33 @@ exports.avantCreationCompte = beforeUserCreated(OPTIONS, async (event) => {
   await trouverAutorisation(event);
 });
 
+/**
+ * Pont githubId → uid et courriel du Cégep, pour le relais GitHub (relais-github.js) : le webhook ne connaît que
+ * l'identifiant numérique GitHub. Réservé au serveur (aucune règle Firestore). Un échec ne bloque pas la connexion.
+ */
+async function noterCompteGithub(event, courriel) {
+  const profil = event.additionalUserInfo?.profile;
+  if (typeof profil?.id !== "number" || !event.data?.uid) return;
+  try {
+    const { FieldValue } = require("firebase-admin/firestore");
+    await firestore().doc(`comptesGithub/${profil.id}`).set({
+      uid: event.data.uid,
+      courriel,
+      login: typeof profil.login === "string" ? profil.login : null,
+      majLe: FieldValue.serverTimestamp(),
+    });
+  } catch (erreur) {
+    console.error("comptesGithub non mis à jour :", erreur);
+  }
+}
+
 exports.avantConnexion = beforeUserSignedIn(OPTIONS, async (event) => {
   const { courriel, autorisation } = await trouverAutorisation(event);
+  await noterCompteGithub(event, courriel);
   // Revendications de la session, lues par firestore.rules (courriel) et par le site (courriel, role).
   // Le rôle n'y est qu'à titre indicatif : les règles relisent la collection à chaque requête.
   return { sessionClaims: { courriel, role: autorisation.role } };
 });
+
+// Webhook « push » de l'organisation GitHub du cours → Pub/Sub (voir relais-github.js).
+exports.relaisGithub = require("./relais-github.js").relaisGithub;

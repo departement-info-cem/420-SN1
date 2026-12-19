@@ -1,0 +1,48 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "montant de l'énoncé (376.54 $)",
+      "sortieContient": [
+        "3 x 100",
+        "1 x 50",
+        "1 x 20",
+        "0 x 10",
+        "1 x 5",
+        "1.54"
+      ]
+    },
+    {
+      "nom": "185 $ : un billet de chaque",
+      "remplacements": [
+        {
+          "motif": "^montant_initial\\s*=.*$",
+          "par": "montant_initial = 185"
+        }
+      ],
+      "sortieContient": [
+        "1 x 100",
+        "1 x 50",
+        "1 x 20",
+        "1 x 10",
+        "1 x 5"
+      ]
+    },
+    {
+      "nom": "65 $",
+      "remplacements": [
+        {
+          "motif": "^montant_initial\\s*=.*$",
+          "par": "montant_initial = 65"
+        }
+      ],
+      "sortieContient": [
+        "0 x 100",
+        "1 x 50",
+        "0 x 20",
+        "1 x 10",
+        "1 x 5"
+      ]
+    }
+  ]
+}

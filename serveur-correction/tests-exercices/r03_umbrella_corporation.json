@@ -1,0 +1,20 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "même rapport que la version originale",
+      "sortieExacte": "Rapport - Résultats des expériences Umbrella Corporation\n\nÉchantillon : Virus-T\nTempérature : 37.0°C\npH : 6.2\nMutation Cellulaire : Stable\nContagiosité : Élevée\n---------------\nÉchantillon : Virus-G\nTempérature : 39.5°C\npH : 5.8\nMutation Cellulaire : Instable\nCapacité Régénérative : Extrême\n---------------\nÉchantillon : Uroboros\nTempérature : 40.0°C\npH : 7.0\nMutation Cellulaire : Agressive\nCompatibilité Hôte : Faible\n---------------\n\nFin du rapport. Données classifiées - Niveau d'accès : Alpha"
+    },
+    {
+      "nom": "la fonction affiche un nouvel échantillon",
+      "ajout": "afficher_echantillon(\"Virus-X\", 36.6, 7.4, \"Inconnue\", \"Note : test\")",
+      "sortieContient": [
+        "Virus-X",
+        "36.6",
+        "7.4",
+        "Inconnue",
+        "Note : test"
+      ]
+    }
+  ]
+}

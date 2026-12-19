@@ -1,0 +1,11 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "liste de 5 entiers entre 0 et 100",
+      "sortieRegex": [
+        "\\[\\s*(?:(?:100|\\d{1,2})\\s*,\\s*){4}(?:100|\\d{1,2})\\s*\\]"
+      ]
+    }
+  ]
+}

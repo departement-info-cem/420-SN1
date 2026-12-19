@@ -19,15 +19,33 @@ export interface VerdictNotion {
   justification?: string;
 }
 
+/**
+ * Ligne signalée dans le code de l'étudiant (sans texte : l'explication reste dans le brouillon jusqu'à validation).
+ * « execution » : trace d'erreur de Python (pour tous); « iag » : relevée par Qwen (avec consentement).
+ */
+export interface LigneSignalee {
+  ligne: number;
+  type: "erreur" | "amelioration";
+  source: "execution" | "iag";
+}
+
 export interface ExerciceDoc {
   rencontre: number;
   statut: Exclude<Statut, "non-commence">;
   /** Date du dernier changement de statut (ms), 0 si inconnue. */
   statutLe: number;
+  /** Date de la dernière correction automatisée (ms), 0 si inconnue. */
+  retroactionLe: number;
+  /** Cas de test réussis (absent pour les anciens documents). */
+  tests?: { reussis: number; total: number };
+  lignes: LigneSignalee[];
+  /** Consentement donné, mais Qwen était injoignable : la rétroaction IAG arrivera plus tard. */
+  iagEnAttente: boolean;
   notions: VerdictNotion[];
   remarqueEtat: RemarqueEtat;
   remarque?: string;
   codeEtudiant?: string;
+  /** Copiée par le serveur pour « parfait » et « à améliorer » seulement. */
   solutionPossible?: string;
 }
 

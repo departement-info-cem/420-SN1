@@ -1,0 +1,39 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "points de l'énoncé",
+      "sortieContient": [
+        "50",
+        "70",
+        "80",
+        "60",
+        "31.62"
+      ]
+    },
+    {
+      "nom": "points (1, 2) et (4, 6)",
+      "remplacements": [
+        {
+          "motif": "^points\\s*=\\s*\\[(?:\\s|#[^\\n]*)*\\[[^\\]]*\\]\\s*,?(?:\\s|#[^\\n]*)*\\[[^\\]]*\\]\\s*,?(?:\\s|#[^\\n]*)*\\]",
+          "par": "points = [[1, 2], [4, 6]]"
+        }
+      ],
+      "sortieContient": [
+        "5.0"
+      ]
+    },
+    {
+      "nom": "points (0, 0) et (1, 1)",
+      "remplacements": [
+        {
+          "motif": "^points\\s*=\\s*\\[(?:\\s|#[^\\n]*)*\\[[^\\]]*\\]\\s*,?(?:\\s|#[^\\n]*)*\\[[^\\]]*\\]\\s*,?(?:\\s|#[^\\n]*)*\\]",
+          "par": "points = [[0, 0], [1, 1]]"
+        }
+      ],
+      "sortieContient": [
+        "1.41"
+      ]
+    }
+  ]
+}

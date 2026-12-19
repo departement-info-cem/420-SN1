@@ -1,0 +1,8 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "le programme s'exécute sans erreur"
+    }
+  ]
+}

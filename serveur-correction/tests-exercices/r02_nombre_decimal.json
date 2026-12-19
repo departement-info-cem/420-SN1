@@ -1,0 +1,43 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "chiffre 5, position 3",
+      "sortieContient": [
+        "0.005"
+      ]
+    },
+    {
+      "nom": "chiffre 2, position 1",
+      "remplacements": [
+        {
+          "motif": "^chiffre\\s*=.*$",
+          "par": "chiffre = 2"
+        },
+        {
+          "motif": "^position_decimale\\s*=.*$",
+          "par": "position_decimale = 1"
+        }
+      ],
+      "sortieContient": [
+        "0.2"
+      ]
+    },
+    {
+      "nom": "chiffre 7, position 2",
+      "remplacements": [
+        {
+          "motif": "^chiffre\\s*=.*$",
+          "par": "chiffre = 7"
+        },
+        {
+          "motif": "^position_decimale\\s*=.*$",
+          "par": "position_decimale = 2"
+        }
+      ],
+      "sortieContient": [
+        "0.07"
+      ]
+    }
+  ]
+}

@@ -5,3 +5,15 @@
 .firebase/
 firebase-debug.log
 firestore-debug.log
+# Serveur de correction
+# - sensible : configuration et clé du compte de service, propres à chaque serveur (jamais dans le dépôt)
+serveur-correction/correcteur.env
+serveur-correction/*.json.key
+serveur-correction/cle-*.json
+serveur-correction/*-credentials*.json
+# - régénérable : catalogue (serveur-correction/exporter-catalogue.cjs), environnement Python, caches
+serveur-correction/catalogue.json
+serveur-correction/__pycache__/
+serveur-correction/.venv/
+serveur-correction/*.pyc
+serveur-correction/*.log

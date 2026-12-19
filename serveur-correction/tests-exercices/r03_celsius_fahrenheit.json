@@ -1,0 +1,20 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "appels de l'énoncé",
+      "sortieContient": [
+        "32.0",
+        "212.0"
+      ]
+    },
+    {
+      "nom": "autres températures",
+      "ajout": "print(\"TEST\", celsius_vers_fahrenheit(-40))\nprint(\"TEST\", celsius_vers_fahrenheit(37))",
+      "sortieContient": [
+        "TEST -40.0",
+        "TEST 98.6"
+      ]
+    }
+  ]
+}

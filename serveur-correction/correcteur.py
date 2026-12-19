@@ -1,0 +1,599 @@
+"""
+Serveur de correction du cours 420-SN1 : écoute le sujet Pub/Sub « github-push » (abonnement partagé par les serveurs,
+chaque message est traité par UN seul d'entre eux), exécute les tests des exercices modifiés, demande une rétroaction
+à Qwen (local) si l'étudiant y a consenti, puis écrit le résultat dans Firestore.
+
+Lancement :  python correcteur.py            (lit correcteur.env dans le même dossier, voir correcteur.env.exemple)
+             python correcteur.py --une-fois  (traite les messages en attente puis s'arrête, pour tester)
+
+Pour chaque message (publié par functions/relais-github.js) et chaque fichier .py qui correspond à un exercice :
+  1. code récupéré sur GitHub, au commit exact du push;
+  2. tests exécutés dans un conteneur isolé → statut (parfait / a-ameliorer / erreur), POUR TOUS;
+  3. consentements/{uid}.retroactionIag == true → Qwen : lignes, verdicts des notions, remarque (sinon rien n'est envoyé);
+  4. écriture (transaction) de progression/{uid}/exercices/{id} et, avec Qwen, de progression/{uid}/brouillons/{id}.
+Un commit plus ancien que celui déjà corrigé est ignoré (Pub/Sub peut livrer dans le désordre ou en double).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+from datetime import datetime
+
+import requests
+from google.api_core import exceptions as gexc
+from google.cloud import firestore, pubsub_v1
+
+import evaluation as ev
+
+ICI = os.path.dirname(os.path.abspath(__file__))
+journal = logging.getLogger("correcteur")
+
+
+# ── Configuration ────────────────────────────────────────────────────────────────────
+
+def lire_env(chemin: str) -> None:
+    """Fichier KEY=valeur (sans dépendance); les variables déjà définies dans l'environnement ont priorité."""
+    if not os.path.isfile(chemin):
+        return
+    with open(chemin, encoding="utf-8-sig") as f:  # -sig : Set-Content -Encoding utf8 (PowerShell 5.1) ajoute un BOM
+        for ligne in f:
+            ligne = ligne.strip()
+            if not ligne or ligne.startswith("#") or "=" not in ligne:
+                continue
+            cle, valeur = ligne.split("=", 1)
+            os.environ.setdefault(cle.strip(), valeur.strip().strip('"').strip("'"))
+
+
+def lire_secret(projet: str, nom: str) -> str:
+    """
+    Dernière version d'un secret de Secret Manager (projet Google du cours). Le compte de service du serveur
+    (GOOGLE_APPLICATION_CREDENTIALS) doit avoir le rôle « Secret Manager Secret Accessor » sur ce secret.
+    """
+    from google.api_core import exceptions as gexc
+    from google.cloud import secretmanager
+
+    try:
+        reponse = secretmanager.SecretManagerServiceClient().access_secret_version(
+            name=f"projects/{projet}/secrets/{nom}/versions/latest")
+    except gexc.NotFound:
+        return ""
+    except gexc.PermissionDenied as e:
+        raise SystemExit(f"Accès refusé au secret {nom} (rôle Secret Manager Secret Accessor manquant) : {e}")
+    return reponse.payload.data.decode("utf-8").strip()
+
+
+def secret(projet: str, variable: str, nom_secret: str) -> str:
+    """Variable d'environnement si elle est définie (développement), sinon le secret de Secret Manager."""
+    return os.environ.get(variable, "").strip() or lire_secret(projet, nom_secret)
+
+
+class Config:
+    def __init__(self) -> None:
+        self.projet = os.environ.get("PROJET", "cem-sn1")
+        self.abonnement = os.environ.get("ABONNEMENT", "github-push-correction")
+        # Jetons GitHub : dans Secret Manager (un seul endroit pour les 3 serveurs); une variable de correcteur.env,
+        # si elle existe, a priorité (développement).
+        self.github_token = secret(self.projet, "GITHUB_TOKEN", os.environ.get("SECRET_GITHUB_TOKEN", "CORRECTEUR_GITHUB_TOKEN"))
+        if not self.github_token:
+            raise SystemExit("Jeton GitHub introuvable (secret CORRECTEUR_GITHUB_TOKEN ou variable GITHUB_TOKEN)")
+        # Solutionnaire (dépôt privé des enseignants, autre organisation : un fine-grained token par organisation).
+        # Sans jeton, les exercices sont corrigés quand même, sans solution possible.
+        self.github_token_solutions = secret(
+            self.projet, "GITHUB_TOKEN_SOLUTIONS", os.environ.get("SECRET_GITHUB_TOKEN_SOLUTIONS", "CORRECTEUR_GITHUB_TOKEN_SOLUTIONS"))
+        self.depot_solutions = os.environ.get("DEPOT_SOLUTIONS", "departement-info-cem/420-SN1-prof")
+        self.dossier_solutions = os.environ.get("DOSSIER_SOLUTIONS", "exercices/code_solution").strip("/")
+        # Règles de correction communes aux enseignants, relues avant chaque correction (même dépôt et même jeton).
+        self.fichier_regles = os.environ.get("FICHIER_REGLES", f"{self.dossier_solutions}/regles-correction.md").strip("/")
+        self.qwen_url = os.environ.get("QWEN_URL", "http://127.0.0.1:8080/v1").rstrip("/")
+        self.qwen_modele = os.environ.get("QWEN_MODELE", "")
+        self.qwen_delai = int(os.environ.get("QWEN_DELAI_SECONDES", "300"))
+        self.catalogue = os.path.join(ICI, os.environ.get("CATALOGUE", "catalogue.json"))
+        self.dossier_tests = os.path.join(ICI, os.environ.get("DOSSIER_TESTS", "tests-exercices"))
+        self.mode_execution = os.environ.get("MODE_EXECUTION", "docker")
+        self.image = os.environ.get("IMAGE_PYTHON", "python:3.12-slim")
+        self.paralleles = int(os.environ.get("MESSAGES_EN_PARALLELE", "1"))
+        if self.mode_execution not in ("docker", "local"):
+            raise SystemExit("MODE_EXECUTION doit être « docker » ou « local »")
+
+
+# ── Erreurs ──────────────────────────────────────────────────────────────────────────
+
+class Temporaire(Exception):
+    """Panne passagère (GitHub, Qwen, Firestore, Docker) : le message sera relivré plus tard."""
+
+
+# ── GitHub ───────────────────────────────────────────────────────────────────────────
+
+def appel_github(cfg: Config, url: str, jeton: str | None = None) -> dict:
+    try:
+        r = requests.get(url, headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {jeton or cfg.github_token}",
+            "User-Agent": "sn1-correcteur",
+            "X-GitHub-Api-Version": "2022-11-28",
+        }, timeout=15)
+    except requests.RequestException as e:
+        raise Temporaire(f"GitHub injoignable : {e}") from e
+    if not r.ok:
+        raise Temporaire(f"GitHub {r.status_code} pour {url}")
+    return r.json()
+
+
+def lire_fichier_github(cfg: Config, depot: str, chemin: str, sha: str | None, jeton: str | None = None) -> str | None:
+    """Contenu du fichier au commit donné (branche par défaut si sha est None); None s'il n'existe pas."""
+    url = f"https://api.github.com/repos/{depot}/contents/{urllib.parse.quote(chemin)}"
+    try:
+        r = requests.get(
+            url,
+            params={"ref": sha} if sha else None,
+            headers={
+                "Accept": "application/vnd.github.raw",
+                "Authorization": f"Bearer {jeton or cfg.github_token}",
+                "User-Agent": "sn1-correcteur",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+            timeout=15,
+        )
+    except requests.RequestException as e:
+        raise Temporaire(f"GitHub injoignable : {e}") from e
+    if r.status_code == 404:
+        return None
+    if r.status_code in (401, 403):
+        raise Temporaire(f"GitHub refuse l'accès ({r.status_code}) : vérifier GITHUB_TOKEN (Contents en lecture)")
+    if not r.ok:
+        raise Temporaire(f"GitHub {r.status_code} pour {depot}/{chemin}")
+    r.encoding = "utf-8"
+    return r.text
+
+
+class Solutionnaire:
+    """
+    Solutions possibles du dépôt privé des enseignants (departement-info-cem/420-SN1-prof, exercices/code_solution) :
+    un dossier par rencontre, un fichier par exercice, du même nom que celui de l'étudiant (r02_distance_2_points.py).
+    Le fichier est trouvé par son nom (index de l'arborescence), peu importe le nom du dossier de rencontre.
+    Index et contenus sont gardés DUREE secondes : une correction du solutionnaire est reprise au push suivant.
+    """
+    DUREE = 600
+
+    def __init__(self, cfg: Config) -> None:
+        self.cfg = cfg
+        self._index: dict[str, str] = {}
+        self._index_le = float("-inf")
+        self._contenus: dict[str, tuple[float, str | None]] = {}
+
+    def _indexer(self) -> None:
+        depot = self.cfg.depot_solutions
+        info = appel_github(self.cfg, f"https://api.github.com/repos/{depot}", self.cfg.github_token_solutions)
+        arbre = appel_github(
+            self.cfg,
+            f"https://api.github.com/repos/{depot}/git/trees/{info['default_branch']}?recursive=1",
+            self.cfg.github_token_solutions,
+        )
+        prefixe = self.cfg.dossier_solutions + "/"
+        index: dict[str, str] = {}
+        for element in arbre.get("tree", []):
+            chemin = element.get("path", "")
+            if element.get("type") == "blob" and chemin.startswith(prefixe) and chemin.endswith(".py"):
+                index[os.path.basename(chemin).lower()] = chemin
+        if arbre.get("truncated"):
+            journal.warning("Arborescence du solutionnaire tronquée par GitHub : certaines solutions peuvent manquer")
+        self._index, self._index_le = index, time.monotonic()
+        journal.info("Solutionnaire : %d solutions dans %s/%s", len(index), depot, self.cfg.dossier_solutions)
+
+    _regles: dict | None = None
+
+    def regles(self) -> dict | None:
+        """
+        Règles de correction (regles-correction.md), relues à chaque appel : une modification par un enseignant
+        s'applique dès la correction suivante. Si GitHub ne répond pas, la dernière version lue sert.
+        """
+        if not self.cfg.github_token_solutions:
+            return None
+        try:
+            texte = lire_fichier_github(self.cfg, self.cfg.depot_solutions, self.cfg.fichier_regles, None,
+                                        self.cfg.github_token_solutions)
+        except Temporaire as e:
+            journal.warning("Règles de correction illisibles (%s) : dernière version connue utilisée", e)
+            return self._regles
+        if texte is None:
+            journal.warning("Règles de correction absentes : %s/%s", self.cfg.depot_solutions, self.cfg.fichier_regles)
+            self._regles = None
+            return None
+        self._regles = ev.analyser_regles(texte)
+        return self._regles
+
+    def solution(self, exercice_id: str) -> str | None:
+        if not self.cfg.github_token_solutions:
+            return None
+        maintenant = time.monotonic()
+        if maintenant - self._index_le > self.DUREE:
+            self._indexer()
+        chemin = self._index.get(f"{exercice_id}.py")
+        if not chemin:
+            return None
+        en_cache = self._contenus.get(chemin)
+        if en_cache and maintenant - en_cache[0] <= self.DUREE:
+            return en_cache[1]
+        contenu = lire_fichier_github(self.cfg, self.cfg.depot_solutions, chemin, None, self.cfg.github_token_solutions)
+        self._contenus[chemin] = (maintenant, contenu)
+        return contenu
+
+
+# ── Qwen ─────────────────────────────────────────────────────────────────────────────
+
+_modele_qwen: str | None = None
+
+
+def modele_qwen(cfg: Config) -> str:
+    global _modele_qwen
+    if cfg.qwen_modele:
+        return cfg.qwen_modele
+    if _modele_qwen is None:
+        try:
+            r = requests.get(f"{cfg.qwen_url}/models", timeout=10)
+            r.raise_for_status()
+            _modele_qwen = r.json()["data"][0]["id"]
+        except Exception as e:  # noqa: BLE001
+            raise Temporaire(f"Qwen injoignable ({cfg.qwen_url}/models) : {e}") from e
+        journal.info("Modèle Qwen : %s", _modele_qwen)
+    return _modele_qwen
+
+
+def demander_qwen(cfg: Config, exercice: dict, code: str, tests: ev.ResultatTests, regles: str | None,
+                  vues: str | None = None) -> dict | None:
+    """Rétroaction validée, ou None si Qwen répond deux fois de façon inutilisable (le statut est écrit quand même)."""
+    corps = {
+        "model": modele_qwen(cfg),
+        "messages": ev.message_qwen(exercice, code, tests, regles, vues),
+        "temperature": 0.2,
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": "retroaction", "strict": True, "schema": ev.SCHEMA_QWEN},
+        },
+    }
+    notions = [n["id"] for n in exercice.get("notions", [])]
+    for essai in (1, 2):
+        try:
+            r = requests.post(f"{cfg.qwen_url}/chat/completions", json=corps, timeout=cfg.qwen_delai)
+            r.raise_for_status()
+            texte = r.json()["choices"][0]["message"]["content"]
+        except requests.RequestException as e:
+            raise Temporaire(f"Qwen injoignable : {e}") from e
+        try:
+            return ev.valider_reponse_qwen(ev.extraire_json(texte), ev.nombre_lignes(code), notions)
+        except (ValueError, KeyError, TypeError) as e:
+            journal.warning("Réponse de Qwen inutilisable (essai %d) : %s", essai, e)
+    return None
+
+
+# ── Firestore ────────────────────────────────────────────────────────────────────────
+
+def date_commit(valeur: str | None) -> datetime | None:
+    if not valeur:
+        return None
+    try:
+        return datetime.fromisoformat(valeur.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def etudiant_inscrit(db: firestore.Client, courriel: str) -> bool:
+    snap = db.document(f"autorisations/{courriel}").get()
+    return snap.exists and (snap.to_dict() or {}).get("role") == "etudiant"
+
+
+def consentement_iag(db: firestore.Client, uid: str) -> bool:
+    """Relu juste avant d'appeler Qwen : un retrait du consentement s'applique aussitôt."""
+    snap = db.document(f"consentements/{uid}").get()
+    return snap.exists and (snap.to_dict() or {}).get("retroactionIag") is True
+
+
+def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: str, champs: dict,
+                    brouillon: dict | None, commit_le: datetime | None) -> bool:
+    """
+    Écrit le résultat si le commit est plus récent que celui déjà corrigé. Retourne False s'il est ignoré.
+    Exception : un commit déjà corrigé dont la rétroaction IAG était en attente (Qwen injoignable, iagEnAttente) est
+    complété quand elle arrive enfin (brouillon fourni).
+    """
+    fiche = db.document(f"progression/{uid}")
+    ref = db.document(f"progression/{uid}/exercices/{exercice_id}")
+    ref_brouillon = db.document(f"progression/{uid}/brouillons/{exercice_id}")
+
+    @firestore.transactional
+    def ecrire(transaction: firestore.Transaction) -> bool:
+        snap_fiche = fiche.get(transaction=transaction)
+        snap = ref.get(transaction=transaction)
+        ancien = snap.to_dict() or {}
+        if ancien.get("commitSha") == champs["commitSha"] and not (ancien.get("iagEnAttente") and brouillon):
+            return False  # déjà corrigé (message en double), sauf rétroaction IAG enfin disponible
+        ancien_le = ancien.get("commitLe")
+        if ancien_le and commit_le and commit_le < ancien_le:
+            return False  # commit plus ancien que celui déjà corrigé
+
+        # La fiche (courriel) permet aux enseignants du groupe de lire les exercices (firestore.rules, enseigneA).
+        if not snap_fiche.exists:
+            transaction.set(fiche, {"courriel": courriel, "majLe": firestore.SERVER_TIMESTAMP})
+
+        donnees = {
+            **champs,
+            "commitLe": commit_le,
+            "retroactionLe": firestore.SERVER_TIMESTAMP,
+            # Une remarque validée portait sur un ancien commit : elle n'est plus affichée.
+            "remarque": firestore.DELETE_FIELD,
+        }
+        if ancien.get("statut") != champs["statut"] or "statutLe" not in ancien:
+            donnees["statutLe"] = firestore.SERVER_TIMESTAMP
+        transaction.set(ref, donnees, merge=True)  # merge : garde solutionPossible
+
+        if brouillon:
+            transaction.set(ref_brouillon, {**brouillon, "creeLe": firestore.SERVER_TIMESTAMP})
+        else:
+            transaction.delete(ref_brouillon)  # un ancien brouillon ne correspond plus au code
+        return True
+
+    return ecrire(db.transaction())
+
+
+# ── Traitement d'un message ──────────────────────────────────────────────────────────
+
+def generer_catalogue(cfg: Config) -> None:
+    """
+    Régénère catalogue.json à partir des pages du cours (exporter-catalogue.cjs, dans ce dossier), si le correcteur se
+    trouve dans une copie du dépôt 420-SN1 et que Node est installé. En cas d'échec, l'ancien catalogue sert.
+    """
+    if os.environ.get("CATALOGUE_AUTO", "oui").lower() in ("non", "0", "false"):
+        return
+    racine = os.path.dirname(ICI)
+    script = os.path.join(ICI, "exporter-catalogue.cjs")
+    pages = os.path.join(racine, "web", "docs", "01-cours")
+    node = shutil.which("node")
+    if not os.path.isfile(script) or not os.path.isdir(pages) or not node:
+        raison = ("exporter-catalogue.cjs absent" if not os.path.isfile(script)
+                  else "pas dans une copie du dépôt 420-SN1 (web/docs/01-cours introuvable)" if not os.path.isdir(pages)
+                  else "Node introuvable")
+        journal.info("Catalogue non régénéré (%s) : catalogue.json existant utilisé", raison)
+        return
+    try:
+        r = subprocess.run([node, script, cfg.catalogue], cwd=racine, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        journal.warning("Régénération du catalogue impossible (%s) : catalogue.json existant utilisé", e)
+        return
+    if r.returncode == 0:
+        journal.info("Catalogue régénéré : %s", r.stdout.strip())
+    else:
+        journal.warning("Régénération du catalogue en échec : %s", (r.stderr or r.stdout).strip()[:300])
+
+
+class Correcteur:
+    def __init__(self, cfg: Config) -> None:
+        self.cfg = cfg
+        self.db = firestore.Client(project=cfg.projet)
+        generer_catalogue(cfg)
+        if not os.path.isfile(cfg.catalogue):
+            raise SystemExit(f"{cfg.catalogue} introuvable : lancer node serveur-correction/exporter-catalogue.cjs depuis 420-SN1")
+        with open(cfg.catalogue, encoding="utf-8") as f:
+            contenu = json.load(f)
+        self.catalogue: dict[str, dict] = contenu["exercices"]
+        # Sujets de chaque rencontre (onglets des pages du cours) : les « notions vues » transmises à Qwen.
+        self.rencontres: dict[str, dict] = contenu.get("rencontres", {})
+        if not self.rencontres:
+            journal.warning("catalogue.json sans « rencontres » : relancer node serveur-correction/exporter-catalogue.cjs")
+        journal.info("Catalogue : %d exercices, %d rencontres; tests : %s", len(self.catalogue), len(self.rencontres),
+                     cfg.dossier_tests)
+        self.solutionnaire = Solutionnaire(cfg)
+        if not cfg.github_token_solutions:
+            journal.warning("GITHUB_TOKEN_SOLUTIONS absent : les exercices seront corrigés sans solution possible")
+
+    def champ_solution(self, exercice_id: str, statut: str) -> dict:
+        """
+        solutionPossible, seulement pour « parfait » et « à améliorer » : un exercice en erreur ne montre pas la solution
+        (et une solution déjà copiée est retirée). Sans accès au solutionnaire (panne, jeton), le champ n'est pas touché.
+        """
+        if statut not in ("parfait", "a-ameliorer"):
+            return {"solutionPossible": firestore.DELETE_FIELD}
+        if not self.cfg.github_token_solutions:
+            return {}
+        try:
+            solution = self.solutionnaire.solution(exercice_id)
+        except Temporaire as e:
+            journal.warning("Solutionnaire inaccessible (%s) : solution possible non mise à jour", e)
+            return {}
+        if not solution or not ev.normaliser_code(solution):
+            return {"solutionPossible": firestore.DELETE_FIELD}
+        return {"solutionPossible": solution[:ev.MAX_CODE]}
+
+    _gabarits: dict[str, str | None] = {}
+    _fichiers_depart: dict[tuple[str, str], str | None] = {}
+
+    def fichier_depart(self, depot: str, chemin: str) -> str | None:
+        """
+        Version du fichier dans le gabarit du devoir (dépôt « template » de GitHub Classroom), ou None s'il n'y en a pas.
+        Mis en cache : le gabarit ne change pas pendant que le correcteur tourne.
+        """
+        if depot not in self._gabarits:
+            gabarit = appel_github(self.cfg, f"https://api.github.com/repos/{depot}").get("template_repository")
+            self._gabarits[depot] = gabarit["full_name"] if gabarit else None
+        gabarit = self._gabarits[depot]
+        if not gabarit:
+            return None
+        cle = (gabarit, chemin)
+        if cle not in self._fichiers_depart:
+            self._fichiers_depart[cle] = lire_fichier_github(self.cfg, gabarit, chemin, None)
+        return self._fichiers_depart[cle]
+
+    def traiter(self, donnees: dict, livraison: str) -> None:
+        depot, sha = donnees["depot"], donnees["sha"]
+        commit_le = date_commit(donnees.get("commitLe"))
+        regles: dict | None = None
+        regles_lues = False
+
+        etudiants = []
+        for e in donnees.get("etudiants", []):
+            if not e.get("uid") or not e.get("courriel"):
+                journal.warning("%s : %s ne s'est jamais connecté au site, ignoré", depot, e.get("login"))
+            elif not etudiant_inscrit(self.db, e["courriel"]):
+                journal.warning("%s : %s n'est pas (ou plus) inscrit comme étudiant, ignoré", depot, e["courriel"])
+            else:
+                etudiants.append(e)
+        if not etudiants:
+            return
+
+        qwen_en_panne: Temporaire | None = None
+        for chemin in donnees.get("fichiers", []):
+            fichier = os.path.basename(chemin)
+            exercice_id = fichier[:-3].lower()
+            exercice = self.catalogue.get(exercice_id)
+            if not exercice:
+                journal.info("%s : %s ne correspond à aucun exercice du catalogue", depot, chemin)
+                continue
+            tests = ev.charger_tests(self.cfg.dossier_tests, exercice_id)
+            if tests is None:
+                journal.warning("%s : pas de tests pour %s (%s/%s.json), non corrigé",
+                                depot, exercice_id, self.cfg.dossier_tests, exercice_id)
+                continue
+            code = lire_fichier_github(self.cfg, depot, chemin, sha)
+            if code is None:
+                journal.info("%s : %s absent au commit %s", depot, chemin, sha[:7])
+                continue
+            # Non commencé : fichier vide, ou identique au fichier de départ du gabarit. GitHub Classroom crée le dépôt
+            # par un commit au nom de l'étudiant qui contient TOUS les fichiers de départ : sans ce filtre, chaque
+            # exercice serait corrigé (et souvent « erreur ») avant même que l'étudiant l'ait ouvert.
+            depart = self.fichier_depart(depot, chemin)
+            if ev.normaliser_code(code) == "" or (depart is not None and ev.normaliser_code(code) == ev.normaliser_code(depart)):
+                journal.info("%s %s : non commencé (fichier vide ou identique au fichier de départ), ignoré", depot, exercice_id)
+                continue
+
+            try:
+                resultat = ev.executer_tests(code, fichier, tests, self.cfg.mode_execution, self.cfg.image)
+            except (RuntimeError, OSError) as e:
+                raise Temporaire(str(e)) from e
+            journal.info("%s %s : %s (%d/%d)", depot, exercice_id, resultat.statut, resultat.reussis, resultat.total)
+
+            solution = self.champ_solution(exercice_id, resultat.statut)
+            iag_calcule, iag, panne_ici = False, None, False
+            for e in etudiants:
+                retro, en_attente = None, False
+                if consentement_iag(self.db, e["uid"]):
+                    if not iag_calcule:  # un seul appel par fichier, même pour une équipe
+                        try:
+                            if not regles_lues:  # relues avant chaque correction (une fois par push)
+                                regles, regles_lues = self.solutionnaire.regles(), True
+                            iag = demander_qwen(
+                                self.cfg, exercice, code, resultat,
+                                ev.regles_applicables(regles, exercice["rencontre"], exercice_id),
+                                ev.notions_vues(self.rencontres, exercice["rencontre"]),
+                            )
+                        except Temporaire as panne:
+                            # Le statut vient des tests : il est écrit tout de suite. La rétroaction IAG sera ajoutée
+                            # quand le message sera relivré (Qwen revenu), grâce à iagEnAttente.
+                            qwen_en_panne = qwen_en_panne or panne
+                            iag, panne_ici = None, True
+                        iag_calcule = True
+                    retro = iag
+                    en_attente = panne_ici
+                champs = {**ev.champs_exercice(exercice["rencontre"], resultat, code, sha, retro), "iagEnAttente": en_attente, **solution}
+                brouillon = ev.champs_brouillon(sha, retro) if retro else None
+                ecrit = ecrire_resultat(self.db, e["uid"], e["courriel"], exercice_id, champs, brouillon, commit_le)
+                journal.info("  %s : %s%s", e["courriel"], "écrit" if ecrit else "ignoré (commit déjà corrigé ou plus ancien)",
+                             " avec rétroaction IAG" if retro else (" (rétroaction IAG en attente : Qwen injoignable)" if en_attente else ""))
+
+        if qwen_en_panne:
+            # Les statuts sont écrits; le message est relivré plus tard pour compléter la rétroaction IAG.
+            raise Temporaire(f"rétroaction IAG reportée : {qwen_en_panne}")
+
+
+# ── Boucle Pub/Sub ───────────────────────────────────────────────────────────────────
+
+def principal() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--une-fois", action="store_true", help="traiter les messages en attente puis s'arrêter")
+    args = parser.parse_args()
+
+    lire_env(os.path.join(ICI, "correcteur.env"))
+    logging.basicConfig(level=os.environ.get("JOURNAL", "INFO"), format="%(asctime)s %(levelname)s %(message)s")
+    cfg = Config()
+    if cfg.mode_execution == "local":
+        journal.warning("MODE_EXECUTION=local : le code des étudiants s'exécute SANS isolation (développement seulement)")
+    correcteur = Correcteur(cfg)
+
+    abonne = pubsub_v1.SubscriberClient()
+    chemin = abonne.subscription_path(cfg.projet, cfg.abonnement)
+    derniere_activite = [time.monotonic()]
+    en_cours = [0]
+    verrou = threading.Lock()
+
+    def recevoir(message: pubsub_v1.subscriber.message.Message) -> None:
+        with verrou:
+            en_cours[0] += 1
+        try:
+            traiter_message(message)
+        finally:
+            with verrou:
+                en_cours[0] -= 1
+                derniere_activite[0] = time.monotonic()
+
+    def traiter_message(message: pubsub_v1.subscriber.message.Message) -> None:
+        livraison = message.attributes.get("delivery_id", message.message_id)
+        try:
+            donnees = json.loads(message.data.decode("utf-8"))
+        except ValueError:
+            journal.error("Message %s illisible, abandonné", livraison)
+            message.ack()
+            return
+        try:
+            correcteur.traiter(donnees, livraison)
+            message.ack()
+        except Temporaire as e:
+            journal.warning("Livraison %s reportée : %s", livraison, e)
+            message.nack()  # relivré plus tard, à ce serveur ou à un autre
+        except Exception:  # noqa: BLE001
+            journal.exception("Livraison %s : erreur inattendue, reportée", livraison)
+            message.nack()
+
+    controle = pubsub_v1.types.FlowControl(max_messages=cfg.paralleles)
+    futur = abonne.subscribe(chemin, callback=recevoir, flow_control=controle)
+    journal.info("En écoute sur %s (%d message(s) à la fois)", chemin, cfg.paralleles)
+
+    arret = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: arret.set())
+
+    with abonne:
+        try:
+            while not arret.is_set():
+                if futur.done():
+                    try:
+                        futur.result()  # relance l'erreur (abonnement absent, droits retirés…)
+                    except gexc.NotFound:
+                        raise SystemExit(f"Abonnement introuvable : {chemin} (le créer sur le sujet github-push)")
+                    except gexc.PermissionDenied as e:
+                        raise SystemExit(f"Accès refusé à {chemin} (rôle Pub/Sub Subscriber manquant) : {e}")
+                with verrou:
+                    inactif = en_cours[0] == 0 and time.monotonic() - derniere_activite[0] > 20
+                if args.une_fois and inactif:
+                    break
+                arret.wait(1)
+        finally:
+            futur.cancel()
+            try:
+                futur.result(timeout=30)
+            except Exception:  # noqa: BLE001
+                pass
+    journal.info("Arrêt.")
+
+
+if __name__ == "__main__":
+    try:
+        principal()
+    except KeyboardInterrupt:
+        sys.exit(0)

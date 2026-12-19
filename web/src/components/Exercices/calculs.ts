@@ -1,7 +1,7 @@
 /**
  * Calculs purs sur les exercices (aucune dépendance au navigateur ni à Firebase) : testés par calculs.test.mjs.
  */
-import type { ExerciceCatalogue, ExerciceDoc, LectureNotion, Statut } from "./types";
+import type { ExerciceCatalogue, ExerciceDoc, LectureNotion, LigneSignalee, Statut } from "./types";
 
 export const STATUTS: Statut[] = ["parfait", "a-ameliorer", "erreur", "non-commence"];
 
@@ -74,6 +74,34 @@ export function lectureNotions(exo: ExerciceCatalogue, doc: ExerciceDoc | undefi
 /** La remarque n'est affichée qu'une fois validée par l'enseignant. */
 export function remarqueVisible(doc: ExerciceDoc | undefined): string | null {
   return doc && doc.remarqueEtat === "validee" && doc.remarque ? doc.remarque : null;
+}
+
+/**
+ * La comparaison (écran 3) n'est offerte que pour « parfait » et « à améliorer » : un exercice en erreur ne montre
+ * pas la solution possible (le serveur ne la copie d'ailleurs pas). Il faut aussi un code à comparer.
+ */
+export function peutComparer(doc: ExerciceDoc | undefined): boolean {
+  return !!doc && (doc.statut === "parfait" || doc.statut === "a-ameliorer") && (!!doc.codeEtudiant || !!doc.solutionPossible);
+}
+
+/** Date lisible en français (« 14 octobre 2026 à 10 h 42 »); null si inconnue. */
+export function dateLisible(ms: number): string | null {
+  if (!ms) return null;
+  return new Intl.DateTimeFormat("fr-CA", { dateStyle: "long", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(ms));
+}
+
+/** Lignes du code, numérotées, avec les signalements de chacune (pour l'affichage). */
+export function lignesNumerotees(
+  code: string,
+  signalees: readonly LigneSignalee[] = [],
+): { numero: number; texte: string; types: LigneSignalee["type"][] }[] {
+  const parLigne = new Map<number, LigneSignalee["type"][]>();
+  for (const s of signalees) parLigne.set(s.ligne, [...(parLigne.get(s.ligne) ?? []), s.type]);
+  return code
+    .replace(/\r\n/g, "\n")
+    .replace(/\n+$/, "")
+    .split("\n")
+    .map((texte, i) => ({ numero: i + 1, texte, types: [...new Set(parLigne.get(i + 1) ?? [])] }));
 }
 
 /** Nombre de remarques en attente de validation parmi les exercices donnés (écran de l'enseignant). */

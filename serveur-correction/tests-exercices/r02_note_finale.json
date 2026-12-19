@@ -1,0 +1,31 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "notes de l'énoncé",
+      "sortieContient": [
+        "Nicola Tesla",
+        "TP1",
+        "Contrôles",
+        "90.00"
+      ]
+    },
+    {
+      "nom": "autre étudiant, autres notes",
+      "remplacements": [
+        {
+          "motif": "^nom_etudiant\\s*=.*$",
+          "par": "nom_etudiant = \"Ada Lovelace\""
+        },
+        {
+          "motif": "^notes\\s*=.*$",
+          "par": "notes        = [5,      10,     50,         80,         7          ]"
+        }
+      ],
+      "sortieContient": [
+        "Ada Lovelace",
+        "73.50"
+      ]
+    }
+  ]
+}

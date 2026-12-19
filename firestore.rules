@@ -26,7 +26,18 @@ rules_version = '2';
 //     notions: [{ id, etat: « acquise » | « a-revoir » | « non-demontree », justification? }],
 //     remarqueEtat: « aucune » | « en-attente » | « validee »,
 //     remarque?: string (seulement une fois validée par l'enseignant : jamais de texte non validé dans ce document),
-//     codeEtudiant?: string, solutionPossible?: string }
+//     codeEtudiant?: string, solutionPossible?: string,
+//     retroactionLe: timestamp (dernière correction automatisée), commitSha: string, commitLe: timestamp,
+//     tests: { reussis: int, total: int }, iagEnAttente: bool (consentement donné, Qwen injoignable : rétroaction à venir),
+//     lignes: [{ ligne: int, type: « erreur » | « amelioration », source: « execution » | « iag » }] (sans texte) }
+//   Écrit par serveur-correction/correcteur.py. Le statut vient des tests (pour tous); les notions et les lignes
+//   « iag » seulement si l'étudiant a consenti à la rétroaction IAG. solutionPossible : copiée du solutionnaire
+//   (departement-info-cem/420-SN1-prof) pour « parfait » et « a-ameliorer » seulement, retirée pour « erreur ».
+//   progression/{uid}/brouillons/{id} : rétroaction de l'IAG EN ATTENTE DE VALIDATION (même id que l'exercice).
+//   ÉCRIT PAR LE SERVEUR SEULEMENT. { commitSha, remarque, lignes: [{ ligne, type, explication }],
+//     notions: [{ id, etat, justification }], creeLe: timestamp }
+//   Lu (lecture seule) par les enseignants dont la liste « groupes » contient le groupe de l'étudiant;
+//   JAMAIS par l'étudiant (texte non validé). L'étudiant peut le supprimer (loi 25).
 // consentements/{uid} : consentement à l'utilisation de l'IAG (web/src/components/Consentement)
 //   { courriel, version: 1, retroactionIag: bool, decideLe: timestamp, majLe: timestamp }
 //   Créé, modifié (retrait compris) et supprimé par l'étudiant; lu par les enseignants de son groupe.
@@ -47,6 +58,8 @@ rules_version = '2';
 //   Créée, modifiée et relue par l'étudiant·e connecté·e (pas par les enseignants) (le composant réaffiche sa rétroaction), lue par tous les
 //   enseignants.
 //   Les documents importés de l'ancienne base (cem-db) ont « visitorId » au lieu de « uid » : lecture seule.
+// comptesGithub/{githubId} et depots/{repositoryId} : réservés au serveur (functions/relais-github.js), AUCUNE règle :
+//   tout client est refusé (contiennent uid et courriel). Voir l'en-tête de functions/relais-github.js.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -207,8 +220,9 @@ service cloud.firestore {
       // composant) : les règles vérifient la forme et la taille du document.
       match /{type}/{id} {
         // « exercices » : lecture seulement (écrit par le serveur, voir l'en-tête); aucune règle d'écriture ci-dessous.
+        // « brouillons » : absent de la liste de l'étudiant (texte de l'IAG non validé); lu par les enseignants du groupe.
         allow get, list: if autorise() && uid == request.auth.uid && type in ['questionnaires', 'traces', 'tentatives', 'exercices'];
-        allow get, list: if type in ['questionnaires', 'traces', 'tentatives', 'exercices'] && enseigneA(courrielProgression(uid));
+        allow get, list: if type in ['questionnaires', 'traces', 'tentatives', 'exercices', 'brouillons'] && enseigneA(courrielProgression(uid));
 
         allow create, update: if autorise() && uid == request.auth.uid
           && type in ['questionnaires', 'traces', 'tentatives']

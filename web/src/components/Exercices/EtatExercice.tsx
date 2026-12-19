@@ -4,7 +4,7 @@ import Link from "@docusaurus/Link";
 import styles from "./Exercices.module.css";
 import { BarreProgression, LegendeStatuts, TitrePourcent } from "./BarreProgression";
 import Comparaison from "./Comparaison";
-import { compter, exercicesDeRencontre, LIBELLES, lectureNotions, remarqueVisible, statutDe } from "./calculs";
+import { compter, exercicesDeRencontre, LIBELLES, lectureNotions, peutComparer, remarqueVisible, statutDe } from "./calculs";
 import { useExercices } from "./ExercicesContext";
 import type { EtatAffiche, Statut } from "./types";
 
@@ -47,7 +47,8 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
   const statut = statutDe(doc);
   const notions = lectureNotions(exo, doc);
   const remarque = iag ? remarqueVisible(doc) : null;
-  const peutComparer = iag && !!doc && (!!doc.codeEtudiant || !!doc.solutionPossible);
+  // Le code et la solution ne sont pas de la rétroaction IAG : la comparaison est offerte avec ou sans consentement.
+  const comparable = peutComparer(doc);
 
   const deLaRencontre = exercicesDeRencontre(catalogue, exo.rencontre);
   const premier = deLaRencontre[0]?.id === exerciceId;
@@ -71,9 +72,9 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
             <span aria-hidden="true">{SYMBOLE[statut]}</span> {LIBELLES[statut]}
           </span>
           <span className={styles.espace} />
-          {peutComparer && (
+          {comparable && (
             <button type="button" className={styles.lien} onClick={() => setComparaison(true)}>
-              Comparer avec une solution possible
+              Comparer avec la solution possible
             </button>
           )}
         </div>
@@ -102,7 +103,9 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
           </p>
         )}
       </div>
-      {comparaison && doc && <Comparaison exo={exo} doc={doc} notions={notions} onClose={() => setComparaison(false)} />}
+      {comparaison && doc && comparable && (
+        <Comparaison exo={exo} doc={doc} notions={notions} iag={iag} onClose={() => setComparaison(false)} />
+      )}
     </>
   );
 }

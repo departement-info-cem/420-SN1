@@ -76,7 +76,7 @@ const ici = dirname(fileURLToPath(import.meta.url));
 const env = await initializeTestEnvironment({
   projectId: "demo-sn1",
   // REGLES : autre fichier de règles à tester (ex. une version modifiée exprès pour vérifier que les tests la refusent).
-  firestore: { rules: readFileSync(process.env.REGLES ?? join(ici, "..", "firestore.rules"), "utf8"), host: "127.0.0.1", port: 8080 },
+  firestore: { rules: readFileSync(process.env.REGLES ?? join(ici, "..", "firestore.rules"), "utf8"), host: "127.0.0.1", port: Number(process.env.PORT_FIRESTORE ?? 8080) },
 });
 
 // ── Personnes fictives ─────────────────────────────────────────────────────────
@@ -123,6 +123,14 @@ async function initialiser() {
         ],
         remarqueEtat: "validee",
         remarque: "Essaie de placer la condition d'arrêt dans le while.",
+      });
+      // Rétroaction de l'IAG en attente de validation (serveur-correction/correcteur.py).
+      await setDoc(doc(db, "progression", p.uid, "brouillons", "r05_cible"), {
+        commitSha: "abc123",
+        remarque: "Texte non validé.",
+        lignes: [{ ligne: 3, type: "amelioration", explication: "Non validé." }],
+        notions: [],
+        creeLe: t,
       });
     };
     await progression(etudiantA);
@@ -640,6 +648,68 @@ await cas("prof 1010 retrouve la fiche d'un étudiant du groupe 2020 par son cou
 await cas("B (étudiant) cherche la fiche de A par son courriel", REFUSE, async () => {
   await assertSucceeds(getDocs(ficheParCourriel(db(profGroupe1010), etudiantA))); // témoin
   return getDocs(ficheParCourriel(db(etudiantB), etudiantA));
+});
+
+// ── brouillons (rétroaction de l'IAG en attente de validation) ─────────────────
+
+const brouillonDe = (vu, p, id = "r05_cible") => doc(vu, "progression", p.uid, "brouillons", id);
+const brouillonsDe = (vu, p) => collection(vu, "progression", p.uid, "brouillons");
+/** Témoin : l'enseignant du groupe lit le brouillon, donc le refus qui suit ne vient pas d'un document absent. */
+const temoinBrouillon = (p = etudiantA, prof = profGroupe1010) => assertSucceeds(getDoc(brouillonDe(db(prof), p)));
+
+groupe("Brouillons : enseignants", "lecture seule, pour les groupes de leur liste (validation de la rétroaction IAG)");
+await cas("prof 1010 lit le brouillon de A", PERMIS, () => getDoc(brouillonDe(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 liste les brouillons de A", PERMIS, () => getDocs(brouillonsDe(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 lit le brouillon d'un étudiant du groupe 2020", REFUSE, async () => {
+  await temoinBrouillon(etudiantAutreGroupe, profGroupe2020);
+  return getDoc(brouillonDe(db(profGroupe1010), etudiantAutreGroupe));
+});
+await cas("prof 1010 modifie le brouillon de A", REFUSE, async () => {
+  await temoinBrouillon();
+  return updateDoc(brouillonDe(db(profGroupe1010), etudiantA), { remarque: "autre" });
+});
+await cas("prof 1010 supprime le brouillon de A", REFUSE, async () => {
+  await temoinBrouillon();
+  return deleteDoc(brouillonDe(db(profGroupe1010), etudiantA));
+});
+
+groupe("Brouillons : étudiants", "jamais lus par l'étudiant (texte non validé); il peut seulement les supprimer (loi 25)");
+await cas("A lit son brouillon", REFUSE, async () => {
+  await temoinBrouillon();
+  return getDoc(brouillonDe(db(etudiantA), etudiantA));
+});
+await cas("A liste ses brouillons", REFUSE, async () => {
+  await temoinBrouillon();
+  return getDocs(brouillonsDe(db(etudiantA), etudiantA));
+});
+await cas("A crée un brouillon", REFUSE, async () => {
+  await temoinBrouillon();
+  return setDoc(brouillonDe(db(etudiantA), etudiantA, "r05_devine"), { commitSha: "x", remarque: "x", lignes: [], notions: [], creeLe: serverTimestamp() });
+});
+await cas("A modifie son brouillon", REFUSE, async () => {
+  await temoinBrouillon();
+  return updateDoc(brouillonDe(db(etudiantA), etudiantA), { remarque: "Parfait!" });
+});
+await cas("A supprime son brouillon (loi 25)", PERMIS, () => deleteDoc(brouillonDe(db(etudiantA), etudiantA)));
+await cas("B (même groupe) lit le brouillon de A", REFUSE, async () => {
+  await temoinBrouillon();
+  return getDoc(brouillonDe(db(etudiantB), etudiantA));
+});
+
+// ── collections réservées au serveur (relais GitHub) ───────────────────────────
+
+groupe("comptesGithub et depots", "réservées au serveur : aucun client ne lit ni n'écrit (uid et courriel)");
+await cas("prof 1010 lit comptesGithub", REFUSE, async () => {
+  await temoinBrouillon(); // témoin : le même prof lit bien d'autres documents
+  return getDoc(doc(db(profGroupe1010), "comptesGithub", "12345678"));
+});
+await cas("A se crée une entrée comptesGithub", REFUSE, async () => {
+  await assertSucceeds(getDoc(exerciceServeurDe(db(etudiantA), etudiantA))); // témoin
+  return setDoc(doc(db(etudiantA), "comptesGithub", "12345678"), { uid: etudiantA.uid, courriel: etudiantA.courriel });
+});
+await cas("prof 1010 lit depots", REFUSE, async () => {
+  await temoinBrouillon();
+  return getDocs(collection(db(profGroupe1010), "depots"));
 });
 
 // ── consentements ──────────────────────────────────────────────────────────────

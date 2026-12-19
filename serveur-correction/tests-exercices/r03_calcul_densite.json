@@ -1,0 +1,21 @@
+{
+  "delaiSecondes": 5,
+  "cas": [
+    {
+      "nom": "échantillons de l'énoncé",
+      "sortieContient": [
+        "1607.14",
+        "1788.08",
+        "814.16"
+      ]
+    },
+    {
+      "nom": "autres échantillons",
+      "ajout": "print(\"TEST\", round(calculer_densite(1000, 1000), 2))\nprint(\"TEST\", round(calculer_densite(500, 250), 2))",
+      "sortieContient": [
+        "TEST 1000.0",
+        "TEST 2000.0"
+      ]
+    }
+  ]
+}
