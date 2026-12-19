@@ -11,11 +11,20 @@ import { LIBELLES, pourcentParfaits, rencontresDe } from "./calculs";
 import { libelleEtudiant, lignesGroupe, matriceRencontre, totalGroupe, totalRencontre, type EtudiantSuivi } from "./groupe";
 import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
 
-const SYMBOLE: Record<Statut, string> = { parfait: "✓", "a-ameliorer": "!", erreur: "✕", "non-commence": "○" };
+const SYMBOLE: Record<Statut, string> = {
+  parfait: "✓",
+  "a-ameliorer": "!",
+  erreur: "✕",
+  "en-correction": "⏳",
+  remis: "↥",
+  "non-commence": "○",
+};
 const CLASSE: Record<Statut, string> = {
   parfait: styles.badgeParfait,
   "a-ameliorer": styles.badgeAmeliorer,
   erreur: styles.badgeErreur,
+  "en-correction": styles.badgeCorrection,
+  remis: styles.badgeRemis,
   "non-commence": styles.badgeNeutre,
 };
 

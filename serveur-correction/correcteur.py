@@ -1,15 +1,18 @@
 """
 Serveur de correction du cours 420-SN1 : écoute le sujet Pub/Sub « github-push » (abonnement partagé par les serveurs,
-chaque message est traité par UN seul d'entre eux), exécute les tests des exercices modifiés, demande une rétroaction
-à Qwen (local) si l'étudiant y a consenti, puis écrit le résultat dans Firestore.
+chaque message est traité par UN seul d'entre eux), exécute les exercices modifiés, demande le statut et une rétroaction
+à Qwen (IA locale, aucune donnée ne sort des serveurs du Cégep ou des enseignants) si l'étudiant y a consenti, puis écrit
+le résultat dans Firestore.
 
 Lancement :  python correcteur.py            (lit correcteur.env dans le même dossier, voir correcteur.env.exemple)
              python correcteur.py --une-fois  (traite les messages en attente puis s'arrête, pour tester)
 
 Pour chaque message (publié par functions/relais-github.js) et chaque fichier .py qui correspond à un exercice :
-  1. code récupéré sur GitHub, au commit exact du push;
-  2. tests exécutés dans un conteneur isolé → statut (parfait / a-ameliorer / erreur), POUR TOUS;
-  3. consentements/{uid}.retroactionIag == true → Qwen : lignes, verdicts des notions, remarque (sinon rien n'est envoyé);
+  1. code récupéré sur GitHub, au commit exact du push (fichier vide ou identique au gabarit : non commencé, ignoré);
+  2. consentements/{uid}.retroactionIag == true → exécution unique dans un conteneur isolé (s'exécute, plante, délai,
+     saisie), puis Qwen : STATUT (parfait / a-ameliorer / erreur, encadré : un programme qui plante est toujours
+     « erreur »), lignes, verdicts des notions, remarque;
+  3. sans consentement : « Remis », SANS VÉRIFICATION : ni exécution, ni IAG, ni code conservé;
   4. écriture (transaction) de progression/{uid}/exercices/{id} et, avec Qwen, de progression/{uid}/brouillons/{id}.
 Un commit plus ancien que celui déjà corrigé est ignoré (Pub/Sub peut livrer dans le désordre ou en double).
 """
@@ -97,7 +100,6 @@ class Config:
         self.qwen_modele = os.environ.get("QWEN_MODELE", "")
         self.qwen_delai = int(os.environ.get("QWEN_DELAI_SECONDES", "300"))
         self.catalogue = os.path.join(ICI, os.environ.get("CATALOGUE", "catalogue.json"))
-        self.dossier_tests = os.path.join(ICI, os.environ.get("DOSSIER_TESTS", "tests-exercices"))
         self.mode_execution = os.environ.get("MODE_EXECUTION", "docker")
         self.image = os.environ.get("IMAGE_PYTHON", "python:3.12-slim")
         self.paralleles = int(os.environ.get("MESSAGES_EN_PARALLELE", "1"))
@@ -248,12 +250,15 @@ def modele_qwen(cfg: Config) -> str:
     return _modele_qwen
 
 
-def demander_qwen(cfg: Config, exercice: dict, code: str, tests: ev.ResultatTests, regles: str | None,
+def demander_qwen(cfg: Config, exercice: dict, code: str, execution: ev.ResultatExecution, regles: str | None,
                   vues: str | None = None) -> dict | None:
-    """Rétroaction validée, ou None si Qwen répond deux fois de façon inutilisable (le statut est écrit quand même)."""
+    """
+    Rétroaction validée (statut compris), ou None si Qwen répond deux fois de façon inutilisable : l'exercice est alors
+    « Remis » (exécution seulement), sans statut.
+    """
     corps = {
         "model": modele_qwen(cfg),
-        "messages": ev.message_qwen(exercice, code, tests, regles, vues),
+        "messages": ev.message_qwen(exercice, code, execution, regles, vues),
         "temperature": 0.2,
         "response_format": {
             "type": "json_schema",
@@ -269,7 +274,7 @@ def demander_qwen(cfg: Config, exercice: dict, code: str, tests: ev.ResultatTest
         except requests.RequestException as e:
             raise Temporaire(f"Qwen injoignable : {e}") from e
         try:
-            return ev.valider_reponse_qwen(ev.extraire_json(texte), ev.nombre_lignes(code), notions)
+            return ev.valider_reponse_qwen(ev.extraire_json(texte), ev.nombre_lignes(code), notions, execution)
         except (ValueError, KeyError, TypeError) as e:
             journal.warning("Réponse de Qwen inutilisable (essai %d) : %s", essai, e)
     return None
@@ -329,9 +334,19 @@ def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: 
             "retroactionLe": firestore.SERVER_TIMESTAMP,
             # Une remarque validée portait sur un ancien commit : elle n'est plus affichée.
             "remarque": firestore.DELETE_FIELD,
+            "tests": firestore.DELETE_FIELD,  # ancien format (statut par les tests de sortie)
         }
-        if ancien.get("statut") != champs["statut"] or "statutLe" not in ancien:
-            donnees["statutLe"] = firestore.SERVER_TIMESTAMP
+        # Sans consentement : ni exécution ni code conservé (None dans champs = champ retiré).
+        for cle in ("execution", "codeEtudiant"):
+            if cle in champs and champs[cle] is None:
+                donnees[cle] = firestore.DELETE_FIELD
+        # statut : absent de champs = inchangé (rétroaction IAG en attente); None = retiré (« Remis », sans IAG).
+        if "statut" in champs:
+            if champs["statut"] is None:
+                donnees["statut"] = firestore.DELETE_FIELD
+                donnees["statutLe"] = firestore.DELETE_FIELD
+            elif ancien.get("statut") != champs["statut"] or "statutLe" not in ancien:
+                donnees["statutLe"] = firestore.SERVER_TIMESTAMP
         transaction.set(ref, donnees, merge=True)  # merge : garde solutionPossible
 
         if brouillon:
@@ -388,8 +403,7 @@ class Correcteur:
         self.rencontres: dict[str, dict] = contenu.get("rencontres", {})
         if not self.rencontres:
             journal.warning("catalogue.json sans « rencontres » : relancer node serveur-correction/exporter-catalogue.cjs")
-        journal.info("Catalogue : %d exercices, %d rencontres; tests : %s", len(self.catalogue), len(self.rencontres),
-                     cfg.dossier_tests)
+        journal.info("Catalogue : %d exercices, %d rencontres", len(self.catalogue), len(self.rencontres))
         self.solutionnaire = Solutionnaire(cfg)
         if not cfg.github_token_solutions:
             journal.warning("GITHUB_TOKEN_SOLUTIONS absent : les exercices seront corrigés sans solution possible")
@@ -456,11 +470,6 @@ class Correcteur:
             if not exercice:
                 journal.info("%s : %s ne correspond à aucun exercice du catalogue", depot, chemin)
                 continue
-            tests = ev.charger_tests(self.cfg.dossier_tests, exercice_id)
-            if tests is None:
-                journal.warning("%s : pas de tests pour %s (%s/%s.json), non corrigé",
-                                depot, exercice_id, self.cfg.dossier_tests, exercice_id)
-                continue
             code = lire_fichier_github(self.cfg, depot, chemin, sha)
             if code is None:
                 journal.info("%s : %s absent au commit %s", depot, chemin, sha[:7])
@@ -473,42 +482,55 @@ class Correcteur:
                 journal.info("%s %s : non commencé (fichier vide ou identique au fichier de départ), ignoré", depot, exercice_id)
                 continue
 
-            try:
-                resultat = ev.executer_tests(code, fichier, tests, self.cfg.mode_execution, self.cfg.image)
-            except (RuntimeError, OSError) as e:
-                raise Temporaire(str(e)) from e
-            journal.info("%s %s : %s (%d/%d)", depot, exercice_id, resultat.statut, resultat.reussis, resultat.total)
-
-            solution = self.champ_solution(exercice_id, resultat.statut)
+            # Avec consentement : exécution (preuve pour Qwen), puis statut par Qwen; une seule fois par fichier, même
+            # pour une équipe. Sans consentement : « remis », sans aucune vérification (ni exécution, ni IAG).
+            execution: ev.ResultatExecution | None = None
             iag_calcule, iag, panne_ici = False, None, False
             for e in etudiants:
-                retro, en_attente = None, False
-                if consentement_iag(self.db, e["uid"]):
-                    if not iag_calcule:  # un seul appel par fichier, même pour une équipe
+                retro, en_attente, consenti = None, False, consentement_iag(self.db, e["uid"])
+                if consenti:
+                    if execution is None:
+                        try:
+                            execution = ev.executer_programme(code, fichier, self.cfg.mode_execution, self.cfg.image)
+                        except (RuntimeError, OSError) as erreur:
+                            raise Temporaire(str(erreur)) from erreur
+                        journal.info("%s %s : exécution %s", depot, exercice_id, execution.etat)
+                    if not iag_calcule:
                         try:
                             if not regles_lues:  # relues avant chaque correction (une fois par push)
                                 regles, regles_lues = self.solutionnaire.regles(), True
                             iag = demander_qwen(
-                                self.cfg, exercice, code, resultat,
+                                self.cfg, exercice, code, execution,
                                 ev.regles_applicables(regles, exercice["rencontre"], exercice_id),
                                 ev.notions_vues(self.rencontres, exercice["rencontre"]),
                             )
                         except Temporaire as panne:
-                            # Le statut vient des tests : il est écrit tout de suite. La rétroaction IAG sera ajoutée
-                            # quand le message sera relivré (Qwen revenu), grâce à iagEnAttente.
+                            # L'exécution est écrite tout de suite (« En correction »); le statut et la rétroaction
+                            # seront ajoutés quand le message sera relivré (Qwen revenu), grâce à iagEnAttente.
                             qwen_en_panne = qwen_en_panne or panne
                             iag, panne_ici = None, True
                         iag_calcule = True
                     retro = iag
                     en_attente = panne_ici
-                champs = {**ev.champs_exercice(exercice["rencontre"], resultat, code, sha, retro), "iagEnAttente": en_attente, **solution}
+
+                champs = {**ev.champs_exercice(exercice["rencontre"], execution if consenti else None, code, sha, retro),
+                          "iagEnAttente": en_attente}
+                if en_attente:
+                    champs.pop("statut")  # statut précédent conservé jusqu'à la nouvelle rétroaction
+                    solution = {}
+                else:
+                    # « Remis » (sans consentement, ou réponse de Qwen inutilisable) : jamais de solution.
+                    solution = self.champ_solution(exercice_id, retro["statut"] if retro else "remis")
+                champs.update(solution)
                 brouillon = ev.champs_brouillon(sha, retro) if retro else None
                 ecrit = ecrire_resultat(self.db, e["uid"], e["courriel"], exercice_id, champs, brouillon, commit_le)
-                journal.info("  %s : %s%s", e["courriel"], "écrit" if ecrit else "ignoré (commit déjà corrigé ou plus ancien)",
-                             " avec rétroaction IAG" if retro else (" (rétroaction IAG en attente : Qwen injoignable)" if en_attente else ""))
+                etat = (f"statut {retro['statut']} (IAG)" if retro else
+                        "en correction (Qwen injoignable)" if en_attente else
+                        "remis (réponse de Qwen inutilisable)" if consenti else "remis, sans vérification (pas de consentement)")
+                journal.info("  %s : %s, %s", e["courriel"], "écrit" if ecrit else "ignoré (commit déjà corrigé ou plus ancien)", etat)
 
         if qwen_en_panne:
-            # Les statuts sont écrits; le message est relivré plus tard pour compléter la rétroaction IAG.
+            # L'exécution est écrite; le message est relivré plus tard pour ajouter le statut et la rétroaction IAG.
             raise Temporaire(f"rétroaction IAG reportée : {qwen_en_panne}")
 
 

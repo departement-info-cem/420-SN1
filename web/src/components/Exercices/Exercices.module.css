@@ -11,6 +11,10 @@
   --ex-acquise: #1b7a3d;
   --ex-revoir: #a14a00;
   --ex-revoir-icone: #f2c230;
+  --ex-remis: #44546a;
+  --ex-remis-fond: #dfe5ee;
+  --ex-correction: #1f5f9e;
+  --ex-correction-fond: #dcebfa;
   --ex-bord: var(--ifm-color-emphasis-300);
 }
 [data-theme="dark"] .carte {
@@ -24,8 +28,11 @@
   --ex-neutre-fond: #2c2f36;
   --ex-acquise: #6fd18f;
   --ex-revoir: #ffb066;
+  --ex-remis: #c3cddb;
+  --ex-remis-fond: #2d3644;
+  --ex-correction: #8cc4ff;
+  --ex-correction-fond: #16324f;
 }
-
 /* ── Barre de progression globale (écran 1) et par rencontre (écran 2) ── */
 .barre {
   display: flex;
@@ -39,6 +46,8 @@
 .segParfait { background: var(--ex-parfait); }
 .segAmeliorer { background: var(--ex-ameliorer); }
 .segErreur { background: var(--ex-erreur); }
+.segCorrection { background: var(--ex-correction); }
+.segRemis { background: var(--ex-remis); }
 
 .resume { margin: 0 0 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--ex-bord); border-radius: 10px; }
 .resumeEntete { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
@@ -56,6 +65,10 @@
 .badgeAmeliorer { color: var(--ex-ameliorer); background: var(--ex-ameliorer-fond); }
 .badgeErreur { color: var(--ex-erreur); background: var(--ex-erreur-fond); }
 .badgeNeutre { color: var(--ex-neutre); background: var(--ex-neutre-fond); }
+.badgeRemis { color: var(--ex-remis); background: var(--ex-remis-fond); }
+.badgeCorrection { color: var(--ex-correction); background: var(--ex-correction-fond); }
+.execution { font-size: 0.8125rem; color: var(--ifm-color-emphasis-800); }
+.executionPlante { color: var(--ex-erreur); font-weight: 600; }
 .espace { flex: 1; }
 .notions { display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.5rem; padding: 0; list-style: none; }
 .notion { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.05rem 0.5rem; border-radius: 6px; border: 1px solid var(--ex-bord); font-size: 0.8125rem; }
@@ -94,7 +107,7 @@
 .numero { text-align: right; padding-right: 0.75rem; color: var(--ifm-color-emphasis-600); user-select: none; }
 .ligneErreur { background: var(--ex-erreur-fond); box-shadow: inset 3px 0 0 var(--ex-erreur); }
 .ligneAmelioration { background: var(--ex-ameliorer-fond); box-shadow: inset 3px 0 0 var(--ex-ameliorer); }
-.pastille { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; vertical-align: -0.1rem; margin-left: 0.4rem; }
+.pastilleLigne { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; vertical-align: -0.1rem; margin-left: 0.4rem; }
 /* Notions de l'écran 3 : grille de 2 colonnes (maquette), une carte par notion */
 .enteteSection { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0 0.4rem; }
 .dialogue section .enteteSection h3 { margin: 0; }
@@ -113,7 +126,22 @@
 .listeNotions strong { display: block; }
 .justification { font-size: 0.875rem; color: var(--ifm-color-emphasis-800); }
 
-/* ── Consentement (écran 7) ── */
+/* ── Consentement (écran 7), en fenêtre modale (maquette 7) ── */
+/* Assez large pour que le titre (≈ 814 px) tienne sur une ligne; il passe à la ligne seulement sur un écran étroit. */
+.dialogueConsentement { width: min(920px, 94vw); padding: 1.75rem 2.25rem 2rem; line-height: 1.6; }
+.titreConsentement { font-size: 1.5rem; line-height: 1.3; margin: 0 0 0.2rem; outline: none; }
+.sousTitreConsentement { margin: 0 0 1rem; font-size: 1rem; color: var(--ifm-color-emphasis-700); font-weight: 600; }
+.dialogueConsentement h2 { font-size: 1.2rem; line-height: 1.35; margin: 1.75rem 0 0.6rem; }
+.listeConsentement { margin: 0 0 1rem; padding-left: 1.4rem; }
+.listeConsentement li { margin: 0 0 0.4rem; }
+.caseConsentement { margin-top: 1.5rem; display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.75rem 0.9rem; border: 1px solid var(--ex-bord); border-radius: 8px; background: var(--ifm-color-emphasis-100); cursor: pointer; font-weight: 600; }
+.caseConsentement input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0.15rem 0 0; accent-color: var(--ifm-color-primary); }
+.etatConsentement { margin: 1.25rem 0 0; font-weight: 600; }
+/* Confirmation brève après la fermeture de la fenêtre de consentement */
+.annonce { position: fixed; left: 50%; bottom: 1.5rem; transform: translate(-50%, 1rem); z-index: 450; max-width: min(640px, 92vw); padding: 0.75rem 1.1rem; border-radius: 10px; background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: var(--ifm-font-color-base); border: 1px solid var(--ex-bord); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; }
+.annonce:empty { display: none; }
+.annonceVisible { opacity: 1; transform: translate(-50%, 0); }
+.actionsConsentement { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--ex-bord); }
 .consentement { max-width: 760px; }
 .choix { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0; }
 .invite { margin: 0 0 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--ifm-color-primary); border-radius: 10px; background: var(--ifm-color-emphasis-100); }

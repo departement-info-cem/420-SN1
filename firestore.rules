@@ -22,17 +22,20 @@ rules_version = '2';
 //   progression/{uid}/exercices/{id} : état d'un exercice de programmation (web/src/components/Exercices),
 //   id = nom du fichier sans « .py » (ex. r05_cible). ÉCRIT PAR LE SERVEUR SEULEMENT (SDK Admin, qui contourne
 //   ces règles) : aucun client ne peut s'attribuer un statut. Lu comme les questionnaires et les traces.
-//   { rencontre: int, statut: « parfait » | « a-ameliorer » | « erreur », statutLe: timestamp,
+//   { rencontre: int, statut?: « parfait » | « a-ameliorer » | « erreur » (par l'IAG, absent sans consentement :
+//     exercice « remis »), statutLe?: timestamp, remis: true (toute remise traitée),
+//     execution?: { etat: « ok » | « saisie » | « erreur » | « delai », ligne?: int } (avec consentement seulement),
 //     notions: [{ id, etat: « acquise » | « a-revoir » | « non-demontree », justification? }],
 //     remarqueEtat: « aucune » | « en-attente » | « validee »,
 //     remarque?: string (seulement une fois validée par l'enseignant : jamais de texte non validé dans ce document),
 //     codeEtudiant?: string, solutionPossible?: string,
 //     retroactionLe: timestamp (dernière correction automatisée), commitSha: string, commitLe: timestamp,
-//     tests: { reussis: int, total: int }, iagEnAttente: bool (consentement donné, Qwen injoignable : rétroaction à venir),
+//     iagEnAttente: bool (consentement donné, Qwen injoignable : statut et rétroaction à venir, « en correction »),
 //     lignes: [{ ligne: int, type: « erreur » | « amelioration », source: « execution » | « iag » }] (sans texte) }
-//   Écrit par serveur-correction/correcteur.py. Le statut vient des tests (pour tous); les notions et les lignes
-//   « iag » seulement si l'étudiant a consenti à la rétroaction IAG. solutionPossible : copiée du solutionnaire
-//   (departement-info-cem/420-SN1-prof) pour « parfait » et « a-ameliorer » seulement, retirée pour « erreur ».
+//   Écrit par serveur-correction/correcteur.py. Sans consentement : remis, sans vérification (ni exécution ni code);
+//   l'exécution, le statut, les notions et les lignes
+//   « iag » seulement si l'étudiant a consenti à la rétroaction IAG (IA locale). solutionPossible : copiée du
+//   solutionnaire (departement-info-cem/420-SN1-prof) pour « parfait » et « a-ameliorer » seulement, retirée sinon.
 //   progression/{uid}/brouillons/{id} : rétroaction de l'IAG EN ATTENTE DE VALIDATION (même id que l'exercice).
 //   ÉCRIT PAR LE SERVEUR SEULEMENT. { commitSha, remarque, lignes: [{ ligne, type, explication }],
 //     notions: [{ id, etat, justification }], creeLe: timestamp }

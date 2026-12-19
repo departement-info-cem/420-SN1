@@ -4,8 +4,23 @@
  * et pour les enseignants du groupe (suivi).
  */
 
-/** « non-commence » : aucun document pour l'exercice. */
-export type Statut = "parfait" | "a-ameliorer" | "erreur" | "non-commence";
+/** Statut déterminé par l'IAG (Qwen), seulement avec le consentement de l'étudiant. */
+export type StatutIag = "parfait" | "a-ameliorer" | "erreur";
+
+/**
+ * État affiché d'un exercice (voir statutDe dans calculs.ts) :
+ * - « non-commence » : aucun document (aucun push, ou fichier identique au gabarit);
+ * - « en-correction » : remis, statut IAG en attente (Qwen momentanément injoignable);
+ * - « remis » : remis, sans statut IAG (sans consentement : sans aucune vérification; ou rétroaction impossible);
+ * - sinon le statut IAG.
+ */
+export type Statut = StatutIag | "en-correction" | "remis" | "non-commence";
+
+/**
+ * Résultat de l'exécution du programme (un fait, affiché à tous) : « ok » s'exécute; « saisie » s'arrête sur un input()
+ * (aucune saisie fournie, ce n'est pas une erreur); « erreur » plante; « delai » dépasse le délai (boucle infinie?).
+ */
+export type EtatExecution = "ok" | "saisie" | "erreur" | "delai";
 
 /** Verdict d'un exercice sur une notion. « non-demontree » : l'exercice ne permet pas de conclure (pas un échec). */
 export type EtatNotion = "acquise" | "a-revoir" | "non-demontree";
@@ -31,15 +46,16 @@ export interface LigneSignalee {
 
 export interface ExerciceDoc {
   rencontre: number;
-  statut: Exclude<Statut, "non-commence">;
+  /** Absent sans consentement (exercice « remis ») ou tant que Qwen n'a pas répondu. */
+  statut?: StatutIag;
   /** Date du dernier changement de statut (ms), 0 si inconnue. */
   statutLe: number;
-  /** Date de la dernière correction automatisée (ms), 0 si inconnue. */
+  /** Date de la dernière correction automatisée, c.-à-d. de la remise traitée (ms), 0 si inconnue. */
   retroactionLe: number;
-  /** Cas de test réussis (absent pour les anciens documents). */
-  tests?: { reussis: number; total: number };
+  /** Exécution du programme remis (absente pour les anciens documents). */
+  execution?: { etat: EtatExecution; ligne?: number };
   lignes: LigneSignalee[];
-  /** Consentement donné, mais Qwen était injoignable : la rétroaction IAG arrivera plus tard. */
+  /** Consentement donné, mais Qwen était injoignable : le statut et la rétroaction IAG arriveront plus tard. */
   iagEnAttente: boolean;
   notions: VerdictNotion[];
   remarqueEtat: RemarqueEtat;

@@ -1,31 +1,15 @@
 """
 Logique de correction sans dépendance externe (testée par test_evaluation.py) :
-- exécution des tests d'un exercice (conteneur Docker isolé, ou localement pour le développement);
-- calcul du statut à partir des tests seulement (décision : le statut ne dépend jamais de l'IAG);
+- exécution du programme de l'étudiant (conteneur Docker isolé, ou localement pour le développement) : un FAIT
+  (s'exécute, plante, dépasse le délai, attend une saisie), seulement avec consentement, comme preuve pour Qwen
+  (sans consentement, l'exercice est seulement « remis », sans aucune vérification);
+- statut (parfait / a-ameliorer / erreur) déterminé par Qwen, seulement avec le consentement de l'étudiant, encadré par
+  une règle mécanique : un programme qui plante ou dépasse le délai est toujours « erreur »;
 - message envoyé à Qwen et validation de sa réponse;
 - contenu des documents Firestore à écrire.
 
-Format d'un fichier de tests (DOSSIER_TESTS/{exercice}.json) :
-    {
-      "delaiSecondes": 5,
-      "cas": [
-        { "nom": "masse 50", "entree": "50\\n", "sortieContient": ["185.5"] },
-        { "nom": "masse 0", "entree": "0\\n", "sortieExacte": "0" },
-        { "nom": "masse 80", "remplacements": [{ "motif": "^masse\\\\s*=.*$", "par": "masse = 80" }],
-          "sortieContient": ["296.8"] }
-      ]
-    }
-Tous les champs d'un cas sont facultatifs :
-- « entree » : texte envoyé à input();
-- « remplacements » : expressions régulières (mode multiligne, ^ et $ = début et fin de ligne) appliquées au code
-  avant l'exécution, pour changer une valeur de départ imposée par l'énoncé (« masse = 50 »); « par » accepte \\1;
-  si un motif est introuvable, le cas échoue;
-- « ajout » : code ajouté à la fin du programme (ex. appeler une fonction de l'étudiant avec d'autres valeurs);
-- « sortieContient » : textes qui doivent tous apparaître dans la sortie;
-- « sortieRegex » : expressions régulières qui doivent toutes être trouvées dans la sortie;
-- « sortieExacte » : sortie complète attendue (espaces de début et de fin ignorés).
-Un cas réussit si le programme se termine normalement et que toutes les vérifications passent (un cas sans
-vérification réussit dès que le programme s'exécute sans erreur).
+Décision de l'enseignant : la sortie seule ne suffit pas à juger un exercice (on peut obtenir le bon affichage d'une
+mauvaise façon). Il n'y a donc plus de tests de sortie (.json) : c'est Qwen qui juge, avec l'exécution comme preuve.
 """
 from __future__ import annotations
 
@@ -38,13 +22,16 @@ import sys
 import tempfile
 import unicodedata
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 STATUTS = ("parfait", "a-ameliorer", "erreur")
+ETATS_EXECUTION = ("ok", "saisie", "erreur", "delai")
 TYPES_LIGNE = ("erreur", "amelioration")
 ETATS_NOTION = ("acquise", "a-revoir", "non-demontree")
 
-MAX_SORTIE = 64_000          # caractères gardés de la sortie d'un cas
+DELAI_EXECUTION = 5          # secondes
+MAX_SORTIE = 64_000          # caractères gardés de la sortie
+MAX_SORTIE_QWEN = 3_000      # extrait de la sortie transmis à Qwen
 MAX_CODE = 20_000            # normaliser.ts n'affiche pas un codeEtudiant plus long
 MAX_LIGNES_IAG = 20
 MAX_EXPLICATION = 400
@@ -52,36 +39,22 @@ MAX_REMARQUE = 1500
 MAX_JUSTIFICATION = 600      # normaliser.ts : justification bornée à 600
 
 
-# ── Tests ────────────────────────────────────────────────────────────────────────────
+# ── Exécution ────────────────────────────────────────────────────────────────────────
 
 @dataclass
-class ResultatCas:
-    nom: str
-    reussi: bool
-    termine: bool            # False : exception, erreur de syntaxe ou délai dépassé
-    delai_depasse: bool
+class ResultatExecution:
+    """
+    etat : « ok » (se termine normalement), « saisie » (s'arrête sur un input() : aucune entrée n'est fournie, ce n'est
+    pas une erreur), « erreur » (exception ou erreur de syntaxe), « delai » (dépasse le délai, ex. boucle infinie).
+    """
+    etat: str
     sortie: str
     erreurs: str
+    ligne_erreur: int | None = None
 
-
-@dataclass
-class ResultatTests:
-    statut: str
-    reussis: int
-    total: int
-    cas: list[ResultatCas] = field(default_factory=list)
-    lignes_erreur: list[int] = field(default_factory=list)
-
-
-def charger_tests(dossier: str, exercice: str) -> dict | None:
-    chemin = os.path.join(dossier, f"{exercice}.json")
-    if not os.path.isfile(chemin):
-        return None
-    with open(chemin, encoding="utf-8") as f:
-        tests = json.load(f)
-    if not isinstance(tests.get("cas"), list) or not tests["cas"]:
-        raise ValueError(f"{chemin} : « cas » doit être une liste non vide")
-    return tests
+    @property
+    def plante(self) -> bool:
+        return self.etat in ("erreur", "delai")
 
 
 def commande_execution(mode: str, dossier: str, fichier: str, delai: int, image: str) -> tuple[list[str], str | None]:
@@ -108,32 +81,25 @@ def commande_execution(mode: str, dossier: str, fichier: str, delai: int, image:
     ], nom
 
 
-def appliquer_remplacements(code: str, remplacements: list[dict]) -> str | None:
-    """
-    Code modifié, ou None si un motif est introuvable (l'étudiant a changé la ligne de départ).
-    Le nombre de lignes est conservé (lignes vides ajoutées) : les numéros des traces d'erreur restent ceux du fichier
-    de l'étudiant.
-    """
-    def remplacer(m: re.Match, par: str) -> str:
-        texte = m.expand(par)
-        return texte + "\n" * max(0, m.group(0).count("\n") - texte.count("\n"))
-
-    for r in remplacements:
-        code, n = re.subn(r["motif"], lambda m, par=r["par"]: remplacer(m, par), code, count=1, flags=re.M)
-        if n == 0:
-            return None
-    return code
+def _texte(valeur) -> str:
+    if valeur is None:
+        return ""
+    return valeur.decode("utf-8", "replace") if isinstance(valeur, bytes) else valeur
 
 
-def executer_cas(code: str, fichier: str, cas: dict, delai: int, mode: str, image: str) -> ResultatCas:
-    if cas.get("remplacements"):
-        modifie = appliquer_remplacements(code, cas["remplacements"])
-        if modifie is None:
-            return ResultatCas(cas.get("nom", ""), False, True, False, "",
-                               "Ligne de départ de l'énoncé introuvable : impossible de varier la valeur testée.")
-        code = modifie
-    if cas.get("ajout"):
-        code = code.rstrip("\n") + "\n\n" + cas["ajout"] + "\n"
+def lignes_traceback(erreurs: str, fichier: str) -> list[int]:
+    """Numéro de la dernière ligne du fichier de l'étudiant dans la trace d'erreur (exception ou syntaxe)."""
+    trouvees = re.findall(r'File "[^"]*?' + re.escape(fichier) + r'", line (\d+)', erreurs)
+    return [int(trouvees[-1])] if trouvees else []
+
+
+def attend_une_saisie(erreurs: str) -> bool:
+    """Le programme s'est arrêté sur un input() faute d'entrée (EOFError levée par input) : ce n'est pas une erreur."""
+    return "EOFError" in erreurs and re.search(r"\binput\(", erreurs) is not None
+
+
+def executer_programme(code: str, fichier: str, mode: str, image: str, delai: int = DELAI_EXECUTION) -> ResultatExecution:
+    """Exécute une fois le programme de l'étudiant, sans entrée au clavier, dans un dossier temporaire."""
     dossier = tempfile.mkdtemp(prefix="sn1-")
     try:
         # Lisible par l'utilisateur sans privilège du conteneur (65534).
@@ -147,7 +113,7 @@ def executer_cas(code: str, fichier: str, cas: dict, delai: int, mode: str, imag
         try:
             fini = subprocess.run(
                 commande,
-                input=cas.get("entree", ""),
+                input="",
                 capture_output=True,
                 text=True,
                 encoding="utf-8",
@@ -158,68 +124,23 @@ def executer_cas(code: str, fichier: str, cas: dict, delai: int, mode: str, imag
         except subprocess.TimeoutExpired as e:
             if conteneur:
                 subprocess.run(["docker", "rm", "-f", conteneur], capture_output=True)
-            return ResultatCas(cas.get("nom", ""), False, False, True, _texte(e.stdout), _texte(e.stderr))
+            return ResultatExecution("delai", _texte(e.stdout)[:MAX_SORTIE], _texte(e.stderr)[:MAX_SORTIE])
 
         sortie = fini.stdout[:MAX_SORTIE].replace("\r\n", "\n")
         erreurs = fini.stderr[:MAX_SORTIE].replace("\r\n", "\n")
         if mode != "local" and fini.returncode in (125, 126, 127) and "Traceback" not in erreurs:
             # Docker lui-même a échoué (image absente, démon arrêté) : ce n'est pas la faute de l'étudiant.
             raise RuntimeError(f"Exécution impossible (docker, code {fini.returncode}) : {erreurs.strip()[:500]}")
-        delai_depasse = fini.returncode in (124, 137) or (fini.returncode == -9)
-        termine = fini.returncode == 0
-        reussi = termine and sortie_conforme(sortie, cas)
-        return ResultatCas(cas.get("nom", ""), reussi, termine, delai_depasse, sortie, erreurs)
+        if fini.returncode in (124, 137) or fini.returncode == -9:
+            return ResultatExecution("delai", sortie, erreurs)
+        if fini.returncode == 0:
+            return ResultatExecution("ok", sortie, erreurs)
+        if attend_une_saisie(erreurs):
+            return ResultatExecution("saisie", sortie, erreurs)
+        lignes = [n for n in lignes_traceback(erreurs, fichier) if n <= nombre_lignes(code)]
+        return ResultatExecution("erreur", sortie, erreurs, lignes[0] if lignes else None)
     finally:
         shutil.rmtree(dossier, ignore_errors=True)
-
-
-def _texte(valeur) -> str:
-    if valeur is None:
-        return ""
-    return valeur.decode("utf-8", "replace") if isinstance(valeur, bytes) else valeur
-
-
-def sortie_conforme(sortie: str, cas: dict) -> bool:
-    for attendu in cas.get("sortieContient", []):
-        if attendu not in sortie:
-            return False
-    for motif in cas.get("sortieRegex", []):
-        if not re.search(motif, sortie):
-            return False
-    if "sortieExacte" in cas and sortie.strip() != str(cas["sortieExacte"]).strip():
-        return False
-    return True
-
-
-def lignes_traceback(erreurs: str, fichier: str) -> list[int]:
-    """Numéro de la dernière ligne du fichier de l'étudiant dans la trace d'erreur (exception ou syntaxe)."""
-    trouvees = re.findall(r'File "[^"]*?' + re.escape(fichier) + r'", line (\d+)', erreurs)
-    return [int(trouvees[-1])] if trouvees else []
-
-
-def statut_des_tests(cas: list[ResultatCas]) -> str:
-    """erreur : un cas plante ou dépasse le délai, ou aucun cas réussi; a-ameliorer : certains échouent; parfait : tous réussis."""
-    if not cas or any(not c.termine for c in cas) or not any(c.reussi for c in cas):
-        return "erreur"
-    return "parfait" if all(c.reussi for c in cas) else "a-ameliorer"
-
-
-def executer_tests(code: str, fichier: str, tests: dict, mode: str, image: str) -> ResultatTests:
-    delai = int(tests.get("delaiSecondes", 5))
-    resultats = [executer_cas(code, fichier, cas, delai, mode, image) for cas in tests["cas"]]
-    lignes: list[int] = []
-    for r in resultats:
-        for n in lignes_traceback(r.erreurs, fichier):
-            # Une erreur dans le code « ajout » du test (au-delà du fichier) n'est pas une ligne de l'étudiant.
-            if n <= nombre_lignes(code) and n not in lignes:
-                lignes.append(n)
-    return ResultatTests(
-        statut=statut_des_tests(resultats),
-        reussis=sum(1 for r in resultats if r.reussi),
-        total=len(resultats),
-        cas=resultats,
-        lignes_erreur=lignes,
-    )
 
 
 # ── Qwen ─────────────────────────────────────────────────────────────────────────────
@@ -227,8 +148,9 @@ def executer_tests(code: str, fichier: str, tests: dict, mode: str, image: str) 
 SCHEMA_QWEN = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["lignes", "notions", "remarque"],
+    "required": ["statut", "lignes", "notions", "remarque"],
     "properties": {
+        "statut": {"type": "string", "enum": list(STATUTS)},
         "lignes": {
             "type": "array",
             "maxItems": MAX_LIGNES_IAG,
@@ -264,7 +186,16 @@ CONSIGNES_SYSTEME = """Tu es correcteur dans un cours d'introduction à la progr
 Tu analyses le programme d'un étudiant pour un exercice à faire à la maison. Tu écris en français, en tutoyant l'étudiant.
 
 Règles :
-- Le statut de l'exercice est déjà décidé par les tests : tu ne le changes pas et tu n'en parles pas.
+- Tu décides le statut de l'exercice :
+  « parfait » : le programme répond à l'énoncé, donne le bon résultat pour toutes les valeurs possibles (pas seulement
+  celles de l'exemple) et applique correctement les notions visées;
+  « a-ameliorer » : le résultat est correct, mais une notion visée est mal appliquée ou contournée (valeur écrite en
+  dur, calcul fait à la main au lieu du code, consigne de l'énoncé non suivie sans fausser le résultat);
+  « erreur » : le programme plante, donne un résultat faux, ou ne fait pas ce que l'énoncé demande.
+  Obtenir la sortie attendue ne suffit pas : vérifie COMMENT elle est obtenue.
+- Un programme qui plante ou dépasse le délai à l'exécution est toujours « erreur ». S'il s'arrête seulement parce
+  qu'il attend une saisie au clavier (input), ce n'est pas une erreur : juge le code.
+- Si le statut est « parfait », « lignes » ne contient aucune ligne de type « erreur ».
 - Les numéros de ligne renvoient au code numéroté fourni (« 12| … » = ligne 12). N'invente jamais de ligne.
 - « erreur » : la ligne provoque une exception ou un résultat faux. « amelioration » : le programme fonctionne, mais la
   ligne applique mal une notion visée ou peut être plus claire.
@@ -276,7 +207,7 @@ Règles :
 - Juge le code par rapport aux « notions vues » fournies : n'exige jamais et ne suggère jamais une notion « pas encore
   vue ». Un étudiant peut en utiliser une : ne le pénalise pas, vérifie seulement qu'elle est bien utilisée.
 - Applique les règles de correction de l'enseignant fournies. En cas de contradiction : règle de l'exercice, puis de la
-  rencontre, puis générale. Ces règles priment sur les consignes ci-dessus, sauf pour le statut, qui ne change jamais.
+  rencontre, puis générale. Ces règles priment sur les consignes ci-dessus, sauf la règle sur un programme qui plante.
 Réponds uniquement avec l'objet JSON demandé."""
 
 
@@ -389,16 +320,28 @@ def nombre_lignes(code: str) -> int:
     return len(code.replace("\r\n", "\n").split("\n"))
 
 
-def message_qwen(exercice: dict, code: str, tests: ResultatTests, regles: str | None,
+LIBELLE_EXECUTION = {
+    "ok": "le programme s'exécute sans erreur",
+    "saisie": "le programme s'arrête sur un input() : aucune saisie n'est fournie à l'exécution (ce n'est pas une erreur)",
+    "erreur": "le programme PLANTE (exception ou erreur de syntaxe)",
+    "delai": f"le programme DÉPASSE LE DÉLAI de {DELAI_EXECUTION} s (boucle infinie?)",
+}
+
+
+def resume_execution(execution: ResultatExecution) -> str:
+    texte = f"Exécution (sans saisie au clavier) : {LIBELLE_EXECUTION[execution.etat]}."
+    if execution.ligne_erreur:
+        texte += f" Ligne de l'erreur : {execution.ligne_erreur}."
+    if execution.sortie.strip():
+        texte += "\nSortie affichée :\n" + execution.sortie.strip()[:MAX_SORTIE_QWEN]
+    if execution.etat == "erreur" and execution.erreurs.strip():
+        texte += "\nMessage d'erreur :\n" + "\n".join(execution.erreurs.strip().splitlines()[-4:])[:800]
+    return texte
+
+
+def message_qwen(exercice: dict, code: str, execution: ResultatExecution, regles: str | None,
                  vues: str | None = None) -> list[dict]:
     notions = "\n".join(f"- {n['id']} : {n['label']}" for n in exercice.get("notions", [])) or "(aucune)"
-    resume_tests = []
-    for c in tests.cas:
-        etat = "réussi" if c.reussi else ("délai dépassé" if c.delai_depasse else ("échoué" if c.termine else "plantage"))
-        ligne = f"- {c.nom or 'cas'} : {etat}"
-        if not c.termine and c.erreurs.strip():
-            ligne += "\n  " + c.erreurs.strip().splitlines()[-1][:300]
-        resume_tests.append(ligne)
     parties = [
         f"Exercice : {exercice.get('titre', '')} (rencontre {exercice.get('rencontre')})",
         "Énoncé :\n" + (exercice.get("enonce") or "(non fourni)"),
@@ -409,7 +352,7 @@ def message_qwen(exercice: dict, code: str, tests: ResultatTests, regles: str | 
     if regles:
         parties.append("Règles de correction de l'enseignant :\n" + regles.strip())
     parties += [
-        f"Résultat des tests : {tests.reussis} cas réussis sur {tests.total}, statut « {tests.statut} ».\n" + "\n".join(resume_tests),
+        resume_execution(execution),
         "Code de l'étudiant (numéroté) :\n" + numeroter(code),
     ]
     return [
@@ -428,10 +371,29 @@ def extraire_json(texte: str) -> dict:
     return json.loads(texte[debut:fin + 1])
 
 
-def valider_reponse_qwen(brut: dict, nb_lignes: int, notions_visees: list[str]) -> dict:
+def statut_encadre(statut: str, execution: ResultatExecution, lignes: list[dict]) -> str:
+    """
+    Règle mécanique qui encadre le statut de Qwen : un programme qui plante ou dépasse le délai est toujours « erreur »;
+    « parfait » est incompatible avec une ligne signalée comme erreur (→ « erreur ») ou comme amélioration
+    (→ « a-ameliorer »).
+    """
+    if execution.plante:
+        return "erreur"
+    if statut == "parfait":
+        if any(l["type"] == "erreur" for l in lignes):
+            return "erreur"
+        if lignes:
+            return "a-ameliorer"
+    return statut
+
+
+def valider_reponse_qwen(brut: dict, nb_lignes: int, notions_visees: list[str],
+                         execution: ResultatExecution | None = None) -> dict:
     """Réponse nettoyée, ou ValueError si elle est inutilisable. Les éléments hors bornes sont écartés."""
     if not isinstance(brut, dict):
         raise ValueError("la réponse n'est pas un objet")
+    if brut.get("statut") not in STATUTS:
+        raise ValueError("statut absent ou inconnu")
     lignes, vues = [], set()
     for l in brut.get("lignes", []) or []:
         if not isinstance(l, dict):
@@ -462,33 +424,42 @@ def valider_reponse_qwen(brut: dict, nb_lignes: int, notions_visees: list[str]) 
         raise ValueError("remarque absente")
     if notions_visees and not notions:
         raise ValueError("aucun verdict sur les notions visées")
-    return {"lignes": lignes, "notions": notions, "remarque": remarque.strip()[:MAX_REMARQUE]}
+    statut = brut["statut"] if execution is None else statut_encadre(brut["statut"], execution, lignes)
+    return {"statut": statut, "lignes": lignes, "notions": notions, "remarque": remarque.strip()[:MAX_REMARQUE]}
 
 
 # ── Documents Firestore ──────────────────────────────────────────────────────────────
 
-def lignes_document(tests: ResultatTests, iag: dict | None) -> list[dict]:
-    """Numéros de ligne affichables sans validation (aucun texte) : exécution pour tous, IAG si consentement."""
-    lignes = [{"ligne": n, "type": "erreur", "source": "execution"} for n in tests.lignes_erreur]
+def lignes_document(execution: ResultatExecution | None, iag: dict | None) -> list[dict]:
+    """Numéros de ligne affichables sans validation (aucun texte) : trace de l'exécution et lignes de l'IAG."""
+    lignes = []
+    if execution and execution.ligne_erreur:
+        lignes.append({"ligne": execution.ligne_erreur, "type": "erreur", "source": "execution"})
     if iag:
         lignes += [{"ligne": l["ligne"], "type": l["type"], "source": "iag"} for l in iag["lignes"]]
     return lignes
 
 
-def champs_exercice(rencontre: int, tests: ResultatTests, code: str, sha: str, iag: dict | None) -> dict:
+def champs_exercice(rencontre: int, execution: ResultatExecution | None, code: str, sha: str, iag: dict | None) -> dict:
     """
-    Champs de progression/{uid}/exercices/{id} (sans les dates, ajoutées par l'appelant).
+    Champs de progression/{uid}/exercices/{id} (sans les dates, ajoutées par l'appelant). Une valeur None veut dire
+    « retirer le champ » (l'appelant la remplace par DELETE_FIELD).
+    - Sans consentement (execution None, iag None) : seulement « remis », sans vérification : ni exécution, ni statut,
+      ni code conservé (rien n'est vérifié, rien n'est gardé au-delà du nécessaire).
+    - Avec consentement : exécution (preuve transmise à Qwen), statut et verdicts de Qwen, code (écran de comparaison).
     Jamais de texte non validé : les explications, justifications et la remarque vont dans le brouillon.
     """
     return {
         "rencontre": rencontre,
-        "statut": tests.statut,
+        "remis": True,
+        "statut": iag["statut"] if iag else None,
+        "execution": ({"etat": execution.etat, **({"ligne": execution.ligne_erreur} if execution.ligne_erreur else {})}
+                      if execution else None),
         "commitSha": sha,
-        "tests": {"reussis": tests.reussis, "total": tests.total},
-        "lignes": lignes_document(tests, iag),
+        "lignes": lignes_document(execution, iag),
         "notions": [{"id": n["id"], "etat": n["etat"]} for n in iag["notions"]] if iag else [],
         "remarqueEtat": "en-attente" if iag else "aucune",
-        "codeEtudiant": code[:MAX_CODE],
+        "codeEtudiant": code[:MAX_CODE] if execution else None,
     }
 
 

@@ -6,8 +6,10 @@ import type { Consentement, ExerciceCatalogue, ExerciceDoc } from "./types";
 
 /**
  * État des exercices de la personne connectée (étudiant) : un seul abonnement Firestore pour tout le site.
- * - statuts : toujours (ils viennent des tests, pas de l'IAG);
- * - notions, remarques, comparaison : seulement si la personne a consenti à la rétroaction IAG.
+ * - avec consentement à la rétroaction IAG : statut (établi par l'IAG locale), notions, remarques, comparaison;
+ * - sans consentement : « Remis », sans vérification.
+ * Porte aussi l'ouverture de la fenêtre de consentement (FenetreConsentement, montée dans src/theme/Root.tsx) :
+ * elle s'affiche par-dessus la page courante, que l'étudiant retrouve en la fermant.
  */
 export interface EtatExercices {
   catalogue: ExerciceCatalogue[];
@@ -23,6 +25,10 @@ export interface EtatExercices {
   decider: (retroactionIag: boolean) => Promise<void>;
   retirerDecision: () => Promise<void>;
   journaliserComparaison: (rencontre: number, exercice: string) => void;
+  /** Fenêtre de consentement affichée par-dessus la page courante. */
+  consentementOuvert: boolean;
+  ouvrirConsentement: () => void;
+  fermerConsentement: () => void;
 }
 
 const VIDE: ReadonlyMap<string, ExerciceDoc> = new Map();
@@ -38,6 +44,9 @@ const defaut: EtatExercices = {
   decider: async () => {},
   retirerDecision: async () => {},
   journaliserComparaison: () => {},
+  consentementOuvert: false,
+  ouvrirConsentement: () => {},
+  fermerConsentement: () => {},
 };
 
 const Contexte = createContext<EtatExercices>(defaut);
@@ -54,6 +63,9 @@ export function ExercicesProvider({ children }: { children: ReactNode }): JSX.El
   const [chargement, setChargement] = useState(false);
   const [erreur, setErreur] = useState(false);
   const [consentement, setConsentement] = useState<Consentement | null | undefined>(undefined);
+  const [consentementOuvert, setConsentementOuvert] = useState(false);
+  const ouvrirConsentement = useCallback(() => setConsentementOuvert(true), []);
+  const fermerConsentement = useCallback(() => setConsentementOuvert(false), []);
 
   useEffect(() => {
     if (!actif || !uid) {
@@ -130,8 +142,14 @@ export function ExercicesProvider({ children }: { children: ReactNode }): JSX.El
       decider,
       retirerDecision,
       journaliserComparaison,
+      consentementOuvert,
+      ouvrirConsentement,
+      fermerConsentement,
     }),
-    [catalogue, actif, chargement, erreur, exercices, consentement, decider, retirerDecision, journaliserComparaison],
+    [
+      catalogue, actif, chargement, erreur, exercices, consentement, decider, retirerDecision, journaliserComparaison,
+      consentementOuvert, ouvrirConsentement, fermerConsentement,
+    ],
   );
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;

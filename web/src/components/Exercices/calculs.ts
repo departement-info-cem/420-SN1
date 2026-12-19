@@ -1,34 +1,74 @@
 /**
  * Calculs purs sur les exercices (aucune dépendance au navigateur ni à Firebase) : testés par calculs.test.mjs.
  */
-import type { ExerciceCatalogue, ExerciceDoc, LectureNotion, LigneSignalee, Statut } from "./types";
+import type { EtatExecution, ExerciceCatalogue, ExerciceDoc, LectureNotion, LigneSignalee, Statut } from "./types";
 
-export const STATUTS: Statut[] = ["parfait", "a-ameliorer", "erreur", "non-commence"];
+export const STATUTS: Statut[] = ["parfait", "a-ameliorer", "erreur", "en-correction", "remis", "non-commence"];
 
 export const LIBELLES: Record<Statut, string> = {
   parfait: "Parfait",
   "a-ameliorer": "À améliorer",
   erreur: "En erreur",
+  "en-correction": "En correction",
+  remis: "Remis",
   "non-commence": "Non commencé",
+};
+
+/** Résultat de l'exécution, affiché avec « Remis » (un fait, sans jugement sur la qualité du code). */
+export const LIBELLES_EXECUTION: Record<EtatExecution, string> = {
+  ok: "s'exécute",
+  saisie: "s'exécute (attend une saisie)",
+  erreur: "erreur à l'exécution",
+  delai: "délai d'exécution dépassé",
 };
 
 export type Comptes = Record<Statut, number> & { total: number };
 
 export type Exercices = ReadonlyMap<string, ExerciceDoc>;
 
-export function statutDe(doc: ExerciceDoc | undefined): Statut {
-  return doc ? doc.statut : "non-commence";
+/**
+ * Les statuts IAG peuvent-ils être montrés? Seulement si l'étudiant a accepté. Sans décision (null : jamais décidé, ou
+ * décision retirée) ou après un refus : non. Pendant la lecture du choix (undefined), on les montre pour éviter un
+ * clignotement (sans consentement, le serveur n'écrit de toute façon aucun statut).
+ */
+export function iagAutoriseDe(consentement: { retroactionIag: boolean } | null | undefined): boolean {
+  return consentement === undefined || consentement?.retroactionIag === true;
 }
 
-function comptesVides(): Comptes {
-  return { parfait: 0, "a-ameliorer": 0, erreur: 0, "non-commence": 0, total: 0 };
+/**
+ * État affiché d'un exercice. `iagAutorise` : faux si l'étudiant a refusé (ou retiré) son consentement : un ancien
+ * statut IAG n'est alors plus montré, l'exercice est « remis ».
+ * - aucun document : non commencé;
+ * - statut IAG (et consentement) : ce statut;
+ * - rétroaction IAG attendue (Qwen injoignable), sans statut encore : en correction;
+ * - sinon : remis (avec le résultat de l'exécution).
+ */
+export function statutDe(doc: ExerciceDoc | undefined, iagAutorise = true): Statut {
+  if (!doc) return "non-commence";
+  if (iagAutorise && doc.statut) return doc.statut;
+  if (iagAutorise && doc.iagEnAttente) return "en-correction";
+  return "remis";
 }
 
-/** Nombre d'exercices de chaque statut parmi ceux du catalogue (un exercice sans document est « non commencé »). */
-export function compter(catalogue: readonly ExerciceCatalogue[], exercices: Exercices): Comptes {
+/** Un statut connu attend une nouvelle rétroaction (nouvelle version remise pendant que Qwen était injoignable). */
+export function nouvelleVersionEnCorrection(doc: ExerciceDoc | undefined, iagAutorise = true): boolean {
+  return iagAutorise && !!doc?.statut && doc.iagEnAttente;
+}
+
+/** Texte de l'exécution à afficher avec « Remis », ou null s'il n'est pas connu. */
+export function libelleExecution(doc: ExerciceDoc | undefined): string | null {
+  return doc?.execution ? LIBELLES_EXECUTION[doc.execution.etat] : null;
+}
+
+export function comptesVides(): Comptes {
+  return { parfait: 0, "a-ameliorer": 0, erreur: 0, "en-correction": 0, remis: 0, "non-commence": 0, total: 0 };
+}
+
+/** Nombre d'exercices de chaque état parmi ceux du catalogue (un exercice sans document est « non commencé »). */
+export function compter(catalogue: readonly ExerciceCatalogue[], exercices: Exercices, iagAutorise = true): Comptes {
   const comptes = comptesVides();
   for (const exo of catalogue) {
-    comptes[statutDe(exercices.get(exo.id))] += 1;
+    comptes[statutDe(exercices.get(exo.id), iagAutorise)] += 1;
     comptes.total += 1;
   }
   return comptes;
@@ -77,11 +117,13 @@ export function remarqueVisible(doc: ExerciceDoc | undefined): string | null {
 }
 
 /**
- * La comparaison (écran 3) n'est offerte que pour « parfait » et « à améliorer » : un exercice en erreur ne montre
- * pas la solution possible (le serveur ne la copie d'ailleurs pas). Il faut aussi un code à comparer.
+ * La comparaison (écran 3) n'est offerte que pour « parfait » et « à améliorer » (statut IAG, donc avec consentement) :
+ * un exercice en erreur ou seulement remis ne montre pas la solution possible (le serveur ne la copie d'ailleurs pas).
+ * Il faut aussi un code à comparer.
  */
-export function peutComparer(doc: ExerciceDoc | undefined): boolean {
-  return !!doc && (doc.statut === "parfait" || doc.statut === "a-ameliorer") && (!!doc.codeEtudiant || !!doc.solutionPossible);
+export function peutComparer(doc: ExerciceDoc | undefined, iagAutorise = true): boolean {
+  const statut = statutDe(doc, iagAutorise);
+  return !!doc && (statut === "parfait" || statut === "a-ameliorer") && (!!doc.codeEtudiant || !!doc.solutionPossible);
 }
 
 /** Date lisible en français (« 14 octobre 2026 à 10 h 42 »); null si inconnue. */

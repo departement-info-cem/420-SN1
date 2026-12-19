@@ -1,13 +1,16 @@
-# Serveur de correction (Pub/Sub → tests → Qwen → Firestore)
+# Serveur de correction (Pub/Sub → exécution → Qwen → Firestore)
 
 Programme Python qui tourne sur chacun des 3 serveurs. Il écoute l'abonnement Pub/Sub `github-push-correction`
 (alimenté par la fonction `relaisGithub`, voir `../functions/relais-github.js`), puis pour chaque exercice modifié :
 
 1. récupère le code sur GitHub au commit exact du push;
-2. exécute les tests dans un conteneur Docker isolé → **statut pour tous** (`parfait`, `a-ameliorer`, `erreur`);
-3. si `consentements/{uid}.retroactionIag == true` : demande à Qwen (local) les lignes à revoir, les verdicts des
-   notions et une remarque. Sinon, **rien n'est envoyé à Qwen**;
-4. écrit `progression/{uid}/exercices/{id}` (statut, `retroactionLe`, `tests`, `lignes`, …) et, avec Qwen,
+2. avec consentement seulement, exécute une fois le programme dans un conteneur Docker isolé → `execution`
+   (s'exécute, plante, délai, attend une saisie), transmis à Qwen comme preuve;
+3. si `consentements/{uid}.retroactionIag == true` : demande à Qwen (IA locale) le **statut** (`parfait`,
+   `a-ameliorer`, `erreur`), les lignes à revoir, les verdicts des notions et une remarque. Règle mécanique : un
+   programme qui plante ou dépasse le délai est toujours `erreur`. Sans consentement, **rien n'est exécuté ni envoyé à
+   Qwen**, et le code n'est pas conservé : l'exercice est seulement « Remis », sans vérification;
+4. écrit `progression/{uid}/exercices/{id}` (statut, `execution`, `retroactionLe`, `lignes`, …) et, avec Qwen,
    `progression/{uid}/brouillons/{id}` (texte en attente de validation par l'enseignant).
 
 Pour les statuts `parfait` et `a-ameliorer` seulement, la **solution possible** est copiée dans `solutionPossible`
@@ -21,10 +24,9 @@ pendant un traitement, Pub/Sub relivre le message à un autre. Un commit déjà 
 | Fichier | Rôle |
 |---|---|
 | `correcteur.py` | Programme principal (Pub/Sub, GitHub, Qwen, Firestore) |
-| `evaluation.py` | Tests, statut, message à Qwen, validation de sa réponse (sans dépendance) |
+| `evaluation.py` | Exécution, message à Qwen, validation et encadrement de son statut (sans dépendance) |
 | `test_evaluation.py` | Tests de `evaluation.py` : `python -m unittest test_evaluation` |
 | `catalogue.json` | Exercices et sujets des rencontres, **généré** (pas dans le dépôt). **Régénéré à chaque démarrage du correcteur** à partir des pages du cours (`CATALOGUE_AUTO=oui`, Node requis, correcteur placé dans une copie du dépôt `420-SN1`); sinon le fichier existant sert. À la main : `node serveur-correction/exporter-catalogue.cjs` depuis `420-SN1` |
-| `tests-exercices/{id}.json` | Tests d'un exercice (format dans l'en-tête de `evaluation.py`). **Sans fichier, l'exercice n'est pas corrigé.** |
 | `420-SN1-prof/exercices/code_solution/regles-correction.md` | Règles de correction communes aux enseignants (générales, par rencontre, par exercice), **relues avant chaque correction** et transmises à Qwen avec les notions vues jusqu'à la rencontre de l'exercice |
 | `correcteur.env.exemple` | Configuration à copier en `correcteur.env` |
 
@@ -56,7 +58,7 @@ Prérequis : Python 3.10+, Docker (l'utilisateur du service doit pouvoir lancer 
 ```bash
 sudo mkdir -p /opt/sn1-correcteur && sudo chown $USER /opt/sn1-correcteur
 # copier : correcteur.py evaluation.py test_evaluation.py verifier.py remplir-solutions.py requirements.txt
-#          tests-exercices/ correcteur.env.exemple
+#          exporter-catalogue.cjs correcteur.env.exemple
 #          catalogue.json : régénéré au démarrage si le serveur a une copie du dépôt 420-SN1 et Node
 #          (le plus simple : git clone du dépôt, puis git pull avant chaque redémarrage); sinon le copier
 # ne jamais copier dans un dépôt : correcteur.env, cle-correcteur.json
@@ -73,7 +75,7 @@ Service permanent (`/etc/systemd/system/sn1-correcteur.service`) :
 
 ```ini
 [Unit]
-Description=Correcteur 420-SN1 (Pub/Sub -> tests -> Qwen -> Firestore)
+Description=Correcteur 420-SN1 (Pub/Sub -> exécution -> Qwen -> Firestore)
 After=network-online.target docker.service
 Wants=network-online.target
 
@@ -95,20 +97,21 @@ journalctl -u sn1-correcteur -f
 
 ## Mise à jour des exercices
 
-1. Ajouter ou modifier `tests-exercices/{id}.json`. Les règles de correction se modifient directement dans
-   `regles-correction.md` du dépôt `420-SN1-prof` : aucune copie ni redémarrage, elles sont relues à chaque correction.
-2. Le catalogue est régénéré au redémarrage (`git pull` d'abord); à la main : `node serveur-correction/exporter-catalogue.cjs`.
-3. Copier les fichiers sur les 3 serveurs, puis `sudo systemctl restart sn1-correcteur`.
+1. Ajouter l'exercice à la page du cours : le catalogue est régénéré au redémarrage du correcteur (`git pull` d'abord,
+   puis `sudo systemctl restart sn1-correcteur` sur chaque serveur). Aucun fichier de tests à écrire.
+2. Au besoin, ajouter des règles pour l'exercice dans `regles-correction.md` du dépôt `420-SN1-prof`, et sa solution
+   dans `code_solution` : aucune copie ni redémarrage, ils sont relus par le correcteur.
 
-## Règles de statut (sans IA, identiques pour tous)
+## Ce que voit l'étudiant
 
-| Statut | Règle |
+| Affichage | Quand |
 |---|---|
-| `erreur` | un cas plante (exception, syntaxe), dépasse le délai, ou aucun cas ne réussit |
-| `a-ameliorer` | le programme s'exécute, mais certains cas échouent |
-| `parfait` | tous les cas réussissent |
+| **Non commencé** | aucun push du fichier, ou fichier identique au gabarit |
+| **Remis** · sans vérification | sans consentement (rien n'est exécuté ni analysé), ou réponse de Qwen inutilisable |
+| **En correction** | avec consentement, Qwen momentanément injoignable : le statut arrivera à la relivraison |
+| **Parfait / À améliorer / En erreur** | avec consentement : statut de Qwen, encadré (un programme qui plante est `erreur`) |
 
-La ligne d'une exception (trace Python) est ajoutée à `lignes` pour tous (`source: "execution"`).
+Avec consentement, la ligne d'une exception (trace Python) est ajoutée à `lignes` (`source: "execution"`).
 Les lignes de Qwen (`source: "iag"`) ne sont ajoutées qu'avec consentement. Les explications de Qwen restent dans
 `brouillons/{id}` jusqu'à la validation par l'enseignant.
 
@@ -117,4 +120,5 @@ Les lignes de Qwen (`source: "iag"`) ne sont ajoutées qu'avec consentement. Les
 - Le code des étudiants ne s'exécute **que** dans un conteneur jetable : pas de réseau, 256 Mo, ½ processeur,
   64 processus, système de fichiers en lecture seule, utilisateur sans privilège, délai imposé.
 - `MODE_EXECUTION=local` exécute le code **sans isolation** : réservé au développement sur ton poste.
-- Le statut ne dépend jamais de Qwen. Une réponse de Qwen inutilisable (2 essais) n'empêche pas d'écrire le statut.
+- Qwen tourne localement (serveurs du Cégep, ou des enseignants en cas de panne) : aucun code ne sort vers une
+  entreprise d'IA. Une réponse inutilisable (2 essais) donne « Remis » plutôt qu'un statut douteux.

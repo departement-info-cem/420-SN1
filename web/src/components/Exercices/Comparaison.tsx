@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import clsx from "clsx";
 import styles from "./Exercices.module.css";
-import { dateLisible, LIBELLES, lignesNumerotees, remarqueVisible } from "./calculs";
+import { dateLisible, LIBELLES, libelleExecution, lignesNumerotees, remarqueVisible } from "./calculs";
 import { useExercices } from "./ExercicesContext";
 import type { ExerciceCatalogue, ExerciceDoc, LectureNotion, LigneSignalee } from "./types";
 
@@ -90,6 +90,7 @@ export default function Comparaison({
   const enAttente = iag && !remarque && doc.remarqueEtat === "en-attente";
   const iagEnPreparation = iag && doc.iagEnAttente;
   const dateStatut = dateLisible(doc.statutLe);
+  const execution = libelleExecution(doc);
   const lignesExecution = doc.lignes.filter((l) => l.source === "execution");
   // Lignes de Qwen : seulement avec le consentement (elles sont déjà absentes du document sans consentement).
   const lignes = iag ? doc.lignes : lignesExecution;
@@ -116,14 +117,11 @@ export default function Comparaison({
             <h2 id="titre-comparaison">Comparer avec la solution possible : {exo.titre}</h2>
             <div className={styles.meta}>
               <span className={clsx(styles.badge, doc.statut === "parfait" ? styles.badgeParfait : styles.badgeAmeliorer)}>
-                {LIBELLES[doc.statut]}
+                {LIBELLES[doc.statut ?? "remis"]}
               </span>
+              <span>Statut établi par IAG</span>
               {dateStatut && <span>Dernier changement de statut : {dateStatut}</span>}
-              {doc.tests && (
-                <span>
-                  Tests : {doc.tests.reussis} sur {doc.tests.total} réussi{doc.tests.reussis > 1 ? "s" : ""}
-                </span>
-              )}
+              {execution && <span>Exécution : {execution}</span>}
             </div>
           </div>
           <button ref={fermer} type="button" className={styles.fermer} onClick={onClose} aria-label="Fermer la comparaison">
@@ -195,8 +193,8 @@ export default function Comparaison({
             )}
             {lignes.length > 0 && (
               <p className={styles.note}>
-                <span className={clsx(styles.pastille, styles.ligneErreur)} aria-hidden="true" /> erreur{" "}
-                <span className={clsx(styles.pastille, styles.ligneAmelioration)} aria-hidden="true" /> amélioration possible
+                <span className={clsx(styles.pastilleLigne, styles.ligneErreur)} aria-hidden="true" /> erreur{" "}
+                <span className={clsx(styles.pastilleLigne, styles.ligneAmelioration)} aria-hidden="true" /> amélioration possible
               </p>
             )}
           </div>

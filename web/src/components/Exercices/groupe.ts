@@ -1,7 +1,7 @@
 /**
  * Calculs du suivi d'un groupe (écrans enseignant 8 et 9). Fonctions pures, testées par calculs.test.mjs.
  */
-import { compter, exercicesDeRencontre, rencontresDe, statutDe, type Comptes, type Exercices } from "./calculs";
+import { compter, comptesVides, exercicesDeRencontre, rencontresDe, STATUTS, statutDe, type Comptes, type Exercices } from "./calculs";
 import type { ExerciceCatalogue, Statut } from "./types";
 
 export interface EtudiantSuivi {
@@ -41,23 +41,19 @@ export function lignesGroupe(catalogue: readonly ExerciceCatalogue[], etudiants:
 }
 
 function additionner(a: Comptes, b: Comptes): Comptes {
-  return {
-    parfait: a.parfait + b.parfait,
-    "a-ameliorer": a["a-ameliorer"] + b["a-ameliorer"],
-    erreur: a.erreur + b.erreur,
-    "non-commence": a["non-commence"] + b["non-commence"],
-    total: a.total + b.total,
-  };
+  const somme = comptesVides();
+  for (const s of STATUTS) somme[s] = a[s] + b[s];
+  somme.total = a.total + b.total;
+  return somme;
 }
 
 /** Comptes de tout le groupe : par exercice-étudiant (un étudiant sans document compte « non commencé »). */
 export function totalGroupe(lignes: readonly LigneGroupe[]): Comptes {
-  const zero: Comptes = { parfait: 0, "a-ameliorer": 0, erreur: 0, "non-commence": 0, total: 0 };
-  return lignes.reduce((t, l) => additionner(t, l.global), zero);
+  return lignes.reduce((t, l) => additionner(t, l.global), comptesVides());
 }
 
 export function totalRencontre(lignes: readonly LigneGroupe[], rencontre: number): Comptes {
-  const zero: Comptes = { parfait: 0, "a-ameliorer": 0, erreur: 0, "non-commence": 0, total: 0 };
+  const zero = comptesVides();
   return lignes.reduce((t, l) => additionner(t, l.parRencontre[rencontre] ?? zero), zero);
 }
 

@@ -1,20 +1,41 @@
 import React, { useState } from "react";
 import clsx from "clsx";
-import Link from "@docusaurus/Link";
+import LienConsentement from "../Consentement/LienConsentement";
 import styles from "./Exercices.module.css";
 import { BarreProgression, LegendeStatuts, TitrePourcent } from "./BarreProgression";
 import Comparaison from "./Comparaison";
-import { compter, exercicesDeRencontre, LIBELLES, lectureNotions, peutComparer, remarqueVisible, statutDe } from "./calculs";
+import {
+  compter,
+  dateLisible,
+  exercicesDeRencontre,
+  iagAutoriseDe,
+  LIBELLES,
+  libelleExecution,
+  lectureNotions,
+  nouvelleVersionEnCorrection,
+  peutComparer,
+  remarqueVisible,
+  statutDe,
+} from "./calculs";
 import { useExercices } from "./ExercicesContext";
 import type { EtatAffiche, Statut } from "./types";
 
-const CLASSE_BADGE: Record<Statut, string> = {
+export const CLASSE_BADGE: Record<Statut, string> = {
   parfait: styles.badgeParfait,
   "a-ameliorer": styles.badgeAmeliorer,
   erreur: styles.badgeErreur,
+  "en-correction": styles.badgeCorrection,
+  remis: styles.badgeRemis,
   "non-commence": styles.badgeNeutre,
 };
-const SYMBOLE: Record<Statut, string> = { parfait: "✓", "a-ameliorer": "!", erreur: "✕", "non-commence": "○" };
+export const SYMBOLE: Record<Statut, string> = {
+  parfait: "✓",
+  "a-ameliorer": "!",
+  erreur: "✕",
+  "en-correction": "⏳",
+  remis: "↥",
+  "non-commence": "○",
+};
 
 const LIBELLE_NOTION: Record<EtatAffiche, string> = {
   acquise: "acquise",
@@ -43,27 +64,31 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
   const exo = catalogue.find((e) => e.id === exerciceId);
   if (!actif || !exo || erreur) return null;
 
+  // Un refus (ou un retrait) du consentement masque tout statut IAG : l'exercice est alors « remis ».
+  const iagAutorise = iagAutoriseDe(consentement);
   const doc = exercices.get(exerciceId);
-  const statut = statutDe(doc);
+  const statut = statutDe(doc, iagAutorise);
   const notions = lectureNotions(exo, doc);
   const remarque = iag ? remarqueVisible(doc) : null;
-  // Le code et la solution ne sont pas de la rétroaction IAG : la comparaison est offerte avec ou sans consentement.
-  const comparable = peutComparer(doc);
+  // Solution possible seulement pour « parfait » et « à améliorer » (statuts IAG, donc avec consentement).
+  const comparable = peutComparer(doc, iagAutorise);
+  const execution = libelleExecution(doc);
+  const remisLe = dateLisible(doc?.retroactionLe ?? 0);
 
   const deLaRencontre = exercicesDeRencontre(catalogue, exo.rencontre);
   const premier = deLaRencontre[0]?.id === exerciceId;
-  const comptes = compter(deLaRencontre, exercices);
+  const comptes = compter(deLaRencontre, exercices, iagAutorise);
 
   return (
     <>
       {premier && (
         <div className={clsx(styles.carte, styles.resume)} aria-busy={chargement}>
           <div className={styles.resumeEntete}>
-            <TitrePourcent comptes={comptes} />
+            <TitrePourcent comptes={comptes} iag={iagAutorise} />
             <span className={styles.note}>Rencontre {exo.rencontre}</span>
           </div>
-          <BarreProgression comptes={comptes} />
-          <LegendeStatuts comptes={comptes} />
+          <BarreProgression comptes={comptes} iag={iagAutorise} />
+          <LegendeStatuts comptes={comptes} iag={iagAutorise} />
         </div>
       )}
       <div className={clsx(styles.carte, styles.exercice)} aria-busy={chargement}>
@@ -71,6 +96,15 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
           <span className={clsx(styles.badge, CLASSE_BADGE[statut])}>
             <span aria-hidden="true">{SYMBOLE[statut]}</span> {LIBELLES[statut]}
           </span>
+          {/* Remis : sans vérification (sans consentement, le code n'est ni exécuté ni analysé). */}
+          {statut === "remis" && <span className={styles.execution}>sans vérification</span>}
+          {statut === "en-correction" && execution && (
+            <span className={clsx(styles.execution, doc?.execution && ["erreur", "delai"].includes(doc.execution.etat) && styles.executionPlante)}>
+              {execution}
+              {doc?.execution?.ligne ? ` (ligne ${doc.execution.ligne})` : ""}
+            </span>
+          )}
+          {nouvelleVersionEnCorrection(doc, iagAutorise) && <span className={styles.execution}>⏳ nouvelle version en correction</span>}
           <span className={styles.espace} />
           {comparable && (
             <button type="button" className={styles.lien} onClick={() => setComparaison(true)}>
@@ -92,14 +126,20 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
 
         {remarque && <p className={styles.remarque}>{remarque}</p>}
 
-        {consentement === null && exo.notions.length > 0 && (
+        {statut === "en-correction" && (
+          <p className={styles.note}>Ton exercice est reçu. Son statut et sa rétroaction s'afficheront dès que la correction sera terminée.</p>
+        )}
+        {statut === "remis" && remisLe && <p className={styles.note}>Dernière version reçue le {remisLe}.</p>}
+        {consentement === null && (
           <p className={styles.note}>
-            Les notions de cet exercice s'afficheront avec la rétroaction IAG. <Link to="/mon-espace/consentement">Faire mon choix</Link>
+            Le statut, les notions et la rétroaction de cet exercice s'afficheront avec la rétroaction IAG.{" "}
+            <LienConsentement>Faire mon choix</LienConsentement>
           </p>
         )}
         {consentement?.retroactionIag === false && (
           <p className={styles.note}>
-            Rétroaction IAG désactivée : seul le statut est affiché. <Link to="/mon-espace/consentement">Modifier mon choix</Link>
+            Rétroaction IAG refusée : tes exercices déposés s'affichent comme « Remis », sans vérification.{" "}
+            <LienConsentement>Modifier mon choix</LienConsentement>
           </p>
         )}
       </div>

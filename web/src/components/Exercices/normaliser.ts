@@ -3,9 +3,10 @@
  * lui fait pas aveuglément confiance (forme inattendue, ancien format) et ignore ce qui n'est pas conforme.
  * Sans dépendance au navigateur ni à Firebase : testé par calculs.test.mjs.
  */
-import type { EtatNotion, ExerciceDoc, LigneSignalee, RemarqueEtat, VerdictNotion } from "./types";
+import type { EtatExecution, EtatNotion, ExerciceDoc, LigneSignalee, RemarqueEtat, VerdictNotion } from "./types";
 
 const STATUTS_VALIDES = ["parfait", "a-ameliorer", "erreur"] as const;
+const ETATS_EXECUTION: EtatExecution[] = ["ok", "saisie", "erreur", "delai"];
 const ETATS_VALIDES: EtatNotion[] = ["acquise", "a-revoir", "non-demontree"];
 const REMARQUES_VALIDES: RemarqueEtat[] = ["aucune", "en-attente", "validee"];
 
@@ -46,20 +47,26 @@ function lignes(brut: unknown): LigneSignalee[] {
   return resultat.sort((a, b) => a.ligne - b.ligne).slice(0, 50);
 }
 
-function tests(brut: unknown): { reussis: number; total: number } | undefined {
+function execution(brut: unknown): ExerciceDoc["execution"] {
   const b = brut as Record<string, unknown> | null;
-  if (!b || !Number.isInteger(b.reussis) || !Number.isInteger(b.total)) return undefined;
-  const reussis = b.reussis as number;
-  const total = b.total as number;
-  return total > 0 && reussis >= 0 && reussis <= total ? { reussis, total } : undefined;
+  if (!b || !ETATS_EXECUTION.includes(b.etat as EtatExecution)) return undefined;
+  const ligne = Number.isInteger(b.ligne) && (b.ligne as number) >= 1 ? (b.ligne as number) : undefined;
+  return { etat: b.etat as EtatExecution, ...(ligne ? { ligne } : {}) };
 }
 
-/** null : document absent ou non conforme (l'exercice est alors affiché comme non commencé). */
+/**
+ * null : document absent ou non conforme (l'exercice est alors affiché comme non commencé).
+ * Un document valide a un statut IAG, une rétroaction en attente (« en correction »), ou la marque « remis » (exercice
+ * reçu; sans consentement, il n'est pas vérifié).
+ */
 export function normaliserExercice(donnees: unknown): ExerciceDoc | null {
   const d = donnees as Record<string, unknown> | null;
-  if (!d || typeof d !== "object") return null;
+  if (!d || typeof d !== "object" || typeof d.rencontre !== "number") return null;
   const statut = STATUTS_VALIDES.find((s) => s === d.statut);
-  if (!statut || typeof d.rencontre !== "number") return null;
+  const resultatExecution = execution(d.execution);
+  const iagEnAttente = d.iagEnAttente === true;
+  // « remis » : écrit pour toute remise traitée, y compris sans consentement (ni statut ni exécution).
+  if (!statut && !resultatExecution && !iagEnAttente && d.remis !== true) return null;
 
   const remarqueEtat = REMARQUES_VALIDES.includes(d.remarqueEtat as RemarqueEtat) ? (d.remarqueEtat as RemarqueEtat) : "aucune";
   // Jamais de texte non validé : même si le serveur en écrivait par erreur, il ne serait pas affiché.
@@ -70,20 +77,21 @@ export function normaliserExercice(donnees: unknown): ExerciceDoc | null {
     .filter((v): v is VerdictNotion => v !== null)
     .map(({ justification, ...v }) => (remarqueEtat === "validee" && justification ? { ...v, justification } : v));
 
-  const resultatTests = tests(d.tests);
   return {
     rencontre: d.rencontre,
-    statut,
+    ...(statut ? { statut } : {}),
     statutLe: millis(d.statutLe),
     retroactionLe: millis(d.retroactionLe),
-    ...(resultatTests ? { tests: resultatTests } : {}),
+    ...(resultatExecution ? { execution: resultatExecution } : {}),
     lignes: lignes(d.lignes),
-    iagEnAttente: d.iagEnAttente === true,
+    iagEnAttente,
     notions,
     remarqueEtat,
     ...(remarque ? { remarque } : {}),
     ...(texte(d.codeEtudiant) ? { codeEtudiant: texte(d.codeEtudiant) } : {}),
-    // Jamais de solution pour un exercice en erreur, même si le document en contenait une (ancien format).
-    ...(statut !== "erreur" && texte(d.solutionPossible) ? { solutionPossible: texte(d.solutionPossible) } : {}),
+    // Solution seulement pour « parfait » et « à améliorer », même si le document en contenait une autrement.
+    ...((statut === "parfait" || statut === "a-ameliorer") && texte(d.solutionPossible)
+      ? { solutionPossible: texte(d.solutionPossible) }
+      : {}),
   };
 }

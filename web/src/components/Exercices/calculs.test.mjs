@@ -8,9 +8,13 @@ import {
   compter,
   compterParRencontre,
   dateLisible,
+  iagAutoriseDe,
   lectureNotions,
+  libelleExecution,
   lignesNumerotees,
+  nouvelleVersionEnCorrection,
   peutComparer,
+  statutDe,
   pourcentParfaits,
   remarqueVisible,
   remarquesEnAttente,
@@ -78,11 +82,11 @@ test("compter : un exercice sans document est non commencé", () => {
     ["r05_cible", doc("a-ameliorer")],
     ["r05_devine", doc("erreur")],
   ]);
-  assert.deepEqual(compter(catalogue, exercices), { parfait: 1, "a-ameliorer": 1, erreur: 1, "non-commence": 1, total: 4 });
+  assert.deepEqual(compter(catalogue, exercices), { parfait: 1, "a-ameliorer": 1, erreur: 1, "en-correction": 0, remis: 0, "non-commence": 1, total: 4 });
 });
 
 test("compter : sans aucun document, tout est non commencé", () => {
-  assert.deepEqual(compter(catalogue, new Map()), { parfait: 0, "a-ameliorer": 0, erreur: 0, "non-commence": 4, total: 4 });
+  assert.deepEqual(compter(catalogue, new Map()), { parfait: 0, "a-ameliorer": 0, erreur: 0, "en-correction": 0, remis: 0, "non-commence": 4, total: 4 });
 });
 
 test("compter : un document d'un exercice absent du catalogue est ignoré", () => {
@@ -166,12 +170,12 @@ test("normaliserExercice : document conforme", () => {
   assert.equal(n.codeEtudiant, "x = 1");
 });
 
-test("normaliserExercice : champs du correcteur (tests, lignes, iagEnAttente, retroactionLe)", () => {
+test("normaliserExercice : champs du correcteur (execution, lignes, iagEnAttente, retroactionLe)", () => {
   const n = normaliserExercice({
     rencontre: 2,
     statut: "a-ameliorer",
     retroactionLe: { toMillis: () => 1800000000000 },
-    tests: { reussis: 1, total: 3 },
+    execution: { etat: "erreur", ligne: 3 },
     iagEnAttente: true,
     lignes: [
       { ligne: 7, type: "amelioration", source: "iag" },
@@ -183,22 +187,62 @@ test("normaliserExercice : champs du correcteur (tests, lignes, iagEnAttente, re
     ],
   });
   assert.equal(n.retroactionLe, 1800000000000);
-  assert.deepEqual(n.tests, { reussis: 1, total: 3 });
+  assert.deepEqual(n.execution, { etat: "erreur", ligne: 3 });
   assert.equal(n.iagEnAttente, true);
   assert.deepEqual(n.lignes.map((l) => l.ligne), [3, 7]);
 });
 
-test("normaliserExercice : anciens documents et tests incohérents", () => {
-  const n = normaliserExercice({ rencontre: 5, statut: "parfait", tests: { reussis: 4, total: 3 } });
-  assert.equal(n.tests, undefined);
-  assert.deepEqual(n.lignes, []);
-  assert.equal(n.iagEnAttente, false);
-  assert.equal(n.retroactionLe, 0);
+test("normaliserExercice : remis sans vérification (sans consentement), exécution invalide écartée", () => {
+  const remis = normaliserExercice({ rencontre: 2, remis: true });
+  assert.equal(remis.statut, undefined);
+  assert.equal(remis.execution, undefined);
+  assert.equal(statutDe(remis), "remis");
+  assert.deepEqual(normaliserExercice({ rencontre: 2, execution: { etat: "ok" } }).execution, { etat: "ok" });
+  assert.equal(normaliserExercice({ rencontre: 2, execution: { etat: "genial" } }), null);
+  assert.equal(normaliserExercice({ rencontre: 2 }), null);
+  const ancien = normaliserExercice({ rencontre: 5, statut: "parfait", tests: { reussis: 4, total: 3 } });
+  assert.equal(ancien.execution, undefined);
+  assert.deepEqual(ancien.lignes, []);
+  assert.equal(ancien.iagEnAttente, false);
 });
 
-test("normaliserExercice : jamais de solution possible pour un exercice en erreur", () => {
+test("normaliserExercice : solution possible seulement pour « parfait » et « à améliorer »", () => {
   assert.equal(normaliserExercice({ rencontre: 5, statut: "erreur", solutionPossible: "y = 2" }).solutionPossible, undefined);
+  assert.equal(normaliserExercice({ rencontre: 5, execution: { etat: "ok" }, solutionPossible: "y = 2" }).solutionPossible, undefined);
   assert.equal(normaliserExercice({ rencontre: 5, statut: "parfait", solutionPossible: "y = 2" }).solutionPossible, "y = 2");
+});
+
+test("statutDe : non commencé, statut IAG, en correction, remis; consentement refusé", () => {
+  assert.equal(statutDe(undefined), "non-commence");
+  assert.equal(statutDe(doc("parfait")), "parfait");
+  assert.equal(statutDe(doc(undefined, { iagEnAttente: true })), "en-correction");
+  assert.equal(statutDe(doc(undefined, { execution: { etat: "ok" } })), "remis");
+  // Consentement refusé ou retiré : un ancien statut IAG n'est plus montré.
+  assert.equal(statutDe(doc("parfait"), false), "remis");
+  assert.equal(statutDe(doc(undefined, { iagEnAttente: true }), false), "remis");
+  assert.equal(nouvelleVersionEnCorrection(doc("parfait", { iagEnAttente: true })), true);
+  assert.equal(nouvelleVersionEnCorrection(doc("parfait")), false);
+  assert.equal(libelleExecution(doc(undefined, { execution: { etat: "saisie" } })), "s'exécute (attend une saisie)");
+  assert.equal(libelleExecution(doc("parfait")), null);
+});
+
+test("iagAutoriseDe : seulement après une acceptation (ou pendant la lecture du choix)", () => {
+  assert.equal(iagAutoriseDe({ retroactionIag: true }), true);
+  assert.equal(iagAutoriseDe({ retroactionIag: false }), false);
+  // Décision retirée ou jamais prise : les anciens statuts IAG ne sont plus montrés.
+  assert.equal(iagAutoriseDe(null), false);
+  assert.equal(iagAutoriseDe(undefined), true);
+});
+
+test("compter : remis et en correction comptés à part", () => {
+  const exercices = new Map([
+    ["r02_a", doc(undefined, { rencontre: 2, execution: { etat: "ok" } })],
+    ["r05_cible", doc(undefined, { iagEnAttente: true })],
+    ["r05_devine", doc("parfait")],
+  ]);
+  const c = compter(catalogue, exercices);
+  assert.deepEqual([c.remis, c["en-correction"], c.parfait, c["non-commence"], c.total], [1, 1, 1, 1, 4]);
+  assert.equal(compter(catalogue, exercices, false).remis, 3);
 });
 
 test("normaliserExercice : forme inattendue", () => {

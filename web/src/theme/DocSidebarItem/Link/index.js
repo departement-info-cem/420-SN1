@@ -6,7 +6,8 @@ import {rencontreDuLien, useComptesRencontre} from '@site/src/components/Exercic
 
 /**
  * Menu de gauche : sous chaque rencontre qui a des exercices, mini-barre de progression de l'étudiant connecté
- * (parfait / à améliorer / en erreur). Les autres liens et les autres personnes voient le menu habituel.
+ * (parfait / à améliorer / en erreur; sans consentement IAG : remis seulement). Les autres liens et les autres
+ * personnes voient le menu habituel.
  */
 export default function DocSidebarItemLinkWrapper(props) {
   const rencontre = rencontreDuLien(props.item.href);

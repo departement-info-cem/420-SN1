@@ -6,17 +6,12 @@ import unittest
 import evaluation as ev
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-TESTS_GRAVITE = ev.charger_tests(os.path.join(ICI, "tests-exercices"), "r02_question_de_gravite")
 
 BON = """masse = 50
 GRAVITE_MARS = 3.71
 poids = masse * GRAVITE_MARS
 print("Masse sur Terre (kg) :", masse)
 print("Le poids sur Mars est de", round(poids, 1), "N.")
-"""
-EN_DUR = """masse = 50
-print("Masse sur Terre (kg) :", masse)
-print("Le poids sur Mars est de 185.5 N.")
 """
 PLANTE = """masse = 50
 poids = masse * gravite
@@ -29,50 +24,45 @@ BOUCLE = """masse = 50
 while True:
     pass
 """
+SAISIE = """n = int(input("Nombre : "))
+print(n * n)
+"""
 
 
-def executer(code):
-    return ev.executer_tests(code, "r02_question_de_gravite.py", TESTS_GRAVITE, "local", "")
+def executer(code, delai=ev.DELAI_EXECUTION):
+    return ev.executer_programme(code, "r02_question_de_gravite.py", "local", "", delai)
 
 
-class Statuts(unittest.TestCase):
-    def test_parfait(self):
+class Execution(unittest.TestCase):
+    def test_ok(self):
         r = executer(BON)
-        self.assertEqual((r.statut, r.reussis, r.total), ("parfait", 3, 3))
-        self.assertEqual(r.lignes_erreur, [])
+        self.assertEqual(r.etat, "ok")
+        self.assertIn("185.5", r.sortie)
+        self.assertFalse(r.plante)
 
-    def test_valeur_en_dur_a_ameliorer(self):
-        r = executer(EN_DUR)
-        self.assertEqual(r.statut, "a-ameliorer")
-        self.assertEqual(r.reussis, 1)
-
-    def test_exception_erreur_avec_ligne(self):
+    def test_exception_avec_ligne(self):
         r = executer(PLANTE)
-        self.assertEqual(r.statut, "erreur")
-        self.assertEqual(r.lignes_erreur, [2])
+        self.assertEqual((r.etat, r.ligne_erreur), ("erreur", 2))
+        self.assertTrue(r.plante)
 
-    def test_syntaxe_erreur_avec_ligne(self):
+    def test_syntaxe_avec_ligne(self):
         r = executer(SYNTAXE)
-        self.assertEqual(r.statut, "erreur")
-        self.assertEqual(r.lignes_erreur, [2])
+        self.assertEqual((r.etat, r.ligne_erreur), ("erreur", 2))
 
     def test_boucle_infinie_delai(self):
-        tests = {"delaiSecondes": 1, "cas": [{"nom": "boucle"}]}
-        r = ev.executer_tests(BOUCLE, "boucle.py", tests, "local", "")
-        self.assertEqual(r.statut, "erreur")
-        self.assertTrue(r.cas[0].delai_depasse)
+        r = executer(BOUCLE, delai=1)
+        self.assertEqual(r.etat, "delai")
+        self.assertTrue(r.plante)
 
-    def test_ligne_de_depart_modifiee(self):
-        code = BON.replace("masse = 50", "m = 50").replace("masse", "m")
-        r = executer(code)
-        # Le cas de l'énoncé réussit; les cas qui varient « masse = … » échouent (ligne introuvable).
-        self.assertEqual(r.statut, "a-ameliorer")
-        self.assertEqual([c.reussi for c in r.cas], [True, False, False])
+    def test_input_sans_saisie_n_est_pas_une_erreur(self):
+        r = executer(SAISIE)
+        self.assertEqual(r.etat, "saisie")
+        self.assertFalse(r.plante)
 
-    def test_entree(self):
-        tests = {"cas": [{"entree": "4\n", "sortieExacte": "16"}, {"entree": "3\n", "sortieExacte": "9"}]}
-        r = ev.executer_tests("n = int(input())\nprint(n * n)\n", "carre.py", tests, "local", "")
-        self.assertEqual(r.statut, "parfait")
+
+def reponse(statut="parfait", lignes=(), remarque="Bon travail."):
+    return {"statut": statut, "lignes": list(lignes), "notions": [{"id": "variables", "etat": "acquise", "justification": "ok"}],
+            "remarque": remarque}
 
 
 class Qwen(unittest.TestCase):
@@ -83,37 +73,54 @@ class Qwen(unittest.TestCase):
         self.assertEqual(ev.extraire_json('<think>hmm</think>\n```json\n{"a": 1}\n```'), {"a": 1})
 
     def test_validation_ecarte_hors_bornes(self):
-        brut = {
-            "lignes": [
-                {"ligne": 2, "type": "amelioration", "explication": "Valeur en dur."},
-                {"ligne": 99, "type": "erreur", "explication": "Inventée."},
-                {"ligne": 2, "type": "amelioration", "explication": "Doublon."},
-                {"ligne": 1, "type": "autre", "explication": "Type inconnu."},
-            ],
-            "notions": [
-                {"id": "variables", "etat": "acquise", "justification": "ok"},
-                {"id": "inventee", "etat": "acquise", "justification": "?"},
-            ],
-            "remarque": "Bon début.",
-        }
+        brut = reponse("a-ameliorer", [
+            {"ligne": 2, "type": "amelioration", "explication": "Valeur en dur."},
+            {"ligne": 99, "type": "erreur", "explication": "Inventée."},
+            {"ligne": 2, "type": "amelioration", "explication": "Doublon."},
+            {"ligne": 1, "type": "autre", "explication": "Type inconnu."},
+        ])
+        brut["notions"].append({"id": "inventee", "etat": "acquise", "justification": "?"})
         v = ev.valider_reponse_qwen(brut, 3, ["variables", "operateurs-arithmetiques"])
         self.assertEqual([l["ligne"] for l in v["lignes"]], [2])
         self.assertEqual([n["id"] for n in v["notions"]], ["variables"])
+        self.assertEqual(v["statut"], "a-ameliorer")
 
-    def test_validation_refuse_sans_remarque(self):
+    def test_validation_refuse_sans_remarque_ou_sans_statut(self):
         with self.assertRaises(ValueError):
-            ev.valider_reponse_qwen({"lignes": [], "notions": [], "remarque": ""}, 3, [])
+            ev.valider_reponse_qwen(reponse(remarque=""), 3, [])
+        with self.assertRaises(ValueError):
+            ev.valider_reponse_qwen({**reponse(), "statut": "genial"}, 3, [])
 
-    def test_message_contient_code_numerote_et_tests(self):
-        r = executer(EN_DUR)
+    def test_programme_qui_plante_toujours_erreur(self):
+        v = ev.valider_reponse_qwen(reponse("parfait"), 3, ["variables"], executer(PLANTE))
+        self.assertEqual(v["statut"], "erreur")
+        v = ev.valider_reponse_qwen(reponse("a-ameliorer"), 3, ["variables"], executer(BOUCLE, delai=1))
+        self.assertEqual(v["statut"], "erreur")
+
+    def test_saisie_ne_force_pas_erreur(self):
+        v = ev.valider_reponse_qwen(reponse("parfait"), 3, ["variables"], executer(SAISIE))
+        self.assertEqual(v["statut"], "parfait")
+
+    def test_parfait_incoherent_avec_les_lignes(self):
+        ok = executer(BON)
+        amelioration = [{"ligne": 3, "type": "amelioration", "explication": "Constante."}]
+        erreur = [{"ligne": 3, "type": "erreur", "explication": "Faux."}]
+        self.assertEqual(ev.valider_reponse_qwen(reponse("parfait", amelioration), 5, ["variables"], ok)["statut"], "a-ameliorer")
+        self.assertEqual(ev.valider_reponse_qwen(reponse("parfait", erreur), 5, ["variables"], ok)["statut"], "erreur")
+        self.assertEqual(ev.valider_reponse_qwen(reponse("parfait"), 5, ["variables"], ok)["statut"], "parfait")
+
+    def test_message_contient_code_numerote_et_execution(self):
         exo = {"titre": "Gravité", "rencontre": 2, "enonce": "…", "notions": [{"id": "variables", "label": "Variables"}]}
-        contenu = ev.message_qwen(exo, EN_DUR, r, None)[1]["content"]
+        contenu = ev.message_qwen(exo, PLANTE, executer(PLANTE), None)[1]["content"]
         self.assertIn("1| masse = 50", contenu)
-        self.assertIn("1 cas réussis sur 3", contenu)
+        self.assertIn("PLANTE", contenu)
+        self.assertIn("Ligne de l'erreur : 2", contenu)
         self.assertIn("variables : Variables", contenu)
+        self.assertIn("185.5", ev.message_qwen(exo, BON, executer(BON), None)[1]["content"])
 
-    def test_schema_est_du_json(self):
+    def test_schema_exige_le_statut(self):
         json.dumps(ev.SCHEMA_QWEN)
+        self.assertIn("statut", ev.SCHEMA_QWEN["required"])
 
 
 REGLES = """# Règles
@@ -192,20 +199,31 @@ class Regles(unittest.TestCase):
 
 
 class Documents(unittest.TestCase):
-    def test_sans_consentement_aucun_texte_ni_notion(self):
-        r = executer(PLANTE)
-        champs = ev.champs_exercice(2, r, PLANTE, "abc", None)
-        self.assertEqual(champs["statut"], "erreur")
+    def test_sans_consentement_remis_sans_verification(self):
+        champs = ev.champs_exercice(2, None, PLANTE, "abc", None)
+        self.assertTrue(champs["remis"])
+        # None = retiré par l'appelant : ni statut, ni exécution, ni code conservé.
+        self.assertIsNone(champs["statut"])
+        self.assertIsNone(champs["execution"])
+        self.assertIsNone(champs["codeEtudiant"])
         self.assertEqual(champs["remarqueEtat"], "aucune")
         self.assertEqual(champs["notions"], [])
-        self.assertEqual(champs["lignes"], [{"ligne": 2, "type": "erreur", "source": "execution"}])
+        self.assertEqual(champs["lignes"], [])
 
-    def test_avec_consentement_texte_seulement_dans_le_brouillon(self):
-        r = executer(EN_DUR)
-        iag = {"lignes": [{"ligne": 3, "type": "amelioration", "explication": "Le poids est écrit en dur."}],
+    def test_avec_consentement_ligne_de_l_exception(self):
+        champs = ev.champs_exercice(2, executer(PLANTE), PLANTE, "abc", None)
+        self.assertEqual(champs["execution"], {"etat": "erreur", "ligne": 2})
+        self.assertEqual(champs["lignes"], [{"ligne": 2, "type": "erreur", "source": "execution"}])
+        self.assertEqual(champs["codeEtudiant"], PLANTE)
+
+    def test_avec_consentement_statut_iag_et_texte_seulement_dans_le_brouillon(self):
+        iag = {"statut": "a-ameliorer",
+               "lignes": [{"ligne": 3, "type": "amelioration", "explication": "Le poids est écrit en dur."}],
                "notions": [{"id": "variables", "etat": "a-revoir", "justification": "…"}],
                "remarque": "Utilise la variable."}
-        champs = ev.champs_exercice(2, r, EN_DUR, "abc", iag)
+        champs = ev.champs_exercice(2, executer(BON), BON, "abc", iag)
+        self.assertEqual(champs["statut"], "a-ameliorer")
+        self.assertEqual(champs["execution"], {"etat": "ok"})
         self.assertEqual(champs["remarqueEtat"], "en-attente")
         self.assertEqual(champs["lignes"], [{"ligne": 3, "type": "amelioration", "source": "iag"}])
         self.assertEqual(champs["notions"], [{"id": "variables", "etat": "a-revoir"}])

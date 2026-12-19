@@ -5,6 +5,7 @@ import {AideMemoireProvider} from '../components/AideMemoire/AideMemoireContext'
 import BadgeMenu from '../components/AideMemoire/BadgeMenu';
 import {CompteProvider} from '../components/Compte/CompteContext';
 import {ExercicesProvider} from '../components/Exercices/ExercicesContext';
+import FenetreConsentement from '../components/Consentement/FenetreConsentement';
 import {useHistory, useLocation} from '@docusaurus/router';
 
 /**
@@ -103,6 +104,8 @@ export default function Root({children}: { children: ReactNode }): JSX.Element {
                         <ScrollToHashAfterTabs/>
                         <ScrollToTopOnTabSelection/>
                         {children}
+                        {/* Fenêtre de consentement IAG, superposée à la page courante (ouvrirConsentement). */}
+                        <FenetreConsentement/>
                     </AideMemoireProvider>
                 </ExercicesProvider>
             </CompteProvider>

@@ -4,6 +4,7 @@ import CarteProfil from "./CarteProfil";
 import LienSolutions from "../SolutionsGuidees/LienSolutions";
 import LienRetroactions from "../Retroactions/LienRetroactions";
 import Link from "@docusaurus/Link";
+import LienConsentement from "../Consentement/LienConsentement";
 import styles from "./styles.module.css";
 
 /**
@@ -27,7 +28,7 @@ export default function EnConstruction(): JSX.Element {
       <LienSolutions />
       {!enseignant && (
         <p className={styles.sousTexte}>
-          <Link to="/mon-espace/consentement">Rétroaction IAG sur mes exercices</Link>
+          <LienConsentement>Rétroaction IAG sur mes exercices</LienConsentement>
         </p>
       )}
       <div className={`${styles.carte} ${styles.centre}`}>
