@@ -18,7 +18,7 @@ export default function DocSidebarItemLinkWrapper(props) {
     label: (
       <>
         {props.item.label}
-        <BarreRencontre comptes={comptes} />
+        <BarreRencontre comptes={comptes} rencontre={rencontre} />
       </>
     ),
     className: clsx(props.item.className, 'avec-barre-exercices'),

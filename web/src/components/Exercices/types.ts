@@ -10,7 +10,8 @@ export type StatutIag = "parfait" | "a-ameliorer" | "erreur";
 /**
  * État affiché d'un exercice (voir statutDe dans calculs.ts) :
  * - « non-commence » : aucun document (aucun push, ou fichier identique au gabarit);
- * - « en-correction » : remis, statut IAG en attente (Qwen momentanément injoignable);
+ * - « en-correction » : avec consentement, remise reçue (marque du relais GitHub dès le push) pas encore corrigée, ou
+ *   statut IAG en attente (Qwen momentanément injoignable);
  * - « remis » : remis, sans statut IAG (sans consentement : sans aucune vérification; ou rétroaction impossible);
  * - sinon le statut IAG.
  */
@@ -55,7 +56,10 @@ export interface ExerciceDoc {
   /** Exécution du programme remis (absente pour les anciens documents). */
   execution?: { etat: EtatExecution; ligne?: number };
   lignes: LigneSignalee[];
-  /** Consentement donné, mais Qwen était injoignable : le statut et la rétroaction IAG arriveront plus tard. */
+  /**
+   * Consentement donné, et le statut ou la rétroaction IAG est à venir : remise reçue pas encore corrigée (marque
+   * « reçu » du relais), ou Qwen était injoignable.
+   */
   iagEnAttente: boolean;
   notions: VerdictNotion[];
   remarqueEtat: RemarqueEtat;

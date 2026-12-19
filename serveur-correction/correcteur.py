@@ -13,7 +13,9 @@ Pour chaque message (publié par functions/relais-github.js) et chaque fichier .
      saisie), puis Qwen : STATUT (parfait / a-ameliorer / erreur, encadré : un programme qui plante est toujours
      « erreur »), lignes, verdicts des notions, remarque;
   3. sans consentement : « Remis », SANS VÉRIFICATION : ni exécution, ni IAG, ni code conservé;
-  4. écriture (transaction) de progression/{uid}/exercices/{id} et, avec Qwen, de progression/{uid}/brouillons/{id}.
+  4. écriture (transaction) de progression/{uid}/exercices/{id} et, avec Qwen, de progression/{uid}/brouillons/{id};
+  5. index du suivi des enseignants suiviGroupes/{groupe} (qui a changé, et quand) : le site ne retélécharge que ça;
+  6. marque « reçu » du relais (« En correction » dès le push) retirée : au résultat, ou si le fichier est ignoré.
 Un commit plus ancien que celui déjà corrigé est ignoré (Pub/Sub peut livrer dans le désordre ou en double).
 """
 from __future__ import annotations
@@ -291,9 +293,30 @@ def date_commit(valeur: str | None) -> datetime | None:
         return None
 
 
-def etudiant_inscrit(db: firestore.Client, courriel: str) -> bool:
+def groupe_etudiant(db: firestore.Client, courriel: str) -> str | None:
+    """Groupe de l'étudiant inscrit (autorisations/{courriel}); None s'il n'est pas (ou plus) inscrit comme étudiant."""
     snap = db.document(f"autorisations/{courriel}").get()
-    return snap.exists and (snap.to_dict() or {}).get("role") == "etudiant"
+    donnees = (snap.to_dict() or {}) if snap.exists else {}
+    groupe = donnees.get("groupe")
+    return groupe if donnees.get("role") == "etudiant" and isinstance(groupe, str) and groupe else None
+
+
+def signaler_suivi(db: firestore.Client, groupe: str, uid: str, depot: str) -> None:
+    """
+    Index du suivi des enseignants (écrans 8 et 9) : suiviGroupes/{groupe}.etudiants.{uid} = date du dernier changement
+    et dépôt GitHub. Le site lit ce SEUL petit document pour savoir quels étudiants ont changé, puis ne télécharge que
+    leurs exercices modifiés (requête majLe > dernière date vue) : sans changement, rien n'est retéléchargé.
+    Écrit APRÈS l'exercice (sa date est donc toujours ≥ celle de l'exercice) et hors transaction : beaucoup de remises
+    simultanées d'un même groupe ne se bloquent pas entre elles. Un échec est journalisé sans bloquer la correction
+    (l'enseignant le rattrape avec « Tout recharger »).
+    """
+    try:
+        db.document(f"suiviGroupes/{groupe}").set(
+            {"etudiants": {uid: {"majLe": firestore.SERVER_TIMESTAMP, "depot": depot}}, "majLe": firestore.SERVER_TIMESTAMP},
+            merge=True,
+        )
+    except gexc.GoogleAPICallError as erreur:
+        journal.warning("Index du suivi (groupe %s) non mis à jour : %s", groupe, erreur)
 
 
 def consentement_iag(db: firestore.Client, uid: str) -> bool:
@@ -302,10 +325,43 @@ def consentement_iag(db: firestore.Client, uid: str) -> bool:
     return snap.exists and (snap.to_dict() or {}).get("retroactionIag") is True
 
 
-def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: str, champs: dict,
-                    brouillon: dict | None, commit_le: datetime | None) -> bool:
+def marque_plus_recente(ancien: dict, sha: str, commit_le: datetime | None) -> bool:
+    """La marque « reçu » vient-elle d'un push plus récent que ce commit? (Alors on la garde : il reste à corriger.)"""
+    if ancien.get("recuSha") == sha:
+        return False
+    marque_le = ancien.get("recuCommitLe")
+    return bool(marque_le and commit_le and marque_le > commit_le)
+
+
+def retirer_marque(db: firestore.Client, uid: str, exercice_id: str, sha: str, groupe: str | None, depot: str) -> None:
     """
-    Écrit le résultat si le commit est plus récent que celui déjà corrigé. Retourne False s'il est ignoré.
+    Fichier du push ignoré (fichier de départ, hors catalogue, absent) : la marque « reçu » de CE push est retirée, pour
+    que rien ne reste « En correction ». Le document n'est pas supprimé : majLe change, le suivi des enseignants (delta)
+    voit donc le retrait; un document sans statut ni marque est affiché « Non commencé ».
+    """
+    ref = db.document(f"progression/{uid}/exercices/{exercice_id}")
+
+    @firestore.transactional
+    def retirer(transaction: firestore.Transaction) -> bool:
+        snap = ref.get(transaction=transaction)
+        if not snap.exists or (snap.to_dict() or {}).get("recuSha") != sha:
+            return False
+        transaction.update(ref, {"recuSha": firestore.DELETE_FIELD, "recuLe": firestore.DELETE_FIELD,
+                                 "recuCommitLe": firestore.DELETE_FIELD, "majLe": firestore.SERVER_TIMESTAMP})
+        return True
+
+    try:
+        if retirer(db.transaction()) and groupe:
+            signaler_suivi(db, groupe, uid, depot)
+    except gexc.GoogleAPICallError as erreur:
+        journal.warning("Marque « reçu » de %s non retirée pour %s : %s", exercice_id, uid, erreur)
+
+
+def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: str, champs: dict,
+                    brouillon: dict | None, commit_le: datetime | None) -> bool | str:
+    """
+    Écrit le résultat si le commit est plus récent que celui déjà corrigé. Retourne True s'il est écrit, False s'il est
+    ignoré, « marque » s'il est ignoré mais que la marque « reçu » de ce push a été retirée (l'index du suivi change).
     Exception : un commit déjà corrigé dont la rétroaction IAG était en attente (Qwen injoignable, iagEnAttente) est
     complété quand elle arrive enfin (brouillon fourni).
     """
@@ -314,15 +370,23 @@ def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: 
     ref_brouillon = db.document(f"progression/{uid}/brouillons/{exercice_id}")
 
     @firestore.transactional
-    def ecrire(transaction: firestore.Transaction) -> bool:
+    def ecrire(transaction: firestore.Transaction) -> bool | str:
         snap_fiche = fiche.get(transaction=transaction)
         snap = ref.get(transaction=transaction)
         ancien = snap.to_dict() or {}
+        def ignorer() -> bool | str:
+            # Rien à écrire, mais la marque « reçu » de ce push (message en double, commit plus ancien) ne doit pas rester.
+            if ancien.get("recuSha") == champs["commitSha"]:
+                transaction.update(ref, {"recuSha": firestore.DELETE_FIELD, "recuLe": firestore.DELETE_FIELD,
+                                         "recuCommitLe": firestore.DELETE_FIELD, "majLe": firestore.SERVER_TIMESTAMP})
+                return "marque"
+            return False
+
         if ancien.get("commitSha") == champs["commitSha"] and not (ancien.get("iagEnAttente") and brouillon):
-            return False  # déjà corrigé (message en double), sauf rétroaction IAG enfin disponible
+            return ignorer()  # déjà corrigé (message en double), sauf rétroaction IAG enfin disponible
         ancien_le = ancien.get("commitLe")
         if ancien_le and commit_le and commit_le < ancien_le:
-            return False  # commit plus ancien que celui déjà corrigé
+            return ignorer()  # commit plus ancien que celui déjà corrigé
 
         # La fiche (courriel) permet aux enseignants du groupe de lire les exercices (firestore.rules, enseigneA).
         if not snap_fiche.exists:
@@ -332,6 +396,8 @@ def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: 
             **champs,
             "commitLe": commit_le,
             "retroactionLe": firestore.SERVER_TIMESTAMP,
+            # Date de toute écriture du document : le suivi des enseignants ne télécharge que majLe > dernière date vue.
+            "majLe": firestore.SERVER_TIMESTAMP,
             # Une remarque validée portait sur un ancien commit : elle n'est plus affichée.
             "remarque": firestore.DELETE_FIELD,
             "tests": firestore.DELETE_FIELD,  # ancien format (statut par les tests de sortie)
@@ -347,6 +413,10 @@ def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: 
                 donnees["statutLe"] = firestore.DELETE_FIELD
             elif ancien.get("statut") != champs["statut"] or "statutLe" not in ancien:
                 donnees["statutLe"] = firestore.SERVER_TIMESTAMP
+        # Marque « reçu » du relais (functions/relais-github.js) : retirée, sauf si elle vient d'un push plus récent.
+        if "recuSha" in ancien and not marque_plus_recente(ancien, champs["commitSha"], commit_le):
+            for cle in ("recuSha", "recuLe", "recuCommitLe"):
+                donnees[cle] = firestore.DELETE_FIELD
         transaction.set(ref, donnees, merge=True)  # merge : garde solutionPossible
 
         if brouillon:
@@ -445,6 +515,10 @@ class Correcteur:
             self._fichiers_depart[cle] = lire_fichier_github(self.cfg, gabarit, chemin, None)
         return self._fichiers_depart[cle]
 
+    def retirer_marques(self, etudiants: list[dict], exercice_id: str, sha: str, depot: str) -> None:
+        for e in etudiants:
+            retirer_marque(self.db, e["uid"], exercice_id, sha, e.get("groupe"), depot)
+
     def traiter(self, donnees: dict, livraison: str) -> None:
         depot, sha = donnees["depot"], donnees["sha"]
         commit_le = date_commit(donnees.get("commitLe"))
@@ -455,10 +529,10 @@ class Correcteur:
         for e in donnees.get("etudiants", []):
             if not e.get("uid") or not e.get("courriel"):
                 journal.warning("%s : %s ne s'est jamais connecté au site, ignoré", depot, e.get("login"))
-            elif not etudiant_inscrit(self.db, e["courriel"]):
+            elif not (groupe := groupe_etudiant(self.db, e["courriel"])):
                 journal.warning("%s : %s n'est pas (ou plus) inscrit comme étudiant, ignoré", depot, e["courriel"])
             else:
-                etudiants.append(e)
+                etudiants.append({**e, "groupe": groupe})
         if not etudiants:
             return
 
@@ -469,10 +543,12 @@ class Correcteur:
             exercice = self.catalogue.get(exercice_id)
             if not exercice:
                 journal.info("%s : %s ne correspond à aucun exercice du catalogue", depot, chemin)
+                self.retirer_marques(etudiants, exercice_id, sha, depot)
                 continue
             code = lire_fichier_github(self.cfg, depot, chemin, sha)
             if code is None:
                 journal.info("%s : %s absent au commit %s", depot, chemin, sha[:7])
+                self.retirer_marques(etudiants, exercice_id, sha, depot)
                 continue
             # Non commencé : fichier vide, ou identique au fichier de départ du gabarit. GitHub Classroom crée le dépôt
             # par un commit au nom de l'étudiant qui contient TOUS les fichiers de départ : sans ce filtre, chaque
@@ -480,6 +556,7 @@ class Correcteur:
             depart = self.fichier_depart(depot, chemin)
             if ev.normaliser_code(code) == "" or (depart is not None and ev.normaliser_code(code) == ev.normaliser_code(depart)):
                 journal.info("%s %s : non commencé (fichier vide ou identique au fichier de départ), ignoré", depot, exercice_id)
+                self.retirer_marques(etudiants, exercice_id, sha, depot)
                 continue
 
             # Avec consentement : exécution (preuve pour Qwen), puis statut par Qwen; une seule fois par fichier, même
@@ -524,10 +601,12 @@ class Correcteur:
                 champs.update(solution)
                 brouillon = ev.champs_brouillon(sha, retro) if retro else None
                 ecrit = ecrire_resultat(self.db, e["uid"], e["courriel"], exercice_id, champs, brouillon, commit_le)
+                if ecrit:  # True ou « marque » : le document a changé
+                    signaler_suivi(self.db, e["groupe"], e["uid"], depot)
                 etat = (f"statut {retro['statut']} (IAG)" if retro else
                         "en correction (Qwen injoignable)" if en_attente else
                         "remis (réponse de Qwen inutilisable)" if consenti else "remis, sans vérification (pas de consentement)")
-                journal.info("  %s : %s, %s", e["courriel"], "écrit" if ecrit else "ignoré (commit déjà corrigé ou plus ancien)", etat)
+                journal.info("  %s : %s, %s", e["courriel"], "écrit" if ecrit is True else "ignoré (commit déjà corrigé ou plus ancien)", etat)
 
         if qwen_en_panne:
             # L'exécution est écrite; le message est relivré plus tard pour ajouter le statut et la rétroaction IAG.

@@ -1,0 +1,314 @@
+/**
+ * Données du suivi des exercices (écrans enseignant 8 et 9), avec le moins de lectures Firestore possible.
+ *
+ * Principe (voir aussi serveur-correction/correcteur.py, signaler_suivi) :
+ *  1. Le serveur tient un petit index par groupe, suiviGroupes/{groupe} : pour chaque étudiant, la date de son dernier
+ *     exercice écrit. Le site écoute ce SEUL document (1 lecture à l'ouverture, puis 1 par changement).
+ *  2. Les exercices déjà lus restent dans le cache IndexedDB de Firestore : en revenant sur la page (même après avoir
+ *     fermé le navigateur), ils sont relus du disque, sans aucune lecture facturée.
+ *  3. Seuls les étudiants dont la date de l'index a changé sont relus, et seulement leurs exercices modifiés depuis la
+ *     dernière date vue (requête majLe > date) : le delta, pas tout.
+ *  4. Une copie locale (localStorage) garde la liste des étudiants de chaque groupe et, par étudiant, les identifiants
+ *     des documents vus et les dates : elle permet de vérifier que le cache IndexedDB est complet (sinon : relecture).
+ *  5. La liste des étudiants est relue quand l'index contient un étudiant inconnu (première connexion) et, comme tout le
+ *     reste, une fois par semaine (DUREE_COPIE) : une suppression (loi 25, étudiant retiré) ne se voit qu'ainsi, ou avec
+ *     « Tout recharger ».
+ * Le consentement n'est lu que pour les étudiants qui ont au moins un statut IAG (cache journalier, services.ts).
+ * La copie locale est effacée à la déconnexion (CompteContext), avec le cache IndexedDB.
+ */
+import { chargerServices } from "../Compte/CompteContext";
+import type { EntreeSuivi, EtudiantDuGroupe, LotExercices } from "../Compte/services";
+import type { EtudiantSuivi } from "./groupe";
+import type { ExerciceDoc } from "./types";
+
+type Services = Awaited<ReturnType<typeof chargerServices>>;
+
+/** Au-delà, la copie locale est jetée et tout est relu (suppressions, étudiants retirés, surnoms changés). */
+export const DUREE_COPIE = 7 * 24 * 3600 * 1000;
+/** Lectures d'étudiants en parallèle (première visite). */
+const PARALLELE = 8;
+
+interface CopieEtudiant {
+  /** Identifiants des documents vus : le cache IndexedDB doit tous les contenir. */
+  ids: string[];
+  /** Plus grande date majLe vue dans ses exercices (ms) : point de départ du prochain delta. */
+  vu: number;
+  /** Date de l'index vue lors de la dernière synchronisation (ms). */
+  idx: number;
+}
+
+interface Copie {
+  version: 1;
+  creeLe: number;
+  listes: Record<string, { chargeLe: number; etudiants: EtudiantDuGroupe[] }>;
+  etudiants: Record<string, CopieEtudiant>;
+}
+
+export interface EtatGroupe {
+  etudiants: EtudiantSuivi[];
+  /** Première synchronisation terminée. */
+  pret: boolean;
+  erreur: boolean;
+  /** Dernière synchronisation terminée (ms), 0 si aucune. */
+  synchroLe: number;
+  /**
+   * L'index du groupe n'a pas pu être écouté (règles pas encore déployées, réseau) : les données affichées viennent du
+   * cache et d'une lecture complète, sans mise à jour en temps réel.
+   */
+  sansIndex?: boolean;
+}
+
+const ETAT_VIDE: EtatGroupe = { etudiants: [], pret: false, erreur: false, synchroLe: 0 };
+
+function copieNeuve(): Copie {
+  return { version: 1, creeLe: Date.now(), listes: {}, etudiants: {} };
+}
+
+class Suivi {
+  private copie: Copie;
+  readonly cle: string;
+  private readonly memoire = new Map<string, Map<string, ExerciceDoc>>();
+  private readonly index = new Map<string, Map<string, EntreeSuivi>>();
+  private readonly consentements = new Map<string, boolean | null | undefined>();
+  private readonly etats = new Map<string, EtatGroupe>();
+  private readonly ecoutes = new Map<string, () => void>();
+  private readonly filesEtudiants = new Map<string, Promise<void>>();
+  private readonly filesGroupes = new Map<string, Promise<void>>();
+  private readonly listesRafraichies = new Set<string>();
+  private readonly abonnes = new Set<() => void>();
+  private services: Promise<Services> | null = null;
+  private instantane: Record<string, EtatGroupe> = {};
+
+  constructor(prof: string) {
+    this.cle = `sn1-suivi-v1-${prof}`;
+    this.copie = this.lireCopie();
+  }
+
+  // ── Copie locale ──
+
+  private lireCopie(): Copie {
+    try {
+      const brut = window.localStorage.getItem(this.cle);
+      const copie = brut ? (JSON.parse(brut) as Copie) : null;
+      if (copie?.version === 1 && Date.now() - copie.creeLe < DUREE_COPIE && copie.listes && copie.etudiants) return copie;
+    } catch {
+      /* copie illisible : on repart de zéro */
+    }
+    return copieNeuve();
+  }
+
+  private ecrireCopie(): void {
+    try {
+      window.localStorage.setItem(this.cle, JSON.stringify(this.copie));
+    } catch {
+      /* localStorage plein : la synchronisation reste correcte, mais refera une lecture complète à la prochaine visite */
+    }
+  }
+
+  // ── Abonnement React ──
+
+  abonner(rappel: () => void): () => void {
+    this.abonnes.add(rappel);
+    return () => this.abonnes.delete(rappel);
+  }
+
+  lire(): Record<string, EtatGroupe> {
+    return this.instantane;
+  }
+
+  private publier(): void {
+    this.instantane = Object.fromEntries(this.etats);
+    this.abonnes.forEach((r) => r());
+  }
+
+  private svc(): Promise<Services> {
+    this.services ??= chargerServices();
+    return this.services;
+  }
+
+  // ── Écoute des index ──
+
+  /** Écoute l'index de ces groupes (et cesse d'écouter les autres). Retourne la fonction d'arrêt. */
+  suivre(groupes: string[]): () => void {
+    let actif = true;
+    void this.svc().then((s) => {
+      if (!actif) return;
+      for (const g of groupes) {
+        if (this.ecoutes.has(g)) continue;
+        if (!this.etats.has(g)) this.etats.set(g, { ...ETAT_VIDE });
+        const arret = s.ecouterSuiviGroupe(
+          g,
+          (index) => {
+            this.index.set(g, index);
+            this.planifier(g);
+          },
+          (erreur) => {
+            // Sans index, on affiche quand même le groupe : cache, puis lecture complète des étudiants jamais lus.
+            console.warn(`Index du suivi du groupe ${g} indisponible :`, erreur);
+            this.ecoutes.delete(g);
+            this.index.set(g, new Map());
+            this.majEtat(g, { sansIndex: true });
+            this.planifier(g);
+          },
+        );
+        this.ecoutes.set(g, arret);
+      }
+      this.publier();
+    });
+    return () => {
+      actif = false;
+      for (const g of groupes) {
+        this.ecoutes.get(g)?.();
+        this.ecoutes.delete(g);
+      }
+    };
+  }
+
+  /** Une synchronisation à la fois par groupe; les changements reçus pendant ce temps sont traités ensuite. */
+  private planifier(g: string): void {
+    const precedente = this.filesGroupes.get(g) ?? Promise.resolve();
+    const suivante = precedente.then(() => this.synchroniserGroupe(g)).catch((erreur) => {
+      console.error(`Synchronisation du groupe ${g} :`, erreur);
+      this.majEtat(g, { erreur: true, pret: true });
+    });
+    this.filesGroupes.set(g, suivante);
+  }
+
+  private majEtat(g: string, changements: Partial<EtatGroupe>): void {
+    this.etats.set(g, { ...(this.etats.get(g) ?? ETAT_VIDE), ...changements });
+    this.publier();
+  }
+
+  // ── Synchronisation ──
+
+  private async listeDe(g: string, forcer: boolean): Promise<EtudiantDuGroupe[]> {
+    const copie = this.copie.listes[g];
+    if (copie && !forcer) return copie.etudiants;
+    const s = await this.svc();
+    const etudiants = await s.lireEtudiantsDesGroupes([g]);
+    this.copie.listes[g] = { chargeLe: Date.now(), etudiants };
+    this.ecrireCopie();
+    return etudiants;
+  }
+
+  private async synchroniserGroupe(g: string): Promise<void> {
+    const index = this.index.get(g) ?? new Map<string, EntreeSuivi>();
+    let liste = await this.listeDe(g, false);
+    // Un étudiant de l'index absent de la liste : il s'est connecté depuis (uid), ou a été ajouté. Une relecture par visite.
+    const connus = new Set(liste.map((e) => e.uid).filter(Boolean));
+    if ([...index.keys()].some((uid) => !connus.has(uid)) && !this.listesRafraichies.has(g)) {
+      this.listesRafraichies.add(g);
+      liste = await this.listeDe(g, true);
+    }
+
+    const avecUid = liste.filter((e): e is EtudiantDuGroupe & { uid: string } => !!e.uid);
+    for (let i = 0; i < avecUid.length; i += PARALLELE) {
+      await Promise.all(avecUid.slice(i, i + PARALLELE).map((e) => this.synchroniserEtudiant(e.uid, index.get(e.uid))));
+    }
+    await this.lireConsentements(avecUid.map((e) => e.uid));
+
+    const etudiants: EtudiantSuivi[] = liste.map((e) => ({
+      courriel: e.courriel,
+      groupe: g,
+      ...(e.uid ? { uid: e.uid } : {}),
+      ...(e.surnom ? { surnom: e.surnom } : {}),
+      ...(e.uid && index.get(e.uid)?.depot ? { depot: index.get(e.uid)?.depot } : {}),
+      exercices: (e.uid && this.memoire.get(e.uid)) || new Map<string, ExerciceDoc>(),
+      iag: e.uid ? this.consentements.get(e.uid) : undefined,
+    }));
+    this.majEtat(g, { etudiants, pret: true, erreur: false, synchroLe: Date.now() });
+  }
+
+  /** Une opération à la fois par étudiant (deux groupes, ou deux changements rapprochés, ne lisent pas deux fois). */
+  private synchroniserEtudiant(uid: string, entree: EntreeSuivi | undefined): Promise<void> {
+    const precedente = this.filesEtudiants.get(uid) ?? Promise.resolve();
+    const suivante = precedente.then(() => this.synchroniserEtudiantMaintenant(uid, entree));
+    this.filesEtudiants.set(uid, suivante.catch(() => {}));
+    return suivante;
+  }
+
+  private async synchroniserEtudiantMaintenant(uid: string, entree: EntreeSuivi | undefined): Promise<void> {
+    const s = await this.svc();
+    const vue = this.copie.etudiants[uid];
+    const complete = async () => {
+      const lot = await s.lireExercicesSuivi(uid, null);
+      this.memoire.set(uid, lot.exercices);
+      this.copie.etudiants[uid] = { ids: lot.ids, vu: lot.vu, idx: entree?.majLe ?? 0 };
+      this.ecrireCopie();
+    };
+
+    // Jamais lu sur ce poste (ou copie expirée) : lecture complète, une seule fois.
+    if (!vue) return complete();
+
+    // Page rouverte : les exercices viennent du cache IndexedDB (aucune lecture), s'il est complet.
+    if (!this.memoire.has(uid)) {
+      const cache = await s.lireExercicesEnCache(uid);
+      const presents = new Set(cache?.ids ?? []);
+      if (!cache || vue.ids.some((id) => !presents.has(id))) return complete();
+      this.memoire.set(uid, cache.exercices);
+      vue.vu = Math.max(vue.vu, cache.vu);
+    }
+
+    // Changement signalé par l'index : seulement les exercices modifiés depuis la dernière date vue.
+    if (entree && entree.majLe > vue.idx) {
+      const delta: LotExercices = await s.lireExercicesSuivi(uid, vue.vu);
+      const exercices = new Map(this.memoire.get(uid));
+      const valides = new Set(delta.exercices.keys());
+      for (const id of delta.ids) {
+        const doc = delta.exercices.get(id);
+        if (valides.has(id) && doc) exercices.set(id, doc);
+        else exercices.delete(id); // devenu non conforme : affiché comme non commencé
+      }
+      this.memoire.set(uid, exercices);
+      this.copie.etudiants[uid] = {
+        ids: [...new Set([...vue.ids, ...delta.ids])],
+        vu: Math.max(vue.vu, delta.vu),
+        idx: entree.majLe,
+      };
+      this.ecrireCopie();
+    }
+  }
+
+  /** Consentement (cache journalier) : seulement pour qui a un statut IAG, sinon il ne change rien à l'affichage. */
+  private async lireConsentements(uids: string[]): Promise<void> {
+    const s = await this.svc();
+    const aLire = uids.filter((uid) => {
+      if (this.consentements.has(uid)) return false;
+      return [...(this.memoire.get(uid)?.values() ?? [])].some((d) => d.statut || d.iagEnAttente);
+    });
+    await Promise.all(
+      aLire.map(async (uid) => {
+        try {
+          const c = await s.lireConsentement(uid);
+          this.consentements.set(uid, c ? c.retroactionIag : null);
+        } catch {
+          this.consentements.set(uid, undefined);
+        }
+      }),
+    );
+  }
+
+  /** « Tout recharger » : oublie la copie locale et relit tout depuis Firestore (à n'utiliser qu'en cas de doute). */
+  toutRecharger(): void {
+    this.copie = copieNeuve();
+    this.ecrireCopie();
+    this.memoire.clear();
+    this.consentements.clear();
+    this.listesRafraichies.clear();
+    // Tous les groupes affichés, y compris ceux dont l'index est illisible (sans écoute).
+    for (const g of this.etats.keys()) {
+      this.majEtat(g, { pret: false });
+      this.planifier(g);
+    }
+  }
+}
+
+let instance: Suivi | null = null;
+
+/** Le suivi de l'enseignant connecté : gardé en mémoire entre les pages (aucune relecture en naviguant). */
+export function suiviDe(prof: string): Suivi {
+  if (!instance || instance.cle !== `sn1-suivi-v1-${prof}`) instance = new Suivi(prof);
+  return instance;
+}
+
+export type { Suivi };

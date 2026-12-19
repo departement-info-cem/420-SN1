@@ -143,23 +143,91 @@
 .annonceVisible { opacity: 1; transform: translate(-50%, 0); }
 .actionsConsentement { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--ex-bord); }
 .consentement { max-width: 760px; }
-.choix { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0; }
 .invite { margin: 0 0 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--ifm-color-primary); border-radius: 10px; background: var(--ifm-color-emphasis-100); }
 .invite p { margin: 0 0 0.6rem; }
 
-/* ── Suivi enseignant (écrans 8 et 9) ── */
-.pageSuivi { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-.tableau { overflow-x: auto; margin: 1rem 0; }
-.tableau table { width: 100%; border-collapse: collapse; font-size: 0.875rem; display: table; }
-.tableau th, .tableau td { padding: 0.4rem 0.6rem; border: 1px solid var(--ex-bord); text-align: left; vertical-align: middle; }
-.tableau thead th { position: sticky; top: 0; background: var(--ifm-background-color); }
-.tableau tbody th { font-weight: 500; white-space: nowrap; }
-.tableau td { min-width: 3.5rem; }
-.tableau tfoot th, .tableau tfoot td { font-weight: 600; background: var(--ifm-color-emphasis-100); }
-.enteteExercice { display: inline-block; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
-.marqueErreur { color: var(--ex-erreur); font-weight: 700; }
-.marqueAttente { color: var(--ex-ameliorer); }
+/* ── Suivi enseignant (écrans 8 et 9, maquettes « Suivi des exercices ») ── */
+.pageSuivi { max-width: 1280px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+.enteteSuivi { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin: 0.75rem 0 1rem; }
+.enteteSuivi h1 { margin: 0; font-size: 1.75rem; line-height: 1.25; }
+.enteteSuivi .note { margin-top: 0.25rem; }
+.actionsSuivi { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.actionsSuivi select, .triSuivi select { font: inherit; font-size: 0.875rem; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: inherit; }
+/* Listes déroulantes : le menu natif suit le thème du site (sinon, en mode sombre, il garde les couleurs claires du
+   navigateur et l'option survolée devient illisible). */
+.actionsSuivi select, .triSuivi select { color-scheme: light; }
+[data-theme="dark"] .actionsSuivi select, [data-theme="dark"] .triSuivi select { color-scheme: dark; }
+.actionsSuivi select option, .triSuivi select option { background-color: var(--ifm-background-surface-color, var(--ifm-background-color)); color: var(--ifm-font-color-base); }
+.filAriane { font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); margin-bottom: 0.35rem; }
+
+/* Cartes des groupes (écran 8) */
+.cartesGroupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; margin: 0 0 1.25rem; }
+.carteGroupe { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.55rem 0.6rem; border-radius: 8px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-color-emphasis-100)); color: inherit; text-decoration: none; }
+.carteGroupe:hover { color: inherit; text-decoration: none; border-color: var(--ifm-color-primary); }
+.carteGroupeChoisie { border: 2px solid var(--ifm-color-primary); padding: calc(0.55rem - 1px) calc(0.6rem - 1px); background: color-mix(in srgb, var(--ifm-color-primary) 10%, var(--ifm-background-surface-color, var(--ifm-background-color))); }
+.carteGroupeTitre { font-weight: 700; line-height: 1.2; }
+.carteGroupePct { font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
+.carteGroupePct strong { color: var(--ifm-font-color-base); }
+
+/* Barre d'outils : recherche, tri, légende */
+.outilsSuivi { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.rechercheSuivi { font: inherit; font-size: 0.875rem; width: min(260px, 100%); padding: 0.45rem 0.7rem; border-radius: 6px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: inherit; }
+.legendeIcones { display: flex; gap: 0.35rem 1rem; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--ifm-color-emphasis-800); }
+.legendeIcones li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.iconeStatut { flex: none; vertical-align: middle; }
+.iconeAValider { flex: none; color: var(--ex-correction); vertical-align: super; margin-left: 1px; }
+
+.titreTableau { font-size: 1.15rem; margin: 0 0 0.5rem; }
+.soustitreTableau { font-size: 0.8125rem; font-weight: 400; color: var(--ifm-color-emphasis-700); }
+
+/* Tableaux (écrans 8 et 9) : lignes séparées par un filet, sans grille */
+.tableauSuivi { overflow-x: auto; margin: 0 0 0.75rem; }
+.tableauSuivi table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; display: table; border: 0; }
+.tableauSuivi tr { background: transparent !important; border: 0; }
+.tableauSuivi th, .tableauSuivi td { padding: 0.5rem 0.55rem; border: 0; border-bottom: 1px solid var(--ex-bord); text-align: left; vertical-align: middle; }
+.tableauSuivi thead th { font-weight: 600; vertical-align: bottom; white-space: nowrap; }
+.tableauSuivi tbody th { font-weight: 600; white-space: nowrap; }
+.tableauSuivi tfoot th, .tableauSuivi tfoot td { font-weight: 700; border-bottom: 0; }
+.colRencontre { text-align: center !important; }
+.colRencontre a { display: block; font-weight: 700; }
+.nbExercices { display: block; font-size: 0.6875rem; font-weight: 400; color: var(--ifm-color-emphasis-700); }
+.nomEtudiant { display: inline-flex; align-items: center; gap: 0.4rem; }
+.compteErreurs { display: inline-flex; align-items: center; gap: 0.15rem; font-size: 0.75rem; font-weight: 700; color: var(--ex-erreur); }
+.depotEtudiant { display: block; font-size: 0.6875rem; font-weight: 400; color: var(--ifm-color-emphasis-700); }
+.celluleRencontre { min-width: 4.25rem; text-align: center !important; }
+.celluleRencontre > div { margin: 0 auto 0.25rem; }
+.celluleTotal { min-width: 8.5rem; white-space: nowrap; }
+.celluleTotal > div { display: inline-flex; width: 5.5rem; vertical-align: middle; margin-right: 0.4rem; }
+.ratio { font-size: 0.75rem; color: var(--ifm-color-emphasis-800); font-variant-numeric: tabular-nums; }
+
+/* Matrice d'une rencontre (écran 9) */
+.matrice thead th.colExercice { text-align: center; white-space: normal; max-width: 6.5rem; font-size: 0.75rem; font-weight: 500; line-height: 1.2; }
+.celluleStatut { text-align: center !important; padding: 0.3rem 0.4rem !important; }
+.boutonCellule { display: inline-flex; align-items: flex-start; justify-content: center; min-width: 2rem; min-height: 1.75rem; padding: 0.2rem; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; color: inherit; }
+.boutonCellule:hover, .boutonCellule[aria-expanded="true"] { border-color: var(--ex-bord); background: var(--ifm-color-emphasis-100); }
+.boutonCellule:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 1px; }
+.aRevoir { color: var(--ex-erreur); }
+.aRevoirMention { display: block; font-size: 0.6875rem; font-weight: 400; }
+.pastillesRencontres { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.pastilleRencontre { display: inline-flex; align-items: center; padding: 0.2rem 0.8rem; border-radius: 999px; border: 1px solid var(--ex-bord); font-size: 0.8125rem; font-weight: 600; color: inherit; text-decoration: none; }
+.pastilleRencontre:hover { color: inherit; text-decoration: none; border-color: var(--ifm-color-primary); }
+.pastilleRencontreChoisie { background: var(--ifm-color-primary); border-color: var(--ifm-color-primary); color: var(--ifm-color-primary-contrast-foreground, #0e1f1b) !important; }
+
+/* Fenêtre d'une case (écran 9) */
+.fenetreCellule { position: fixed; z-index: 300; padding: 0.75rem 0.85rem; border-radius: 10px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-background-color)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); font-size: 0.8125rem; outline: none; }
+.fenetreCelluleNom { font-weight: 700; font-size: 0.875rem; }
+.fenetreCelluleSous { color: var(--ifm-color-emphasis-700); font-size: 0.75rem; overflow-wrap: anywhere; }
+.fenetreCelluleMeta { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.chipAValider { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; color: var(--ex-correction); }
+.chipAValider .iconeAValider { vertical-align: middle; }
+.boutonFenetre { width: 100%; margin-top: 0.6rem; }
 
 /* ── Mini-barre du menu de gauche (écran 2) ── */
 .barreMenu { position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.25rem; display: block; pointer-events: none; }
 .barreMenu > div { height: 4px; border-radius: 2px; }
+/* Point bleu : nouvelle version en correction dans la rencontre (la barre se raccourcit pour lui faire place) */
+.barreMenuEnCours { display: flex; align-items: center; gap: 4px; }
+.barreMenuEnCours > div { flex: 1; }
+.pointEnCours { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ex-correction); box-shadow: 0 0 0 2px var(--ex-correction-fond); }
+.badgeResume { margin-right: 0.6rem; font-size: 0.75rem; }
+

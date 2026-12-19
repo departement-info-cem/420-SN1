@@ -8,6 +8,12 @@
  * L'adresse retenue est copiée dans le jeton de la session (revendication « courriel ») : c'est elle que lisent
  * firestore.rules et le site, car l'adresse principale du compte Firebase peut être personnelle (GitHub).
  *
+ * Comptes de test (comptes GitHub des enseignants SANS adresse du Cégep, ex. Gmail) : comptesTest/{idGitHub}
+ * = { courriel: "zz-test-NN@cegepmontpetit.ca", login }. L'identifiant NUMÉRIQUE GitHub ne change jamais et ne peut pas
+ * être choisi par quelqu'un d'autre : seul ce compte GitHub obtient cet alias. Comme une vraie adresse, l'alias doit
+ * figurer dans « autorisations ». Aucune règle Firestore ne vise comptesTest : aucun client ne le lit ni ne l'écrit;
+ * il est géré par outils/comptes-test.mjs (SDK Admin).
+ *
  * Déploiement : firebase deploy --only functions
  */
 // N'importer que le module identity : « firebase-functions/v2 » charge tous les déclencheurs, ce qui dépasse
@@ -35,6 +41,8 @@ function firestore() {
 }
 
 const DOMAINE = "@cegepmontpetit.ca";
+/** Préfixe des alias de test : impossible à confondre avec une vraie adresse (matricule ou prénom.nom). */
+const PREFIXE_TEST = "zz-test-";
 
 function refuser(message) {
   return new HttpsError("permission-denied", message);
@@ -66,16 +74,20 @@ async function adressesGitHub(accessToken) {
   }
   if (!reponse.ok) throw refuser("Impossible de lire tes adresses courriel sur GitHub. Réessaie.");
   const adresses = await reponse.json();
-  const duCegep = adresses
+  return adresses
     .filter((a) => a.verified && estAdresseDuCegep(a.email))
     .map((a) => a.email.toLowerCase());
-  if (duCegep.length === 0) {
-    throw refuser(
-      `Ton compte GitHub n'a aucune adresse du Cégep (…${DOMAINE}) vérifiée. Ajoute matricule${DOMAINE} dans ` +
-        "GitHub (Settings → Emails), clique sur le lien de confirmation reçu dans Outlook, puis réessaie.",
-    );
-  }
-  return duCegep;
+}
+
+/** Alias de test de ce compte GitHub (comptesTest/{idGitHub}), ou null. */
+async function aliasDeTest(event) {
+  const id = event.additionalUserInfo?.profile?.id;
+  if (typeof id !== "number") return null;
+  const snap = await firestore().doc(`comptesTest/${id}`).get();
+  const courriel = snap.exists ? snap.data().courriel : null;
+  return typeof courriel === "string" && courriel.startsWith(PREFIXE_TEST) && estAdresseDuCegep(courriel)
+    ? courriel.toLowerCase()
+    : null;
 }
 
 /** Adresses du Cégep prouvées par la connexion. Toute autre méthode que GitHub est refusée. */
@@ -84,7 +96,14 @@ async function adressesProuvees(event) {
   if (fournisseur !== "github.com") {
     throw refuser("Connecte-toi avec ton compte GitHub.");
   }
-  return adressesGitHub(event.credential?.accessToken);
+  const duCegep = await adressesGitHub(event.credential?.accessToken);
+  if (duCegep.length > 0) return duCegep;
+  const alias = await aliasDeTest(event);
+  if (alias) return [alias];
+  throw refuser(
+    `Ton compte GitHub n'a aucune adresse du Cégep (…${DOMAINE}) vérifiée. Ajoute matricule${DOMAINE} dans ` +
+      "GitHub (Settings → Emails), clique sur le lien de confirmation reçu dans Outlook, puis réessaie.",
+  );
 }
 
 /** Première adresse prouvée qui figure dans la collection « autorisations ». */

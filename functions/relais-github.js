@@ -5,9 +5,15 @@
  * Aucun fichier dans les dépôts des étudiants : le webhook est configuré sur l'organisation (Settings → Webhooks,
  * événement « Pushes » seulement, content type application/json, secret = GITHUB_WEBHOOK_SECRET).
  *
- * Le consentement IAG n'est PAS vérifié ici : le statut d'un exercice vient des tests et doit être calculé pour tout
- * le monde (page de consentement : « les statuts […] s'affichent dans tous les cas »). C'est le serveur de correction
- * qui relit consentements/{uid} juste avant d'envoyer du code à Qwen.
+ * Le message est publié pour tout le monde (sans consentement, l'exercice est « Remis », sans vérification). C'est le
+ * serveur de correction qui relit consentements/{uid} juste avant d'envoyer du code à Qwen.
+ *
+ * Marque « reçu » (« En correction » dès le push) : après la publication, pour chaque étudiant inscrit qui a consenti à
+ * la rétroaction IAG, chaque fichier rNN_….py du push reçoit dans progression/{uid}/exercices/{id} :
+ *   { rencontre, recuSha, recuLe, recuCommitLe, majLe } (fusion : un statut déjà là est gardé)
+ * et l'index du suivi suiviGroupes/{groupe} est mis à jour. Le correcteur retire la marque quand il écrit le résultat,
+ * ou quand il ignore le fichier (fichier de départ, hors catalogue) : rien ne reste « En correction ». Le site ignore
+ * une marque de plus de 7 jours (durée de conservation des messages Pub/Sub). Un échec ici ne bloque pas la correction.
  *
  * Message publié (JSON) :
  *   { depot, sha, commitLe, etudiants: [{ githubId, login, uid, courriel }], fichiers: ["r05_cible.py", …] }
@@ -36,10 +42,10 @@ let services = null;
 function charger() {
   if (!services) {
     const { getApps, initializeApp } = require("firebase-admin/app");
-    const { getFirestore, FieldValue } = require("firebase-admin/firestore");
+    const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
     const { PubSub } = require("@google-cloud/pubsub");
     const app = getApps()[0] ?? initializeApp();
-    services = { db: getFirestore(app), FieldValue, pubsub: new PubSub() };
+    services = { db: getFirestore(app), FieldValue, Timestamp, pubsub: new PubSub() };
   }
   return services;
 }
@@ -106,6 +112,50 @@ async function etudiantsDuDepot(depot) {
   return etudiants;
 }
 
+/** « R02/r02_vitesse_impact.py » → { id: "r02_vitesse_impact", rencontre: 2 }; null pour un autre fichier. Exporté pour les tests. */
+function exerciceDuFichier(chemin) {
+  const nom = String(chemin).split("/").pop().toLowerCase();
+  const m = /^r(\d{2})_[a-z0-9_]{1,76}\.py$/.exec(nom);
+  return m ? { id: nom.slice(0, -3), rencontre: Number(m[1]) } : null;
+}
+
+/** Marque « reçu » (voir l'en-tête) : best-effort, journalisée en cas d'échec. */
+async function marquerRecus(message) {
+  const { db, FieldValue, Timestamp } = charger();
+  const exercices = [...new Map(message.fichiers.map(exerciceDuFichier).filter(Boolean).map((e) => [e.id, e])).values()];
+  if (exercices.length === 0) return 0;
+  const commitLe = message.commitLe && !Number.isNaN(Date.parse(message.commitLe)) ? Timestamp.fromDate(new Date(message.commitLe)) : null;
+  let marques = 0;
+  for (const e of message.etudiants) {
+    if (!e.uid || !e.courriel) continue;
+    const [consentement, autorisation, fiche] = await Promise.all([
+      db.doc(`consentements/${e.uid}`).get(),
+      db.doc(`autorisations/${e.courriel}`).get(),
+      db.doc(`progression/${e.uid}`).get(),
+    ]);
+    if (consentement.data()?.retroactionIag !== true) continue;
+    const groupe = autorisation.data()?.groupe;
+    if (autorisation.data()?.role !== "etudiant" || typeof groupe !== "string") continue;
+    const lot = db.batch();
+    // La fiche (courriel) permet aux enseignants du groupe de lire les exercices (firestore.rules, enseigneA).
+    if (!fiche.exists) lot.set(fiche.ref, { courriel: e.courriel, majLe: FieldValue.serverTimestamp() });
+    for (const x of exercices) {
+      lot.set(
+        db.doc(`progression/${e.uid}/exercices/${x.id}`),
+        { rencontre: x.rencontre, recuSha: message.sha, recuLe: FieldValue.serverTimestamp(), recuCommitLe: commitLe, majLe: FieldValue.serverTimestamp() },
+        { merge: true },
+      );
+    }
+    await lot.commit();
+    await db.doc(`suiviGroupes/${groupe}`).set(
+      { etudiants: { [e.uid]: { majLe: FieldValue.serverTimestamp(), depot: message.depot } }, majLe: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
+    marques += exercices.length;
+  }
+  return marques;
+}
+
 async function publier(message, attributs) {
   const { pubsub } = charger();
   const donnees = Buffer.from(JSON.stringify(message));
@@ -158,7 +208,14 @@ const relaisGithub = onRequest(
         fichiers,
       };
       const id = await publier(message, { delivery_id: livraison, depot: depot.full_name });
-      logger.info("Push publié", { depot: depot.full_name, livraison, messageId: id, fichiers: fichiers.length });
+      // « En correction » dès le push (après la publication : sans message, rien ne viendrait retirer la marque).
+      let marques = 0;
+      try {
+        marques = await marquerRecus(message);
+      } catch (erreur) {
+        logger.warn("Marque « reçu » non écrite", { depot: depot.full_name, livraison, erreur: String(erreur) });
+      }
+      logger.info("Push publié", { depot: depot.full_name, livraison, messageId: id, fichiers: fichiers.length, marques });
       res.status(202).send();
     } catch (erreur) {
       // 500 : la livraison apparaît en échec dans GitHub (Recent Deliveries) et peut être renvoyée.
@@ -168,4 +225,4 @@ const relaisGithub = onRequest(
   },
 );
 
-module.exports = { relaisGithub, fichiersPython, signatureValide };
+module.exports = { relaisGithub, fichiersPython, signatureValide, exerciceDuFichier };

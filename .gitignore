@@ -17,3 +17,5 @@ serveur-correction/__pycache__/
 serveur-correction/.venv/
 serveur-correction/*.pyc
 serveur-correction/*.log
+# Comptes de test (logins GitHub personnels) : voir outils/comptes-test.exemple.csv
+outils/comptes-test.csv

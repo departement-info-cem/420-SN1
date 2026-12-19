@@ -13,6 +13,8 @@ import {
   libelleExecution,
   lignesNumerotees,
   nouvelleVersionEnCorrection,
+  nouvellesVersions,
+  texteNouvellesVersions,
   peutComparer,
   statutDe,
   pourcentParfaits,
@@ -21,7 +23,19 @@ import {
   rencontresDe,
 } from "./calculs.ts";
 import { normaliserExercice } from "./normaliser.ts";
-import { identifiant, libelleEtudiant, lignesGroupe, matriceRencontre, totalGroupe, totalRencontre } from "./groupe.ts";
+import {
+  comptesEtudiants,
+  correspond,
+  depotCourt,
+  identifiant,
+  libelleEtudiant,
+  lignesGroupe,
+  matriceRencontre,
+  nomCourtExercice,
+  pourcentsParExercice,
+  totalGroupe,
+  totalRencontre,
+} from "./groupe.ts";
 
 const catalogue = [
   { id: "r02_a", rencontre: 2, titre: "A", notions: [{ id: "f-strings", label: "f-strings" }] },
@@ -153,6 +167,25 @@ test("remarquesEnAttente", () => {
   assert.equal(remarquesEnAttente(exercices), 2);
 });
 
+test("normaliserExercice : marque « reçu » du relais → « En correction » dès le push", () => {
+  const t = 1_800_000_000_000;
+  const ts = (ms) => ({ toMillis: () => ms });
+  // Document créé par la seule marque (premier envoi) : En correction, avec consentement seulement.
+  const marque = normaliserExercice({ rencontre: 2, recuSha: "abc", recuLe: ts(t - 60_000) }, t);
+  assert.ok(marque);
+  assert.equal(marque.iagEnAttente, true);
+  assert.equal(statutDe(marque), "en-correction");
+  assert.equal(statutDe(marque, false), "remis");
+  // Nouvelle version d'un exercice déjà corrigé : le statut reste, « nouvelle version en correction ».
+  const nouvelle = normaliserExercice({ rencontre: 2, statut: "parfait", commitSha: "old", recuSha: "abc", recuLe: ts(t), notions: [], remarqueEtat: "aucune" }, t);
+  assert.equal(statutDe(nouvelle), "parfait");
+  assert.equal(nouvelleVersionEnCorrection(nouvelle), true);
+  // Marque du commit déjà corrigé, marque expirée (7 jours), ou document sans marque ni statut : rien.
+  assert.equal(normaliserExercice({ rencontre: 2, statut: "parfait", commitSha: "abc", recuSha: "abc", recuLe: ts(t), notions: [], remarqueEtat: "aucune" }, t).iagEnAttente, false);
+  assert.equal(normaliserExercice({ rencontre: 2, recuSha: "abc", recuLe: ts(t - 8 * 24 * 3600 * 1000) }, t), null);
+  assert.equal(normaliserExercice({ rencontre: 2, majLe: ts(t) }, t), null);
+});
+
 test("normaliserExercice : document conforme", () => {
   const n = normaliserExercice({
     rencontre: 5,
@@ -222,6 +255,11 @@ test("statutDe : non commencé, statut IAG, en correction, remis; consentement r
   assert.equal(statutDe(doc(undefined, { iagEnAttente: true }), false), "remis");
   assert.equal(nouvelleVersionEnCorrection(doc("parfait", { iagEnAttente: true })), true);
   assert.equal(nouvelleVersionEnCorrection(doc("parfait")), false);
+  const avecNouvelle = new Map([["r05_cible", doc("parfait", { iagEnAttente: true })], ["r05_devine", doc("erreur")]]);
+  assert.equal(nouvellesVersions(catalogue, avecNouvelle), 1);
+  assert.equal(nouvellesVersions(catalogue, avecNouvelle, false), 0);
+  assert.equal(texteNouvellesVersions(1), "1 nouvelle version en correction");
+  assert.equal(texteNouvellesVersions(3), "3 nouvelles versions en correction");
   assert.equal(libelleExecution(doc(undefined, { execution: { etat: "saisie" } })), "s'exécute (attend une saisie)");
   assert.equal(libelleExecution(doc("parfait")), null);
 });
@@ -314,9 +352,53 @@ test("matriceRencontre : statuts et remarques en attente", () => {
   const etudiants = [etudiant("1@x.ca", [["r05_cible", doc("a-ameliorer", { remarqueEtat: "en-attente" })]])];
   const m = matriceRencontre(catalogue, etudiants, 5);
   assert.deepEqual(m.exercices.map((e) => e.id), ["r05_cible", "r05_devine", "r05_stats"]);
-  assert.deepEqual(m.lignes[0].cellules, [
+  assert.deepEqual(m.lignes[0].cellules.map(({ statut, enAttente }) => ({ statut, enAttente })), [
     { statut: "a-ameliorer", enAttente: true },
     { statut: "non-commence", enAttente: false },
     { statut: "non-commence", enAttente: false },
   ]);
+  assert.ok(m.lignes[0].cellules[0].doc);
+  assert.equal(m.lignes[0].cellules[0].nouvelleVersion, false);
+  const enCours = matriceRencontre(catalogue, [etudiant("1@x.ca", [["r05_cible", doc("parfait", { iagEnAttente: true })]])], 5);
+  assert.equal(enCours.lignes[0].cellules[0].statut, "parfait");
+  assert.equal(enCours.lignes[0].cellules[0].nouvelleVersion, true);
+  assert.equal(m.lignes[0].comptes["a-ameliorer"], 1);
+  assert.equal(m.lignes[0].comptes.total, 3);
+});
+
+test("suivi : sans consentement (refus ou décision retirée), aucun statut IAG n'est montré à l'enseignant", () => {
+  const exercices = [["r05_cible", doc("parfait", { remarqueEtat: "en-attente" })]];
+  for (const iag of [false, null]) {
+    const m = matriceRencontre(catalogue, [etudiant("1@x.ca", exercices, { iag })], 5);
+    assert.deepEqual({ statut: m.lignes[0].cellules[0].statut, enAttente: m.lignes[0].cellules[0].enAttente }, { statut: "remis", enAttente: false });
+    assert.equal(lignesGroupe(catalogue, [etudiant("1@x.ca", exercices, { iag })])[0].global.parfait, 0);
+  }
+  // Consentement non lu (undefined) ou accepté : le statut écrit par le serveur (seulement avec consentement) est montré.
+  for (const iag of [undefined, true]) {
+    assert.equal(matriceRencontre(catalogue, [etudiant("1@x.ca", exercices, { iag })], 5).lignes[0].cellules[0].statut, "parfait");
+  }
+});
+
+test("suivi : tris, recherche, noms courts, pourcentages par exercice", () => {
+  const etudiants = [
+    etudiant("b@x.ca", [["r05_cible", doc("erreur")], ["r05_devine", doc("erreur")]], { surnom: "Béluga", depot: "org/exercices-bel" }),
+    etudiant("a@x.ca", [["r05_cible", doc("parfait")]], { surnom: "Aigle" }),
+    etudiant("c@x.ca", [], { surnom: "Castor" }),
+  ];
+  assert.deepEqual(lignesGroupe(catalogue, etudiants, "erreurs").map((l) => l.etudiant.surnom), ["Béluga", "Aigle", "Castor"]);
+  assert.deepEqual(lignesGroupe(catalogue, etudiants, "parfaits").map((l) => l.etudiant.surnom), ["Béluga", "Castor", "Aigle"]);
+  assert.ok(correspond(etudiants[0], "BELUGA"));
+  assert.ok(correspond(etudiants[0], "exercices-bel"));
+  assert.ok(correspond(etudiants[1], "a@x"));
+  assert.ok(!correspond(etudiants[2], "bel"));
+  assert.ok(correspond(etudiants[2], "  "));
+  assert.equal(depotCourt("org/exercices-bel"), "exercices-bel");
+  assert.equal(depotCourt(undefined), undefined);
+  assert.equal(nomCourtExercice("r05_liste_aleatoire_boucle"), "liste aleatoire boucle");
+  const m = matriceRencontre(catalogue, etudiants, 5);
+  assert.deepEqual(pourcentsParExercice(m.lignes, m.exercices.length), [33, 0, 0]);
+  const c = comptesEtudiants(catalogue, etudiants);
+  assert.equal(c.total, 12);
+  assert.equal(c.erreur, 2);
+  assert.equal(c.parfait, 1);
 });

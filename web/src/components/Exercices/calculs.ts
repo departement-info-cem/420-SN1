@@ -50,9 +50,23 @@ export function statutDe(doc: ExerciceDoc | undefined, iagAutorise = true): Stat
   return "remis";
 }
 
-/** Un statut connu attend une nouvelle rétroaction (nouvelle version remise pendant que Qwen était injoignable). */
+/**
+ * Un exercice déjà corrigé dont une nouvelle version attend sa correction (reçue au push, ou Qwen injoignable) : l'ancien
+ * statut reste affiché (il est vrai pour la dernière version corrigée), avec une pastille bleue « Nouvelle version en
+ * correction ».
+ */
 export function nouvelleVersionEnCorrection(doc: ExerciceDoc | undefined, iagAutorise = true): boolean {
   return iagAutorise && !!doc?.statut && doc.iagEnAttente;
+}
+
+/** Nombre d'exercices déjà corrigés dont une nouvelle version attend sa correction (pastille bleue). */
+export function nouvellesVersions(catalogue: readonly ExerciceCatalogue[], exercices: Exercices, iagAutorise = true): number {
+  return catalogue.filter((exo) => nouvelleVersionEnCorrection(exercices.get(exo.id), iagAutorise)).length;
+}
+
+/** « 1 nouvelle version en correction », « 2 nouvelles versions en correction ». */
+export function texteNouvellesVersions(n: number): string {
+  return n > 1 ? `${n} nouvelles versions en correction` : `${n} nouvelle version en correction`;
 }
 
 /** Texte de l'exécution à afficher avec « Remis », ou null s'il n'est pas connu. */

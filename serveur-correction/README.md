@@ -10,8 +10,12 @@ Programme Python qui tourne sur chacun des 3 serveurs. Il écoute l'abonnement P
    `a-ameliorer`, `erreur`), les lignes à revoir, les verdicts des notions et une remarque. Règle mécanique : un
    programme qui plante ou dépasse le délai est toujours `erreur`. Sans consentement, **rien n'est exécuté ni envoyé à
    Qwen**, et le code n'est pas conservé : l'exercice est seulement « Remis », sans vérification;
-4. écrit `progression/{uid}/exercices/{id}` (statut, `execution`, `retroactionLe`, `lignes`, …) et, avec Qwen,
-   `progression/{uid}/brouillons/{id}` (texte en attente de validation par l'enseignant).
+4. écrit `progression/{uid}/exercices/{id}` (statut, `execution`, `retroactionLe`, `majLe`, `lignes`, …) et, avec Qwen,
+   `progression/{uid}/brouillons/{id}` (texte en attente de validation par l'enseignant);
+5. met à jour l'index du suivi des enseignants `suiviGroupes/{groupe}` (`etudiants.{uid}` : date et dépôt GitHub). Le
+   site lit ce seul petit document pour savoir qui a changé, puis ne télécharge que les exercices modifiés
+   (`majLe` > dernière date vue) : sans changement, rien n'est retéléchargé. Tout autre programme qui modifie un
+   exercice (ex. la validation d'une rétroaction) doit aussi mettre à jour `majLe` et cet index.
 
 Pour les statuts `parfait` et `a-ameliorer` seulement, la **solution possible** est copiée dans `solutionPossible`
 depuis le dépôt privé `departement-info-cem/420-SN1-prof` (`exercices/code_solution`, fichier du même nom que celui de

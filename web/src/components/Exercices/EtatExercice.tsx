@@ -13,6 +13,8 @@ import {
   libelleExecution,
   lectureNotions,
   nouvelleVersionEnCorrection,
+  nouvellesVersions,
+  texteNouvellesVersions,
   peutComparer,
   remarqueVisible,
   statutDe,
@@ -78,6 +80,7 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
   const deLaRencontre = exercicesDeRencontre(catalogue, exo.rencontre);
   const premier = deLaRencontre[0]?.id === exerciceId;
   const comptes = compter(deLaRencontre, exercices, iagAutorise);
+  const enCours = nouvellesVersions(deLaRencontre, exercices, iagAutorise);
 
   return (
     <>
@@ -85,7 +88,14 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
         <div className={clsx(styles.carte, styles.resume)} aria-busy={chargement}>
           <div className={styles.resumeEntete}>
             <TitrePourcent comptes={comptes} iag={iagAutorise} />
-            <span className={styles.note}>Rencontre {exo.rencontre}</span>
+            <span className={styles.note}>
+              {enCours > 0 && (
+                <span className={clsx(styles.badge, styles.badgeCorrection, styles.badgeResume)}>
+                  <span aria-hidden="true">⏳</span> {texteNouvellesVersions(enCours)}
+                </span>
+              )}
+              Rencontre {exo.rencontre}
+            </span>
           </div>
           <BarreProgression comptes={comptes} iag={iagAutorise} />
           <LegendeStatuts comptes={comptes} iag={iagAutorise} />
@@ -104,7 +114,11 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
               {doc?.execution?.ligne ? ` (ligne ${doc.execution.ligne})` : ""}
             </span>
           )}
-          {nouvelleVersionEnCorrection(doc, iagAutorise) && <span className={styles.execution}>⏳ nouvelle version en correction</span>}
+          {nouvelleVersionEnCorrection(doc, iagAutorise) && (
+            <span className={clsx(styles.badge, styles.badgeCorrection)} title="Ta nouvelle version est reçue : le statut affiché est celui de la version précédente.">
+              <span aria-hidden="true">⏳</span> Nouvelle version en correction
+            </span>
+          )}
           <span className={styles.espace} />
           {comparable && (
             <button type="button" className={styles.lien} onClick={() => setComparaison(true)}>

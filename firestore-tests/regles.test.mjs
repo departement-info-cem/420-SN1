@@ -21,6 +21,8 @@
  *   avec les règles désactivées). EXIGENCE : l'étudiant lit les siens et peut les supprimer (loi 25), mais ne
  *   s'attribue jamais un statut; seuls les enseignants du groupe les lisent. Un enseignant retrouve le uid d'un étudiant
  *   de son groupe par une requête filtrée sur le courriel de la fiche progression/{uid}, jamais en listant tout.
+ * - suiviGroupes/{groupe} (index du suivi des exercices, écrans enseignant 8 et 9) : ÉCRIT PAR LE SERVEUR SEULEMENT;
+ *   lu (get) par les enseignants qui ont ce groupe dans leur liste « groupes », par personne d'autre; jamais listé.
  * - consentements/{uid} (consentement à l'IAG, ../web/src/components/Consentement) : l'étudiant le crée, le retire
  *   (retroactionIag à false) et le supprime; seuls les enseignants de son groupe le lisent.
  * - journalisation/{auto} (journal des actions, ex. consultation d'une solution guidée, ../web/src/components/SolutionsGuidees) :
@@ -146,10 +148,19 @@ async function initialiser() {
         details: { rencontre: 2, solution: "r02-question-de-gravite" },
       });
     await setDoc(doc(db, "consentements", etudiantA.uid), { courriel: etudiantA.courriel, version: 1, retroactionIag: true, decideLe: t, majLe: t });
+    // Index du suivi des exercices (serveur-correction/correcteur.py, signaler_suivi).
+    await setDoc(doc(db, "suiviGroupes", "1010"), { etudiants: { [etudiantA.uid]: { majLe: t, depot: "org/exercices-a" } }, majLe: t });
+    await setDoc(doc(db, "suiviGroupes", "2020"), { etudiants: { [etudiantAutreGroupe.uid]: { majLe: t, depot: "org/exercices-c" } }, majLe: t });
     await evenement(etudiantA, "evenement-a");
     await evenement(etudiantAutreGroupe, "evenement-c");
   });
 }
+
+/**
+ * Heure fournie par le client, forcément différente de request.time : avec Timestamp.now(), l'émulateur local reçoit
+ * parfois la requête dans la même milliseconde, et le refus attendu devient un succès (test instable).
+ */
+const heureClient = () => Timestamp.fromMillis(Date.now() - 60_000);
 
 /** Firestore vu par cette personne (jeton avec la revendication « courriel », comme après la fonction de blocage). */
 const db = (p) => env.authenticatedContext(p.uid, { courriel: p.courriel }).firestore();
@@ -218,7 +229,7 @@ groupe(
 await casForme("courriel d'un étudiant d'un autre groupe (s'y rattacher)", (f) => ({ ...f, courriel: etudiantAutreGroupe.courriel }));
 await casForme("champ supplémentaire (ex. groupe)", (f) => ({ ...f, groupe: "2020" }));
 await casForme("courriel manquant", ({ courriel, ...f }) => f);
-await casForme("majLe fourni par le client (doit être l'heure du serveur)", (f) => ({ ...f, majLe: Timestamp.now() }));
+await casForme("majLe fourni par le client (doit être l'heure du serveur)", (f) => ({ ...f, majLe: heureClient() }));
 await casForme("version 2", (f) => ({ ...f, version: 2 }));
 await casForme("51 sections (maximum 50, comme stockage.ts)", (f) => ({ ...f, sections: Array.from({ length: 51 }, (_, i) => ({ id: `s${i}` })) }));
 await cas("50 sections (borne permise)", PERMIS, () =>
@@ -328,7 +339,7 @@ await cas("donnees de 100 000 caractères (borne permise)", PERMIS, () =>
   setDoc(exerciceDe(db(etudiantA), etudiantA), exerciceValide({ donnees: "x".repeat(100000) })));
 await casFormeExercice("champ supplémentaire (ex. courriel)", (e) => ({ ...e, courriel: etudiantA.courriel }));
 await casFormeExercice("version 2", (e) => ({ ...e, version: 2 }));
-await casFormeExercice("majLe fourni par le client", (e) => ({ ...e, majLe: Timestamp.now() }));
+await casFormeExercice("majLe fourni par le client", (e) => ({ ...e, majLe: heureClient() }));
 await casFormeExercice("modifieLe décimal", (e) => ({ ...e, modifieLe: 1.5 }));
 
 groupe("Progression : autres étudiants", "personne d'autre que le propriétaire et les enseignants de son groupe");
@@ -650,6 +661,50 @@ await cas("B (étudiant) cherche la fiche de A par son courriel", REFUSE, async 
   return getDocs(ficheParCourriel(db(etudiantB), etudiantA));
 });
 
+groupe("Exercices : delta du suivi", "un enseignant du groupe ne télécharge que les exercices modifiés depuis une date");
+const exercicesModifiesDepuis = (vu, p) =>
+  query(exercicesServeurDe(vu, p), where("majLe", ">", Timestamp.fromMillis(Date.now() - 3600_000)));
+await cas("prof 1010 liste les exercices de A modifiés depuis une date", PERMIS, () => getDocs(exercicesModifiesDepuis(db(profGroupe1010), etudiantA)));
+await cas("prof 1010 liste les exercices modifiés d'un étudiant du groupe 2020", REFUSE, async () => {
+  await assertSucceeds(getDocs(exercicesModifiesDepuis(db(profGroupe2020), etudiantAutreGroupe))); // témoin
+  return getDocs(exercicesModifiesDepuis(db(profGroupe1010), etudiantAutreGroupe));
+});
+
+// ── suiviGroupes (index du suivi des exercices) ───────────────────────────────
+
+const suiviDe = (vu, g) => doc(vu, "suiviGroupes", g);
+groupe("Index du suivi des exercices", "lu par les enseignants du groupe seulement; écrit par le serveur seulement");
+await cas("prof 1010 lit l'index du groupe 1010", PERMIS, () => getDoc(suiviDe(db(profGroupe1010), "1010")));
+await cas("prof 1010 lit l'index du groupe 2020", REFUSE, async () => {
+  await assertSucceeds(getDoc(suiviDe(db(profGroupe2020), "2020"))); // témoin
+  return getDoc(suiviDe(db(profGroupe1010), "2020"));
+});
+await cas("prof à l'ancien format (groupe 1010, sans « groupes ») lit l'index du groupe 1010", REFUSE, async () => {
+  await assertSucceeds(getDoc(suiviDe(db(profGroupe1010), "1010"))); // témoin
+  return getDoc(suiviDe(db(profAncienFormat), "1010"));
+});
+await cas("A (étudiant du groupe 1010) lit l'index de son groupe", REFUSE, async () => {
+  await assertSucceeds(getDoc(suiviDe(db(profGroupe1010), "1010"))); // témoin
+  return getDoc(suiviDe(db(etudiantA), "1010"));
+});
+await cas("visiteur anonyme lit l'index du groupe 1010", REFUSE, async () => {
+  await assertSucceeds(getDoc(suiviDe(db(profGroupe1010), "1010"))); // témoin
+  return getDoc(suiviDe(env.unauthenticatedContext().firestore(), "1010"));
+});
+await cas("prof 1010 liste tous les index", REFUSE, async () => {
+  await assertSucceeds(getDoc(suiviDe(db(profGroupe1010), "1010"))); // témoin
+  return getDocs(collection(db(profGroupe1010), "suiviGroupes"));
+});
+await cas("prof 1010 modifie l'index du groupe 1010", REFUSE, async () => {
+  await assertSucceeds(getDoc(suiviDe(db(profGroupe1010), "1010"))); // témoin
+  return updateDoc(suiviDe(db(profGroupe1010), "1010"), { majLe: serverTimestamp() });
+});
+await cas("prof 1010 crée l'index du groupe 3030", REFUSE, () => setDoc(suiviDe(db(profGroupe1010), "3030"), { etudiants: {}, majLe: serverTimestamp() }));
+await cas("A modifie l'index de son groupe", REFUSE, async () => {
+  await assertSucceeds(getDoc(suiviDe(db(profGroupe1010), "1010"))); // témoin
+  return setDoc(suiviDe(db(etudiantA), "1010"), { etudiants: {}, majLe: serverTimestamp() }, { merge: true });
+});
+
 // ── brouillons (rétroaction de l'IAG en attente de validation) ─────────────────
 
 const brouillonDe = (vu, p, id = "r05_cible") => doc(vu, "progression", p.uid, "brouillons", id);
@@ -750,8 +805,8 @@ await casFormeConsentement("champ supplémentaire (ex. groupe)", (c) => ({ ...c,
 await casFormeConsentement("retroactionIag en texte", (c) => ({ ...c, retroactionIag: "oui" }));
 await casFormeConsentement("retroactionIag manquant", ({ retroactionIag, ...c }) => c);
 await casFormeConsentement("version 2", (c) => ({ ...c, version: 2 }));
-await casFormeConsentement("decideLe fourni par le client (doit être l'heure du serveur)", (c) => ({ ...c, decideLe: Timestamp.now() }));
-await casFormeConsentement("majLe fourni par le client", (c) => ({ ...c, majLe: Timestamp.now() }));
+await casFormeConsentement("decideLe fourni par le client (doit être l'heure du serveur)", (c) => ({ ...c, decideLe: heureClient() }));
+await casFormeConsentement("majLe fourni par le client", (c) => ({ ...c, majLe: heureClient() }));
 
 groupe("Consentements : autres personnes", "seuls les enseignants du groupe de l'étudiant le lisent, en lecture seule");
 await cas("prof 1010 lit le consentement de A", PERMIS, () => getDoc(consentementDe(db(profGroupe1010), etudiantA)));
@@ -785,7 +840,7 @@ await cas("étudiant retiré de la liste enregistre un consentement", REFUSE, as
 });
 await cas("étudiant retiré de la liste supprime son consentement (loi 25)", PERMIS, async () => {
   await env.withSecurityRulesDisabled((ctx) =>
-    setDoc(doc(ctx.firestore(), "consentements", etudiantRetire.uid), { courriel: etudiantRetire.courriel, version: 1, retroactionIag: true, decideLe: Timestamp.now(), majLe: Timestamp.now() }));
+    setDoc(doc(ctx.firestore(), "consentements", etudiantRetire.uid), { courriel: etudiantRetire.courriel, version: 1, retroactionIag: true, decideLe: Timestamp.now(), majLe: heureClient() }));
   return deleteDoc(consentementDe(db(etudiantRetire), etudiantRetire));
 });
 
@@ -876,6 +931,17 @@ await cas("un enseignant ajoute un étudiant sans groupe", REFUSE, () =>
 await cas("un enseignant ajoute un étudiant avec une liste groupes", REFUSE, () =>
   setDoc(autorisation("nouvel.etudiant@cegepmontpetit.ca"), { role: "etudiant", groupe: "1010", groupes: ["2020"], ajouteLe: serverTimestamp() }));
 await cas("A change son propre groupe", REFUSE, () => updateDoc(doc(db(etudiantA), "autorisations", etudiantA.courriel), { groupe: "2020" }));
+
+// ── comptesTest (alias de test, fonction de blocage seulement) ──────────────────
+
+groupe("Comptes de test", "aucun client ne lit ni n'écrit les alias : sinon n'importe qui prendrait l'identité d'un autre");
+const aliasTest = (vu) => doc(vu, "comptesTest", "123456");
+const aliasValide = { courriel: "zz-test-01@cegepmontpetit.ca", login: "prof-test-1" };
+await cas("prof 1010 lit un alias de test", REFUSE, () => getDoc(aliasTest(db(profGroupe1010))));
+await cas("prof 1010 crée un alias de test", REFUSE, () => setDoc(aliasTest(db(profGroupe1010)), aliasValide));
+await cas("A crée un alias de test", REFUSE, () => setDoc(aliasTest(db(etudiantA)), aliasValide));
+await cas("A liste les alias de test", REFUSE, () => getDocs(collection(db(etudiantA), "comptesTest")));
+await cas("visiteur anonyme crée un alias de test", REFUSE, () => setDoc(aliasTest(env.unauthenticatedContext().firestore()), aliasValide));
 
 // ── profils (non-régression seulement) ────────────────────────────────────────
 

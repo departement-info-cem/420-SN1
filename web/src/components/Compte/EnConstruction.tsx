@@ -3,7 +3,7 @@ import { useCompte } from "./CompteContext";
 import CarteProfil from "./CarteProfil";
 import LienSolutions from "../SolutionsGuidees/LienSolutions";
 import LienRetroactions from "../Retroactions/LienRetroactions";
-import Link from "@docusaurus/Link";
+import LienSuiviExercices from "../Exercices/LienSuiviExercices";
 import LienConsentement from "../Consentement/LienConsentement";
 import styles from "./styles.module.css";
 
@@ -19,12 +19,8 @@ export default function EnConstruction(): JSX.Element {
   return (
     <div className={enseignant ? styles.pageEtroite : styles.page}>
       {!enseignant && <CarteProfil />}
+      {enseignant && <LienSuiviExercices />}
       {enseignant && <LienRetroactions />}
-      {enseignant && (
-        <p className={styles.sousTexte}>
-          <Link to="/mon-espace/suivi-exercices">Suivi des exercices de mes groupes</Link>
-        </p>
-      )}
       <LienSolutions />
       {!enseignant && (
         <p className={styles.sousTexte}>

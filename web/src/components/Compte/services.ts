@@ -21,6 +21,7 @@ import {
   getDoc,
   deleteDoc,
   getDocs,
+  getDocsFromCache,
   getCountFromServer,
   getFirestore,
   initializeFirestore,
@@ -55,11 +56,13 @@ void setPersistence(auth, browserLocalPersistence);
  * Cache Firestore persistant (IndexedDB) partagé entre les onglets : les lectures répétées
  * pendant une session sont servies depuis le disque au lieu de consommer le quota Firestore.
  * Si IndexedDB n'est pas disponible (navigation privée, quota), on retombe sur le cache en mémoire.
+ * 100 Mo : le suivi des enseignants (écrans 8 et 9) garde tous les exercices de leurs groupes sur le disque; au-delà,
+ * Firestore évince les plus anciens et le suivi le détecte (nombre de documents) puis les relit.
  */
 function creerFirestore() {
   try {
     return initializeFirestore(app, {
-      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+      localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager(), cacheSizeBytes: 100 * 1024 * 1024 }),
     });
   } catch (erreur) {
     console.warn("Cache persistant indisponible, cache en mémoire :", erreur);
@@ -434,6 +437,80 @@ export async function lireExercicesEtudiant(uid: string): Promise<Map<string, Ex
   return exercicesDe(snap.docs);
 }
 
+// ── Suivi des exercices par les enseignants (écrans 8 et 9, src/components/Exercices/suiviDonnees.ts) ──────────
+
+function millisDe(valeur: unknown): number {
+  const v = valeur as { toMillis?: () => number } | null | undefined;
+  return typeof v?.toMillis === "function" ? v.toMillis() : 0;
+}
+
+/** Entrée de l'index suiviGroupes/{groupe} : date du dernier exercice écrit (ms) et dépôt GitHub de l'étudiant. */
+export interface EntreeSuivi {
+  majLe: number;
+  depot?: string;
+}
+
+/**
+ * Suit l'index du suivi d'un groupe (un seul petit document, écrit par le serveur après chaque exercice) : il dit QUELS
+ * étudiants ont changé et quand. Une écoute coûte une lecture à l'ouverture (souvent servie par le cache si l'écoute
+ * a été reprise depuis moins de 30 minutes), puis une par changement. Index absent : Map vide.
+ */
+export function ecouterSuiviGroupe(
+  groupe: string,
+  rappel: (index: Map<string, EntreeSuivi>) => void,
+  erreur: (erreur: unknown) => void,
+): () => void {
+  return onSnapshot(
+    doc(db, "suiviGroupes", groupe),
+    (snap) => {
+      const index = new Map<string, EntreeSuivi>();
+      const etudiants = (snap.exists() ? snap.data().etudiants : null) as Record<string, Record<string, unknown>> | null;
+      if (etudiants && typeof etudiants === "object") {
+        for (const [uid, e] of Object.entries(etudiants)) {
+          if (!e || typeof e !== "object") continue;
+          index.set(uid, { majLe: millisDe(e.majLe), ...(typeof e.depot === "string" ? { depot: e.depot } : {}) });
+        }
+      }
+      rappel(index);
+    },
+    erreur,
+  );
+}
+
+/** Exercices lus pour le suivi : documents valides, nombre de documents bruts, plus grande date majLe vue (ms). */
+export interface LotExercices {
+  exercices: Map<string, ExerciceDoc>;
+  /** Identifiants de TOUS les documents lus (valides ou non) : sert à vérifier que le cache est complet. */
+  ids: string[];
+  vu: number;
+}
+
+function lotDe(docs: { id: string; data: () => Record<string, unknown> }[]): LotExercices {
+  let vu = 0;
+  for (const d of docs) vu = Math.max(vu, millisDe(d.data().majLe));
+  return { exercices: exercicesDe(docs), ids: docs.map((d) => d.id), vu };
+}
+
+/**
+ * Exercices d'un étudiant pour le suivi. `depuis` null : lecture complète (première visite); sinon SEULEMENT les
+ * documents modifiés après cette date (majLe, écrit par le serveur) : une lecture par document changé.
+ * Les documents lus restent dans le cache IndexedDB (lireExercicesEnCache).
+ */
+export async function lireExercicesSuivi(uid: string, depuis: number | null): Promise<LotExercices> {
+  const exercices = collection(db, "progression", uid, "exercices");
+  const snap = await getDocs(depuis === null ? exercices : query(exercices, where("majLe", ">", Timestamp.fromMillis(depuis))));
+  return lotDe(snap.docs);
+}
+
+/** Exercices d'un étudiant tels qu'ils sont dans le cache IndexedDB : aucune lecture Firestore. null : cache illisible. */
+export async function lireExercicesEnCache(uid: string): Promise<LotExercices | null> {
+  try {
+    return lotDe((await getDocsFromCache(collection(db, "progression", uid, "exercices"))).docs);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * uid d'un étudiant à partir de son courriel (fiche progression/{uid}, écrite à sa première sauvegarde).
  * null : l'étudiant n'a encore rien enregistré. Réservé aux enseignants de son groupe (firestore.rules).
@@ -453,7 +530,7 @@ export interface EtudiantDuGroupe {
 
 /**
  * Étudiants des groupes donnés (autorisations/{courriel}, rôle étudiant), avec l'uid et le surnom de leur profil
- * quand il existe. Réservé aux enseignants (firestore.rules : lecture de autorisations et profils).
+ * quand il existe (sinon l'uid de leur fiche de progression, sans surnom). Réservé aux enseignants (firestore.rules : lecture de autorisations et profils).
  * Les requêtes sont ciblées par groupe (index composé (role, groupe)) et les profils sont chargés par lots
  * de 30 adresses, au lieu de lire toute la collection autorisations puis toute la collection profils.
  */
@@ -482,6 +559,21 @@ export async function lireEtudiantsDesGroupes(groupes: string[]): Promise<Etudia
       }
     });
   }
+  // Sans profil (avatar et surnom jamais enregistrés), l'uid vient de la fiche progression/{uid} (courriel), écrite par le
+  // relais GitHub ou le correcteur dès le premier exercice remis : une requête par étudiant concerné (filtrée sur le
+  // courriel, seule forme permise par firestore.rules).
+  const sansProfil = courriels.filter((c) => !profilsParCourriel.has(c));
+  const fiches = await Promise.all(
+    sansProfil.map(async (c) => {
+      try {
+        return [c, await trouverUidEtudiant(c)] as const;
+      } catch {
+        return [c, null] as const;
+      }
+    }),
+  );
+  for (const [c, uid] of fiches) if (uid) profilsParCourriel.set(c, { uid });
+
   const etudiants: EtudiantDuGroupe[] = [];
   lots.forEach((lot) => {
     lot.forEach((a) => {
@@ -732,6 +824,20 @@ function ecrireCopieVue(copie: { dernierSync: number; documents: DocumentVue[] }
     window.localStorage.setItem(CLE_VUE_RETROACTIONS, JSON.stringify(copie));
   } catch {
     /* localStorage plein : la copie sera refaite à la prochaine visite */
+  }
+}
+
+/** Efface la copie locale du suivi des exercices (src/components/Exercices/suiviDonnees.ts), à la déconnexion. */
+export function effacerCopieSuivi(): void {
+  try {
+    const aEffacer: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const cle = window.localStorage.key(i);
+      if (cle !== null && cle.startsWith("sn1-suivi-")) aEffacer.push(cle);
+    }
+    for (const cle of aEffacer) window.localStorage.removeItem(cle);
+  } catch {
+    /* rien à faire */
   }
 }
 

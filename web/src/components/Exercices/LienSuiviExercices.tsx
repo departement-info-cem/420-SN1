@@ -1,0 +1,17 @@
+import React, { type JSX } from "react";
+import Link from "@docusaurus/Link";
+import styles from "../Retroactions/styles.module.css";
+
+/** Lien de l'espace enseignant vers le suivi des exercices des groupes (/mon-espace/suivi-exercices, écrans 8 et 9). */
+export default function LienSuiviExercices(): JSX.Element {
+  return (
+    <div className={styles.lien}>
+      <span>
+        <span aria-hidden="true">📊</span> Où en sont tes groupes dans les exercices de programmation.
+      </span>
+      <Link className="button button--primary button--sm" to="/mon-espace/suivi-exercices">
+        Suivi des exercices
+      </Link>
+    </div>
+  );
+}

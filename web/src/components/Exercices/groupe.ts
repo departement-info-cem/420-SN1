@@ -1,16 +1,35 @@
 /**
  * Calculs du suivi d'un groupe (écrans enseignant 8 et 9). Fonctions pures, testées par calculs.test.mjs.
  */
-import { compter, comptesVides, exercicesDeRencontre, rencontresDe, STATUTS, statutDe, type Comptes, type Exercices } from "./calculs";
-import type { ExerciceCatalogue, Statut } from "./types";
+import {
+  compter,
+  comptesVides,
+  exercicesDeRencontre,
+  nouvelleVersionEnCorrection,
+  pourcentParfaits,
+  rencontresDe,
+  STATUTS,
+  statutDe,
+  type Comptes,
+  type Exercices,
+} from "./calculs";
+import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
 
 export interface EtudiantSuivi {
   courriel: string;
+  groupe?: string;
   uid?: string;
   surnom?: string;
+  /** Dépôt GitHub (organisation/nom), connu dès le premier exercice corrigé (index suiviGroupes). */
+  depot?: string;
   exercices: Exercices;
-  /** undefined : non lu (pas de compte ou lecture refusée); null : aucune décision; sinon le choix. */
+  /** undefined : non lu (pas de compte, aucun statut IAG, ou lecture refusée); null : aucune décision; sinon le choix. */
   iag?: boolean | null;
+}
+
+/** Mêmes règles que pour l'étudiant (iagAutoriseDe) : un statut IAG n'est montré qu'avec son consentement. */
+export function iagEtudiant(e: Pick<EtudiantSuivi, "iag">): boolean {
+  return e.iag === undefined || e.iag === true;
 }
 
 /** Identifiant affiché à l'enseignant : la partie du courriel avant « @ » (les noms ne sont pas conservés). */
@@ -22,22 +41,54 @@ export function libelleEtudiant(e: Pick<EtudiantSuivi, "courriel" | "surnom">): 
   return e.surnom ? `${e.surnom} · ${identifiant(e.courriel)}` : identifiant(e.courriel);
 }
 
+/** « org/exercices-camb-dev » → « exercices-camb-dev ». */
+export function depotCourt(depot: string | undefined): string | undefined {
+  return depot ? depot.split("/").pop() : undefined;
+}
+
+/** Nom court d'un exercice pour un en-tête de colonne : « r05_liste_aleatoire_boucle » → « liste aleatoire boucle ». */
+export function nomCourtExercice(id: string): string {
+  return id.replace(/^r\d+_/, "").replace(/_/g, " ");
+}
+
+/** Texte sans accents ni majuscules, pour la recherche. */
+function sansAccents(texte: string): string {
+  return texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
+/** L'étudiant correspond-il à la recherche (surnom, identifiant, courriel ou dépôt GitHub)? */
+export function correspond(e: EtudiantSuivi, recherche: string): boolean {
+  const r = sansAccents(recherche.trim());
+  if (!r) return true;
+  return [e.surnom, e.courriel, e.depot].some((t) => t && sansAccents(t).includes(r));
+}
+
 export interface LigneGroupe {
   etudiant: EtudiantSuivi;
   global: Comptes;
   parRencontre: Record<number, Comptes>;
 }
 
-/** Une ligne par étudiant, triée par surnom puis identifiant. */
-export function lignesGroupe(catalogue: readonly ExerciceCatalogue[], etudiants: readonly EtudiantSuivi[]): LigneGroupe[] {
+export type Tri = "nom" | "parfaits" | "erreurs";
+
+function comparerNom(a: EtudiantSuivi, b: EtudiantSuivi): number {
+  return libelleEtudiant(a).localeCompare(libelleEtudiant(b), "fr");
+}
+
+/** Une ligne par étudiant. Tri : nom; % parfaits (les plus en difficulté d'abord); nombre d'erreurs (le plus d'abord). */
+export function lignesGroupe(catalogue: readonly ExerciceCatalogue[], etudiants: readonly EtudiantSuivi[], tri: Tri = "nom"): LigneGroupe[] {
   const rencontres = rencontresDe(catalogue);
-  return [...etudiants]
-    .sort((a, b) => libelleEtudiant(a).localeCompare(libelleEtudiant(b), "fr"))
-    .map((etudiant) => {
-      const parRencontre: Record<number, Comptes> = {};
-      for (const r of rencontres) parRencontre[r] = compter(exercicesDeRencontre(catalogue, r), etudiant.exercices);
-      return { etudiant, global: compter(catalogue, etudiant.exercices), parRencontre };
-    });
+  const lignes = etudiants.map((etudiant) => {
+    const iag = iagEtudiant(etudiant);
+    const parRencontre: Record<number, Comptes> = {};
+    for (const r of rencontres) parRencontre[r] = compter(exercicesDeRencontre(catalogue, r), etudiant.exercices, iag);
+    return { etudiant, global: compter(catalogue, etudiant.exercices, iag), parRencontre };
+  });
+  return lignes.sort((a, b) => {
+    if (tri === "parfaits") return pourcentParfaits(a.global) - pourcentParfaits(b.global) || comparerNom(a.etudiant, b.etudiant);
+    if (tri === "erreurs") return b.global.erreur - a.global.erreur || comparerNom(a.etudiant, b.etudiant);
+    return comparerNom(a.etudiant, b.etudiant);
+  });
 }
 
 function additionner(a: Comptes, b: Comptes): Comptes {
@@ -57,27 +108,59 @@ export function totalRencontre(lignes: readonly LigneGroupe[], rencontre: number
   return lignes.reduce((t, l) => additionner(t, l.parRencontre[rencontre] ?? zero), zero);
 }
 
+/** Comptes d'un ensemble d'étudiants sur tout le catalogue (cartes des groupes de l'écran 8). */
+export function comptesEtudiants(catalogue: readonly ExerciceCatalogue[], etudiants: readonly EtudiantSuivi[]): Comptes {
+  return etudiants.reduce((t, e) => additionner(t, compter(catalogue, e.exercices, iagEtudiant(e))), comptesVides());
+}
+
 export interface CelluleExercice {
   statut: Statut;
   /** Remarque rédigée par l'IAG qui attend la validation de l'enseignant. */
   enAttente: boolean;
+  /** Exercice déjà corrigé dont une nouvelle version attend sa correction (l'ancien statut reste affiché). */
+  nouvelleVersion: boolean;
+  doc?: ExerciceDoc;
 }
 
-/** Matrice de l'écran 9 : pour chaque étudiant, l'état de chaque exercice de la rencontre. */
+export interface LigneMatrice {
+  etudiant: EtudiantSuivi;
+  cellules: CelluleExercice[];
+  comptes: Comptes;
+}
+
+/** Matrice de l'écran 9 : pour chaque étudiant, l'état de chaque exercice de la rencontre, et ses comptes. */
 export function matriceRencontre(
   catalogue: readonly ExerciceCatalogue[],
   etudiants: readonly EtudiantSuivi[],
   rencontre: number,
-): { exercices: ExerciceCatalogue[]; lignes: { etudiant: EtudiantSuivi; cellules: CelluleExercice[] }[] } {
+): { exercices: ExerciceCatalogue[]; lignes: LigneMatrice[] } {
   const exercices = exercicesDeRencontre(catalogue, rencontre);
-  const lignes = [...etudiants]
-    .sort((a, b) => libelleEtudiant(a).localeCompare(libelleEtudiant(b), "fr"))
-    .map((etudiant) => ({
+  const lignes = [...etudiants].sort(comparerNom).map((etudiant) => {
+    const iag = iagEtudiant(etudiant);
+    return {
       etudiant,
       cellules: exercices.map((e) => {
         const doc = etudiant.exercices.get(e.id);
-        return { statut: statutDe(doc), enAttente: doc?.remarqueEtat === "en-attente" };
+        return {
+          statut: statutDe(doc, iag),
+          enAttente: iag && doc?.remarqueEtat === "en-attente",
+          nouvelleVersion: nouvelleVersionEnCorrection(doc, iag),
+          ...(doc ? { doc } : {}),
+        };
       }),
-    }));
+      comptes: compter(exercices, etudiant.exercices, iag),
+    };
+  });
   return { exercices, lignes };
 }
+
+/** % de « parfait » du groupe pour chaque exercice de la matrice (ligne du bas de l'écran 9). */
+export function pourcentsParExercice(lignes: readonly LigneMatrice[], nbExercices: number): number[] {
+  return Array.from({ length: nbExercices }, (_, i) => {
+    const parfaits = lignes.filter((l) => l.cellules[i]?.statut === "parfait").length;
+    return lignes.length ? Math.round((parfaits / lignes.length) * 100) : 0;
+  });
+}
+
+/** Sous ce seuil, l'exercice est signalé « à revoir » pour le groupe (maquette de l'écran 9). */
+export const SEUIL_A_REVOIR = 50;

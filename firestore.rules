@@ -30,6 +30,9 @@ rules_version = '2';
 //     remarque?: string (seulement une fois validée par l'enseignant : jamais de texte non validé dans ce document),
 //     codeEtudiant?: string, solutionPossible?: string,
 //     retroactionLe: timestamp (dernière correction automatisée), commitSha: string, commitLe: timestamp,
+//     majLe: timestamp (toute écriture : le suivi des enseignants ne télécharge que les exercices modifiés depuis),
+//     recuSha?, recuLe?, recuCommitLe? : marque « reçu » écrite par le relais GitHub dès le push (étudiant consentant) :
+//       affichée « En correction » jusqu'à ce que le correcteur la retire (functions/relais-github.js),
 //     iagEnAttente: bool (consentement donné, Qwen injoignable : statut et rétroaction à venir, « en correction »),
 //     lignes: [{ ligne: int, type: « erreur » | « amelioration », source: « execution » | « iag » }] (sans texte) }
 //   Écrit par serveur-correction/correcteur.py. Sans consentement : remis, sans vérification (ni exécution ni code);
@@ -41,6 +44,10 @@ rules_version = '2';
 //     notions: [{ id, etat, justification }], creeLe: timestamp }
 //   Lu (lecture seule) par les enseignants dont la liste « groupes » contient le groupe de l'étudiant;
 //   JAMAIS par l'étudiant (texte non validé). L'étudiant peut le supprimer (loi 25).
+// suiviGroupes/{groupe} : index du suivi des exercices (écrans enseignant 8 et 9, web/src/components/Exercices)
+//   { etudiants: { [uid]: { majLe: timestamp, depot: string } }, majLe: timestamp }
+//   ÉCRIT PAR LE SERVEUR SEULEMENT (correcteur.py, après chaque exercice écrit). Le site lit ce seul document pour savoir
+//   quels étudiants ont changé, puis ne télécharge que leurs exercices modifiés. Lu par les enseignants du groupe.
 // consentements/{uid} : consentement à l'utilisation de l'IAG (web/src/components/Consentement)
 //   { courriel, version: 1, retroactionIag: bool, decideLe: timestamp, majLe: timestamp }
 //   Créé, modifié (retrait compris) et supprimé par l'étudiant; lu par les enseignants de son groupe.
@@ -63,6 +70,9 @@ rules_version = '2';
 //   Les documents importés de l'ancienne base (cem-db) ont « visitorId » au lieu de « uid » : lecture seule.
 // comptesGithub/{githubId} et depots/{repositoryId} : réservés au serveur (functions/relais-github.js), AUCUNE règle :
 //   tout client est refusé (contiennent uid et courriel). Voir l'en-tête de functions/relais-github.js.
+// comptesTest/{githubId} : alias de test « zz-test-NN@cegepmontpetit.ca » d'un compte GitHub sans adresse du Cégep,
+//   lu par la fonction de blocage (functions/index.js), géré par outils/comptes-test.mjs. AUCUNE règle : tout client
+//   est refusé (sinon n'importe qui pourrait s'attribuer l'identité d'un autre).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -240,6 +250,12 @@ service cloud.firestore {
 
         allow delete: if connecte() && uid == request.auth.uid;
       }
+    }
+
+    // Index du suivi : lecture seule par les enseignants qui ont ce groupe dans leur liste « groupes »; aucune écriture
+    // (SDK Admin seulement). Il ne contient que des uid, des dates et des noms de dépôt, déjà lisibles par ces enseignants.
+    match /suiviGroupes/{groupe} {
+      allow get: if enseignant() && groupe in get(cheminAutorisation()).data.get('groupes', []);
     }
 
     // Consentement à l'utilisation de l'IAG : un document par étudiant.

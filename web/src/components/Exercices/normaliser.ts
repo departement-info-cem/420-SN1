@@ -55,16 +55,30 @@ function execution(brut: unknown): ExerciceDoc["execution"] {
 }
 
 /**
+ * Marque « reçu » écrite par le relais GitHub dès le push (functions/relais-github.js), pour un étudiant qui a consenti :
+ * le code est en route vers le correcteur. Ignorée après 7 jours (durée de conservation des messages Pub/Sub) : un
+ * message perdu ne laisse pas l'exercice « En correction » pour toujours. Le correcteur la retire normalement lui-même.
+ */
+export const DUREE_MARQUE_RECU = 7 * 24 * 3600 * 1000;
+
+function marqueRecu(d: Record<string, unknown>, maintenant: number): boolean {
+  if (typeof d.recuSha !== "string" || d.recuSha === d.commitSha) return false;
+  const le = millis(d.recuLe);
+  return le === 0 || maintenant - le < DUREE_MARQUE_RECU;
+}
+
+/**
  * null : document absent ou non conforme (l'exercice est alors affiché comme non commencé).
  * Un document valide a un statut IAG, une rétroaction en attente (« en correction »), ou la marque « remis » (exercice
  * reçu; sans consentement, il n'est pas vérifié).
  */
-export function normaliserExercice(donnees: unknown): ExerciceDoc | null {
+export function normaliserExercice(donnees: unknown, maintenant: number = Date.now()): ExerciceDoc | null {
   const d = donnees as Record<string, unknown> | null;
   if (!d || typeof d !== "object" || typeof d.rencontre !== "number") return null;
   const statut = STATUTS_VALIDES.find((s) => s === d.statut);
   const resultatExecution = execution(d.execution);
-  const iagEnAttente = d.iagEnAttente === true;
+  // « En correction » : rétroaction IAG attendue (Qwen injoignable), ou nouvelle remise reçue, pas encore corrigée.
+  const iagEnAttente = d.iagEnAttente === true || marqueRecu(d, maintenant);
   // « remis » : écrit pour toute remise traitée, y compris sans consentement (ni statut ni exécution).
   if (!statut && !resultatExecution && !iagEnAttente && d.remis !== true) return null;
 

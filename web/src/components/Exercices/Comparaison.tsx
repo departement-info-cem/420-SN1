@@ -3,15 +3,24 @@ import clsx from "clsx";
 import { Highlight } from "prism-react-renderer";
 import { usePrismTheme } from "@docusaurus/theme-common";
 import styles from "./Exercices.module.css";
-import { dateLisible, LIBELLES, libelleExecution, lignesNumerotees, remarqueVisible } from "./calculs";
+import { dateLisible, LIBELLES, libelleExecution, lignesNumerotees, remarqueVisible, statutDe } from "./calculs";
 import { useExercices } from "./ExercicesContext";
-import type { ExerciceCatalogue, ExerciceDoc, LectureNotion, LigneSignalee } from "./types";
+import type { ExerciceCatalogue, ExerciceDoc, LectureNotion, LigneSignalee, Statut } from "./types";
 
 const LIBELLE_NOTION: Record<LectureNotion["etat"], string> = {
   acquise: "Acquise",
   "a-revoir": "À revoir",
   "non-demontree": "Non démontrée",
   "a-venir": "À venir",
+};
+
+const CLASSE_STATUT: Record<Statut, string> = {
+  parfait: styles.badgeParfait,
+  "a-ameliorer": styles.badgeAmeliorer,
+  erreur: styles.badgeErreur,
+  "en-correction": styles.badgeCorrection,
+  remis: styles.badgeRemis,
+  "non-commence": styles.badgeNeutre,
 };
 
 const LIBELLE_LIGNE: Record<LigneSignalee["type"], string> = { erreur: "erreur", amelioration: "amélioration possible" };
@@ -85,6 +94,8 @@ function CodeNumerote({ code, lignes = [], titre }: { code: string; lignes?: Lig
  * La remarque et les justifications n'apparaissent qu'une fois validées par l'enseignant; les notions et la remarque
  * ne sont montrées qu'avec le consentement à la rétroaction IAG. Ouvrir la comparaison est journalisé
  * (consultation-comparaison).
+ * `enseignant` : vue d'un·e enseignant·e (écran 9, « Voir son code et la solution possible ») : textes à la 3e personne,
+ * aucune journalisation (le journal ne concerne que les consultations des étudiants).
  */
 export default function Comparaison({
   exo,
@@ -92,12 +103,14 @@ export default function Comparaison({
   notions,
   iag,
   onClose,
+  enseignant,
 }: {
   exo: ExerciceCatalogue;
   doc: ExerciceDoc;
   notions: LectureNotion[];
   iag: boolean;
   onClose: () => void;
+  enseignant?: { nom: string };
 }): JSX.Element {
   const { journaliserComparaison } = useExercices();
   const fermer = useRef<HTMLButtonElement>(null);
@@ -105,13 +118,14 @@ export default function Comparaison({
   const enAttente = iag && !remarque && doc.remarqueEtat === "en-attente";
   const iagEnPreparation = iag && doc.iagEnAttente;
   const dateStatut = dateLisible(doc.statutLe);
+  const statut = statutDe(doc, iag);
   const execution = libelleExecution(doc);
   const lignesExecution = doc.lignes.filter((l) => l.source === "execution");
   // Lignes de Qwen : seulement avec le consentement (elles sont déjà absentes du document sans consentement).
   const lignes = iag ? doc.lignes : lignesExecution;
 
   useEffect(() => {
-    journaliserComparaison(exo.rencontre, exo.id);
+    if (!enseignant) journaliserComparaison(exo.rencontre, exo.id);
     const precedent = document.activeElement as HTMLElement | null;
     fermer.current?.focus();
     const surTouche = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -129,12 +143,12 @@ export default function Comparaison({
       <div className={styles.dialogue} role="dialog" aria-modal="true" aria-labelledby="titre-comparaison" onClick={(e) => e.stopPropagation()}>
         <div className={styles.dialogueEntete}>
           <div>
-            <h2 id="titre-comparaison">Comparer avec la solution possible : {exo.titre}</h2>
+            <h2 id="titre-comparaison">
+              {enseignant ? `Code de ${enseignant.nom} et solution possible : ${exo.titre}` : `Comparer avec la solution possible : ${exo.titre}`}
+            </h2>
             <div className={styles.meta}>
-              <span className={clsx(styles.badge, doc.statut === "parfait" ? styles.badgeParfait : styles.badgeAmeliorer)}>
-                {LIBELLES[doc.statut ?? "remis"]}
-              </span>
-              <span>Statut établi par IAG</span>
+              <span className={clsx(styles.badge, CLASSE_STATUT[statut])}>{LIBELLES[statut]}</span>
+              {doc.statut && <span>Statut établi par IAG</span>}
               {dateStatut && <span>Dernier changement de statut : {dateStatut}</span>}
               {execution && <span>Exécution : {execution}</span>}
             </div>
@@ -149,18 +163,24 @@ export default function Comparaison({
             <h3 id="titre-remarques">Remarques</h3>
             {remarque && (
               <>
-                <p className={styles.soustitre}>Rétroaction préparée par IAG et validée par ton enseignant</p>
+                <p className={styles.soustitre}>
+                  {enseignant ? "Rétroaction préparée par IAG et validée par un·e enseignant·e" : "Rétroaction préparée par IAG et validée par ton enseignant"}
+                </p>
                 <p className={styles.remarque}>{remarque}</p>
               </>
             )}
             {!remarque && (enAttente || iagEnPreparation) && (
               <>
                 <p className={styles.soustitre}>
-                  {iagEnPreparation
-                    ? "La rétroaction IAG est en préparation : elle s'affichera ici une fois validée par ton enseignant"
-                    : "La rétroaction n'a pas encore été validée par ton enseignant"}
+                  {enseignant
+                    ? iagEnPreparation
+                      ? "La rétroaction IAG est en préparation."
+                      : "Une rétroaction préparée par l'IAG attend la validation d'un·e enseignant·e : l'étudiant·e ne la voit pas encore."
+                    : iagEnPreparation
+                      ? "La rétroaction IAG est en préparation : elle s'affichera ici une fois validée par ton enseignant"
+                      : "La rétroaction n'a pas encore été validée par ton enseignant"}
                 </p>
-                {doc.statut === "a-ameliorer" && (
+                {!enseignant && doc.statut === "a-ameliorer" && (
                   <p className={styles.remarque}>
                     Le statut « À améliorer » est établi automatiquement : il y a une faible chance qu'il s'agisse d'un faux
                     positif, c'est-à-dire que ton code soit en fait correct. Compare avec la solution possible, puis discute-en
@@ -196,13 +216,15 @@ export default function Comparaison({
           </section>
         )}
 
-        <p className={styles.note}>Ta solution peut être différente et quand même bonne. Compare surtout la logique, pas les noms de variables.</p>
+        {!enseignant && (
+          <p className={styles.note}>Ta solution peut être différente et quand même bonne. Compare surtout la logique, pas les noms de variables.</p>
+        )}
 
         <div className={styles.colonnes}>
           <div className={styles.colonne}>
-            <h3>Ta dernière version</h3>
+            <h3>{enseignant ? "Sa dernière version" : "Ta dernière version"}</h3>
             {doc.codeEtudiant ? (
-              <CodeNumerote code={doc.codeEtudiant} lignes={lignes} titre="Ta dernière version" />
+              <CodeNumerote code={doc.codeEtudiant} lignes={lignes} titre={enseignant ? `Dernière version de ${enseignant.nom}` : "Ta dernière version"} />
             ) : (
               <p className={styles.vide}>Aucun code n'a été conservé pour cet exercice.</p>
             )}

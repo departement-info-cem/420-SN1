@@ -114,6 +114,7 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
     services.nettoyerFichesOrphelines(uid);
     services.effacerCopieRetroactions(uid);
     services.effacerCopieVueRetroactions();
+    services.effacerCopieSuivi();
     // Le cache journalier d'autorisation survit à la déconnexion sans cela : un rôle changé
     // en plein journée resterait affiché jusqu'à demain (voir services.ts, lireAutorisation).
     services.oublierCacheAutorisation(courriel);
