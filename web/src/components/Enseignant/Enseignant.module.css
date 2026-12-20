@@ -177,3 +177,30 @@
 .compteTrouve img { border-radius: 50%; flex: none; }
 .compteTrouve small { color: var(--ifm-color-emphasis-700) !important; font-weight: 400 !important; }
 .vide { color: var(--ifm-color-emphasis-500); }
+
+/* ── Administration (écrans 18 et 19) ── */
+.ongletTitre { align-self: center; margin-right: 0.5rem; font-weight: 700; }
+.compteurEchus { display: inline-block; margin-left: 0.4rem; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: #c62828; color: #fff; font-size: 0.75rem; font-weight: 700; text-align: center; }
+.badgeVous, .badgeAdmin { display: inline-block; margin-left: 0.45rem; padding: 0.05rem 0.45rem; border-radius: 4px; font-size: 0.6875rem; font-weight: 700; vertical-align: 1px; }
+.badgeVous { background: var(--ifm-color-emphasis-200); color: var(--ifm-color-emphasis-800); }
+.badgeAdmin { background: color-mix(in srgb, var(--ifm-color-primary) 18%, transparent); color: var(--ifm-color-primary-darkest); }
+[data-theme="dark"] .badgeAdmin { color: var(--ifm-color-primary-lightest); }
+.puces { display: inline-flex; gap: 0.3rem; flex-wrap: wrap; }
+.puce { padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--ifm-color-emphasis-300); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.aucunGroupe { color: #8a5a00; font-weight: 600; }
+[data-theme="dark"] .aucunGroupe { color: #f2c15c; }
+.caseAdmin { flex-direction: row !important; align-items: flex-start; gap: 0.6rem !important; padding: 0.6rem 0.75rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 6px; }
+.caseAdmin input { margin-top: 0.2rem; }
+.caseAdmin span { display: flex; flex-direction: column; gap: 0.2rem; }
+.groupesCases { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.groupesCases legend { font-size: 0.8125rem; font-weight: 700; margin-bottom: 0.4rem; }
+.grilleCases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+.caseGroupe { flex-direction: row !important; align-items: center; gap: 0.4rem !important; padding: 0.35rem 0.5rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 6px; font-weight: 400 !important; font-variant-numeric: tabular-nums; cursor: pointer; }
+.caseGroupeChoisie { border-color: var(--ifm-color-primary); background: color-mix(in srgb, var(--ifm-color-primary) 12%, transparent); }
+.bandeauEchus { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; justify-content: space-between; margin: 0 0 1rem; padding: 0.7rem 0.9rem; border-left: 4px solid #c62828; background: color-mix(in srgb, #c62828 10%, transparent); font-size: 0.875rem; }
+.echu { color: #b3261e; font-weight: 700; }
+[data-theme="dark"] .echu { color: #ff8a80; }
+.titreDanger { margin: 0 0 0.75rem; font-size: 1.3rem; color: #b3261e; outline: none; }
+[data-theme="dark"] .titreDanger { color: #ff8a80; }
+.confirmationSaisie { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.75rem 0; font-size: 0.8125rem; font-weight: 700; }
+.confirmationSaisie input { font: inherit; font-weight: 400; width: 12rem; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid #c62828; background: var(--ifm-background-color); color: inherit; }

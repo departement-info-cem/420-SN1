@@ -1,6 +1,7 @@
 import React, { type JSX } from "react";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
+import { useCompte } from "../Compte/CompteContext";
 import styles from "./Enseignant.module.css";
 
 /** Onglets des outils des enseignant·es (maquettes 8, 9 et 14) : seulement les écrans déjà offerts. */
@@ -11,6 +12,7 @@ const ONGLETS = [
 ] as const;
 
 export default function OngletsEnseignant({ actif }: { actif: (typeof ONGLETS)[number]["cle"] }): JSX.Element {
+  const { admin } = useCompte();
   return (
     <nav className={styles.onglets} aria-label="Outils des enseignant·es">
       <Link to="/mon-espace" className={styles.retour}>
@@ -21,6 +23,14 @@ export default function OngletsEnseignant({ actif }: { actif: (typeof ONGLETS)[n
           {o.libelle}
         </Link>
       ))}
+      {admin && (
+        <>
+          <span className={styles.espace} />
+          <Link to="/mon-espace/administration" className={styles.onglet}>
+            Administration
+          </Link>
+        </>
+      )}
     </nav>
   );
 }

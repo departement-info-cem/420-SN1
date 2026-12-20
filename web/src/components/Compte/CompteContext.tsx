@@ -30,6 +30,8 @@ export interface EtatCompte {
   groupe?: string;
   /** Groupes de l'enseignant (suivi des exercices). */
   groupes?: string[];
+  /** Administrateur (écrans 18 et 19). */
+  admin?: boolean;
   /** null : l'étudiant n'a pas encore créé son profil. */
   profil?: Profil | null;
   horsLigne: boolean;
@@ -90,6 +92,7 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
           role: autorisation.role,
           groupe: autorisation.groupe,
           groupes: autorisation.groupes,
+          admin: autorisation.admin === true,
           profil,
         });
       });

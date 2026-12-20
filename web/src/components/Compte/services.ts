@@ -609,6 +609,76 @@ export async function lireEtudiantsDesGroupes(groupes: string[], depuis: number 
   return etudiants;
 }
 
+// ── Administration (écrans 18 et 19, administrateurs seulement) ───────────────────
+
+export interface Enseignant {
+  courriel: string;
+  nomComplet?: string;
+  groupes: string[];
+  admin: boolean;
+}
+
+/** Enseignants de la liste d'autorisation (quelques documents : relus à chaque ouverture de l'écran 18). */
+export async function lireEnseignants(): Promise<Enseignant[]> {
+  const snap = await getDocs(query(collection(db, "autorisations"), where("role", "==", "enseignant")));
+  return snap.docs.map((d) => {
+    const x = d.data();
+    return {
+      courriel: d.id,
+      ...(typeof x.nomComplet === "string" ? { nomComplet: x.nomComplet } : {}),
+      groupes: Array.isArray(x.groupes) ? x.groupes.filter((g: unknown): g is string => typeof g === "string") : [],
+      admin: x.admin === true,
+    };
+  });
+}
+
+/** Ajoute ou modifie un enseignant (firestore.rules : administrateurs seulement). */
+export function enregistrerEnseignant(courriel: string, e: { nomComplet: string; groupes: string[]; admin: boolean }): Promise<void> {
+  return setDoc(doc(db, "autorisations", courriel), {
+    role: "enseignant",
+    nomComplet: e.nomComplet,
+    groupes: [...new Set(e.groupes)].sort(),
+    admin: e.admin,
+    ajouteLe: serverTimestamp(),
+  });
+}
+
+/** Retire un enseignant : il perd l'accès. Ses groupes et leurs étudiants restent (ils peuvent être réassignés). */
+export function retirerEnseignant(courriel: string): Promise<void> {
+  return deleteDoc(doc(db, "autorisations", courriel));
+}
+
+export interface FicheGroupe {
+  numero: string;
+  session: string;
+  /** Fin de la session (ms). */
+  finSession: number;
+}
+
+export async function lireGroupes(): Promise<FicheGroupe[]> {
+  const snap = await getDocs(collection(db, "groupes"));
+  return snap.docs.map((d) => {
+    const x = d.data();
+    return { numero: d.id, session: typeof x.session === "string" ? x.session : "", finSession: typeof x.finSession?.toMillis === "function" ? x.finSession.toMillis() : 0 };
+  });
+}
+
+export function enregistrerGroupe(numero: string, fiche: { session: string; finSession: Date }): Promise<void> {
+  return setDoc(doc(db, "groupes", numero), { session: fiche.session, finSession: Timestamp.fromDate(fiche.finSession), majLe: serverTimestamp() });
+}
+
+/** Nombre d'étudiants d'un groupe : agrégation (une lecture par tranche de 1000), sans lire les documents. */
+export async function compterEtudiants(groupe: string): Promise<number> {
+  const snap = await getCountFromServer(query(collection(db, "autorisations"), where("role", "==", "etudiant"), where("groupe", "==", groupe)));
+  return snap.data().count;
+}
+
+/** Supprime DÉFINITIVEMENT un groupe et toutes les données de ses étudiants (fonction supprimerGroupe, loi 25). */
+export async function supprimerGroupe(numero: string, confirmation: string): Promise<{ etudiants: number; enseignants: number }> {
+  const appel = httpsCallable<{ numero: string; confirmation: string }, { etudiants: number; enseignants: number }>(fonctions, "supprimerGroupe");
+  return (await appel({ numero, confirmation })).data;
+}
+
 // ── Gestion des étudiants par les enseignant·es (écrans 10 et 11) ─────────────────
 
 export interface FicheEtudiant {

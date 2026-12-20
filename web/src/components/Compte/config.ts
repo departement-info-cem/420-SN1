@@ -31,6 +31,9 @@ export interface Autorisation {
   groupe?: string;
   /** Groupes de l'enseignant (donne accès en lecture aux aide-mémoires de ces groupes, voir firestore.rules). */
   groupes?: string[];
+  /** Enseignant administrateur (écrans 18 et 19). */
+  admin?: boolean;
+  nomComplet?: string;
 }
 
 /** Document profils/{uid} : géré par l'étudiant. */

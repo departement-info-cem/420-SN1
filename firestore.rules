@@ -12,7 +12,12 @@ rules_version = '2';
 //     (nom et prénom : écrans 10 et 11, lisibles par les enseignant·es seulement; ajouteLe = date de la dernière écriture)
 //     Un·e enseignant·e n'ajoute, ne modifie et ne retire que les étudiant·es de SES groupes (liste « groupes »).
 //     Le groupe d'un étudiant ne se modifie pas : pour le changer, retirer l'étudiant puis l'ajouter de nouveau.
-//   enseignant : { role: "enseignant", groupes: [string, …], ajouteLe: timestamp }
+//   enseignant : { role: "enseignant", groupes: [string, …], nomComplet?: string, admin?: bool, ajouteLe: timestamp }
+//     admin : administrateur (écrans 18 et 19) : seul un administrateur ajoute, modifie ou retire un enseignant et gère
+//     les groupes; il ne peut pas se retirer ce rôle lui-même (il en reste donc toujours au moins un).
+// groupes/{numero} : fiche d'un groupe (écran 19) : { session: string (ex. « Automne 2026 »), finSession: timestamp,
+//   majLe: timestamp }. Lue par les enseignants, écrite par les administrateurs. Ses données sont détruites (loi 25)
+//   par la fonction supprimerGroupe, déclenchée par un administrateur, un mois après la fin de la session.
 // profils/{uid} : profil ludique géré par l'étudiant
 //   { courriel, surnom, avatar: data URL | null, majLe: timestamp }
 // aideMemoires/{uid} : aide-mémoire personnalisé (web/src/components/AideMemoire)
@@ -122,6 +127,16 @@ service cloud.firestore {
         && n.matches("^[\\p{L}\\p{M}][\\p{L}\\p{M} .'’-]*$");
     }
 
+    // Administrateur (écrans 18 et 19) : un enseignant dont l'autorisation porte admin: true.
+    function admin() {
+      return enseignant() && get(cheminAutorisation()).data.get('admin', false) == true;
+    }
+
+    // Un document d'enseignant (ou qui le devient) n'est écrit que par un administrateur.
+    function touchePasUnEnseignant(d) {
+      return d.role != 'enseignant';
+    }
+
     function mesGroupes() {
       return get(cheminAutorisation()).data.get('groupes', []);
     }
@@ -146,7 +161,9 @@ service cloud.firestore {
     // « groupe » reste accepté pour un enseignant (anciens documents), mais ne donne accès à rien.
     function autorisationValide(c, d) {
       return c.matches('^[a-z0-9._-]+@cegepmontpetit[.]ca$')
-        && d.keys().hasOnly(['role', 'groupe', 'groupes', 'nom', 'prenom', 'loginGithub', 'ajouteLe'])
+        && d.keys().hasOnly(['role', 'groupe', 'groupes', 'nom', 'prenom', 'loginGithub', 'nomComplet', 'admin', 'ajouteLe'])
+        && (!('nomComplet' in d) || (d.role == 'enseignant' && nomValide(d.nomComplet)))
+        && (!('admin' in d) || (d.role == 'enseignant' && d.admin is bool))
         && (!('loginGithub' in d) || (d.loginGithub is string && d.loginGithub.matches('^[a-z0-9][a-z0-9-]{0,38}$')))
         && (!('nom' in d) || nomValide(d.nom))
         && (!('prenom' in d) || nomValide(d.prenom))
@@ -178,6 +195,7 @@ service cloud.firestore {
         // Nom GitHub d'un étudiant réel : seulement par la connexion (fonction de blocage), jamais à l'ajout.
         && (c.matches('^zz-test-.*') || !('loginGithub' in request.resource.data))
         && etudiantDeMesGroupes(request.resource.data)
+        && (touchePasUnEnseignant(request.resource.data) || admin())
         // Un enseignant ne peut pas se retirer son propre rôle par erreur.
         && !(c == courriel() && request.resource.data.role != 'enseignant');
       allow update: if enseignant()
@@ -188,8 +206,26 @@ service cloud.firestore {
         && etudiantDeMesGroupes(request.resource.data)
         // Le groupe d'un étudiant est fixé à l'ajout (ni l'écran 10 ni l'import ne le changent).
         && (resource.data.role != 'etudiant' || (request.resource.data.role == 'etudiant' && request.resource.data.groupe == resource.data.groupe))
-        && !(c == courriel() && request.resource.data.role != 'enseignant');
-      allow delete: if enseignant() && c != courriel() && etudiantDeMesGroupes(resource.data);
+        && ((touchePasUnEnseignant(resource.data) && touchePasUnEnseignant(request.resource.data)) || admin())
+        && !(c == courriel() && request.resource.data.role != 'enseignant')
+        // Un administrateur ne se retire pas lui-même ce rôle : il en reste toujours au moins un.
+        && !(c == courriel() && resource.data.get('admin', false) == true && request.resource.data.get('admin', false) != true);
+      allow delete: if enseignant() && c != courriel() && etudiantDeMesGroupes(resource.data)
+        && (touchePasUnEnseignant(resource.data) || admin());
+    }
+
+    // Fiches des groupes (écran 19) : lues par les enseignants, écrites par les administrateurs. La suppression d'un
+    // groupe et de toutes ses données passe par la fonction supprimerGroupe (SDK Admin) : aucun client ne le supprime.
+    match /groupes/{numero} {
+      allow get, list: if enseignant();
+      allow create, update: if admin()
+        && numero.matches('^[0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['session', 'finSession', 'majLe'])
+        && request.resource.data.keys().hasAll(['session', 'finSession', 'majLe'])
+        && request.resource.data.session is string
+        && request.resource.data.session.size() >= 1 && request.resource.data.session.size() <= 40
+        && request.resource.data.finSession is timestamp
+        && request.resource.data.majLe == request.time;
     }
 
     match /profils/{uid} {

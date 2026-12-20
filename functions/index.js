@@ -170,3 +170,4 @@ exports.reglesCorrection = enseignants.reglesCorrection;
 exports.relancerCorrection = enseignants.relancerCorrection;
 exports.supprimerEtudiant = enseignants.supprimerEtudiant;
 exports.creerCompteTest = enseignants.creerCompteTest;
+exports.supprimerGroupe = enseignants.supprimerGroupe;

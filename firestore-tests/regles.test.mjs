@@ -87,7 +87,7 @@ const etudiantA = { uid: "uid-etudiant-a", courriel: "etudiant.a@cegepmontpetit.
 const etudiantB = { uid: "uid-etudiant-b", courriel: "etudiant.b@cegepmontpetit.ca" }; // groupe 1010, sans feuille
 const etudiantAutreGroupe = { uid: "uid-etudiant-c", courriel: "etudiant.c@cegepmontpetit.ca" }; // groupe 2020
 const etudiantRetire = { uid: "uid-etudiant-x", courriel: "etudiant.x@cegepmontpetit.ca" }; // absent de la liste
-const profGroupe1010 = { uid: "uid-prof-1010", courriel: "prof.1010@cegepmontpetit.ca" }; // groupes [1010, 3030]
+const profGroupe1010 = { uid: "uid-prof-1010", courriel: "prof.1010@cegepmontpetit.ca" }; // groupes [1010, 3030], administrateur
 const profGroupe2020 = { uid: "uid-prof-2020", courriel: "prof.2020@cegepmontpetit.ca" }; // groupes [2020]
 const profAncienFormat = { uid: "uid-prof-ancien", courriel: "prof.ancien@cegepmontpetit.ca" }; // groupe "1010" sans « groupes »
 
@@ -100,7 +100,7 @@ async function initialiser() {
     await autoriser(etudiantA, { role: "etudiant", groupe: "1010" });
     await autoriser(etudiantB, { role: "etudiant", groupe: "1010" });
     await autoriser(etudiantAutreGroupe, { role: "etudiant", groupe: "2020" });
-    await autoriser(profGroupe1010, { role: "enseignant", groupes: ["1010", "3030"] });
+    await autoriser(profGroupe1010, { role: "enseignant", groupes: ["1010", "3030"], admin: true }); // administrateur
     await autoriser(profGroupe2020, { role: "enseignant", groupes: ["2020"] });
     await autoriser(profAncienFormat, { role: "enseignant", groupe: "1010" });
     const feuille = (p) => setDoc(doc(db, "aideMemoires", p.uid), { courriel: p.courriel, version: 1, sections: [], modifieLe: 1, majLe: t });
@@ -1048,6 +1048,56 @@ await cas("prof 1010 crée un alias de test", REFUSE, () => setDoc(aliasTest(db(
 await cas("A crée un alias de test", REFUSE, () => setDoc(aliasTest(db(etudiantA)), aliasValide));
 await cas("A liste les alias de test", REFUSE, () => getDocs(collection(db(etudiantA), "comptesTest")));
 await cas("visiteur anonyme crée un alias de test", REFUSE, () => setDoc(aliasTest(env.unauthenticatedContext().firestore()), aliasValide));
+
+// ── administration (écrans 18 et 19) ───────────────────────────────────────────
+
+groupe("Administration : enseignants", "seul un administrateur ajoute, modifie ou retire un enseignant; il ne se retire pas son rôle");
+const prof = (vu, courriel) => doc(vu, "autorisations", courriel);
+const enseignantValide = (changements = {}) => ({ role: "enseignant", groupes: ["1010"], nomComplet: "Marie Tremblay", ajouteLe: serverTimestamp(), ...changements });
+await cas("un administrateur ajoute un enseignant (nom complet, groupes)", PERMIS, () => setDoc(prof(db(profGroupe1010), "marie.tremblay@cegepmontpetit.ca"), enseignantValide()));
+await cas("un administrateur nomme un autre administrateur", PERMIS, () => setDoc(prof(db(profGroupe1010), "marie.tremblay@cegepmontpetit.ca"), enseignantValide({ admin: true })));
+await cas("un administrateur modifie les groupes d'un autre enseignant", PERMIS, () =>
+  updateDoc(prof(db(profGroupe1010), profGroupe2020.courriel), { groupes: ["2020", "1010"], ajouteLe: serverTimestamp() }));
+await cas("un administrateur retire un autre enseignant", PERMIS, () => deleteDoc(prof(db(profGroupe1010), profGroupe2020.courriel)));
+await cas("un enseignant (pas administrateur) ajoute un enseignant", REFUSE, () => setDoc(prof(db(profGroupe2020), "marie.tremblay@cegepmontpetit.ca"), enseignantValide()));
+await cas("un enseignant (pas administrateur) se donne d'autres groupes", REFUSE, () =>
+  updateDoc(prof(db(profGroupe2020), profGroupe2020.courriel), { groupes: ["2020", "1010"], ajouteLe: serverTimestamp() }));
+await cas("un enseignant (pas administrateur) se nomme administrateur", REFUSE, () =>
+  updateDoc(prof(db(profGroupe2020), profGroupe2020.courriel), { admin: true, ajouteLe: serverTimestamp() }));
+await cas("un enseignant (pas administrateur) retire un enseignant", REFUSE, () => deleteDoc(prof(db(profGroupe2020), profAncienFormat.courriel)));
+await cas("un administrateur se retire son propre rôle d'administrateur", REFUSE, () =>
+  updateDoc(prof(db(profGroupe1010), profGroupe1010.courriel), { admin: false, ajouteLe: serverTimestamp() }));
+await cas("un administrateur change ses propres groupes (en restant administrateur)", PERMIS, () =>
+  updateDoc(prof(db(profGroupe1010), profGroupe1010.courriel), { groupes: ["1010"], ajouteLe: serverTimestamp() }));
+await cas("un administrateur se retire lui-même", REFUSE, () => deleteDoc(prof(db(profGroupe1010), profGroupe1010.courriel)));
+await cas("champ admin sur un étudiant", REFUSE, () => setDoc(prof(db(profGroupe1010), "2493743@cegepmontpetit.ca"), { role: "etudiant", groupe: "1010", admin: true, ajouteLe: serverTimestamp() }));
+await cas("un administrateur change un étudiant en enseignant", REFUSE, () =>
+  setDoc(prof(db(profGroupe1010), etudiantA.courriel), enseignantValide()));
+
+groupe("Administration : fiches des groupes", "lues par les enseignants, écrites par les administrateurs, jamais supprimées par un client");
+const ficheGroupe = (changements = {}) => ({ session: "Automne 2026", finSession: Timestamp.fromDate(new Date("2026-12-18T12:00:00-05:00")), majLe: serverTimestamp(), ...changements });
+const groupeDe = (vu, g) => doc(vu, "groupes", g);
+await cas("un administrateur crée la fiche du groupe 1030", PERMIS, () => setDoc(groupeDe(db(profGroupe1010), "1030"), ficheGroupe()));
+await cas("numéro de groupe qui n'a pas 4 chiffres", REFUSE, () => setDoc(groupeDe(db(profGroupe1010), "103"), ficheGroupe()));
+await cas("session vide", REFUSE, () => setDoc(groupeDe(db(profGroupe1010), "1030"), ficheGroupe({ session: "" })));
+await cas("fin de session qui n'est pas une date", REFUSE, () => setDoc(groupeDe(db(profGroupe1010), "1030"), ficheGroupe({ finSession: "2026-12-18" })));
+await cas("champ supplémentaire", REFUSE, () => setDoc(groupeDe(db(profGroupe1010), "1030"), ficheGroupe({ note: "x" })));
+await cas("un enseignant (pas administrateur) crée une fiche de groupe", REFUSE, () => setDoc(groupeDe(db(profGroupe2020), "1030"), ficheGroupe()));
+async function avecFiche() {
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "groupes", "1010"), { session: "Automne 2026", finSession: Timestamp.now(), majLe: Timestamp.now() }));
+}
+await cas("un enseignant lit les fiches des groupes", PERMIS, async () => {
+  await avecFiche();
+  return getDocs(collection(db(profGroupe2020), "groupes"));
+});
+await cas("un étudiant lit les fiches des groupes", REFUSE, async () => {
+  await avecFiche();
+  return getDocs(collection(db(etudiantA), "groupes"));
+});
+await cas("un administrateur supprime une fiche de groupe (seulement par la fonction)", REFUSE, async () => {
+  await avecFiche();
+  return deleteDoc(groupeDe(db(profGroupe1010), "1010"));
+});
 
 // ── profils (non-régression seulement) ────────────────────────────────────────
 

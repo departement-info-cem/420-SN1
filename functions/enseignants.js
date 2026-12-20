@@ -63,7 +63,7 @@ async function enseignant(request) {
   const snap = await charger().db.doc(`autorisations/${courriel}`).get();
   const a = snap.data();
   if (!a || a.role !== "enseignant") throw new HttpsError("permission-denied", "Réservé aux enseignant·es.");
-  return { courriel, groupes: Array.isArray(a.groupes) ? a.groupes.filter((g) => typeof g === "string") : [] };
+  return { courriel, groupes: Array.isArray(a.groupes) ? a.groupes.filter((g) => typeof g === "string") : [], admin: a.admin === true };
 }
 
 const identifiant = (courriel) => courriel.split("@")[0];
@@ -269,17 +269,13 @@ const relancerCorrection = onCall(OPTIONS, async (request) => {
 
 // ── Supprimer un étudiant (écran 10) ─────────────────────────────────────────
 
-const supprimerEtudiant = onCall(OPTIONS, async (request) => {
-  const prof = await enseignant(request);
-  const courriel = request.data?.courriel;
-  if (typeof courriel !== "string" || !/^[a-z0-9._-]+@cegepmontpetit[.]ca$/.test(courriel)) throw new HttpsError("invalid-argument", "Adresse invalide.");
+/**
+ * Toutes les données Firebase d'un étudiant, SAUF son autorisation (l'appelant la supprime en dernier) : avancement,
+ * consentements, profil, aide-mémoire, journal, rétroactions, comptesGithub, comptesTest, index du suivi, cache des dépôts,
+ * compte Firebase Auth. Retourne le nombre de comptes (uid) trouvés. Toute NOUVELLE collection liée à un étudiant va ici.
+ */
+async function effacerEtudiant(courriel) {
   const { db, FieldValue, FieldPath } = charger();
-  const autorisation = (await db.doc(`autorisations/${courriel}`).get()).data();
-  if (!autorisation) throw new HttpsError("not-found", "Cet·te étudiant·e n'est plus dans la liste.");
-  if (autorisation.role !== "etudiant" || !prof.groupes.includes(autorisation.groupe)) {
-    throw new HttpsError("permission-denied", "Tu ne peux supprimer que les étudiant·es de tes groupes.");
-  }
-
   // uid : fiche de progression, profil, ou compte GitHub (selon ce que l'étudiant a déjà fait sur le site).
   const uids = new Set();
   for (const collection of ["progression", "profils", "comptesGithub"]) {
@@ -317,8 +313,23 @@ const supprimerEtudiant = onCall(OPTIONS, async (request) => {
   for (const d of depots.docs) {
     if ((d.data().etudiants ?? []).some((e) => e.courriel === courriel || ids.has(String(e.githubId)))) await d.ref.delete();
   }
+  return uids.size;
+}
+
+const supprimerEtudiant = onCall(OPTIONS, async (request) => {
+  const prof = await enseignant(request);
+  const courriel = request.data?.courriel;
+  if (typeof courriel !== "string" || !/^[a-z0-9._-]+@cegepmontpetit[.]ca$/.test(courriel)) throw new HttpsError("invalid-argument", "Adresse invalide.");
+  const { db } = charger();
+  const autorisation = (await db.doc(`autorisations/${courriel}`).get()).data();
+  if (!autorisation) throw new HttpsError("not-found", "Cet·te étudiant·e n'est plus dans la liste.");
+  if (autorisation.role !== "etudiant" || !prof.groupes.includes(autorisation.groupe)) {
+    throw new HttpsError("permission-denied", "Tu ne peux supprimer que les étudiant·es de tes groupes.");
+  }
+
+  const comptes = await effacerEtudiant(courriel);
   await db.doc(`autorisations/${courriel}`).delete();
-  logger.info("Étudiant supprimé", { par: prof.courriel, courriel, groupe: autorisation.groupe, comptes: uids.size });
+  logger.info("Étudiant supprimé", { par: prof.courriel, courriel, groupe: autorisation.groupe, comptes });
   return { supprime: true };
 });
 
@@ -381,4 +392,33 @@ const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN] }, async (r
   return { courriel, idGithub: id, login: loginGithub };
 });
 
-module.exports = { reglesCorrection, relancerCorrection, supprimerEtudiant, creerCompteTest, aliasDe, cheminParDefaut, verifierDemande };
+// ── Supprimer un groupe (écran 19, loi 25) ───────────────────────────────────
+
+/**
+ * Administrateurs seulement. Supprime DÉFINITIVEMENT un groupe : chacun de ses étudiants (toutes ses données, voir
+ * effacerEtudiant, puis son autorisation), l'index du suivi, le groupe dans la liste de chaque enseignant, puis la
+ * fiche du groupe. Les dépôts GitHub ne sont pas touchés. confirmation doit répéter le numéro (écran 19).
+ */
+const supprimerGroupe = onCall({ ...OPTIONS, timeoutSeconds: 300 }, async (request) => {
+  const prof = await enseignant(request);
+  if (!prof.admin) throw new HttpsError("permission-denied", "Réservé aux administrateurs.");
+  const numero = request.data?.numero;
+  if (typeof numero !== "string" || !/^[0-9A-Za-z_-]{1,10}$/.test(numero)) throw new HttpsError("invalid-argument", "Numéro de groupe invalide.");
+  if (request.data?.confirmation !== numero) throw new HttpsError("failed-precondition", "Pour confirmer, tape le numéro du groupe.");
+  const { db, FieldValue } = charger();
+
+  const etudiants = await db.collection("autorisations").where("role", "==", "etudiant").where("groupe", "==", numero).get();
+  let comptes = 0;
+  for (const d of etudiants.docs) {
+    comptes += await effacerEtudiant(d.id);
+    await d.ref.delete();
+  }
+  await db.doc(`suiviGroupes/${numero}`).delete();
+  const enseignants = await db.collection("autorisations").where("groupes", "array-contains", numero).get();
+  for (const d of enseignants.docs) await d.ref.update({ groupes: FieldValue.arrayRemove(numero), ajouteLe: FieldValue.serverTimestamp() });
+  await db.doc(`groupes/${numero}`).delete();
+  logger.info("Groupe supprimé (loi 25)", { par: prof.courriel, groupe: numero, etudiants: etudiants.size, comptes, enseignants: enseignants.size });
+  return { etudiants: etudiants.size, enseignants: enseignants.size };
+});
+
+module.exports = { reglesCorrection, relancerCorrection, supprimerEtudiant, creerCompteTest, supprimerGroupe, aliasDe, cheminParDefaut, verifierDemande };

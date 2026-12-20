@@ -26,6 +26,7 @@ import { normaliserExercice } from "./normaliser.ts";
 import { debutDeLigne, ligneDe, sectionDe, titresDe } from "../Enseignant/regles.ts";
 import { analyserTableau, courrielDe, nomFichierExport, nomPropre, validerFiche, versTableau } from "../Enseignant/etudiants.ts";
 import { ecrireXlsx, lireXlsx, lireZip } from "../Enseignant/xlsx.ts";
+import { dateVersMs, echeanceDestruction, estEchu, initiale, msVersDate, tousLesGroupes } from "../Enseignant/admin.ts";
 import {
   comptesEtudiants,
   correspond,
@@ -267,6 +268,21 @@ test("importation Excel : comptes de test (login_github au lieu du N°)", () => 
   assert.deepEqual(r.lignes.map((l) => l.action), ["inchange"]);
   // Sans colonne login_github, l'import fonctionne comme avant (colonne facultative).
   assert.equal(analyserTableau([["nom", "prenom", "no_etudiant", "groupe"], ["A", "B", "2512345", "1020"]], ["1020"], new Map()).erreurFichier, undefined);
+});
+
+test("administration : échéance de destruction (loi 25), initiales, dates, groupes connus", () => {
+  const fin = dateVersMs("2026-12-18");
+  assert.equal(msVersDate(echeanceDestruction(fin)), "2027-01-18");
+  assert.equal(msVersDate(echeanceDestruction(dateVersMs("2027-01-31"))), "2027-02-28"); // fin de mois
+  assert.equal(msVersDate(echeanceDestruction(dateVersMs("2026-05-20"))), "2026-06-20");
+  assert.equal(estEchu(fin, dateVersMs("2027-01-17")), false);
+  assert.equal(estEchu(fin, dateVersMs("2027-01-18")), true);
+  assert.equal(estEchu(0, Date.now()), false); // fin de session pas encore saisie
+  assert.equal(initiale("Marie Tremblay", "marie.tremblay@cegepmontpetit.ca"), "M. Tremblay");
+  assert.equal(initiale(undefined, "kevin.leduc@cegepmontpetit.ca"), "kevin.leduc");
+  assert.equal(msVersDate(dateVersMs("2026-12-18")), "2026-12-18");
+  assert.equal(dateVersMs("pas une date"), 0);
+  assert.deepEqual(tousLesGroupes([{ numero: "1030" }], [{ groupes: ["1020", "1010"] }, { groupes: ["1030"] }]), ["1010", "1020", "1030"]);
 });
 
 test("xlsx : écrire puis relire (accents, N° gardé en texte, caractères spéciaux), réimport sans changement", async () => {
