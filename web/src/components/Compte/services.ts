@@ -36,9 +36,11 @@ import {
   terminate,
   Timestamp,
   updateDoc,
+  writeBatch,
   clearIndexedDbPersistence,
   where,
 } from "firebase/firestore";
+import { getFunctions, httpsCallable } from "firebase/functions";
 import { normaliserExercice } from "../Exercices/normaliser";
 import type { Consentement, ExerciceDoc } from "../Exercices/types";
 import {
@@ -526,6 +528,11 @@ export interface EtudiantDuGroupe {
   /** Absent tant que l'étudiant ne s'est jamais connecté et n'a pas créé son profil. */
   uid?: string;
   surnom?: string;
+  /** Saisis par l'enseignant·e (écrans 10 et 11). */
+  nom?: string;
+  prenom?: string;
+  /** Compte de test (alias zz-test-…) : login du compte GitHub qui s'y connecte. */
+  loginGithub?: string;
 }
 
 /**
@@ -534,11 +541,15 @@ export interface EtudiantDuGroupe {
  * Les requêtes sont ciblées par groupe (index composé (role, groupe)) et les profils sont chargés par lots
  * de 30 adresses, au lieu de lire toute la collection autorisations puis toute la collection profils.
  */
-export async function lireEtudiantsDesGroupes(groupes: string[]): Promise<EtudiantDuGroupe[]> {
+export async function lireEtudiantsDesGroupes(groupes: string[], depuis: number | null = null): Promise<EtudiantDuGroupe[]> {
+  // depuis : seulement les autorisations ajoutées ou modifiées depuis cette date (ajouteLe, réécrit à chaque
+  // modification par firestore.rules) : la liste en cache est complétée sans tout relire (index (role, groupe, ajouteLe)).
   const lots = await Promise.all(
-    groupes.map((g) =>
-      getDocs(query(collection(db, "autorisations"), where("role", "==", "etudiant"), where("groupe", "==", g))),
-    ),
+    groupes.map((g) => {
+      const base = [where("role", "==", "etudiant"), where("groupe", "==", g)];
+      const filtres = depuis === null ? base : [...base, where("ajouteLe", ">", Timestamp.fromMillis(depuis))];
+      return getDocs(query(collection(db, "autorisations"), ...filtres));
+    }),
   );
   const courriels: string[] = [];
   lots.forEach((lot) => {
@@ -581,10 +592,135 @@ export async function lireEtudiantsDesGroupes(groupes: string[]): Promise<Etudia
       const groupe = typeof donnees.groupe === "string" ? donnees.groupe : undefined;
       if (groupe === undefined) return;
       const profil = profilsParCourriel.get(a.id);
-      etudiants.push({ courriel: a.id, groupe, uid: profil?.uid, surnom: profil?.surnom });
+      const nom = typeof donnees.nom === "string" ? donnees.nom : undefined;
+      const prenom = typeof donnees.prenom === "string" ? donnees.prenom : undefined;
+      const loginGithub = typeof donnees.loginGithub === "string" ? donnees.loginGithub : undefined;
+      etudiants.push({
+        courriel: a.id,
+        groupe,
+        uid: profil?.uid,
+        surnom: profil?.surnom,
+        ...(nom ? { nom } : {}),
+        ...(prenom ? { prenom } : {}),
+        ...(loginGithub ? { loginGithub } : {}),
+      });
     });
   });
   return etudiants;
+}
+
+// ── Gestion des étudiants par les enseignant·es (écrans 10 et 11) ─────────────────
+
+export interface FicheEtudiant {
+  nom: string;
+  prenom: string;
+  groupe: string;
+  /** Compte de test : gardé tel quel à chaque modification (sinon il serait effacé). */
+  loginGithub?: string;
+}
+
+/** Autorisation d'une adresse, lue sur le serveur (pas de cache) : sert à refuser un doublon avant un ajout. */
+export async function lireAutorisationDirecte(courriel: string): Promise<(Autorisation & { nom?: string; prenom?: string }) | null> {
+  const snap = await getDoc(doc(db, "autorisations", courriel));
+  return snap.exists() ? (snap.data() as Autorisation & { nom?: string; prenom?: string }) : null;
+}
+
+/**
+ * Ajoute ou modifie un étudiant (autorisations/{courriel}). firestore.rules n'accepte que les groupes de l'enseignant·e
+ * (avant comme après), et refuse d'écraser l'étudiant d'un autre groupe.
+ */
+export function enregistrerEtudiant(courriel: string, fiche: FicheEtudiant): Promise<void> {
+  return setDoc(doc(db, "autorisations", courriel), {
+    role: "etudiant",
+    groupe: fiche.groupe,
+    nom: fiche.nom,
+    prenom: fiche.prenom,
+    ...(fiche.loginGithub ? { loginGithub: fiche.loginGithub } : {}),
+    ajouteLe: serverTimestamp(),
+  });
+}
+
+/**
+ * Crée un compte de test (fonction creerCompteTest, functions/enseignants.js) : compte GitHub sans adresse du Cégep, qui
+ * se connecte comme un étudiant du groupe. Retourne son alias (zz-test-…@cegepmontpetit.ca) et le login GitHub vérifié.
+ */
+export async function creerCompteTest(fiche: { login: string; nom: string; prenom: string; groupe: string }): Promise<{ courriel: string; login: string; idGithub: number }> {
+  const appel = httpsCallable<typeof fiche, { courriel: string; login: string; idGithub: number }>(fonctions, "creerCompteTest");
+  return (await appel(fiche)).data;
+}
+
+/**
+ * Supprime DÉFINITIVEMENT un étudiant (fonction supprimerEtudiant, functions/enseignants.js) : avancement, remarques,
+ * consentements et leur historique, compte de connexion, puis l'autorisation. Son dépôt GitHub n'est pas touché.
+ */
+export async function supprimerEtudiant(courriel: string): Promise<void> {
+  await httpsCallable<{ courriel: string }, { supprime: boolean }>(fonctions, "supprimerEtudiant")({ courriel });
+}
+
+// ── Outils des enseignant·es : règles de correction et relance (functions/enseignants.js, écrans 14 à 16) ──────
+
+const fonctions = getFunctions(app, "northamerica-northeast1");
+
+/** Message lisible d'une erreur d'une fonction appelable (HttpsError : message déjà en français). */
+export function messageFonction(erreur: unknown): string {
+  const e = erreur as { code?: string; message?: string };
+  // « internal » : erreur non prévue (ou fonction pas encore déployée); son message (« INTERNAL ») n'aide personne.
+  if (e?.code === "functions/internal") return "Le serveur ne répond pas. Réessaie dans quelques instants.";
+  return e?.message || "Une erreur inattendue est survenue.";
+}
+
+export interface ModificationRegles {
+  sha: string;
+  auteur: string;
+  /** Date ISO, ou null. */
+  date: string | null;
+  message: string;
+}
+
+export interface Regles {
+  texte: string;
+  /** Version (blob GitHub) de départ : un enregistrement est refusé si un·e collègue a enregistré entre-temps. */
+  sha: string | null;
+  derniere: ModificationRegles | null;
+  fichier: string;
+}
+
+const appelRegles = httpsCallable<Record<string, unknown>, unknown>(fonctions, "reglesCorrection");
+
+export async function lireRegles(): Promise<Regles> {
+  return (await appelRegles({ action: "lire" })).data as Regles;
+}
+
+/** Date et auteur de la dernière modification des règles seulement (fenêtre de relance). */
+export async function infoRegles(): Promise<ModificationRegles | null> {
+  return ((await appelRegles({ action: "info" })).data as { derniere: ModificationRegles | null }).derniere;
+}
+
+export async function enregistrerRegles(texte: string, sha: string | null): Promise<{ sha: string | null; derniere: ModificationRegles | null }> {
+  return (await appelRegles({ action: "enregistrer", texte, sha })).data as { sha: string | null; derniere: ModificationRegles | null };
+}
+
+export async function historiqueRegles(): Promise<ModificationRegles[]> {
+  return ((await appelRegles({ action: "historique" })).data as { versions: ModificationRegles[] }).versions;
+}
+
+export async function versionRegles(sha: string): Promise<string> {
+  return ((await appelRegles({ action: "version", sha })).data as { texte: string }).texte;
+}
+
+export interface DemandeRelance {
+  /** Groupes visés, ou « tous » (tous les groupes de l'enseignant·e). */
+  groupes: string[] | "tous";
+  rencontre: number | null;
+  exercice: string | null;
+  uid: string | null;
+  simuler?: boolean;
+}
+
+/** Relance la correction (ou, avec simuler, compte seulement) : { corrections, etudiants }. */
+export async function relancerCorrection(demande: DemandeRelance): Promise<{ corrections: number; etudiants: number }> {
+  const appel = httpsCallable<DemandeRelance, { corrections: number; etudiants: number }>(fonctions, "relancerCorrection");
+  return (await appel(demande)).data;
 }
 
 // ── Consentement à la rétroaction IAG (consentements/{uid}) ────────────────────────
@@ -599,21 +735,87 @@ export async function lireConsentement(uid: string): Promise<Consentement | null
   });
 }
 
+/** Version du texte du consentement (FenetreConsentement) : enregistrée avec chaque décision. */
+export const VERSION_CONSENTEMENT = 1;
+
 export async function enregistrerConsentement(uid: string, courriel: string, retroactionIag: boolean): Promise<void> {
-  await setDoc(doc(db, "consentements", uid), {
+  // Décision et ligne d'historique (écran 12) dans le même lot : l'une ne va jamais sans l'autre.
+  const lot = writeBatch(db);
+  lot.set(doc(db, "consentements", uid), {
     courriel,
-    version: 1,
+    version: VERSION_CONSENTEMENT,
     retroactionIag,
     decideLe: serverTimestamp(),
     majLe: serverTimestamp(),
   });
+  lot.set(doc(collection(db, "consentements", uid, "historique")), {
+    decision: retroactionIag ? "accorde" : "refuse",
+    version: VERSION_CONSENTEMENT,
+    le: serverTimestamp(),
+    courriel,
+  });
+  await lot.commit();
   ecrireCacheJournalier<Consentement | null>(`consentement-${uid}`, { retroactionIag, decideLe: Date.now() });
 }
 
 /** Retirer sa décision (droit à l'effacement) : la personne sera de nouveau invitée à choisir. */
-export async function supprimerConsentement(uid: string): Promise<void> {
-  await deleteDoc(doc(db, "consentements", uid));
+export async function supprimerConsentement(uid: string, courriel?: string | null): Promise<void> {
+  const lot = writeBatch(db);
+  lot.delete(doc(db, "consentements", uid));
+  // Le retrait est noté dans l'historique (écran 12); la décision elle-même disparaît (aucune décision).
+  if (courriel) {
+    lot.set(doc(collection(db, "consentements", uid, "historique")), { decision: "retire", version: VERSION_CONSENTEMENT, le: serverTimestamp(), courriel });
+  }
+  try {
+    await lot.commit();
+  } catch (erreur) {
+    // Personne retirée de la liste : l'historique lui est fermé, mais le droit à l'effacement reste (décision seule).
+    if (!courriel) throw erreur;
+    await deleteDoc(doc(db, "consentements", uid));
+  }
   effacerCacheJournalier(`consentement-${uid}`);
+}
+
+export interface LigneHistoriqueConsentement {
+  id: string;
+  decision: "accorde" | "refuse" | "retire";
+  version: number;
+  /** ms, 0 si inconnue. */
+  le: number;
+}
+
+/**
+ * Écran 12 (enseignant·e, lecture seule) : consentement actuel (lu sur le serveur, pas le cache journalier) et
+ * historique des décisions, du plus récent au plus ancien. Lu seulement à l'ouverture du panneau.
+ */
+export async function lireConsentementsEtudiant(
+  uid: string,
+  courriel: string,
+): Promise<{ actuel: (Consentement & { version: number }) | null; historique: LigneHistoriqueConsentement[] }> {
+  const [actuel, historique] = await Promise.all([
+    getDoc(doc(db, "consentements", uid)),
+    getDocs(query(collection(db, "consentements", uid, "historique"), where("courriel", "==", courriel))),
+  ]);
+  const a = actuel.exists() ? actuel.data() : null;
+  const lignes = historique.docs
+    .map((d) => {
+      const x = d.data();
+      return {
+        id: d.id,
+        decision: x.decision,
+        version: typeof x.version === "number" ? x.version : 1,
+        le: typeof x.le?.toMillis === "function" ? x.le.toMillis() : 0,
+      } as LigneHistoriqueConsentement;
+    })
+    .filter((l) => ["accorde", "refuse", "retire"].includes(l.decision))
+    .sort((x, y) => y.le - x.le);
+  return {
+    actuel:
+      a && typeof a.retroactionIag === "boolean"
+        ? { retroactionIag: a.retroactionIag, decideLe: typeof a.decideLe?.toMillis === "function" ? a.decideLe.toMillis() : 0, version: typeof a.version === "number" ? a.version : 1 }
+        : null,
+    historique: lignes,
+  };
 }
 
 // ── Rétroactions (src/components/Feedback, consultées dans src/components/Retroactions) ──────────────

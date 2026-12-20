@@ -1,0 +1,384 @@
+/**
+ * Fonctions appelables par les enseignant·es depuis le site (écrans 14, 15 et 16). Chaque appel vérifie la session :
+ * revendication « courriel » (fonction de blocage, index.js) et autorisations/{courriel} avec le rôle enseignant.
+ *
+ * reglesCorrection (écran 14) : lit, enregistre et montre l'historique de regles-correction.md, dans le dépôt privé
+ *   des enseignants (departement-info-cem/420-SN1-prof), le fichier que le correcteur relit avant chaque correction.
+ *   Le jeton GitHub reste ici (secret GITHUB_TOKEN_REGLES : fine-grained, ce dépôt seulement, Contents en lecture et
+ *   écriture); le navigateur ne le voit jamais. Chaque enregistrement est un commit signé du nom de l'enseignant·e :
+ *   l'historique est celui de Git. Conflit (un·e collègue a enregistré entre-temps) : refus, rien n'est écrasé.
+ *
+ * relancerCorrection (écrans 15 et 16) : refait la correction d'exercices déjà remis (ex. après une modification des
+ *   règles). Seulement pour les étudiant·es des groupes de l'enseignant·e. Un message par étudiant·e et par commit est
+ *   publié dans le sujet Pub/Sub « github-push » avec relance: true (le correcteur corrige alors de nouveau le même
+ *   commit), et une marque « reçu » (recuSha = "relance:<sha>") affiche « En correction » tout de suite.
+ *   simuler: true donne seulement le nombre de corrections qui seraient relancées.
+ *
+ * supprimerEtudiant (écran 10) : suppression DÉFINITIVE de TOUTES les données Firebase d'un·e étudiant·e d'un des groupes
+ *   de l'enseignant·e (seul son dépôt GitHub reste) : avancement (progression/{uid} et ses sous-collections : exercices,
+ *   brouillons, questionnaires, traces, tentatives), consentement et son historique, profil, aide-mémoire, journal,
+ *   rétroactions sur les pages du cours, comptesGithub, comptesTest (alias de test), entrées du suivi (suiviGroupes) et
+ *   du cache des dépôts, compte Firebase Auth, puis l'autorisation. Firestore.rules ne permet pas cette suppression à un
+ *   client : elle passe par ici (SDK Admin). Toute NOUVELLE collection liée à un étudiant doit être ajoutée ici.
+ *
+ * creerCompteTest (écrans 10 et 11) : faux étudiant à partir d'un compte GitHub sans adresse du Cégep (ex. Gmail) :
+ *   identifiant numérique trouvé sur GitHub, alias zz-test-prenom-nom@cegepmontpetit.ca (suffixe -2, -3… s'il est pris),
+ *   comptesTest/{idGitHub} (lu par la fonction de blocage, index.js) et autorisations/{alias} avec loginGithub.
+ *   Seulement dans un groupe de l'enseignant·e. Le groupe ne se modifie pas ensuite, comme pour un vrai étudiant.
+ */
+const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { defineSecret } = require("firebase-functions/params");
+const logger = require("firebase-functions/logger");
+const { publier } = require("./relais-github.js");
+
+const GITHUB_TOKEN_REGLES = defineSecret("GITHUB_TOKEN_REGLES");
+// Jeton du relais (lecture des métadonnées) : sert aussi à trouver l'identifiant numérique d'un login GitHub.
+const GITHUB_TOKEN = defineSecret("GITHUB_TOKEN");
+const PREFIXE_TEST = "zz-test-"; // garder synchronisé avec index.js (PREFIXE_TEST) et le site (etudiants.ts)
+const DEPOT_REGLES = "departement-info-cem/420-SN1-prof";
+const FICHIER_REGLES = "exercices/code_solution/regles-correction.md";
+const TAILLE_MAX_REGLES = 200_000;
+/** Garde-fou : au-delà, la relance est refusée (charge des serveurs de correction et de Qwen). */
+const MAX_CORRECTIONS = 3000;
+
+const OPTIONS = { region: "northamerica-northeast1", memory: "256MiB", maxInstances: 5, timeoutSeconds: 60 };
+
+let services = null;
+function charger() {
+  if (!services) {
+    const { getApps, initializeApp } = require("firebase-admin/app");
+    const { getFirestore, FieldValue, FieldPath } = require("firebase-admin/firestore");
+    const app = getApps()[0] ?? initializeApp();
+    services = { db: getFirestore(app), FieldValue, FieldPath };
+  }
+  return services;
+}
+
+/** La personne connectée est un·e enseignant·e de la liste : { courriel, groupes }. Sinon : refus. */
+async function enseignant(request) {
+  const courriel = request.auth?.token?.courriel;
+  if (typeof courriel !== "string" || !/^[a-z0-9._-]+@cegepmontpetit[.]ca$/.test(courriel)) {
+    throw new HttpsError("unauthenticated", "Connecte-toi avec ton compte du Cégep.");
+  }
+  const snap = await charger().db.doc(`autorisations/${courriel}`).get();
+  const a = snap.data();
+  if (!a || a.role !== "enseignant") throw new HttpsError("permission-denied", "Réservé aux enseignant·es.");
+  return { courriel, groupes: Array.isArray(a.groupes) ? a.groupes.filter((g) => typeof g === "string") : [] };
+}
+
+const identifiant = (courriel) => courriel.split("@")[0];
+
+// ── Règles de correction (écran 14) ──────────────────────────────────────────
+
+async function github(chemin, { methode = "GET", corps } = {}) {
+  const reponse = await fetch(`https://api.github.com/repos/${DEPOT_REGLES}/${chemin}`, {
+    method: methode,
+    headers: {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${GITHUB_TOKEN_REGLES.value()}`,
+      "User-Agent": "sn1-regles-correction",
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...(corps ? { "Content-Type": "application/json" } : {}),
+    },
+    body: corps ? JSON.stringify(corps) : undefined,
+    signal: AbortSignal.timeout(10000),
+  });
+  if (reponse.status === 404) return null;
+  if (reponse.status === 409 || reponse.status === 422) {
+    throw new HttpsError("aborted", "Les règles ont été modifiées entre-temps par un·e collègue. Recharge la page pour voir sa version.");
+  }
+  if (!reponse.ok) {
+    logger.error("GitHub (règles)", { chemin, statut: reponse.status, texte: (await reponse.text()).slice(0, 300) });
+    throw new HttpsError("unavailable", "GitHub ne répond pas comme prévu. Réessaie dans quelques instants.");
+  }
+  return reponse.json();
+}
+
+function decoder(contenu) {
+  return Buffer.from(contenu.content ?? "", contenu.encoding === "base64" ? "base64" : "utf8").toString("utf8");
+}
+
+function resumeCommit(c) {
+  return {
+    sha: c.sha,
+    auteur: c.commit?.author?.name ?? c.author?.login ?? "?",
+    date: c.commit?.author?.date ?? null,
+    message: (c.commit?.message ?? "").split("\n")[0],
+  };
+}
+
+async function derniereModification() {
+  const commits = await github(`commits?path=${encodeURIComponent(FICHIER_REGLES)}&per_page=1`);
+  return commits?.[0] ? resumeCommit(commits[0]) : null;
+}
+
+const reglesCorrection = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN_REGLES] }, async (request) => {
+  const prof = await enseignant(request);
+  const { action } = request.data ?? {};
+
+  if (action === "info") return { derniere: await derniereModification() };
+
+  if (action === "lire") {
+    const [contenu, derniere] = await Promise.all([github(`contents/${FICHIER_REGLES}`), derniereModification()]);
+    return { texte: contenu ? decoder(contenu) : "", sha: contenu?.sha ?? null, derniere, fichier: FICHIER_REGLES };
+  }
+
+  if (action === "historique") {
+    const commits = await github(`commits?path=${encodeURIComponent(FICHIER_REGLES)}&per_page=30`);
+    return { versions: (commits ?? []).map(resumeCommit) };
+  }
+
+  if (action === "version") {
+    const ref = request.data?.sha;
+    if (typeof ref !== "string" || !/^[0-9a-f]{7,40}$/.test(ref)) throw new HttpsError("invalid-argument", "Version inconnue.");
+    const contenu = await github(`contents/${FICHIER_REGLES}?ref=${ref}`);
+    if (!contenu) throw new HttpsError("not-found", "Cette version n'existe pas.");
+    return { texte: decoder(contenu) };
+  }
+
+  if (action === "enregistrer") {
+    const { texte, sha } = request.data ?? {};
+    if (typeof texte !== "string" || texte.length > TAILLE_MAX_REGLES) {
+      throw new HttpsError("invalid-argument", `Le fichier doit faire au plus ${TAILLE_MAX_REGLES / 1000} ko.`);
+    }
+    if (sha !== null && (typeof sha !== "string" || !/^[0-9a-f]{40}$/.test(sha))) {
+      throw new HttpsError("invalid-argument", "Version de départ inconnue.");
+    }
+    const nom = identifiant(prof.courriel);
+    const resultat = await github(`contents/${FICHIER_REGLES}`, {
+      methode: "PUT",
+      corps: {
+        message: `Règles de correction modifiées par ${nom} (site du cours)`,
+        content: Buffer.from(texte, "utf8").toString("base64"),
+        // sha : version que l'enseignant·e a modifiée. Si le fichier a changé depuis, GitHub refuse (409) : pas d'écrasement.
+        ...(sha ? { sha } : {}),
+        author: { name: nom, email: prof.courriel },
+        committer: { name: nom, email: prof.courriel },
+      },
+    });
+    logger.info("Règles de correction enregistrées", { par: prof.courriel, commit: resultat?.commit?.sha });
+    return { sha: resultat?.content?.sha ?? null, derniere: resultat?.commit ? resumeCommit({ sha: resultat.commit.sha, commit: resultat.commit }) : null };
+  }
+
+  throw new HttpsError("invalid-argument", "Action inconnue.");
+});
+
+// ── Relancer la correction (écrans 15 et 16) ─────────────────────────────────
+
+/** « r05_cible » → « R05/r05_cible.py » (structure des dépôts GitHub Classroom), si le document n'a pas son chemin. */
+function cheminParDefaut(id) {
+  const m = /^r(\d{2})_/.exec(id);
+  return m ? `R${m[1]}/${id}.py` : `${id}.py`;
+}
+
+function verifierDemande(d, groupes) {
+  const demandes = d?.groupes === "tous" ? groupes : Array.isArray(d?.groupes) ? d.groupes : null;
+  if (!demandes || demandes.length === 0 || demandes.some((g) => typeof g !== "string" || !groupes.includes(g))) {
+    throw new HttpsError("permission-denied", "Tu ne peux relancer que les corrections de tes groupes.");
+  }
+  const rencontre = d.rencontre ?? null;
+  if (rencontre !== null && !(Number.isInteger(rencontre) && rencontre > 0 && rencontre < 100)) throw new HttpsError("invalid-argument", "Rencontre invalide.");
+  const exercice = d.exercice ?? null;
+  if (exercice !== null && (typeof exercice !== "string" || !/^r\d{2}_[a-z0-9_]{1,76}$/.test(exercice))) throw new HttpsError("invalid-argument", "Exercice invalide.");
+  const uid = d.uid ?? null;
+  if (uid !== null && (typeof uid !== "string" || !/^[A-Za-z0-9]{1,128}$/.test(uid))) throw new HttpsError("invalid-argument", "Étudiant·e invalide.");
+  return { groupes: demandes, rencontre, exercice, uid, simuler: d.simuler === true };
+}
+
+const relancerCorrection = onCall(OPTIONS, async (request) => {
+  const prof = await enseignant(request);
+  const demande = verifierDemande(request.data, prof.groupes);
+  const { db, FieldValue, FieldPath } = charger();
+
+  // Étudiant·es visé·es : celles et ceux de l'index du suivi de chaque groupe (uid, dépôt), dont l'autorisation
+  // actuelle est bien dans ce groupe (l'index peut garder un étudiant qui a changé de groupe).
+  const cibles = [];
+  for (const g of demande.groupes) {
+    const index = (await db.doc(`suiviGroupes/${g}`).get()).data()?.etudiants ?? {};
+    for (const [uid, entree] of Object.entries(index)) {
+      if (demande.uid && uid !== demande.uid) continue;
+      if (typeof entree?.depot !== "string") continue;
+      cibles.push({ uid, depot: entree.depot, groupe: g });
+    }
+  }
+  if (demande.uid && cibles.length === 0) throw new HttpsError("not-found", "Cet·te étudiant·e n'a encore rien remis dans tes groupes.");
+
+  const plan = [];
+  for (const c of cibles) {
+    const courriel = (await db.doc(`progression/${c.uid}`).get()).data()?.courriel;
+    if (typeof courriel !== "string") continue;
+    const autorisation = (await db.doc(`autorisations/${courriel}`).get()).data();
+    if (autorisation?.role !== "etudiant" || autorisation.groupe !== c.groupe) continue;
+
+    let requete = db.collection(`progression/${c.uid}/exercices`);
+    if (demande.exercice) requete = requete.where(FieldPath.documentId(), "==", demande.exercice);
+    else if (demande.rencontre) requete = requete.where("rencontre", "==", demande.rencontre);
+    const docs = (await requete.get()).docs.filter((d) => typeof d.data().commitSha === "string");
+    // Un message par commit : chaque exercice est corrigé dans la version déjà corrigée (son commitSha).
+    const parCommit = new Map();
+    for (const d of docs) {
+      const x = d.data();
+      const lot = parCommit.get(x.commitSha) ?? { sha: x.commitSha, commitLe: x.commitLe ?? null, docs: [] };
+      lot.docs.push({ ref: d.ref, id: d.id, chemin: typeof x.chemin === "string" ? x.chemin : cheminParDefaut(d.id) });
+      parCommit.set(x.commitSha, lot);
+    }
+    if (parCommit.size) plan.push({ ...c, courriel, lots: [...parCommit.values()] });
+  }
+
+  const corrections = plan.reduce((n, p) => n + p.lots.reduce((m, l) => m + l.docs.length, 0), 0);
+  if (demande.simuler) return { corrections, etudiants: plan.length };
+  if (corrections === 0) return { corrections: 0, etudiants: 0 };
+  if (corrections > MAX_CORRECTIONS) {
+    throw new HttpsError("resource-exhausted", `Au plus ${MAX_CORRECTIONS} corrections à la fois : choisis une rencontre ou un groupe.`);
+  }
+
+  for (const p of plan) {
+    for (const lot of p.lots) {
+      const commitLe = lot.commitLe?.toDate ? lot.commitLe.toDate().toISOString() : null;
+      await publier(
+        {
+          depot: p.depot,
+          sha: lot.sha,
+          commitLe,
+          etudiants: [{ githubId: null, login: null, uid: p.uid, courriel: p.courriel }],
+          fichiers: lot.docs.map((d) => d.chemin),
+          relance: true,
+          demandePar: prof.courriel,
+        },
+        { delivery_id: `relance-${Date.now()}-${p.uid}-${lot.sha.slice(0, 7)}`, depot: p.depot },
+      );
+      // « En correction » tout de suite (le correcteur retire la marque en écrivant le résultat).
+      const marque = db.batch();
+      for (const d of lot.docs) {
+        marque.set(
+          d.ref,
+          { recuSha: `relance:${lot.sha}`, recuLe: FieldValue.serverTimestamp(), recuCommitLe: lot.commitLe ?? null, majLe: FieldValue.serverTimestamp() },
+          { merge: true },
+        );
+      }
+      await marque.commit();
+    }
+    await db.doc(`suiviGroupes/${p.groupe}`).set(
+      { etudiants: { [p.uid]: { majLe: FieldValue.serverTimestamp(), depot: p.depot } }, majLe: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
+  }
+  logger.info("Correction relancée", { par: prof.courriel, ...demande, corrections, etudiants: plan.length });
+  return { corrections, etudiants: plan.length };
+});
+
+// ── Supprimer un étudiant (écran 10) ─────────────────────────────────────────
+
+const supprimerEtudiant = onCall(OPTIONS, async (request) => {
+  const prof = await enseignant(request);
+  const courriel = request.data?.courriel;
+  if (typeof courriel !== "string" || !/^[a-z0-9._-]+@cegepmontpetit[.]ca$/.test(courriel)) throw new HttpsError("invalid-argument", "Adresse invalide.");
+  const { db, FieldValue, FieldPath } = charger();
+  const autorisation = (await db.doc(`autorisations/${courriel}`).get()).data();
+  if (!autorisation) throw new HttpsError("not-found", "Cet·te étudiant·e n'est plus dans la liste.");
+  if (autorisation.role !== "etudiant" || !prof.groupes.includes(autorisation.groupe)) {
+    throw new HttpsError("permission-denied", "Tu ne peux supprimer que les étudiant·es de tes groupes.");
+  }
+
+  // uid : fiche de progression, profil, ou compte GitHub (selon ce que l'étudiant a déjà fait sur le site).
+  const uids = new Set();
+  for (const collection of ["progression", "profils", "comptesGithub"]) {
+    const snap = await db.collection(collection).where("courriel", "==", courriel).get();
+    snap.forEach((d) => uids.add(collection === "comptesGithub" ? d.data().uid : d.id));
+  }
+  for (const uid of [...uids].filter((u) => typeof u === "string" && u)) {
+    await db.recursiveDelete(db.doc(`progression/${uid}`));
+    await db.recursiveDelete(db.doc(`consentements/${uid}`));
+    await db.doc(`profils/${uid}`).delete();
+    await db.doc(`aideMemoires/${uid}`).delete();
+    const index = await db.collection("suiviGroupes").get();
+    for (const d of index.docs) if (d.data().etudiants?.[uid]) await d.ref.update(new FieldPath("etudiants", uid), FieldValue.delete());
+    try {
+      await require("firebase-admin/auth").getAuth().deleteUser(uid);
+    } catch (e) {
+      if (e?.code !== "auth/user-not-found") throw e;
+    }
+  }
+  // Documents retrouvés par le courriel de la session, ou par l'uid (rétroactions).
+  const parCourriel = ["journalisation", "retroactions", "comptesTest"];
+  for (const collection of parCourriel) {
+    const snap = await db.collection(collection).where("courriel", "==", courriel).get();
+    for (const d of snap.docs) await d.ref.delete();
+  }
+  for (const uid of uids) {
+    const snap = await db.collection("retroactions").where("uid", "==", uid).get();
+    for (const d of snap.docs) await d.ref.delete();
+  }
+  const comptes = await db.collection("comptesGithub").where("courriel", "==", courriel).get();
+  const ids = new Set(comptes.docs.map((d) => d.id));
+  for (const d of comptes.docs) await d.ref.delete();
+  // Cache du relais GitHub : les dépôts de cet étudiant seront relus (sans lui) au prochain push.
+  const depots = await db.collection("depots").get();
+  for (const d of depots.docs) {
+    if ((d.data().etudiants ?? []).some((e) => e.courriel === courriel || ids.has(String(e.githubId)))) await d.ref.delete();
+  }
+  await db.doc(`autorisations/${courriel}`).delete();
+  logger.info("Étudiant supprimé", { par: prof.courriel, courriel, groupe: autorisation.groupe, comptes: uids.size });
+  return { supprime: true };
+});
+
+// ── Créer un compte de test (écrans 10 et 11) ────────────────────────────────
+
+const NOM_VALIDE = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u; // garder synchronisé avec nomValide (firestore.rules)
+const LOGIN_GITHUB = /^[A-Za-z\d](?:[A-Za-z\d-]{0,38})$/;
+
+/** « Marie-Ève », « D'Amours » → « zz-test-marie-eve-d-amours » (sans accents, minuscules, 50 caractères au plus). */
+function aliasDe(prenom, nom) {
+  const base = `${prenom}-${nom}`
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 50);
+  return `${PREFIXE_TEST}${base || "etudiant"}`;
+}
+
+const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN] }, async (request) => {
+  const prof = await enseignant(request);
+  const { login, groupe } = request.data ?? {};
+  const nom = typeof request.data?.nom === "string" ? request.data.nom.trim().replace(/\s+/g, " ") : "";
+  const prenom = typeof request.data?.prenom === "string" ? request.data.prenom.trim().replace(/\s+/g, " ") : "";
+  if (typeof login !== "string" || !LOGIN_GITHUB.test(login)) throw new HttpsError("invalid-argument", "Login GitHub invalide.");
+  if (![nom, prenom].every((n) => n.length >= 1 && n.length <= 60 && NOM_VALIDE.test(n))) throw new HttpsError("invalid-argument", "Nom ou prénom invalide.");
+  if (typeof groupe !== "string" || !prof.groupes.includes(groupe)) throw new HttpsError("permission-denied", "Choisis un de tes groupes.");
+
+  const reponse = await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`, {
+    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${GITHUB_TOKEN.value()}`, "User-Agent": "sn1-comptes-test", "X-GitHub-Api-Version": "2022-11-28" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (reponse.status === 404) throw new HttpsError("not-found", `Le compte GitHub « ${login} » n'existe pas.`);
+  if (!reponse.ok) throw new HttpsError("unavailable", "GitHub ne répond pas. Réessaie dans quelques instants.");
+  const profil = await reponse.json();
+  const id = profil?.id;
+  if (typeof id !== "number") throw new HttpsError("unavailable", "Réponse inattendue de GitHub.");
+  const loginGithub = String(profil.login ?? login).toLowerCase();
+
+  const { db, FieldValue } = charger();
+  const existant = (await db.doc(`comptesTest/${id}`).get()).data();
+  if (existant) throw new HttpsError("already-exists", `Ce compte GitHub est déjà un compte de test (${existant.courriel}).`);
+
+  // Alias libre : zz-test-prenom-nom, puis -2, -3…
+  const base = aliasDe(prenom, nom);
+  let courriel = null;
+  for (let n = 1; n <= 50 && !courriel; n += 1) {
+    const candidat = `${base}${n > 1 ? `-${n}` : ""}@cegepmontpetit.ca`;
+    const pris = (await db.doc(`autorisations/${candidat}`).get()).exists || !(await db.collection("comptesTest").where("courriel", "==", candidat).limit(1).get()).empty;
+    if (!pris) courriel = candidat;
+  }
+  if (!courriel) throw new HttpsError("resource-exhausted", "Trop de comptes de test portent ce nom.");
+
+  const lot = db.batch();
+  lot.set(db.doc(`comptesTest/${id}`), { courriel, login: loginGithub, creePar: prof.courriel, majLe: FieldValue.serverTimestamp() });
+  lot.set(db.doc(`autorisations/${courriel}`), { role: "etudiant", groupe, nom, prenom, loginGithub, ajouteLe: FieldValue.serverTimestamp() });
+  await lot.commit();
+  logger.info("Compte de test créé", { par: prof.courriel, courriel, login: loginGithub, groupe });
+  return { courriel, idGithub: id, login: loginGithub };
+});
+
+module.exports = { reglesCorrection, relancerCorrection, supprimerEtudiant, creerCompteTest, aliasDe, cheminParDefaut, verifierDemande };

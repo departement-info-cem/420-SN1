@@ -129,8 +129,9 @@ exports.avantCreationCompte = beforeUserCreated(OPTIONS, async (event) => {
 /**
  * Pont githubId → uid et courriel du Cégep, pour le relais GitHub (relais-github.js) : le webhook ne connaît que
  * l'identifiant numérique GitHub. Réservé au serveur (aucune règle Firestore). Un échec ne bloque pas la connexion.
+ * Copie aussi le nom GitHub dans l'autorisation de l'étudiant (loginGithub), lisible par les enseignant·es du groupe.
  */
-async function noterCompteGithub(event, courriel) {
+async function noterCompteGithub(event, courriel, autorisation) {
   const profil = event.additionalUserInfo?.profile;
   if (typeof profil?.id !== "number" || !event.data?.uid) return;
   try {
@@ -141,6 +142,12 @@ async function noterCompteGithub(event, courriel) {
       login: typeof profil.login === "string" ? profil.login : null,
       majLe: FieldValue.serverTimestamp(),
     });
+    // Nom GitHub visible par les enseignant·es du groupe (écran 10, colonne « Nom GitHub »), écrit seulement s'il a
+    // changé : ajouteLe aussi, pour que la liste en cache des enseignant·es (delta) le reçoive.
+    const login = typeof profil.login === "string" ? profil.login.toLowerCase() : null;
+    if (login && autorisation?.role === "etudiant" && autorisation.loginGithub !== login) {
+      await firestore().doc(`autorisations/${courriel}`).update({ loginGithub: login, ajouteLe: FieldValue.serverTimestamp() });
+    }
   } catch (erreur) {
     console.error("comptesGithub non mis à jour :", erreur);
   }
@@ -148,7 +155,7 @@ async function noterCompteGithub(event, courriel) {
 
 exports.avantConnexion = beforeUserSignedIn(OPTIONS, async (event) => {
   const { courriel, autorisation } = await trouverAutorisation(event);
-  await noterCompteGithub(event, courriel);
+  await noterCompteGithub(event, courriel, autorisation);
   // Revendications de la session, lues par firestore.rules (courriel) et par le site (courriel, role).
   // Le rôle n'y est qu'à titre indicatif : les règles relisent la collection à chaque requête.
   return { sessionClaims: { courriel, role: autorisation.role } };
@@ -156,3 +163,10 @@ exports.avantConnexion = beforeUserSignedIn(OPTIONS, async (event) => {
 
 // Webhook « push » de l'organisation GitHub du cours → Pub/Sub (voir relais-github.js).
 exports.relaisGithub = require("./relais-github.js").relaisGithub;
+
+// Outils des enseignant·es (écrans 14, 15 et 16) : règles de correction et relance de la correction (voir enseignants.js).
+const enseignants = require("./enseignants.js");
+exports.reglesCorrection = enseignants.reglesCorrection;
+exports.relancerCorrection = enseignants.relancerCorrection;
+exports.supprimerEtudiant = enseignants.supprimerEtudiant;
+exports.creerCompteTest = enseignants.creerCompteTest;

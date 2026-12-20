@@ -20,6 +20,11 @@ export interface EtudiantSuivi {
   groupe?: string;
   uid?: string;
   surnom?: string;
+  /** Saisis par l'enseignant·e (écrans 10 et 11). */
+  nom?: string;
+  prenom?: string;
+  /** Compte de test : login GitHub du compte qui s'y connecte (voir estCompteTest). */
+  loginGithub?: string;
   /** Dépôt GitHub (organisation/nom), connu dès le premier exercice corrigé (index suiviGroupes). */
   depot?: string;
   exercices: Exercices;
@@ -32,12 +37,19 @@ export function iagEtudiant(e: Pick<EtudiantSuivi, "iag">): boolean {
   return e.iag === undefined || e.iag === true;
 }
 
+/** Compte de test (faux étudiant) : son adresse est un alias zz-test-… (functions/enseignants.js, creerCompteTest). */
+export function estCompteTest(e: Pick<EtudiantSuivi, "courriel">): boolean {
+  return e.courriel.startsWith("zz-test-");
+}
+
 /** Identifiant affiché à l'enseignant : la partie du courriel avant « @ » (les noms ne sont pas conservés). */
 export function identifiant(courriel: string): string {
   return courriel.split("@")[0] ?? courriel;
 }
 
-export function libelleEtudiant(e: Pick<EtudiantSuivi, "courriel" | "surnom">): string {
+/** « Nom, Prénom » s'ils sont connus (écrans 10 et 11); sinon « surnom · numéro », ou le numéro seul. */
+export function libelleEtudiant(e: Pick<EtudiantSuivi, "courriel" | "surnom" | "nom" | "prenom">): string {
+  if (e.nom && e.prenom) return `${e.nom}, ${e.prenom}`;
   return e.surnom ? `${e.surnom} · ${identifiant(e.courriel)}` : identifiant(e.courriel);
 }
 
@@ -60,7 +72,9 @@ function sansAccents(texte: string): string {
 export function correspond(e: EtudiantSuivi, recherche: string): boolean {
   const r = sansAccents(recherche.trim());
   if (!r) return true;
-  return [e.surnom, e.courriel, e.depot].some((t) => t && sansAccents(t).includes(r));
+  return [e.nom, e.prenom, e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : undefined, e.surnom, e.courriel, e.depot, e.loginGithub].some(
+    (t) => t && sansAccents(t).includes(r),
+  );
 }
 
 export interface LigneGroupe {

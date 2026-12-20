@@ -39,6 +39,15 @@
         { "fieldPath": "role", "order": "ASCENDING" },
         { "fieldPath": "groupe", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "autorisations",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "role", "order": "ASCENDING" },
+        { "fieldPath": "groupe", "order": "ASCENDING" },
+        { "fieldPath": "ajouteLe", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

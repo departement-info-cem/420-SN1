@@ -10,9 +10,10 @@
  *     dernière date vue (requête majLe > date) : le delta, pas tout.
  *  4. Une copie locale (localStorage) garde la liste des étudiants de chaque groupe et, par étudiant, les identifiants
  *     des documents vus et les dates : elle permet de vérifier que le cache IndexedDB est complet (sinon : relecture).
- *  5. La liste des étudiants est relue quand l'index contient un étudiant inconnu (première connexion) et, comme tout le
- *     reste, une fois par semaine (DUREE_COPIE) : une suppression (loi 25, étudiant retiré) ne se voit qu'ainsi, ou avec
- *     « Tout recharger ».
+ *  5. La liste des étudiants de chaque groupe est complétée une fois par visite par un delta (autorisations modifiées
+ *     depuis la dernière lecture, champ ajouteLe), relue quand l'index contient un étudiant inconnu (première connexion)
+ *     et, comme tout le reste, une fois par semaine (DUREE_COPIE). Un retrait fait par un·e collègue ne se voit qu'ainsi,
+ *     ou avec « Tout recharger »; ceux faits sur ce poste (écran 10) sont appliqués tout de suite.
  * Le consentement n'est lu que pour les étudiants qui ont au moins un statut IAG (cache journalier, services.ts).
  * La copie locale est effacée à la déconnexion (CompteContext), avec le cache IndexedDB.
  */
@@ -75,6 +76,7 @@ class Suivi {
   private readonly filesEtudiants = new Map<string, Promise<void>>();
   private readonly filesGroupes = new Map<string, Promise<void>>();
   private readonly listesRafraichies = new Set<string>();
+  private readonly listesAJour = new Set<string>();
   private readonly abonnes = new Set<() => void>();
   private services: Promise<Services> | null = null;
   private instantane: Record<string, EtatGroupe> = {};
@@ -183,7 +185,24 @@ class Suivi {
 
   private async listeDe(g: string, forcer: boolean): Promise<EtudiantDuGroupe[]> {
     const copie = this.copie.listes[g];
-    if (copie && !forcer) return copie.etudiants;
+    if (copie && !forcer) {
+      // Delta une fois par visite : ajouts et modifications (y compris par un·e collègue) depuis la dernière lecture.
+      if (!this.listesAJour.has(g)) {
+        this.listesAJour.add(g);
+        try {
+          const s = await this.svc();
+          const depuis = copie.chargeLe - 10 * 60 * 1000; // marge : horloge du poste vs heure du serveur
+          const debut = Date.now();
+          const delta = await s.lireEtudiantsDesGroupes([g], depuis);
+          for (const e of delta) this.placer(e);
+          copie.chargeLe = debut;
+          this.ecrireCopie();
+        } catch (erreur) {
+          console.warn(`Liste du groupe ${g} : delta impossible`, erreur);
+        }
+      }
+      return this.copie.listes[g].etudiants;
+    }
     const s = await this.svc();
     const etudiants = await s.lireEtudiantsDesGroupes([g]);
     this.copie.listes[g] = { chargeLe: Date.now(), etudiants };
@@ -212,6 +231,9 @@ class Suivi {
       groupe: g,
       ...(e.uid ? { uid: e.uid } : {}),
       ...(e.surnom ? { surnom: e.surnom } : {}),
+      ...(e.nom ? { nom: e.nom } : {}),
+      ...(e.prenom ? { prenom: e.prenom } : {}),
+      ...(e.loginGithub ? { loginGithub: e.loginGithub } : {}),
       ...(e.uid && index.get(e.uid)?.depot ? { depot: index.get(e.uid)?.depot } : {}),
       exercices: (e.uid && this.memoire.get(e.uid)) || new Map<string, ExerciceDoc>(),
       iag: e.uid ? this.consentements.get(e.uid) : undefined,
@@ -270,11 +292,11 @@ class Suivi {
   }
 
   /** Consentement (cache journalier) : seulement pour qui a un statut IAG, sinon il ne change rien à l'affichage. */
-  private async lireConsentements(uids: string[]): Promise<void> {
+  private async lireConsentements(uids: string[], tous = false): Promise<void> {
     const s = await this.svc();
     const aLire = uids.filter((uid) => {
       if (this.consentements.has(uid)) return false;
-      return [...(this.memoire.get(uid)?.values() ?? [])].some((d) => d.statut || d.iagEnAttente);
+      return tous || [...(this.memoire.get(uid)?.values() ?? [])].some((d) => d.statut || d.iagEnAttente);
     });
     await Promise.all(
       aLire.map(async (uid) => {
@@ -288,6 +310,49 @@ class Suivi {
     );
   }
 
+  /** Place un étudiant dans la liste de son groupe (et le retire de tout autre groupe), sans relecture. */
+  private placer(e: EtudiantDuGroupe): void {
+    let precedent: EtudiantDuGroupe | undefined;
+    for (const liste of Object.values(this.copie.listes)) {
+      const i = liste.etudiants.findIndex((x) => x.courriel === e.courriel);
+      if (i >= 0) precedent ??= liste.etudiants.splice(i, 1)[0];
+    }
+    const cible = this.copie.listes[e.groupe];
+    if (!cible) return; // groupe pas encore lu : il le sera en entier
+    cible.etudiants.push({ ...precedent, ...e, uid: e.uid ?? precedent?.uid, surnom: e.surnom ?? precedent?.surnom });
+  }
+
+  /** Écran 10 : un ajout ou une modification faite sur ce poste est visible tout de suite (aucune relecture). */
+  appliquerEtudiant(e: EtudiantDuGroupe): void {
+    const avant = Object.entries(this.copie.listes).find(([, l]) => l.etudiants.some((x) => x.courriel === e.courriel))?.[0];
+    this.placer(e);
+    this.ecrireCopie();
+    for (const g of new Set([avant, e.groupe])) if (g && this.etats.has(g)) this.planifier(g);
+  }
+
+  /** Écran 10 : retrait d'un étudiant fait sur ce poste. */
+  oublierEtudiant(courriel: string): void {
+    for (const [g, liste] of Object.entries(this.copie.listes)) {
+      const i = liste.etudiants.findIndex((x) => x.courriel === courriel);
+      if (i < 0) continue;
+      liste.etudiants.splice(i, 1);
+      if (this.etats.has(g)) this.planifier(g);
+    }
+    this.ecrireCopie();
+  }
+
+  /**
+   * Écran 10 : consentement de TOUS les étudiants des groupes (le suivi ne le lit que pour ceux qui ont un statut IAG).
+   * Cache journalier (services.ts) : au plus une lecture par étudiant par jour.
+   */
+  chargerConsentements(groupes: string[]): void {
+    void (async () => {
+      const uids = groupes.flatMap((g) => (this.copie.listes[g]?.etudiants ?? []).map((e) => e.uid)).filter((u): u is string => !!u);
+      await this.lireConsentements(uids, true);
+      for (const g of groupes) if (this.etats.has(g)) this.planifier(g);
+    })();
+  }
+
   /** « Tout recharger » : oublie la copie locale et relit tout depuis Firestore (à n'utiliser qu'en cas de doute). */
   toutRecharger(): void {
     this.copie = copieNeuve();
@@ -295,6 +360,7 @@ class Suivi {
     this.memoire.clear();
     this.consentements.clear();
     this.listesRafraichies.clear();
+    this.listesAJour.clear();
     // Tous les groupes affichés, y compris ceux dont l'index est illisible (sans écoute).
     for (const g of this.etats.keys()) {
       this.majEtat(g, { pret: false });

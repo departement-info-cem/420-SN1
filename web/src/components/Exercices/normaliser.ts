@@ -93,6 +93,7 @@ export function normaliserExercice(donnees: unknown, maintenant: number = Date.n
 
   return {
     rencontre: d.rencontre,
+    corrige: typeof d.commitSha === "string",
     ...(statut ? { statut } : {}),
     statutLe: millis(d.statutLe),
     retroactionLe: millis(d.retroactionLe),

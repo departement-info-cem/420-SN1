@@ -115,9 +115,9 @@ export function ExercicesProvider({ children }: { children: ReactNode }): JSX.El
   const retirerDecision = useCallback(async () => {
     if (!uid) return;
     const services = await chargerServices();
-    await services.supprimerConsentement(uid);
+    await services.supprimerConsentement(uid, courriel);
     setConsentement(null);
-  }, [uid]);
+  }, [uid, courriel]);
 
   const journaliserComparaison = useCallback(
     (rencontre: number, exercice: string) => {

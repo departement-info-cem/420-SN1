@@ -16,6 +16,7 @@ Pour chaque message (publié par functions/relais-github.js) et chaque fichier .
   4. écriture (transaction) de progression/{uid}/exercices/{id} et, avec Qwen, de progression/{uid}/brouillons/{id};
   5. index du suivi des enseignants suiviGroupes/{groupe} (qui a changé, et quand) : le site ne retélécharge que ça;
   6. marque « reçu » du relais (« En correction » dès le push) retirée : au résultat, ou si le fichier est ignoré.
+Un message avec relance: true (functions/enseignants.js, écrans 15 et 16) corrige de nouveau un commit déjà corrigé.
 Un commit plus ancien que celui déjà corrigé est ignoré (Pub/Sub peut livrer dans le désordre ou en double).
 """
 from __future__ import annotations
@@ -325,9 +326,14 @@ def consentement_iag(db: firestore.Client, uid: str) -> bool:
     return snap.exists and (snap.to_dict() or {}).get("retroactionIag") is True
 
 
+def marque_de(sha: str) -> tuple[str, str]:
+    """Marques « reçu » qui visent ce commit : celle du relais (push) et celle d'une relance (functions/enseignants.js)."""
+    return sha, f"relance:{sha}"
+
+
 def marque_plus_recente(ancien: dict, sha: str, commit_le: datetime | None) -> bool:
     """La marque « reçu » vient-elle d'un push plus récent que ce commit? (Alors on la garde : il reste à corriger.)"""
-    if ancien.get("recuSha") == sha:
+    if ancien.get("recuSha") in marque_de(sha):
         return False
     marque_le = ancien.get("recuCommitLe")
     return bool(marque_le and commit_le and marque_le > commit_le)
@@ -344,7 +350,7 @@ def retirer_marque(db: firestore.Client, uid: str, exercice_id: str, sha: str, g
     @firestore.transactional
     def retirer(transaction: firestore.Transaction) -> bool:
         snap = ref.get(transaction=transaction)
-        if not snap.exists or (snap.to_dict() or {}).get("recuSha") != sha:
+        if not snap.exists or (snap.to_dict() or {}).get("recuSha") not in marque_de(sha):
             return False
         transaction.update(ref, {"recuSha": firestore.DELETE_FIELD, "recuLe": firestore.DELETE_FIELD,
                                  "recuCommitLe": firestore.DELETE_FIELD, "majLe": firestore.SERVER_TIMESTAMP})
@@ -358,7 +364,7 @@ def retirer_marque(db: firestore.Client, uid: str, exercice_id: str, sha: str, g
 
 
 def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: str, champs: dict,
-                    brouillon: dict | None, commit_le: datetime | None) -> bool | str:
+                    brouillon: dict | None, commit_le: datetime | None, relance: bool = False) -> bool | str:
     """
     Écrit le résultat si le commit est plus récent que celui déjà corrigé. Retourne True s'il est écrit, False s'il est
     ignoré, « marque » s'il est ignoré mais que la marque « reçu » de ce push a été retirée (l'index du suivi change).
@@ -376,13 +382,14 @@ def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: 
         ancien = snap.to_dict() or {}
         def ignorer() -> bool | str:
             # Rien à écrire, mais la marque « reçu » de ce push (message en double, commit plus ancien) ne doit pas rester.
-            if ancien.get("recuSha") == champs["commitSha"]:
+            if ancien.get("recuSha") in marque_de(champs["commitSha"]):
                 transaction.update(ref, {"recuSha": firestore.DELETE_FIELD, "recuLe": firestore.DELETE_FIELD,
                                          "recuCommitLe": firestore.DELETE_FIELD, "majLe": firestore.SERVER_TIMESTAMP})
                 return "marque"
             return False
 
-        if ancien.get("commitSha") == champs["commitSha"] and not (ancien.get("iagEnAttente") and brouillon):
+        # relance : un·e enseignant·e redemande la correction du même commit (règles modifiées) : on ne l'ignore pas.
+        if not relance and ancien.get("commitSha") == champs["commitSha"] and not (ancien.get("iagEnAttente") and brouillon):
             return ignorer()  # déjà corrigé (message en double), sauf rétroaction IAG enfin disponible
         ancien_le = ancien.get("commitLe")
         if ancien_le and commit_le and commit_le < ancien_le:
@@ -522,6 +529,8 @@ class Correcteur:
     def traiter(self, donnees: dict, livraison: str) -> None:
         depot, sha = donnees["depot"], donnees["sha"]
         commit_le = date_commit(donnees.get("commitLe"))
+        # Relance demandée par un·e enseignant·e (functions/enseignants.js) : le même commit est corrigé de nouveau.
+        relance = donnees.get("relance") is True
         regles: dict | None = None
         regles_lues = False
 
@@ -600,7 +609,8 @@ class Correcteur:
                     solution = self.champ_solution(exercice_id, retro["statut"] if retro else "remis")
                 champs.update(solution)
                 brouillon = ev.champs_brouillon(sha, retro) if retro else None
-                ecrit = ecrire_resultat(self.db, e["uid"], e["courriel"], exercice_id, champs, brouillon, commit_le)
+                champs["chemin"] = chemin  # chemin du fichier dans le dépôt : utile pour une relance
+                ecrit = ecrire_resultat(self.db, e["uid"], e["courriel"], exercice_id, champs, brouillon, commit_le, relance)
                 if ecrit:  # True ou « marque » : le document a changé
                     signaler_suivi(self.db, e["groupe"], e["uid"], depot)
                 etat = (f"statut {retro['statut']} (IAG)" if retro else

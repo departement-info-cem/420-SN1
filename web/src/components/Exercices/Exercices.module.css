@@ -201,7 +201,10 @@
 .ratio { font-size: 0.75rem; color: var(--ifm-color-emphasis-800); font-variant-numeric: tabular-nums; }
 
 /* Matrice d'une rencontre (écran 9) */
+.matrice thead th { vertical-align: middle; }
 .matrice thead th.colExercice { text-align: center; white-space: normal; max-width: 6.5rem; font-size: 0.75rem; font-weight: 500; line-height: 1.2; }
+/* Nom d'exercice : toujours 2 lignes réservées, texte centré verticalement : noms et boutons ↻ alignés d'une colonne à l'autre. */
+.nomColonne { display: flex; align-items: center; justify-content: center; min-height: 2.4em; }
 .celluleStatut { text-align: center !important; padding: 0.3rem 0.4rem !important; }
 .boutonCellule { display: inline-flex; align-items: flex-start; justify-content: center; min-width: 2rem; min-height: 1.75rem; padding: 0.2rem; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; color: inherit; }
 .boutonCellule:hover, .boutonCellule[aria-expanded="true"] { border-color: var(--ex-bord); background: var(--ifm-color-emphasis-100); }
@@ -211,7 +214,7 @@
 .pastillesRencontres { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0 0 1rem; }
 .pastilleRencontre { display: inline-flex; align-items: center; padding: 0.2rem 0.8rem; border-radius: 999px; border: 1px solid var(--ex-bord); font-size: 0.8125rem; font-weight: 600; color: inherit; text-decoration: none; }
 .pastilleRencontre:hover { color: inherit; text-decoration: none; border-color: var(--ifm-color-primary); }
-.pastilleRencontreChoisie { background: var(--ifm-color-primary); border-color: var(--ifm-color-primary); color: var(--ifm-color-primary-contrast-foreground, #0e1f1b) !important; }
+.pastilleRencontreChoisie { background: var(--ifm-color-primary); border-color: var(--ifm-color-primary); color: var(--ifm-font-color-base-inverse) !important; }
 
 /* Fenêtre d'une case (écran 9) */
 .fenetreCellule { position: fixed; z-index: 300; padding: 0.75rem 0.85rem; border-radius: 10px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-background-color)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); font-size: 0.8125rem; outline: none; }
@@ -222,6 +225,24 @@
 .chipAValider .iconeAValider { vertical-align: middle; }
 .boutonFenetre { width: 100%; margin-top: 0.6rem; }
 
+/* ── Relancer la correction (écrans 15 et 16) : fenêtre par-dessus l'écran courant ── */
+.fondRelance { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 450; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.dialogueRelance { background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: var(--ifm-font-color-base); width: min(860px, 96vw); max-height: 92vh; overflow: auto; border-radius: 12px; padding: 1.25rem 1.5rem; border: 1px solid var(--ex-bord); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45); }
+.dialogueRelance h2 { margin: 0; font-size: 1.35rem; outline: none; }
+.dialogueRelance > .note { font-size: 0.875rem; margin: 0.4rem 0 1rem; }
+.choixRelance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+@media (max-width: 640px) { .choixRelance { grid-template-columns: 1fr; } }
+.choixRelance label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8125rem; font-weight: 700; }
+.choixRelance select { font: inherit; font-weight: 400; font-size: 0.875rem; padding: 0.45rem 0.5rem; border-radius: 6px; border: 1px solid var(--ex-bord); background: var(--ifm-background-color); color: inherit; color-scheme: light; }
+[data-theme="dark"] .choixRelance select { color-scheme: dark; }
+.choixRelance select:disabled { opacity: 0.6; }
+.choixRelance small { font-weight: 400; font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
+.resumeRelance { margin: 1rem 0 0; padding: 0.75rem 0.9rem; border-left: 4px solid var(--ex-correction); background: var(--ex-correction-fond); border-radius: 0 8px 8px 0; font-size: 0.8125rem; line-height: 1.5; }
+.resumeRelance strong { font-size: 0.875rem; }
+.erreurRelance { margin: 0.75rem 0 0; color: var(--ex-erreur); font-weight: 600; font-size: 0.875rem; }
+.boutonRelanceColonne { display: block; margin: 0.2rem auto 0; padding: 0 0.35rem; border: 1px solid var(--ex-bord); border-radius: 4px; background: none; color: var(--ifm-color-emphasis-700); font-size: 0.75rem; line-height: 1.3; cursor: pointer; }
+.boutonRelanceColonne:hover, .boutonRelanceColonne:focus-visible { color: var(--ifm-color-primary); border-color: var(--ifm-color-primary); }
+
 /* ── Mini-barre du menu de gauche (écran 2) ── */
 .barreMenu { position: absolute; left: 0.75rem; right: 0.75rem; bottom: 0.25rem; display: block; pointer-events: none; }
 .barreMenu > div { height: 4px; border-radius: 2px; }
@@ -231,3 +252,8 @@
 .pointEnCours { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ex-correction); box-shadow: 0 0 0 2px var(--ex-correction-fond); }
 .badgeResume { margin-right: 0.6rem; font-size: 0.75rem; }
 
+
+/* Comptes de test dans le suivi (même jaune que l'écran 10) */
+.badgeTest { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.4rem; border-radius: 4px; font-size: 0.6875rem; font-weight: 700; vertical-align: 1px; background: #fdf0d2; color: #6b4600; }
+[data-theme="dark"] .badgeTest { background: #3d300f; color: #f2c15c; }
+.caseTests { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8125rem; color: var(--ifm-color-emphasis-800); cursor: pointer; }

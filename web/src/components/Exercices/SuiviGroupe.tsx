@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import useBaseUrl, { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
@@ -8,11 +8,14 @@ import { useCompte } from "../Compte/CompteContext";
 import styles from "./Exercices.module.css";
 import { BarreProgression } from "./BarreProgression";
 import Comparaison from "./Comparaison";
+import FenetreRelance, { type ChoixRelance } from "./FenetreRelance";
+import OngletsEnseignant from "../Enseignant/OngletsEnseignant";
 import { dateLisible, LIBELLES, libelleExecution, lectureNotions, pourcentParfaits, rencontresDe, exercicesDeRencontre } from "./calculs";
 import {
   comptesEtudiants,
   correspond,
   depotCourt,
+  estCompteTest,
   iagEtudiant,
   libelleEtudiant,
   lignesGroupe,
@@ -24,11 +27,38 @@ import {
   type EtudiantSuivi,
   type Tri,
 } from "./groupe";
-import { suiviDe, type EtatGroupe } from "./suiviDonnees";
+import type { EtatGroupe } from "./suiviDonnees";
+import { useSuivi } from "./useSuivi";
 import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
 
 /** Valeur du paramètre « groupe » pour la carte « Tous mes groupes ». */
 const TOUS = "tous";
+
+/** Préférence de ce poste : comptes de test exclus des pourcentages du suivi (par défaut : oui). */
+const CLE_EXCLURE_TESTS = "sn1-suivi-exclure-tests";
+function useExclureTests(): [boolean, (v: boolean) => void] {
+  const [valeur, setValeur] = useState(() => {
+    try {
+      return window.localStorage.getItem(CLE_EXCLURE_TESTS) !== "non";
+    } catch {
+      return true;
+    }
+  });
+  const changer = (v: boolean) => {
+    setValeur(v);
+    try {
+      window.localStorage.setItem(CLE_EXCLURE_TESTS, v ? "oui" : "non");
+    } catch {
+      /* préférence non gardée : sans conséquence */
+    }
+  };
+  return [valeur, changer];
+}
+
+/** Badge jaune « Test » d'un compte de test (faux étudiant). */
+function BadgeTest({ e }: { e: EtudiantSuivi }): JSX.Element | null {
+  return estCompteTest(e) ? <span className={styles.badgeTest}>Test</span> : null;
+}
 
 function lien(groupe: string, rencontre?: number): string {
   return `/mon-espace/suivi-exercices?groupe=${encodeURIComponent(groupe)}${rencontre ? `&rencontre=${rencontre}` : ""}`;
@@ -142,19 +172,6 @@ function LegendeIcones({ presents, aValider, nouvelles = false }: { presents: Se
 }
 
 // ── Données ──
-
-function useSuivi(prof: string, groupes: string[]): { etats: Record<string, EtatGroupe>; toutRecharger: () => void } {
-  const suivi = useMemo(() => suiviDe(prof), [prof]);
-  const cle = groupes.join(",");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => suivi.suivre(groupes), [suivi, cle]);
-  const etats = useSyncExternalStore(
-    (r) => suivi.abonner(r),
-    () => suivi.lire(),
-    () => suivi.lire(),
-  );
-  return { etats, toutRecharger: () => suivi.toutRecharger() };
-}
 
 function etudiantsDe(etats: Record<string, EtatGroupe>, groupes: string[]): EtudiantSuivi[] {
   return groupes.flatMap((g) => etats[g]?.etudiants ?? []);
@@ -270,6 +287,7 @@ function Sommaire({
                   <th scope="row">
                     <span className={styles.nomEtudiant}>
                       {libelleEtudiant(etudiant)}
+                      <BadgeTest e={etudiant} />
                       {global.erreur > 0 && (
                         <span className={styles.compteErreurs} title={`${global.erreur} exercice${global.erreur > 1 ? "s" : ""} en erreur`}>
                           <IconeStatut statut="erreur" taille={12} />
@@ -322,6 +340,7 @@ function FenetreCellule({
   ancre,
   fermer,
   ouvrirCode,
+  relancer,
 }: {
   etudiant: EtudiantSuivi;
   exo: ExerciceCatalogue;
@@ -329,6 +348,7 @@ function FenetreCellule({
   ancre: DOMRect;
   fermer: () => void;
   ouvrirCode: () => void;
+  relancer: () => void;
 }): JSX.Element {
   const boite = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -394,6 +414,11 @@ function FenetreCellule({
           {doc.solutionPossible ? "Voir son code et la solution possible" : "Voir son code"}
         </button>
       )}
+      {doc?.corrige && (
+        <button type="button" className={clsx("button button--sm button--secondary", styles.boutonFenetre)} onClick={relancer}>
+          ↻ Relancer la correction de cet exercice
+        </button>
+      )}
     </div>
   );
 }
@@ -402,13 +427,20 @@ function DetailRencontre({
   etudiants,
   catalogue,
   rencontre,
+  ouvrirRelance,
+  exclureTests,
 }: {
   etudiants: EtudiantSuivi[];
   catalogue: ExerciceCatalogue[];
   rencontre: number;
+  ouvrirRelance: (choix: Partial<ChoixRelance>) => void;
+  exclureTests: boolean;
 }): JSX.Element {
   const { exercices, lignes } = useMemo(() => matriceRencontre(catalogue, etudiants, rencontre), [catalogue, etudiants, rencontre]);
-  const pourcents = useMemo(() => pourcentsParExercice(lignes, exercices.length), [lignes, exercices.length]);
+  const pourcents = useMemo(
+    () => pourcentsParExercice(exclureTests ? lignes.filter((l) => !estCompteTest(l.etudiant)) : lignes, exercices.length),
+    [lignes, exercices.length, exclureTests],
+  );
   const [ouverte, setOuverte] = useState<{ ligne: number; colonne: number; ancre: DOMRect } | null>(null);
   const [comparaison, setComparaison] = useState<{ etudiant: EtudiantSuivi; exo: ExerciceCatalogue; doc: ExerciceDoc } | null>(null);
   const presents = useMemo(() => new Set(lignes.flatMap((l) => l.cellules.map((c) => c.statut))), [lignes]);
@@ -436,7 +468,16 @@ function DetailRencontre({
                 <th scope="col">Étudiant·e</th>
                 {exercices.map((e) => (
                   <th scope="col" key={e.id} title={e.titre} className={styles.colExercice}>
-                    {nomCourtExercice(e.id)}
+                    <span className={styles.nomColonne}>{nomCourtExercice(e.id)}</span>
+                    <button
+                      type="button"
+                      className={styles.boutonRelanceColonne}
+                      onClick={() => ouvrirRelance({ rencontre, exercice: e.id })}
+                      aria-label={`Relancer la correction de ${e.id}`}
+                      title={`Relancer la correction de ${e.id}`}
+                    >
+                      ↻
+                    </button>
                   </th>
                 ))}
                 <th scope="col">Rencontre</th>
@@ -445,7 +486,10 @@ function DetailRencontre({
             <tbody>
               {lignes.map(({ etudiant, cellules, comptes }, i) => (
                 <tr key={etudiant.courriel}>
-                  <th scope="row">{libelleEtudiant(etudiant)}</th>
+                  <th scope="row">
+                    {libelleEtudiant(etudiant)}
+                    <BadgeTest e={etudiant} />
+                  </th>
                   {cellules.map((c, j) => (
                     <td key={exercices[j].id} className={styles.celluleStatut}>
                       <button
@@ -503,6 +547,11 @@ function DetailRencontre({
             if (cellule.doc) setComparaison({ etudiant: lignes[ouverte.ligne].etudiant, exo: exercices[ouverte.colonne], doc: cellule.doc });
             setOuverte(null);
           }}
+          relancer={() => {
+            const e = lignes[ouverte.ligne].etudiant;
+            setOuverte(null);
+            if (e.uid && e.groupe) ouvrirRelance({ groupe: e.groupe, uid: e.uid, rencontre, exercice: exercices[ouverte.colonne].id });
+          }}
         />
       )}
       {comparaison && (
@@ -559,6 +608,9 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
   const catalogue = useMemo(() => donnees.exercices ?? [], [donnees.exercices]);
   const rencontres = useMemo(() => rencontresDe(catalogue), [catalogue]);
   const { etats, toutRecharger } = useSuivi(prof, groupes);
+  const [relance, setRelance] = useState<ChoixRelance | null>(null);
+  const [exclureTests, setExclureTests] = useExclureTests();
+  const sansTests = (liste: EtudiantSuivi[]) => (exclureTests ? liste.filter((e) => !estCompteTest(e)) : liste);
 
   const params = new URLSearchParams(search);
   const demande = params.get("groupe");
@@ -584,6 +636,10 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
       Chargement de {titreGroupe.toLowerCase()}… (la première visite sur ce poste lit tout une fois; les suivantes, seulement les changements)
     </p>
   ) : null;
+
+  /** Écrans 15 et 16 : la fenêtre part du groupe affiché; un choix plus précis (rencontre, exercice, étudiant) la complète. */
+  const ouvrirRelance = (c: Partial<ChoixRelance>) =>
+    setRelance({ groupe: choix === TOUS ? "tous" : choix, rencontre: null, exercice: null, uid: null, ...c });
 
   const entete = (
     <div className={styles.enteteSuivi}>
@@ -624,6 +680,18 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
         <button
           type="button"
           className="button button--sm button--secondary"
+          onClick={() => ouvrirRelance({ rencontre })}
+        >
+          ↻ {rencontre === null ? "Relancer la correction…" : `Relancer la rencontre ${rencontre}`}
+        </button>
+        {tousLesEtudiants.some(estCompteTest) && (
+          <label className={styles.caseTests} title="Les comptes de test restent affichés; seuls les pourcentages (cartes des groupes, % parfaits du groupe) les ignorent.">
+            <input type="checkbox" checked={exclureTests} onChange={(e) => setExclureTests(e.target.checked)} /> Exclure les comptes de test des pourcentages
+          </label>
+        )}
+        <button
+          type="button"
+          className="button button--sm button--secondary"
           onClick={toutRecharger}
           title="Relit toutes les données depuis Firebase. Inutile d'habitude : la page reçoit déjà les changements en temps réel."
         >
@@ -635,7 +703,7 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
 
   return (
     <div className={clsx(styles.carte, styles.pageSuivi)}>
-      <Link to="/mon-espace">← Mon espace</Link>
+      <OngletsEnseignant actif="suivi" />
       {entete}
 
       {rencontre === null ? (
@@ -643,7 +711,7 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
           {groupes.length > 1 && (
             <CarteGroupe
               titre="Tous mes groupes"
-              etudiants={tousLesEtudiants}
+              etudiants={sansTests(tousLesEtudiants)}
               catalogue={catalogue}
               choisi={choix === TOUS}
               vers={lien(TOUS)}
@@ -654,7 +722,7 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
             <CarteGroupe
               key={g}
               titre={g}
-              etudiants={etats[g]?.etudiants ?? []}
+              etudiants={sansTests(etats[g]?.etudiants ?? [])}
               catalogue={catalogue}
               choisi={choix === g}
               vers={lien(g)}
@@ -676,8 +744,9 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
         (rencontre === null ? (
           <Sommaire etudiants={etudiants} catalogue={catalogue} titreGroupe={titreGroupe} groupeParam={choix} />
         ) : (
-          <DetailRencontre etudiants={etudiants} catalogue={catalogue} rencontre={rencontre} />
+          <DetailRencontre etudiants={etudiants} catalogue={catalogue} rencontre={rencontre} ouvrirRelance={ouvrirRelance} exclureTests={exclureTests} />
         ))}
+      {relance && <FenetreRelance prof={prof} groupes={groupes} initial={relance} fermer={() => setRelance(null)} />}
     </div>
   );
 }

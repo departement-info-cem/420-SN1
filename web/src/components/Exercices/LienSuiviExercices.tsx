@@ -9,9 +9,17 @@ export default function LienSuiviExercices(): JSX.Element {
       <span>
         <span aria-hidden="true">📊</span> Où en sont tes groupes dans les exercices de programmation.
       </span>
-      <Link className="button button--primary button--sm" to="/mon-espace/suivi-exercices">
-        Suivi des exercices
-      </Link>
+      <span>
+        <Link className="button button--primary button--sm" to="/mon-espace/suivi-exercices">
+          Suivi des exercices
+        </Link>{" "}
+        <Link className="button button--secondary button--sm" to="/mon-espace/gestion-etudiants">
+          Gestion des étudiants
+        </Link>{" "}
+        <Link className="button button--secondary button--sm" to="/mon-espace/regles-correction">
+          Règles de correction
+        </Link>
+      </span>
     </div>
   );
 }

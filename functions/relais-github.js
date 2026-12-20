@@ -225,4 +225,4 @@ const relaisGithub = onRequest(
   },
 );
 
-module.exports = { relaisGithub, fichiersPython, signatureValide, exerciceDuFichier };
+module.exports = { relaisGithub, fichiersPython, signatureValide, exerciceDuFichier, publier };

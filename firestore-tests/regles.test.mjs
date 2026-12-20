@@ -422,7 +422,7 @@ await cas("A remplace un de ses événements (même contenu valide)", REFUSE, ()
 groupe("Journalisation : forme", "uid, courriel et heure fidèles à la session; type connu; détails contrôlés");
 await casFormeEvenement("au nom d'un autre étudiant (uid et courriel de B)", (e) => ({ ...e, uid: etudiantB.uid, courriel: etudiantB.courriel }));
 await casFormeEvenement("courriel d'un autre étudiant", (e) => ({ ...e, courriel: etudiantAutreGroupe.courriel }));
-await casFormeEvenement("date fournie par le client (doit être l'heure du serveur)", (e) => ({ ...e, date: Timestamp.now() }));
+await casFormeEvenement("date fournie par le client (doit être l'heure du serveur)", (e) => ({ ...e, date: heureClient() }));
 await casFormeEvenement("type inconnu", (e) => ({ ...e, type: "connexion" }));
 await casFormeEvenement("champ supplémentaire (ex. groupe)", (e) => ({ ...e, groupe: "1010" }));
 await casFormeEvenement("details manquant", ({ details, ...e }) => e);
@@ -548,8 +548,8 @@ await cas("étudiant retiré de la liste crée une rétroaction", REFUSE, () =>
 groupe("Rétroactions : forme", "uid et heures fidèles à la session; note de 1 à 5; textes bornés; pas de note interne");
 await casFormeRetroaction("au nom d'un autre (uid de B)", (r) => ({ ...r, uid: etudiantB.uid }));
 await casFormeRetroaction("sans uid (ancien format visitorId)", ({ uid, ...r }) => ({ ...r, visitorId: "0b6c-uuid" }));
-await casFormeRetroaction("date fournie par le client", (r) => ({ ...r, submittedAt: Timestamp.now() }));
-await casFormeRetroaction("date de création fournie par le client", (r) => ({ ...r, createdAt: Timestamp.now() }));
+await casFormeRetroaction("date fournie par le client", (r) => ({ ...r, submittedAt: heureClient() }));
+await casFormeRetroaction("date de création fournie par le client", (r) => ({ ...r, createdAt: heureClient() }));
 await casFormeRetroaction("note 0", (r) => ({ ...r, rating: 0 }));
 await casFormeRetroaction("note 6", (r) => ({ ...r, rating: 6 }));
 await casFormeRetroaction("note en texte", (r) => ({ ...r, rating: "4" }));
@@ -931,6 +931,112 @@ await cas("un enseignant ajoute un étudiant sans groupe", REFUSE, () =>
 await cas("un enseignant ajoute un étudiant avec une liste groupes", REFUSE, () =>
   setDoc(autorisation("nouvel.etudiant@cegepmontpetit.ca"), { role: "etudiant", groupe: "1010", groupes: ["2020"], ajouteLe: serverTimestamp() }));
 await cas("A change son propre groupe", REFUSE, () => updateDoc(doc(db(etudiantA), "autorisations", etudiantA.courriel), { groupe: "2020" }));
+
+groupe("Gestion des étudiants (écrans 10 et 11)", "nom et prénom acceptés; un enseignant ne touche qu'aux étudiants de SES groupes");
+const etudiantNomme = (groupe, changements = {}) => ({ role: "etudiant", groupe, nom: "Béland", prenom: "Camille", ajouteLe: serverTimestamp(), ...changements });
+await cas("prof 1010 ajoute un étudiant du groupe 1010 avec nom et prénom", PERMIS, () =>
+  setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("1010")));
+await cas("prénom composé avec apostrophe et trait d'union", PERMIS, () =>
+  setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("1010", { nom: "D'Amours-Côté", prenom: "Marie-Ève" })));
+await cas("nom vide", REFUSE, () => setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("1010", { nom: "" })));
+await cas("nom avec chiffres ou balise", REFUSE, () => setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("1010", { nom: "<b>Béland</b>" })));
+await cas("nom de 61 caractères", REFUSE, () => setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("1010", { nom: "a".repeat(61) })));
+await cas("champ supplémentaire (ex. depot)", REFUSE, () => setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("1010", { depot: "org/x" })));
+await cas("prof 1010 ajoute un étudiant au groupe 2020 (pas le sien)", REFUSE, async () => {
+  await assertSucceeds(setDoc(doc(db(profGroupe2020), "autorisations", "2493743@cegepmontpetit.ca"), etudiantNomme("2020"))); // témoin
+  await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), "autorisations", "2493743@cegepmontpetit.ca")));
+  return setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("2020"));
+});
+await cas("prof 1010 modifie le nom d'un étudiant de son groupe", PERMIS, () =>
+  updateDoc(autorisation(etudiantA.courriel), { nom: "Arsenault", prenom: "Félix", ajouteLe: serverTimestamp() }));
+await cas("prof 1010 déplace un étudiant de son groupe 1010 vers son autre groupe 3030 (groupe non modifiable)", REFUSE, async () => {
+  await assertSucceeds(updateDoc(autorisation(etudiantA.courriel), { nom: "Arsenault", ajouteLe: serverTimestamp() })); // témoin
+  return updateDoc(autorisation(etudiantA.courriel), { groupe: "3030", ajouteLe: serverTimestamp() });
+});
+await cas("prof 1010 déplace un étudiant de son groupe vers le groupe 2020", REFUSE, () =>
+  updateDoc(autorisation(etudiantA.courriel), { groupe: "2020", ajouteLe: serverTimestamp() }));
+await cas("prof 1010 change un étudiant de son groupe en enseignant", REFUSE, () =>
+  setDoc(autorisation(etudiantA.courriel), { role: "enseignant", groupes: ["1010"], ajouteLe: serverTimestamp() }));
+await cas("prof 1010 modifie un étudiant du groupe 2020", REFUSE, async () => {
+  await assertSucceeds(updateDoc(doc(db(profGroupe2020), "autorisations", etudiantAutreGroupe.courriel), { nom: "Charest", ajouteLe: serverTimestamp() })); // témoin
+  return updateDoc(autorisation(etudiantAutreGroupe.courriel), { nom: "Charest", ajouteLe: serverTimestamp() });
+});
+await cas("prof 1010 « ajoute » un étudiant déjà inscrit au groupe 2020 (écrase)", REFUSE, () =>
+  setDoc(autorisation(etudiantAutreGroupe.courriel), etudiantNomme("1010")));
+await cas("prof 1010 retire un étudiant de son groupe", PERMIS, () => deleteDoc(autorisation(etudiantB.courriel)));
+await cas("prof 1010 retire un étudiant du groupe 2020", REFUSE, async () => {
+  await assertSucceeds(getDoc(autorisation(etudiantAutreGroupe.courriel))); // témoin : il le voit
+  return deleteDoc(autorisation(etudiantAutreGroupe.courriel));
+});
+await cas("prof à l'ancien format (sans « groupes ») ajoute un étudiant", REFUSE, () =>
+  setDoc(doc(db(profAncienFormat), "autorisations", "2493743@cegepmontpetit.ca"), etudiantNomme("1010")));
+await cas("A ajoute un étudiant", REFUSE, () => setDoc(doc(db(etudiantA), "autorisations", "2493743@cegepmontpetit.ca"), etudiantNomme("1010")));
+await cas("prof 1010 garde le login GitHub d'un compte de test en modifiant son nom", PERMIS, async () => {
+  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "autorisations", "zz-test-nikola-tesla@cegepmontpetit.ca"), { role: "etudiant", groupe: "1010", nom: "Tesla", prenom: "Nikola", loginGithub: "nikolateslasn1", ajouteLe: Timestamp.now() }));
+  return setDoc(autorisation("zz-test-nikola-tesla@cegepmontpetit.ca"), etudiantNomme("1010", { nom: "Tesla", prenom: "Nicolas", loginGithub: "nikolateslasn1" }));
+});
+await cas("prof 1010 pose un nom GitHub à l'ajout d'un vrai étudiant", REFUSE, () =>
+  setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("1010", { loginGithub: "quelquun" })));
+async function etudiantAvecLogin() {
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), "autorisations", "2493743@cegepmontpetit.ca"), { role: "etudiant", groupe: "1010", nom: "Béland", prenom: "Camille", loginGithub: "cambeland", ajouteLe: Timestamp.now() }));
+}
+await cas("prof 1010 modifie le nom d'un vrai étudiant en gardant son nom GitHub (copié à la connexion)", PERMIS, async () => {
+  await etudiantAvecLogin();
+  return setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("1010", { prenom: "Camille-Anne", loginGithub: "cambeland" }));
+});
+await cas("prof 1010 change le nom GitHub d'un vrai étudiant", REFUSE, async () => {
+  await etudiantAvecLogin();
+  return setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("1010", { loginGithub: "autrecompte" }));
+});
+await cas("prof 1010 efface le nom GitHub d'un vrai étudiant", REFUSE, async () => {
+  await etudiantAvecLogin();
+  return setDoc(autorisation("2493743@cegepmontpetit.ca"), etudiantNomme("1010"));
+});
+await cas("login GitHub invalide", REFUSE, () =>
+  setDoc(autorisation("zz-test-x@cegepmontpetit.ca"), etudiantNomme("1010", { loginGithub: "Pas Valide!" })));
+
+// ── historique des consentements (écran 12) ───────────────────────────────────
+
+groupe("Historique des consentements", "l'étudiant ajoute une ligne par décision; l'enseignant du groupe la lit; personne ne la modifie");
+const historiqueDe = (vu, p) => collection(vu, "consentements", p.uid, "historique");
+const ligneValide = (p, changements = {}) => ({ decision: "accorde", version: 1, le: serverTimestamp(), courriel: p.courriel, ...changements });
+const historiqueParCourriel = (vu, p) => query(historiqueDe(vu, p), where("courriel", "==", p.courriel));
+async function ajouterLigne(p = etudiantA) {
+  const ref = doc(historiqueDe(db(p), p));
+  await assertSucceeds(setDoc(ref, ligneValide(p)));
+  return ref;
+}
+await cas("A ajoute une ligne à son historique", PERMIS, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA)));
+await cas("A ajoute une ligne « retire »", PERMIS, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { decision: "retire" })));
+await cas("décision inconnue", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { decision: "peut-etre" })));
+await cas("date fournie par le client", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { le: heureClient() })));
+await cas("courriel d'un autre", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { courriel: etudiantB.courriel })));
+await cas("champ supplémentaire", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { note: "x" })));
+await cas("B ajoute une ligne à l'historique de A", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantB), etudiantA)), ligneValide(etudiantB)));
+await cas("A modifie une ligne de son historique", REFUSE, async () => {
+  const ref = await ajouterLigne();
+  return updateDoc(ref, { decision: "refuse" });
+});
+await cas("A supprime une ligne de son historique (loi 25)", PERMIS, async () => deleteDoc(await ajouterLigne()));
+await cas("A lit son historique", PERMIS, async () => {
+  await ajouterLigne();
+  return getDocs(historiqueDe(db(etudiantA), etudiantA));
+});
+await cas("prof 1010 lit l'historique de A (requête sur le courriel)", PERMIS, async () => {
+  await ajouterLigne();
+  return getDocs(historiqueParCourriel(db(profGroupe1010), etudiantA));
+});
+await cas("prof 2020 lit l'historique de A", REFUSE, async () => {
+  await ajouterLigne();
+  await assertSucceeds(getDocs(historiqueParCourriel(db(profGroupe1010), etudiantA))); // témoin
+  return getDocs(historiqueParCourriel(db(profGroupe2020), etudiantA));
+});
+await cas("prof 1010 écrit dans l'historique de A", REFUSE, () => setDoc(doc(historiqueDe(db(profGroupe1010), etudiantA)), ligneValide(etudiantA)));
+await cas("B lit l'historique de A", REFUSE, async () => {
+  await ajouterLigne();
+  return getDocs(historiqueParCourriel(db(etudiantB), etudiantA));
+});
 
 // ── comptesTest (alias de test, fonction de blocage seulement) ──────────────────
 

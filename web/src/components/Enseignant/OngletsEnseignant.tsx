@@ -1,0 +1,26 @@
+import React, { type JSX } from "react";
+import clsx from "clsx";
+import Link from "@docusaurus/Link";
+import styles from "./Enseignant.module.css";
+
+/** Onglets des outils des enseignant·es (maquettes 8, 9 et 14) : seulement les écrans déjà offerts. */
+const ONGLETS = [
+  { cle: "suivi", libelle: "Suivi des exercices", vers: "/mon-espace/suivi-exercices" },
+  { cle: "etudiants", libelle: "Gestion des étudiants", vers: "/mon-espace/gestion-etudiants" },
+  { cle: "regles", libelle: "Règles de correction", vers: "/mon-espace/regles-correction" },
+] as const;
+
+export default function OngletsEnseignant({ actif }: { actif: (typeof ONGLETS)[number]["cle"] }): JSX.Element {
+  return (
+    <nav className={styles.onglets} aria-label="Outils des enseignant·es">
+      <Link to="/mon-espace" className={styles.retour}>
+        ← Mon espace
+      </Link>
+      {ONGLETS.map((o) => (
+        <Link key={o.cle} to={o.vers} className={clsx(styles.onglet, o.cle === actif && styles.ongletActif)} aria-current={o.cle === actif ? "page" : undefined}>
+          {o.libelle}
+        </Link>
+      ))}
+    </nav>
+  );
+}

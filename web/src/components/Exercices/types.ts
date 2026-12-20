@@ -47,6 +47,8 @@ export interface LigneSignalee {
 
 export interface ExerciceDoc {
   rencontre: number;
+  /** Déjà corrigé au moins une fois (commitSha connu) : peut être relancé (écrans 15 et 16). */
+  corrige: boolean;
   /** Absent sans consentement (exercice « remis ») ou tant que Qwen n'a pas répondu. */
   statut?: StatutIag;
   /** Date du dernier changement de statut (ms), 0 si inconnue. */

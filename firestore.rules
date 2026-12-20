@@ -5,7 +5,13 @@ rules_version = '2';
 // Déploiement : firebase deploy --only firestore:rules
 //
 // autorisations/{courriel} : liste d'autorisation gérée par les enseignants
-//   étudiant :   { role: "etudiant", groupe: string, ajouteLe: timestamp }
+//   étudiant :   { role: "etudiant", groupe: string, nom?: string, prenom?: string, loginGithub?: string, ajouteLe: timestamp }
+//     loginGithub : nom GitHub, copié à chaque connexion par la fonction de blocage (functions/index.js); pour un compte
+//     de test (alias zz-test-…), écrit aussi par la fonction creerCompteTest. Un·e enseignant·e ne le pose ni ne le
+//     change pour un étudiant réel (il vient de sa connexion).
+//     (nom et prénom : écrans 10 et 11, lisibles par les enseignant·es seulement; ajouteLe = date de la dernière écriture)
+//     Un·e enseignant·e n'ajoute, ne modifie et ne retire que les étudiant·es de SES groupes (liste « groupes »).
+//     Le groupe d'un étudiant ne se modifie pas : pour le changer, retirer l'étudiant puis l'ajouter de nouveau.
 //   enseignant : { role: "enseignant", groupes: [string, …], ajouteLe: timestamp }
 // profils/{uid} : profil ludique géré par l'étudiant
 //   { courriel, surnom, avatar: data URL | null, majLe: timestamp }
@@ -51,6 +57,9 @@ rules_version = '2';
 // consentements/{uid} : consentement à l'utilisation de l'IAG (web/src/components/Consentement)
 //   { courriel, version: 1, retroactionIag: bool, decideLe: timestamp, majLe: timestamp }
 //   Créé, modifié (retrait compris) et supprimé par l'étudiant; lu par les enseignants de son groupe.
+//   consentements/{uid}/historique/{auto} : une ligne par décision de l'étudiant (écran 12, lecture seule pour
+//     l'enseignant) : { decision: « accorde » | « refuse » | « retire », version: int (texte du consentement),
+//     le: timestamp, courriel }. Créée par l'étudiant seulement, jamais modifiée; supprimable par lui (loi 25).
 // journalisation/{auto} : journal des actions des étudiants (web/src/components/Compte/services.ts, journaliser)
 //   { type, uid, courriel, date: timestamp, details: map selon le type }
 //   type « consultation-solution » : details { rencontre: int, solution: string } (web/src/components/SolutionsGuidees)
@@ -107,6 +116,21 @@ service cloud.firestore {
     }
 
     // Garder synchronisé avec web/src/components/Compte/config.ts
+    // Nom ou prénom (écrans 10 et 11) : lettres (accents compris), espaces, apostrophes, traits d'union, points.
+    function nomValide(n) {
+      return n is string && n.size() >= 1 && n.size() <= 60
+        && n.matches("^[\\p{L}\\p{M}][\\p{L}\\p{M} .'’-]*$");
+    }
+
+    function mesGroupes() {
+      return get(cheminAutorisation()).data.get('groupes', []);
+    }
+
+    // Un document d'étudiant n'est touché par un·e enseignant·e que s'il est (et reste) dans un de ses groupes.
+    function etudiantDeMesGroupes(d) {
+      return d.role != 'etudiant' || (mesGroupes() is list && d.groupe in mesGroupes());
+    }
+
     function surnomValide(s) {
       return s is string && s.size() >= 2 && s.size() <= 24
         && s.matches('^[\\p{L}\\p{N} _.-]+$');
@@ -122,7 +146,10 @@ service cloud.firestore {
     // « groupe » reste accepté pour un enseignant (anciens documents), mais ne donne accès à rien.
     function autorisationValide(c, d) {
       return c.matches('^[a-z0-9._-]+@cegepmontpetit[.]ca$')
-        && d.keys().hasOnly(['role', 'groupe', 'groupes', 'ajouteLe'])
+        && d.keys().hasOnly(['role', 'groupe', 'groupes', 'nom', 'prenom', 'loginGithub', 'ajouteLe'])
+        && (!('loginGithub' in d) || (d.loginGithub is string && d.loginGithub.matches('^[a-z0-9][a-z0-9-]{0,38}$')))
+        && (!('nom' in d) || nomValide(d.nom))
+        && (!('prenom' in d) || nomValide(d.prenom))
         && d.role in ['etudiant', 'enseignant']
         && (!('groupe' in d) || (d.groupe is string && d.groupe.size() <= 10))
         && (!('groupes' in d) || (d.role == 'enseignant' && d.groupes is list && d.groupes.size() <= 30))
@@ -146,11 +173,23 @@ service cloud.firestore {
       // Chacun peut vérifier sa propre inscription (le document peut ne pas exister).
       allow get: if connecte() && c == courriel();
       allow get, list: if enseignant();
-      allow create, update: if enseignant()
+      allow create: if enseignant()
         && autorisationValide(c, request.resource.data)
+        // Nom GitHub d'un étudiant réel : seulement par la connexion (fonction de blocage), jamais à l'ajout.
+        && (c.matches('^zz-test-.*') || !('loginGithub' in request.resource.data))
+        && etudiantDeMesGroupes(request.resource.data)
         // Un enseignant ne peut pas se retirer son propre rôle par erreur.
         && !(c == courriel() && request.resource.data.role != 'enseignant');
-      allow delete: if enseignant() && c != courriel();
+      allow update: if enseignant()
+        && autorisationValide(c, request.resource.data)
+        // … ni par une modification (il doit rester celui que la connexion a copié).
+        && (c.matches('^zz-test-.*') || request.resource.data.get('loginGithub', null) == resource.data.get('loginGithub', null))
+        && etudiantDeMesGroupes(resource.data)
+        && etudiantDeMesGroupes(request.resource.data)
+        // Le groupe d'un étudiant est fixé à l'ajout (ni l'écran 10 ni l'import ne le changent).
+        && (resource.data.role != 'etudiant' || (request.resource.data.role == 'etudiant' && request.resource.data.groupe == resource.data.groupe))
+        && !(c == courriel() && request.resource.data.role != 'enseignant');
+      allow delete: if enseignant() && c != courriel() && etudiantDeMesGroupes(resource.data);
     }
 
     match /profils/{uid} {
@@ -278,6 +317,21 @@ service cloud.firestore {
 
       // Droit à l'effacement : même une personne retirée de la liste peut supprimer son consentement.
       allow delete: if connecte() && uid == request.auth.uid;
+
+      // Historique des décisions (écran 12) : l'étudiant ajoute une ligne à chaque décision; l'enseignant la lit par
+      // une requête filtrée sur le courriel (where("courriel", "==", …)), comme le journal.
+      match /historique/{ligne} {
+        allow get, list: if autorise() && uid == request.auth.uid;
+        allow list: if enseigneA(resource.data.courriel);
+        allow create: if autorise() && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['decision', 'version', 'le', 'courriel'])
+          && request.resource.data.keys().hasAll(['decision', 'version', 'le', 'courriel'])
+          && request.resource.data.decision in ['accorde', 'refuse', 'retire']
+          && request.resource.data.version is int
+          && request.resource.data.le == request.time
+          && request.resource.data.courriel == courriel();
+        allow delete: if connecte() && uid == request.auth.uid;
+      }
     }
 
     // Journalisation : un document par événement (identifiant automatique).

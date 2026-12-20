@@ -23,6 +23,9 @@ import {
   rencontresDe,
 } from "./calculs.ts";
 import { normaliserExercice } from "./normaliser.ts";
+import { debutDeLigne, ligneDe, sectionDe, titresDe } from "../Enseignant/regles.ts";
+import { analyserTableau, courrielDe, nomFichierExport, nomPropre, validerFiche, versTableau } from "../Enseignant/etudiants.ts";
+import { ecrireXlsx, lireXlsx, lireZip } from "../Enseignant/xlsx.ts";
 import {
   comptesEtudiants,
   correspond,
@@ -55,6 +58,7 @@ const catalogue = [
 
 const doc = (statut, extra = {}) => ({
   rencontre: 5,
+  corrige: true,
   statut,
   statutLe: 0,
   retroactionLe: 0,
@@ -165,6 +169,160 @@ test("remarquesEnAttente", () => {
     ["c", doc("a-ameliorer", { remarqueEtat: "en-attente" })],
   ]);
   assert.equal(remarquesEnAttente(exercices), 2);
+});
+
+test("gestion des étudiants : noms, fiche, courriel", () => {
+  assert.equal(nomPropre("  D'Amours-Côté  "), "D'Amours-Côté");
+  assert.equal(nomPropre("Marie   Ève"), "Marie Ève");
+  assert.equal(nomPropre("<b>"), null);
+  assert.equal(nomPropre(""), null);
+  assert.equal(nomPropre("a".repeat(61)), null);
+  assert.equal(courrielDe(" 2682396 "), "2682396@cegepmontpetit.ca");
+  assert.deepEqual(validerFiche({ nom: "Béland", prenom: "Camille", noEtudiant: "2493743", groupe: "1010" }, ["1010"]), {});
+  assert.deepEqual(Object.keys(validerFiche({ nom: "", prenom: "C3", noEtudiant: "abc", groupe: "2020" }, ["1010"])), ["nom", "prenom", "noEtudiant", "groupe"]);
+});
+
+test("importation Excel : colonnes, ajouts, modifications, groupe fixe, erreurs par ligne", () => {
+  const tableau = [
+    ["Nom", "Prénom", "N° étudiant", "Groupe"],
+    ["Arsenault", "Félix", "2512345", "1010"],
+    ["Lemieux", "Sophie", "2561873", "1010"],
+    ["Pelletier", "Zoé", "2549920", "1050"],
+    ["Morin", "Thomas", "2512345", "1010"],
+    ["Roy", "", "2577014", "1010"],
+    [],
+    ["Côté", "Léa", "12ab", "1010"],
+    ["Roy", "Olivier", "2512346", "1010"],
+  ];
+  const existants = new Map([
+    ["2561873@cegepmontpetit.ca", { nom: "Lemieux", prenom: "Sophie-Anne", groupe: "1010" }],
+    ["2512346@cegepmontpetit.ca", { nom: "Roy", prenom: "Olivier", groupe: "1020" }],
+  ]);
+  const a = analyserTableau(tableau, ["1010", "1020"], existants);
+  assert.equal(a.erreurFichier, undefined);
+  assert.deepEqual(a.lignes.map((l) => [l.ligne, l.erreur ?? l.action]), [
+    [2, "ajout"],
+    [3, "modification"],
+    [4, "Groupe non assigné à ton compte (1010, 1020)"],
+    [5, "N° étudiant déjà utilisé dans le fichier (ligne 2)"],
+    [6, "Prénom manquant ou invalide"],
+    [8, "N° étudiant invalide (chiffres seulement)"],
+    [9, "Le groupe ne peut pas être modifié (actuellement 1020)"],
+  ]);
+  assert.equal(a.lignes[0].prenom, "Félix");
+  assert.deepEqual(a.lignes[1].avant, { nom: "Lemieux", prenom: "Sophie-Anne", groupe: "1010" });
+  assert.ok(a.lignes.filter((l) => l.erreur).every((l) => l.action === "erreur"));
+  // Colonnes dans un autre ordre.
+  const b = analyserTableau([["groupe", "no_etudiant", "prenom", "nom"], ["1020", "2600837", "William", "Gagnon"]], ["1020"], new Map());
+  assert.deepEqual(b.lignes[0], { ligne: 2, nom: "Gagnon", prenom: "William", noEtudiant: "2600837", loginGithub: "", groupe: "1020", action: "ajout", courriel: "2600837@cegepmontpetit.ca" });
+  assert.match(analyserTableau([["nom", "prenom"], ["A", "B"]], ["1010"], new Map()).erreurFichier, /no_etudiant, groupe/);
+  // Aller-retour : la liste exportée, réimportée telle quelle, ne change rien (et personne n'est retiré).
+  const liste = [{ nom: "Lemieux", prenom: "Sophie-Anne", noEtudiant: "2561873", groupe: "1010" }];
+  assert.deepEqual(analyserTableau(versTableau(liste, false), ["1010"], existants).lignes.map((l) => l.action), ["inchange"]);
+  assert.deepEqual(versTableau([{ nom: "A", prenom: "B", noEtudiant: "1", groupe: "1010", erreur: "x" }], true), [["nom", "prenom", "no_etudiant", "login_github", "groupe", "erreur"], ["A", "B", "1", "", "1010", "x"]]);
+  assert.equal(nomFichierExport("1110", new Date("2026-12-19T23:30:00-05:00")), "etudiants-1110-2026-12-19.xlsx");
+  assert.equal(nomFichierExport(null, new Date("2026-12-19T12:00:00-05:00")), "etudiants-tous-mes-groupes-2026-12-19.xlsx");
+});
+
+test("importation Excel : comptes de test (login_github au lieu du N°)", () => {
+  const existants = new Map([
+    ["zz-test-nikola-tesla@cegepmontpetit.ca", { nom: "Tesla", prenom: "Nikola", groupe: "1020", loginGithub: "nikolateslasn1" }],
+  ]);
+  const tableau = [
+    ["nom", "prenom", "no_etudiant", "login_github", "groupe"],
+    ["Tesla", "Nicolas", "", "NikolaTeslaSN1", "1020"],
+    ["Curie", "Marie", "", "mariecuriesn1", "1020"],
+    ["Bohr", "Niels", "2512345", "nielsbohr", "1020"],
+    ["Pas", "DeCle", "", "", "1020"],
+    ["Mauvais", "Login", "", "pas valide!", "1020"],
+    ["Curie", "Pierre", "", "mariecuriesn1", "1020"],
+    ["Tesla", "Nikola", "", "nikolateslasn1", "1010"],
+  ];
+  const a = analyserTableau(tableau, ["1010", "1020"], existants);
+  assert.deepEqual(a.lignes.map((l) => l.erreur ?? l.action), [
+    "modification",
+    "ajout",
+    "ajout",
+    "N° étudiant manquant (ou nom GitHub pour un compte de test)",
+    "Nom GitHub invalide",
+    "Nom GitHub déjà utilisé dans le fichier (ligne 3)",
+    "Nom GitHub déjà utilisé dans le fichier (ligne 2)",
+  ]);
+  // Étudiant réel avec un nom GitHub dans le fichier : c'est un étudiant réel, et ce nom est ignoré.
+  assert.deepEqual([a.lignes[2].courriel, a.lignes[2].loginGithub], ["2512345@cegepmontpetit.ca", ""]);
+  // Étudiant réel exporté avec son nom GitHub (copié à sa connexion), réimporté tel quel : inchangé, nom GitHub gardé.
+  const reel = new Map([["2682396@cegepmontpetit.ca", { nom: "Lemieux", prenom: "Sophie", groupe: "1020", loginGithub: "slemieux" }]]);
+  const rr = analyserTableau(versTableau([{ nom: "Lemieux", prenom: "Sophie", noEtudiant: "2682396", loginGithub: "slemieux", groupe: "1020" }], false), ["1020"], reel);
+  assert.deepEqual(rr.lignes.map((l) => [l.action, l.loginGithub]), [["inchange", "slemieux"]]);
+  const rm = analyserTableau([["nom", "prenom", "no_etudiant", "login_github", "groupe"], ["Lemieux", "Sophie-Anne", "2682396", "autre", "1020"]], ["1020"], reel);
+  assert.deepEqual(rm.lignes.map((l) => [l.action, l.loginGithub]), [["modification", "slemieux"]]);
+  assert.equal(a.lignes[0].courriel, "zz-test-nikola-tesla@cegepmontpetit.ca");
+  assert.equal(a.lignes[0].loginGithub, "nikolateslasn1");
+  assert.equal(a.lignes[1].courriel, undefined); // nouveau compte de test : alias créé par le serveur
+  // Groupe d'un compte de test existant : non modifiable non plus.
+  const g = analyserTableau([tableau[0], ["Tesla", "Nikola", "", "nikolateslasn1", "1010"]], ["1010", "1020"], existants);
+  assert.equal(g.lignes[0].erreur, "Le groupe ne peut pas être modifié (actuellement 1020)");
+  // Aller-retour d'un compte de test exporté : inchangé.
+  const r = analyserTableau(versTableau([{ nom: "Tesla", prenom: "Nikola", noEtudiant: "", loginGithub: "nikolateslasn1", groupe: "1020" }], false), ["1020"], existants);
+  assert.deepEqual(r.lignes.map((l) => l.action), ["inchange"]);
+  // Sans colonne login_github, l'import fonctionne comme avant (colonne facultative).
+  assert.equal(analyserTableau([["nom", "prenom", "no_etudiant", "groupe"], ["A", "B", "2512345", "1020"]], ["1020"], new Map()).erreurFichier, undefined);
+});
+
+test("xlsx : écrire puis relire (accents, N° gardé en texte, caractères spéciaux), réimport sans changement", async () => {
+  const lignes = [
+    ["nom", "prenom", "no_etudiant", "groupe"],
+    ["D'Amours-Côté", "Marie-Ève", "0682396", "1010"],
+    ["A & B <c>", "\"Zoé\"", "2512345", "1010"],
+  ];
+  const octets = ecrireXlsx("Groupe 1010", lignes);
+  assert.deepEqual(await lireXlsx(octets.buffer), lignes);
+  const existants = new Map([["0682396@cegepmontpetit.ca", { nom: "D'Amours-Côté", prenom: "Marie-Ève", groupe: "1010" }]]);
+  const a = analyserTableau(await lireXlsx(ecrireXlsx("x", versTableau([{ nom: "D'Amours-Côté", prenom: "Marie-Ève", noEtudiant: "0682396", groupe: "1010" }], false)).buffer), ["1010"], existants);
+  assert.deepEqual(a.lignes.map((l) => l.action), ["inchange"]);
+});
+
+test("xlsx : classeur compressé (comme Excel), chaînes partagées, nombres, cellules et lignes vides", async () => {
+  const sheet = '<worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c><c r="D1" t="inlineStr"><is><t>groupe</t></is></c></row>' +
+    '<row r="2"/><row r="3"><c r="A3" t="s"><v>2</v></c><c r="B3"><v>2682396</v></c><c r="D3"><v>1010.0</v></c></row></sheetData></worksheet>';
+  const partages = '<sst><si><t>nom</t></si><si><r><t>no_</t></r><r><t>etudiant</t></r></si><si><t xml:space="preserve">Béland &amp; fils</t></si></sst>';
+  const deflate = async (texte) => new Uint8Array(await new Response(new Blob([new TextEncoder().encode(texte)]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+  // Archive ZIP « deflate » faite à la main (méthode 8), comme celles d'Excel.
+  const fichiers = [["xl/worksheets/sheet1.xml", sheet], ["xl/sharedStrings.xml", partages]];
+  const parties = [];
+  const central = [];
+  let pos = 0;
+  for (const [nom, texte] of fichiers) {
+    const n = new TextEncoder().encode(nom);
+    const z = await deflate(texte);
+    const l = new DataView(new ArrayBuffer(30));
+    l.setUint32(0, 0x04034b50, true); l.setUint16(8, 8, true); l.setUint32(18, z.length, true); l.setUint16(26, n.length, true);
+    parties.push(new Uint8Array(l.buffer), n, z);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(10, 8, true); c.setUint32(20, z.length, true); c.setUint16(28, n.length, true); c.setUint32(42, pos, true);
+    central.push(new Uint8Array(c.buffer), n);
+    pos += 30 + n.length + z.length;
+  }
+  const taille = central.reduce((t, x) => t + x.length, 0);
+  const fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true); fin.setUint16(10, fichiers.length, true); fin.setUint32(12, taille, true); fin.setUint32(16, pos, true);
+  const zip = new Uint8Array(await new Blob([...parties, ...central, new Uint8Array(fin.buffer)]).arrayBuffer());
+  assert.equal((await lireZip(zip.buffer)).size, 2);
+  assert.deepEqual(await lireXlsx(zip.buffer), [["nom", "no_etudiant", "", "groupe"], [], ["Béland & fils", "2682396", "", "1010"]]);
+  await assert.rejects(lireXlsx(new TextEncoder().encode("pas un zip").buffer), /pas un classeur Excel/);
+});
+
+test("règles de correction : titres, section courante, lignes", () => {
+  const texte = "# Règles\n\n## Générales\n- a\n```\n# pas un titre\n```\n### r05_cible\n- b\n- c\n### r05_devine\n- d";
+  const titres = titresDe(texte);
+  assert.deepEqual(titres.map((t) => [t.ligne, t.niveau, t.texte]), [[1, 1, "Règles"], [3, 2, "Générales"], [8, 3, "r05_cible"], [11, 3, "r05_devine"]]);
+  assert.deepEqual(sectionDe(titres, 9, 12), { debut: 8, fin: 10, titre: titres[2] });
+  assert.deepEqual(sectionDe(titres, 12, 12), { debut: 11, fin: 12, titre: titres[3] });
+  assert.equal(sectionDe(titresDe("texte\n# Titre"), 1, 2), null);
+  assert.equal(ligneDe(texte, 0), 1);
+  assert.equal(ligneDe(texte, texte.indexOf("### r05_cible")), 8);
+  assert.equal(debutDeLigne(texte, 8), texte.indexOf("### r05_cible"));
+  assert.equal(debutDeLigne("a\nb", 9), 3);
 });
 
 test("normaliserExercice : marque « reçu » du relais → « En correction » dès le push", () => {
@@ -327,6 +485,8 @@ test("identifiant et libellé d'un étudiant", () => {
   assert.equal(identifiant("1234567@cegepmontpetit.ca"), "1234567");
   assert.equal(libelleEtudiant({ courriel: "1234567@x.ca" }), "1234567");
   assert.equal(libelleEtudiant({ courriel: "1234567@x.ca", surnom: "Lynx" }), "Lynx · 1234567");
+  assert.equal(libelleEtudiant({ courriel: "1234567@x.ca", surnom: "Lynx", nom: "Béland", prenom: "Camille" }), "Béland, Camille");
+  assert.ok(correspond({ courriel: "1@x.ca", nom: "Béland", prenom: "Camille", exercices: new Map() }, "beland, cam"));
 });
 
 test("lignesGroupe, totalGroupe et totalRencontre", () => {
