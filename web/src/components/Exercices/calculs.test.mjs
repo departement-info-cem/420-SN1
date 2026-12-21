@@ -26,6 +26,7 @@ import { normaliserExercice } from "./normaliser.ts";
 import { debutDeLigne, ligneDe, sectionDe, titresDe } from "../Enseignant/regles.ts";
 import { analyserTableau, courrielDe, nomFichierExport, nomPropre, validerFiche, versTableau } from "../Enseignant/etudiants.ts";
 import { ecrireXlsx, lireXlsx, lireZip } from "../Enseignant/xlsx.ts";
+import { cleJournal, codeDe, ecouterAnnonces, messageLisible, signalerErreur } from "../Erreurs/signalerErreur.ts";
 import { dateVersMs, echeanceDestruction, estEchu, initiale, msVersDate, tousLesGroupes } from "../Enseignant/admin.ts";
 import {
   comptesEtudiants,
@@ -283,6 +284,35 @@ test("administration : échéance de destruction (loi 25), initiales, dates, gro
   assert.equal(msVersDate(dateVersMs("2026-12-18")), "2026-12-18");
   assert.equal(dateVersMs("pas une date"), 0);
   assert.deepEqual(tousLesGroupes([{ numero: "1030" }], [{ groupes: ["1020", "1010"] }, { groupes: ["1030"] }]), ["1010", "1020", "1030"]);
+});
+
+test("erreurs : codes, messages lisibles (jamais « INTERNAL »), clé du journal, annonce", () => {
+  assert.equal(codeDe({ code: "permission-denied" }), "permission-denied");
+  assert.equal(codeDe({ code: "firestore/unavailable" }), "unavailable");
+  assert.equal(codeDe(new TypeError("Failed to fetch")), "reseau");
+  assert.equal(codeDe(new Error("x")), "inconnu");
+  assert.match(messageLisible({ code: "permission-denied" }), /Accès refusé/);
+  assert.match(messageLisible({ code: "functions/unavailable" }), /ne répond pas/);
+  assert.match(messageLisible({ code: "failed-precondition" }), /index/);
+  assert.equal(messageLisible({ code: "functions/not-found", message: "x" }), "Ces données n'existent plus (elles ont peut-être été supprimées).");
+  // Message déjà rédigé par nos fonctions : gardé; « INTERNAL » : remplacé.
+  assert.equal(messageLisible({ code: "functions/already-exists", message: "Ce compte GitHub est déjà un compte de test." }), "Ce compte GitHub est déjà un compte de test.");
+  assert.equal(messageLisible({ code: "functions/internal", message: "INTERNAL" }), "Une erreur inattendue est survenue. Réessaie.");
+  assert.equal(cleJournal("suivi.groupe", { code: "unavailable" }), "suivi.groupe|unavailable");
+  // Une annonce par signalement (sauf annonce: false); la console reçoit le détail.
+  const recues = [];
+  const arret = ecouterAnnonces((a) => recues.push(a));
+  const console0 = console.error;
+  console.error = () => {};
+  try {
+    assert.match(signalerErreur("test.contexte", { code: "unavailable" }), /ne répond pas/);
+    signalerErreur("test.contexte", { code: "unavailable" }, { annonce: false });
+  } finally {
+    console.error = console0;
+    arret();
+  }
+  assert.equal(recues.length, 1);
+  assert.equal(recues[0].contexte, "test.contexte");
 });
 
 test("xlsx : écrire puis relire (accents, N° gardé en texte, caractères spéciaux), réimport sans changement", async () => {

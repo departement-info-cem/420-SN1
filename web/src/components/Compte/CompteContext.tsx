@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { ReactNode } from "react";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { CLE_SESSION, type Autorisation, type Profil, type Role } from "./config";
+import { declarerSession, signalerErreur } from "../Erreurs/signalerErreur";
 
 type Services = typeof import("./services");
 
@@ -40,13 +41,18 @@ export interface EtatCompte {
   /** Met à jour le profil affiché après un enregistrement. */
   majProfil: (profil: Profil | null) => void;
   deconnecter: () => Promise<void>;
+  /**
+   * Relit l'autorisation sur le serveur (sans le cache journalier) : appelé par les écrans de l'espace enseignant, pour
+   * qu'un groupe assigné (ou un rôle d'administrateur donné) aujourd'hui soit vu sans se déconnecter.
+   */
+  rafraichirAutorisation: () => void;
 }
 
 const CompteContext = createContext<EtatCompte | null>(null);
 
 export function CompteProvider({ children }: { children: ReactNode }): JSX.Element {
   const horsLigne = !!useDocusaurusContext().siteConfig.customFields?.horsLigne;
-  const [etat, setEtat] = useState<Omit<EtatCompte, "horsLigne" | "demarrer" | "majProfil" | "deconnecter">>({
+  const [etat, setEtat] = useState<Omit<EtatCompte, "horsLigne" | "demarrer" | "majProfil" | "deconnecter" | "rafraichirAutorisation">>({
     statut: "inactif",
   });
   const demarre = useRef(false);
@@ -104,6 +110,30 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
     if (!horsLigne && window.localStorage.getItem(CLE_SESSION)) demarrer();
   }, [horsLigne, demarrer]);
 
+  // Le journal des erreurs (signalerErreur) n'écrit que pour une session autorisée.
+  useEffect(() => {
+    declarerSession(etat.statut === "connecte" && etat.role ? etat.role : null);
+  }, [etat.statut, etat.role]);
+
+  const rafraichi = useRef(false);
+  const rafraichirAutorisation = useCallback(() => {
+    // Une fois par chargement du site : chaque ouverture d'un écran de l'espace enseignant ne relit pas l'autorisation.
+    if (rafraichi.current || etat.statut !== "connecte" || !etat.courriel) return;
+    rafraichi.current = true;
+    const courriel = etat.courriel;
+    void (async () => {
+      try {
+        const services = await chargerServices();
+        const a = await services.lireAutorisationFraiche(courriel);
+        if (!a) return; // retiré de la liste : la prochaine visite le refusera
+        setEtat((p) => ({ ...p, role: a.role, groupe: a.groupe, groupes: a.groupes, admin: a.admin === true }));
+      } catch (e) {
+        rafraichi.current = false;
+        signalerErreur("compte.autorisation", e, { annonce: false });
+      }
+    })();
+  }, [etat.statut, etat.courriel]);
+
   const majProfil = useCallback((profil: Profil | null) => {
     setEtat((precedent) => ({ ...precedent, profil }));
   }, []);
@@ -126,8 +156,8 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
   }, [etat.uid, etat.courriel]);
 
   const valeur = useMemo<EtatCompte>(
-    () => ({ ...etat, horsLigne, demarrer, majProfil, deconnecter }),
-    [etat, horsLigne, demarrer, majProfil, deconnecter],
+    () => ({ ...etat, horsLigne, demarrer, majProfil, deconnecter, rafraichirAutorisation }),
+    [etat, horsLigne, demarrer, majProfil, deconnecter, rafraichirAutorisation],
   );
 
   return <CompteContext.Provider value={valeur}>{children}</CompteContext.Provider>;

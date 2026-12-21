@@ -1099,6 +1099,38 @@ await cas("un administrateur supprime une fiche de groupe (seulement par la fonc
   return deleteDoc(groupeDe(db(profGroupe1010), "1010"));
 });
 
+// ── journal des erreurs du site ────────────────────────────────────────────────
+
+groupe("Journal des erreurs", "écrit par toute session autorisée (forme stricte), lu et vidé par les administrateurs seulement");
+const erreurValide = (p, role = "etudiant", changements = {}) => ({ contexte: "suivi.groupe", code: "permission-denied", message: "Missing or insufficient permissions.", page: "/mon-espace", role, quand: serverTimestamp(), ...changements });
+const nouvelleErreur = (vu) => doc(collection(vu, "erreursSite"));
+await cas("A (étudiant) inscrit une erreur", PERMIS, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA)));
+await cas("prof 2020 (enseignant) inscrit une erreur", PERMIS, () => setDoc(nouvelleErreur(db(profGroupe2020)), erreurValide(profGroupe2020, "enseignant")));
+await cas("A se déclare enseignant dans une erreur", REFUSE, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA, "enseignant")));
+await cas("erreur avec un champ de plus (ex. courriel)", REFUSE, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA, "etudiant", { courriel: etudiantA.courriel })));
+await cas("message de plus de 500 caractères", REFUSE, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA, "etudiant", { message: "x".repeat(501) })));
+await cas("date fournie par le client", REFUSE, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA, "etudiant", { quand: heureClient() })));
+await cas("personne retirée de la liste inscrit une erreur", REFUSE, () => setDoc(nouvelleErreur(db(etudiantRetire)), erreurValide(etudiantRetire)));
+async function avecErreur() {
+  const ref = nouvelleErreur(db(etudiantA));
+  await assertSucceeds(setDoc(ref, erreurValide(etudiantA)));
+  return ref.id;
+}
+await cas("un administrateur lit le journal", PERMIS, async () => {
+  await avecErreur();
+  return getDocs(collection(db(profGroupe1010), "erreursSite"));
+});
+await cas("un administrateur supprime une erreur", PERMIS, async () => deleteDoc(doc(db(profGroupe1010), "erreursSite", await avecErreur())));
+await cas("un enseignant (pas administrateur) lit le journal", REFUSE, async () => {
+  await avecErreur();
+  return getDocs(collection(db(profGroupe2020), "erreursSite"));
+});
+await cas("A lit le journal", REFUSE, async () => {
+  await avecErreur();
+  return getDocs(collection(db(etudiantA), "erreursSite"));
+});
+await cas("A modifie une erreur", REFUSE, async () => updateDoc(doc(db(etudiantA), "erreursSite", await avecErreur()), { message: "x" }));
+
 // ── profils (non-régression seulement) ────────────────────────────────────────
 
 groupe("Profils", "non-régression des règles existantes");

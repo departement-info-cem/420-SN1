@@ -82,6 +82,10 @@ rules_version = '2';
 //   Créée, modifiée et relue par l'étudiant·e connecté·e (pas par les enseignants) (le composant réaffiche sa rétroaction), lue par tous les
 //   enseignants.
 //   Les documents importés de l'ancienne base (cem-db) ont « visitorId » au lieu de « uid » : lecture seule.
+// erreursSite/{auto} : journal des erreurs du site (web/src/components/Erreurs/signalerErreur.ts), consulté par les
+//   administrateurs (Administration → « Erreurs récentes »). { contexte, code, message, page, role, quand: timestamp }
+//   Créé par toute personne autorisée (une entrée par sorte d'erreur et par visite), sans uid ni courriel; lu et
+//   supprimé par les administrateurs seulement; jamais modifié.
 // comptesGithub/{githubId} et depots/{repositoryId} : réservés au serveur (functions/relais-github.js), AUCUNE règle :
 //   tout client est refusé (contiennent uid et courriel). Voir l'en-tête de functions/relais-github.js.
 // comptesTest/{githubId} : alias de test « zz-test-NN@cegepmontpetit.ca » d'un compte GitHub sans adresse du Cégep,
@@ -212,6 +216,21 @@ service cloud.firestore {
         && !(c == courriel() && resource.data.get('admin', false) == true && request.resource.data.get('admin', false) != true);
       allow delete: if enseignant() && c != courriel() && etudiantDeMesGroupes(resource.data)
         && (touchePasUnEnseignant(resource.data) || admin());
+    }
+
+    // Journal des erreurs du site : écrit par toute session autorisée, sous une forme stricte et sans donnée personnelle
+    // (le rôle déclaré doit être celui de la session); lu et vidé par les administrateurs.
+    match /erreursSite/{id} {
+      allow create: if autorise()
+        && request.resource.data.keys().hasOnly(['contexte', 'code', 'message', 'page', 'role', 'quand'])
+        && request.resource.data.keys().hasAll(['contexte', 'code', 'message', 'page', 'role', 'quand'])
+        && request.resource.data.contexte is string && request.resource.data.contexte.size() >= 1 && request.resource.data.contexte.size() <= 80
+        && request.resource.data.code is string && request.resource.data.code.size() <= 60
+        && request.resource.data.message is string && request.resource.data.message.size() <= 500
+        && request.resource.data.page is string && request.resource.data.page.size() <= 200
+        && request.resource.data.role == get(cheminAutorisation()).data.role
+        && request.resource.data.quand == request.time;
+      allow get, list, delete: if admin();
     }
 
     // Fiches des groupes (écran 19) : lues par les enseignants, écrites par les administrateurs. La suppression d'un

@@ -5,6 +5,7 @@ import type { Suivi } from "../Exercices/suiviDonnees";
 import { analyserTableau, courrielDe, versTableau, type AnalyseImport, type EtudiantExistant, type LigneImport } from "./etudiants";
 import { lireXlsx, telechargerXlsx } from "./xlsx";
 import styles from "./Enseignant.module.css";
+import { signalerErreur } from "../Erreurs/signalerErreur";
 
 /** Lignes montrées dans l'aperçu : erreurs, puis modifications, puis ajouts (les inchangées sont seulement comptées). */
 const APERCU = 15;
@@ -112,6 +113,7 @@ export default function ImportEtudiants({
     const s = await chargerServices();
     const refusees: LigneImport[] = [];
     let appliquees = 0;
+    let premiereErreur: unknown = null;
     for (let i = 0; i < aAppliquer.length; i += PARALLELE) {
       await Promise.all(
         aAppliquer.slice(i, i + PARALLELE).map(async (l) => {
@@ -129,6 +131,7 @@ export default function ImportEtudiants({
             }
             appliquees += 1;
           } catch (erreur) {
+            premiereErreur ??= erreur;
             // Compte de test : message du serveur (compte GitHub introuvable, déjà un compte de test…).
             // Étudiant réel : refus des règles, en pratique déjà inscrit dans le groupe d'un·e collègue.
             refusees.push({
@@ -140,6 +143,8 @@ export default function ImportEtudiants({
         }),
       );
     }
+    // Les lignes refusées sont détaillées dans la fenêtre; le journal des erreurs garde la cause technique.
+    if (premiereErreur) signalerErreur("etudiants.import", premiereErreur, { annonce: false });
     setEnvoi({ appliquees, refusees });
     if (appliquees) annoncer(`${appliquees} étudiant·e${appliquees > 1 ? "s" : ""} ajouté·e${appliquees > 1 ? "s" : ""} ou modifié·e${appliquees > 1 ? "s" : ""}.`);
   }

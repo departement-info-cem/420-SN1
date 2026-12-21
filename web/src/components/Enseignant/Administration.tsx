@@ -8,6 +8,7 @@ import type { Enseignant, FicheGroupe } from "../Compte/services";
 import { COURRIEL_CEGEP, dateVersMs, echeanceDestruction, estEchu, initiale, msVersDate, NUMERO_GROUPE, tousLesGroupes } from "./admin";
 import { nomPropre } from "./etudiants";
 import styles from "./Enseignant.module.css";
+import { signalerErreur } from "../Erreurs/signalerErreur";
 
 /**
  * Écrans 18 (enseignants et leurs groupes) et 19 (groupes, loi 25) : /mon-espace/administration?onglet=…
@@ -31,7 +32,8 @@ type Donnees = { enseignants: Enseignant[]; fiches: FicheGroupe[]; nbEtudiants: 
 
 function Console({ moi }: { moi: string }): JSX.Element {
   const { search } = useLocation();
-  const onglet = new URLSearchParams(search).get("onglet") === "groupes" ? "groupes" : "enseignants";
+  const demande = new URLSearchParams(search).get("onglet");
+  const onglet = demande === "groupes" || demande === "erreurs" ? demande : "enseignants";
   const [donnees, setDonnees] = useState<Donnees | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState<string | null>(null);
@@ -81,11 +83,20 @@ function Console({ moi }: { moi: string }): JSX.Element {
             </span>
           )}
         </Link>
+        <Link
+          to="/mon-espace/administration?onglet=erreurs"
+          className={clsx(styles.onglet, onglet === "erreurs" && styles.ongletActif)}
+          aria-current={onglet === "erreurs" ? "page" : undefined}
+        >
+          Erreurs récentes
+        </Link>
         <span className={styles.espace} />
         <span className={styles.note}>🔒 Réservée aux administrateurs</span>
       </nav>
 
-      {erreur ? (
+      {onglet === "erreurs" ? (
+        <ErreursRecentes />
+      ) : erreur ? (
         <p role="alert">
           {erreur}{" "}
           <button type="button" className="button button--sm button--secondary" onClick={() => void charger()}>
@@ -404,6 +415,119 @@ function PanneauEnseignant({
         </div>
       </form>
     </Panneau>
+  );
+}
+
+// ── Erreurs récentes (journal erreursSite, voir ../Erreurs/signalerErreur.ts) ──
+
+function ErreursRecentes(): JSX.Element {
+  const [liste, setListe] = useState<Awaited<ReturnType<Awaited<ReturnType<typeof chargerServices>>["lireErreurs"]>> | null>(null);
+  const [probleme, setProbleme] = useState<string | null>(null);
+  const [confirmer, setConfirmer] = useState(false);
+  const [envoi, setEnvoi] = useState(false);
+
+  const charger = useCallback(async () => {
+    setProbleme(null);
+    const s = await chargerServices();
+    try {
+      setListe(await s.lireErreurs(50));
+    } catch (e) {
+      setProbleme(signalerErreur("admin.erreurs-lire", e, { annonce: false }));
+    }
+  }, []);
+  useEffect(() => void charger(), [charger]);
+
+  async function toutEffacer() {
+    if (!liste) return;
+    setEnvoi(true);
+    const s = await chargerServices();
+    try {
+      await s.supprimerErreurs(liste.map((e) => e.id));
+      setConfirmer(false);
+      await charger();
+    } catch (e) {
+      setProbleme(signalerErreur("admin.erreurs-effacer", e, { annonce: false }));
+    } finally {
+      setEnvoi(false);
+    }
+  }
+
+  const quand = (ms: number) =>
+    ms ? new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(ms)) : "—";
+  return (
+    <>
+      <div className={styles.entete}>
+        <div>
+          <h1>Erreurs récentes</h1>
+          <p className={styles.note}>
+            Les erreurs rencontrées par les utilisateurs du site (une entrée par sorte d'erreur et par visite), les plus récentes d'abord. Aucune
+            donnée personnelle : seulement le rôle, la page et le message technique.
+          </p>
+        </div>
+        <span className={styles.actionsEntete}>
+          <button type="button" className="button button--secondary" onClick={() => void charger()}>
+            Actualiser
+          </button>
+          {liste && liste.length > 0 &&
+            (confirmer ? (
+              <>
+                <button type="button" className="button button--secondary" disabled={envoi} onClick={() => setConfirmer(false)}>
+                  Annuler
+                </button>
+                <button type="button" className="button button--danger" disabled={envoi} onClick={() => void toutEffacer()}>
+                  {envoi ? "Suppression…" : `Effacer les ${liste.length} erreurs`}
+                </button>
+              </>
+            ) : (
+              <button type="button" className="button button--outline button--danger" onClick={() => setConfirmer(true)}>
+                Effacer…
+              </button>
+            ))}
+        </span>
+      </div>
+      {probleme ? (
+        <p role="alert">
+          Le journal n'a pas pu être lu. {probleme}{" "}
+          <button type="button" className="button button--sm button--secondary" onClick={() => void charger()}>
+            Réessayer
+          </button>
+        </p>
+      ) : !liste ? (
+        <p aria-live="polite">Chargement…</p>
+      ) : liste.length === 0 ? (
+        <p className={styles.note}>Aucune erreur enregistrée.</p>
+      ) : (
+        <div className={styles.tableau}>
+          <table>
+            <caption className="sr-only">Erreurs récentes du site</caption>
+            <thead>
+              <tr>
+                <th scope="col">Quand</th>
+                <th scope="col">Où</th>
+                <th scope="col">Code</th>
+                <th scope="col">Message technique</th>
+                <th scope="col">Page</th>
+                <th scope="col">Rôle</th>
+              </tr>
+            </thead>
+            <tbody>
+              {liste.map((e) => (
+                <tr key={e.id}>
+                  <td style={{ whiteSpace: "nowrap" }}>{quand(e.quand)}</td>
+                  <th scope="row" className={styles.loginGithub}>
+                    {e.contexte}
+                  </th>
+                  <td className={styles.loginGithub}>{e.code}</td>
+                  <td>{e.message}</td>
+                  <td className={styles.loginGithub}>{e.page}</td>
+                  <td>{e.role === "enseignant" ? "Enseignant" : "Étudiant"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
   );
 }
 

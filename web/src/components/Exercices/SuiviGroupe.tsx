@@ -29,6 +29,7 @@ import {
 } from "./groupe";
 import type { EtatGroupe } from "./suiviDonnees";
 import { useSuivi } from "./useSuivi";
+import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
 
 /** Valeur du paramètre « groupe » pour la carte « Tous mes groupes ». */
@@ -579,10 +580,14 @@ function DetailRencontre({
  * Les données viennent de suiviDonnees.ts : cache local, puis seulement le delta des changements.
  */
 export default function SuiviGroupe(): JSX.Element {
-  const { statut, role, groupes, uid, horsLigne, demarrer } = useCompte();
+  const { statut, role, groupes, uid, horsLigne, demarrer, rafraichirAutorisation } = useCompte();
   const urlConnexion = useBaseUrl("/connexion");
 
   useEffect(() => demarrer(), [demarrer]);
+  // Groupes assignés aujourd'hui (écran 18) : vus sans se déconnecter.
+  useEffect(() => {
+    if (statut === "connecte") rafraichirAutorisation();
+  }, [statut, rafraichirAutorisation]);
 
   if (horsLigne) return <p className={styles.note}>Le suivi n'est pas disponible dans la version hors-ligne du site.</p>;
   if (statut === "anonyme" || statut === "refuse") return <Redirect to={urlConnexion} />;
@@ -607,7 +612,7 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
   const donnees = (usePluginData("docusaurus-plugin-exercices") ?? {}) as { exercices?: ExerciceCatalogue[] };
   const catalogue = useMemo(() => donnees.exercices ?? [], [donnees.exercices]);
   const rencontres = useMemo(() => rencontresDe(catalogue), [catalogue]);
-  const { etats, toutRecharger } = useSuivi(prof, groupes);
+  const { etats, toutRecharger, reessayer } = useSuivi(prof, groupes);
   const [relance, setRelance] = useState<ChoixRelance | null>(null);
   const [exclureTests, setExclureTests] = useExclureTests();
   const sansTests = (liste: EtudiantSuivi[]) => (exclureTests ? liste.filter((e) => !estCompteTest(e)) : liste);
@@ -622,16 +627,12 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
   const etudiants = useMemo(() => etudiantsDe(etats, groupesChoisis), [etats, groupesChoisis.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const tousLesEtudiants = useMemo(() => etudiantsDe(etats, groupes), [etats, groupes]);
   const pret = groupesChoisis.every((g) => etats[g]?.pret);
-  const erreur = groupesChoisis.some((g) => etats[g]?.erreur);
   const synchro = Math.max(0, ...groupesChoisis.map((g) => etats[g]?.synchroLe ?? 0));
   const sansIndex = groupesChoisis.some((g) => etats[g]?.sansIndex);
   const titreGroupe = choix === TOUS ? "Tous mes groupes" : `Groupe ${choix}`;
 
-  const etat = erreur ? (
-    <p className={styles.note} role="alert">
-      Le suivi n'a pas pu être chargé. Vérifie ta connexion et réessaie (bouton « Tout recharger »).
-    </p>
-  ) : !pret ? (
+  // Une erreur n'efface plus le contenu : BandeauSynchro l'explique au-dessus des données gardées.
+  const etat = !pret ? (
     <p className={styles.note} aria-live="polite">
       Chargement de {titreGroupe.toLowerCase()}… (la première visite sur ce poste lit tout une fois; les suivantes, seulement les changements)
     </p>
@@ -740,6 +741,7 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
         </nav>
       )}
 
+      <BandeauSynchro etats={etats} groupes={groupesChoisis} reessayer={reessayer} />
       {etat ??
         (rencontre === null ? (
           <Sommaire etudiants={etudiants} catalogue={catalogue} titreGroupe={titreGroupe} groupeParam={choix} />

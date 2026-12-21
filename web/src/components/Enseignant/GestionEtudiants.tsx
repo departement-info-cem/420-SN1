@@ -9,6 +9,8 @@ import { useSuivi } from "../Exercices/useSuivi";
 import type { Suivi } from "../Exercices/suiviDonnees";
 import ImportEtudiants from "./ImportEtudiants";
 import OngletsEnseignant from "./OngletsEnseignant";
+import BandeauSynchro from "../Erreurs/BandeauSynchro";
+import { signalerErreur } from "../Erreurs/signalerErreur";
 import {
   aliasDe,
   courrielDe,
@@ -32,9 +34,13 @@ import styles from "./Enseignant.module.css";
  * changement fait ici est appliqué tout de suite au suivi des exercices.
  */
 export default function GestionEtudiants(): JSX.Element {
-  const { statut, role, uid, groupes, horsLigne, demarrer } = useCompte();
+  const { statut, role, uid, groupes, horsLigne, demarrer, rafraichirAutorisation } = useCompte();
   const urlConnexion = useBaseUrl("/connexion");
   useEffect(() => demarrer(), [demarrer]);
+  // Groupes assignés aujourd'hui (écran 18) : vus sans se déconnecter.
+  useEffect(() => {
+    if (statut === "connecte") rafraichirAutorisation();
+  }, [statut, rafraichirAutorisation]);
 
   if (horsLigne) return <p className={styles.page}>La gestion des étudiants n'est pas disponible dans la version hors-ligne du site.</p>;
   if (statut === "anonyme" || statut === "refuse") return <Redirect to={urlConnexion} />;
@@ -63,7 +69,7 @@ function Consentement({ e }: { e: EtudiantSuivi }): JSX.Element {
 }
 
 function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Element {
-  const { etats, suivi } = useSuivi(prof, groupes);
+  const { etats, suivi, reessayer } = useSuivi(prof, groupes);
   const [filtre, setFiltre] = useState<string>("tous");
   const [recherche, setRecherche] = useState("");
   const [panneau, setPanneau] = useState<Panneau>(null);
@@ -181,9 +187,10 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
         />
       </div>
 
+      <BandeauSynchro etats={etats} groupes={groupes} reessayer={reessayer} />
       {!pret ? (
         <p aria-live="polite">Chargement de la liste…</p>
-      ) : affiches.length === 0 ? (
+      ) : affiches.length === 0 && groupes.some((g) => etats[g]?.erreur) ? null : affiches.length === 0 ? (
         <p className={styles.note}>{tous.length === 0 ? "Aucun·e étudiant·e dans tes groupes. Ajoute-les un à un ou importe un classeur Excel." : "Aucun·e étudiant·e ne correspond à la recherche."}</p>
       ) : (
         <div className={styles.tableau}>
@@ -413,8 +420,8 @@ function PanneauFiche({
       annoncer(modification ? `${propre.prenom} ${propre.nom} : modifications enregistrées.` : `${propre.prenom} ${propre.nom} ajouté·e au groupe ${propre.groupe}.`);
       fermer();
     } catch (erreur) {
-      console.error(erreur);
-      setMessage(test ? s.messageFonction(erreur) : "L'enregistrement a été refusé (groupe qui n'est pas le tien, ou connexion perdue). Réessaie.");
+      // Message dans le panneau (pas d'annonce en double), détail dans la console et le journal des erreurs.
+      setMessage(signalerErreur(test ? "etudiants.creer-compte-test" : "etudiants.enregistrer", erreur, { annonce: false }));
     } finally {
       setEnvoi(false);
     }
@@ -430,8 +437,7 @@ function PanneauFiche({
       annoncer(`${[etudiant.prenom, etudiant.nom].filter(Boolean).join(" ") || noEtudiantDe(etudiant.courriel)} : étudiant·e supprimé·e.`);
       fermer();
     } catch (erreur) {
-      console.error(erreur);
-      setMessage(s.messageFonction(erreur));
+      setMessage(signalerErreur("etudiants.supprimer", erreur, { annonce: false }));
       setConfirmerRetrait(false);
     } finally {
       setEnvoi(false);
@@ -640,8 +646,8 @@ function PanneauConsentements({ etudiant, fermer }: { etudiant: EtudiantSuivi; f
         const d = await s.lireConsentementsEtudiant(etudiant.uid!, etudiant.courriel);
         if (actif) setDonnees(d);
       } catch (e) {
-        console.error(e);
-        if (actif) setErreur("Les consentements n'ont pas pu être lus.");
+        const message = signalerErreur("etudiants.consentements", e, { annonce: false });
+        if (actif) setErreur(`Les consentements n'ont pas pu être lus. ${message}`);
       }
     })();
     return () => {

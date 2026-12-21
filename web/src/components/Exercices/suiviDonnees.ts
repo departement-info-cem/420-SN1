@@ -16,8 +16,16 @@
  *     ou avec « Tout recharger »; ceux faits sur ce poste (écran 10) sont appliqués tout de suite.
  * Le consentement n'est lu que pour les étudiants qui ont au moins un statut IAG (cache journalier, services.ts).
  * La copie locale est effacée à la déconnexion (CompteContext), avec le cache IndexedDB.
+ *
+ * Erreurs (AUCUN plantage silencieux, voir ../Erreurs/signalerErreur.ts) :
+ *  - un étudiant illisible n'empêche pas d'afficher les autres : il est listé dans `echecs` (bandeau + « Réessayer »);
+ *  - un groupe qui ne se synchronise pas GARDE ses données déjà affichées (`erreur` + `messageErreur`, données périmées),
+ *    au lieu d'afficher une liste vide;
+ *  - attendu, donc pas une erreur : un étudiant connecté sans fiche de progression (rien remis) : lecture refusée par
+ *    les règles tant que la fiche n'existe pas, il est affiché sans exercice.
  */
 import { chargerServices } from "../Compte/CompteContext";
+import { codeDe, signalerErreur } from "../Erreurs/signalerErreur";
 import type { EntreeSuivi, EtudiantDuGroupe, LotExercices } from "../Compte/services";
 import type { EtudiantSuivi } from "./groupe";
 import type { ExerciceDoc } from "./types";
@@ -52,6 +60,12 @@ export interface EtatGroupe {
   erreur: boolean;
   /** Dernière synchronisation terminée (ms), 0 si aucune. */
   synchroLe: number;
+  /** La dernière synchronisation a échoué : les données affichées sont celles de synchroLe (périmées). */
+  messageErreur?: string;
+  /** Étudiants dont les exercices n'ont pas pu être lus à la dernière synchronisation (libellés « Nom, Prénom »). */
+  echecs: string[];
+  /** Avertissement sans perte de données (ex. derniers ajouts de la liste pas encore vérifiés). */
+  avertissement?: string;
   /**
    * L'index du groupe n'a pas pu être écouté (règles pas encore déployées, réseau) : les données affichées viennent du
    * cache et d'une lecture complète, sans mise à jour en temps réel.
@@ -59,7 +73,7 @@ export interface EtatGroupe {
   sansIndex?: boolean;
 }
 
-const ETAT_VIDE: EtatGroupe = { etudiants: [], pret: false, erreur: false, synchroLe: 0 };
+const ETAT_VIDE: EtatGroupe = { etudiants: [], pret: false, erreur: false, synchroLe: 0, echecs: [] };
 
 function copieNeuve(): Copie {
   return { version: 1, creeLe: Date.now(), listes: {}, etudiants: {} };
@@ -77,6 +91,7 @@ class Suivi {
   private readonly filesGroupes = new Map<string, Promise<void>>();
   private readonly listesRafraichies = new Set<string>();
   private readonly listesAJour = new Set<string>();
+  private readonly avertissements = new Map<string, string>();
   private readonly abonnes = new Set<() => void>();
   private services: Promise<Services> | null = null;
   private instantane: Record<string, EtatGroupe> = {};
@@ -170,8 +185,9 @@ class Suivi {
   private planifier(g: string): void {
     const precedente = this.filesGroupes.get(g) ?? Promise.resolve();
     const suivante = precedente.then(() => this.synchroniserGroupe(g)).catch((erreur) => {
-      console.error(`Synchronisation du groupe ${g} :`, erreur);
-      this.majEtat(g, { erreur: true, pret: true });
+      // Les données déjà affichées restent (majEtat ne touche pas à `etudiants`) : jamais de liste vidée par une erreur.
+      const message = signalerErreur(`suivi.groupe`, erreur);
+      this.majEtat(g, { erreur: true, pret: true, messageErreur: message });
     });
     this.filesGroupes.set(g, suivante);
   }
@@ -198,7 +214,10 @@ class Suivi {
           copie.chargeLe = debut;
           this.ecrireCopie();
         } catch (erreur) {
-          console.warn(`Liste du groupe ${g} : delta impossible`, erreur);
+          // La liste en cache reste affichée; elle sera revérifiée au prochain essai (« Réessayer », prochaine visite).
+          this.listesAJour.delete(g);
+          signalerErreur("suivi.liste-delta", erreur, { annonce: false });
+          this.avertissements.set(g, "Les derniers ajouts ou changements de la liste n'ont pas pu être vérifiés : elle peut être incomplète.");
         }
       }
       return this.copie.listes[g].etudiants;
@@ -211,6 +230,7 @@ class Suivi {
   }
 
   private async synchroniserGroupe(g: string): Promise<void> {
+    this.avertissements.delete(g);
     const index = this.index.get(g) ?? new Map<string, EntreeSuivi>();
     let liste = await this.listeDe(g, false);
     // Un étudiant de l'index absent de la liste : il s'est connecté depuis (uid), ou a été ajouté. Une relecture par visite.
@@ -221,9 +241,20 @@ class Suivi {
     }
 
     const avecUid = liste.filter((e): e is EtudiantDuGroupe & { uid: string } => !!e.uid);
+    // Chaque étudiant pour lui-même : un échec n'empêche pas d'afficher les autres (allSettled, pas all).
+    const echecs: string[] = [];
+    let premiereErreur: unknown = null;
     for (let i = 0; i < avecUid.length; i += PARALLELE) {
-      await Promise.all(avecUid.slice(i, i + PARALLELE).map((e) => this.synchroniserEtudiant(e.uid, index.get(e.uid))));
+      const lot = avecUid.slice(i, i + PARALLELE);
+      const resultats = await Promise.allSettled(lot.map((e) => this.synchroniserEtudiant(e.uid, index.get(e.uid))));
+      resultats.forEach((r, j) => {
+        if (r.status === "fulfilled") return;
+        const e = lot[j];
+        echecs.push(e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : (e.surnom ?? e.courriel.split("@")[0]));
+        premiereErreur ??= r.reason;
+      });
     }
+    if (premiereErreur) signalerErreur("suivi.etudiant", premiereErreur, { annonce: false });
     await this.lireConsentements(avecUid.map((e) => e.uid));
 
     const etudiants: EtudiantSuivi[] = liste.map((e) => ({
@@ -238,7 +269,7 @@ class Suivi {
       exercices: (e.uid && this.memoire.get(e.uid)) || new Map<string, ExerciceDoc>(),
       iag: e.uid ? this.consentements.get(e.uid) : undefined,
     }));
-    this.majEtat(g, { etudiants, pret: true, erreur: false, synchroLe: Date.now() });
+    this.majEtat(g, { etudiants, pret: true, erreur: false, messageErreur: undefined, synchroLe: Date.now(), echecs, avertissement: this.avertissements.get(g) });
   }
 
   /** Une opération à la fois par étudiant (deux groupes, ou deux changements rapprochés, ne lisent pas deux fois). */
@@ -250,6 +281,20 @@ class Suivi {
   }
 
   private async synchroniserEtudiantMaintenant(uid: string, entree: EntreeSuivi | undefined): Promise<void> {
+    try {
+      await this.lireEtudiant(uid, entree);
+    } catch (erreur) {
+      // Attendu : étudiant connecté au site mais sans fiche de progression (rien remis) : les règles refusent la
+      // lecture tant que la fiche n'existe pas. Il est affiché sans exercice; il sera relu dès qu'il remettra.
+      if (codeDe(erreur) === "permission-denied" && !this.copie.etudiants[uid]) {
+        if (!this.memoire.has(uid)) this.memoire.set(uid, new Map());
+        return;
+      }
+      throw erreur;
+    }
+  }
+
+  private async lireEtudiant(uid: string, entree: EntreeSuivi | undefined): Promise<void> {
     const s = await this.svc();
     const vue = this.copie.etudiants[uid];
     const complete = async () => {
@@ -351,6 +396,14 @@ class Suivi {
       await this.lireConsentements(uids, true);
       for (const g of groupes) if (this.etats.has(g)) this.planifier(g);
     })();
+  }
+
+  /** « Réessayer » (bandeau d'erreur) : resynchronise les groupes affichés, sans jeter la copie locale. */
+  reessayer(): void {
+    for (const g of this.etats.keys()) {
+      this.listesAJour.delete(g);
+      this.planifier(g);
+    }
   }
 
   /** « Tout recharger » : oublie la copie locale et relit tout depuis Firestore (à n'utiliser qu'en cas de doute). */

@@ -233,6 +233,17 @@ export async function lireAutorisation(courriel: string): Promise<Autorisation |
 }
 
 /**
+ * Autorisation relue sur le serveur (sans le cache journalier), puis remise dans le cache : appelée à l'ouverture de
+ * l'espace enseignant, pour qu'un groupe assigné aujourd'hui (écran 18) soit vu sans se déconnecter.
+ */
+export async function lireAutorisationFraiche(courriel: string): Promise<Autorisation | null> {
+  const snap = await getDoc(doc(db, "autorisations", courriel));
+  const autorisation = snap.exists() ? (snap.data() as Autorisation) : null;
+  if (autorisation) ecrireCacheJournalier(`autorisation-${courriel}`, autorisation);
+  return autorisation;
+}
+
+/**
  * Oublie le cache journalier d'une autorisation (appelé à la déconnexion, voir CompteContext) :
  * sans cela, un rôle changé en plein journée resterait affiché sur cette machine jusqu'à demain.
  */
@@ -607,6 +618,52 @@ export async function lireEtudiantsDesGroupes(groupes: string[], depuis: number 
     });
   });
   return etudiants;
+}
+
+// ── Journal des erreurs (src/components/Erreurs/signalerErreur.ts) ─────────────────
+
+export interface EntreeErreur {
+  contexte: string;
+  code: string;
+  message: string;
+  page: string;
+  role: "etudiant" | "enseignant";
+}
+
+/** Une erreur du site, inscrite pour les administrateurs (firestore.rules : forme vérifiée, aucune donnée personnelle). */
+export async function journaliserErreur(e: EntreeErreur): Promise<void> {
+  await addDoc(collection(db, "erreursSite"), { ...e, quand: serverTimestamp() });
+}
+
+export interface ErreurJournal extends EntreeErreur {
+  id: string;
+  /** ms, 0 si inconnue. */
+  quand: number;
+}
+
+/** Les plus récentes erreurs du journal (administrateurs seulement). */
+export async function lireErreurs(nombre = 50): Promise<ErreurJournal[]> {
+  const snap = await getDocs(query(collection(db, "erreursSite"), orderBy("quand", "desc"), limit(nombre)));
+  return snap.docs.map((d) => {
+    const x = d.data();
+    return {
+      id: d.id,
+      contexte: String(x.contexte ?? ""),
+      code: String(x.code ?? ""),
+      message: String(x.message ?? ""),
+      page: String(x.page ?? ""),
+      role: x.role === "enseignant" ? "enseignant" : "etudiant",
+      quand: typeof x.quand?.toMillis === "function" ? x.quand.toMillis() : 0,
+    };
+  });
+}
+
+export async function supprimerErreurs(ids: string[]): Promise<void> {
+  for (let i = 0; i < ids.length; i += 400) {
+    const lot = writeBatch(db);
+    for (const id of ids.slice(i, i + 400)) lot.delete(doc(db, "erreursSite", id));
+    await lot.commit();
+  }
 }
 
 // ── Administration (écrans 18 et 19, administrateurs seulement) ───────────────────
