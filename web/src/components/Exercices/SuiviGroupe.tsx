@@ -625,6 +625,7 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
   const rencontre = Number.isInteger(n) && rencontres.includes(n) ? n : null;
 
   const etudiants = useMemo(() => etudiantsDe(etats, groupesChoisis), [etats, groupesChoisis.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nbTests = etudiants.filter(estCompteTest).length;
   const tousLesEtudiants = useMemo(() => etudiantsDe(etats, groupes), [etats, groupes]);
   const pret = groupesChoisis.every((g) => etats[g]?.pret);
   const synchro = Math.max(0, ...groupesChoisis.map((g) => etats[g]?.synchroLe ?? 0));
@@ -685,11 +686,6 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
         >
           ↻ {rencontre === null ? "Relancer la correction…" : `Relancer la rencontre ${rencontre}`}
         </button>
-        {tousLesEtudiants.some(estCompteTest) && (
-          <label className={styles.caseTests} title="Les comptes de test restent affichés; seuls les pourcentages (cartes des groupes, % parfaits du groupe) les ignorent.">
-            <input type="checkbox" checked={exclureTests} onChange={(e) => setExclureTests(e.target.checked)} /> Exclure les comptes de test des pourcentages
-          </label>
-        )}
         <button
           type="button"
           className="button button--sm button--secondary"
@@ -741,6 +737,20 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
         </nav>
       )}
 
+      {nbTests > 0 && (
+        <div className={styles.ligneTests}>
+          <label className={styles.bascule} title="Les comptes de test restent toujours affichés; ce réglage décide seulement s'ils comptent dans les pourcentages.">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={!exclureTests}
+              onChange={(e) => setExclureTests(!e.target.checked)}
+            />
+            <span className={styles.basculeRail} aria-hidden="true" />
+            Compter {nbTests > 1 ? `les ${nbTests} comptes` : "le compte"} de test dans les %
+          </label>
+        </div>
+      )}
       <BandeauSynchro etats={etats} groupes={groupesChoisis} reessayer={reessayer} />
       {etat ??
         (rencontre === null ? (

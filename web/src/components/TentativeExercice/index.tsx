@@ -1,17 +1,30 @@
-import React, { JSX, Suspense, lazy, useCallback, useRef, useState } from "react";
+import React, { JSX, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { useProgression, VoileProgression } from "../Progression";
 import { PanneauCode } from "../TraceInteractive/partage";
 import ts from "../TraceInteractive/styles.module.css";
 import es from "../ExecutionPasAPas/styles.module.css";
-import { TAILLE_MAX, desindenter, lireSauvegarde, normaliserTexte, type Sauvegarde } from "./donnees";
+import { collerNettoye, nettoyerFrappe } from "../ExecutionPasAPas/collage";
+import {
+  TAILLE_MAX,
+  desindenter,
+  lireSauvegarde,
+  normaliserTexte,
+  peutSoumettre,
+  soumettre,
+  type Sauvegarde,
+  type Version,
+} from "./donnees";
 import styles from "./styles.module.css";
 
 const ExecutionDirecte = lazy(() => import("../ExecutionPasAPas/ExecutionDirecte"));
 
+// useLayoutEffect côté navigateur seulement (rendu statique de Docusaurus).
+const useEffetMiseEnPage = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 /**
- * - programme : l'étudiant·e écrit un programme; après la soumission, il ou elle l'exécute et le corrige;
+ * - programme : l'étudiant·e écrit un programme; après la soumission, il ou elle l'exécute et peut en écrire une nouvelle version;
  * - prediction : l'étudiant·e écrit ce que la console affichera; après la soumission, on exécute le code de l'énoncé;
  * - texte : réponse libre (ex. une ligne de code et sa justification), sans exécution.
  */
@@ -27,23 +40,36 @@ interface Props {
   depart?: string;
 }
 
-type Source = "soumise" | "corrigee" | "enonce";
+/** Ce qu'on exécute : une version soumise (son index) ou le code de l'énoncé. */
+type Source = number | "enonce";
 
-const LIBELLES: Record<Genre, { saisie: string; consigne: string; nom: string }> = {
+const LIBELLES: Record<Genre, { saisie: string; consigne: React.ReactNode; consigneVersion: string; nom: string }> = {
   programme: {
     saisie: "Votre programme",
-    consigne:
-      "Écrivez votre code comme sur papier : pas d'exécution, pas de coloration, pas d'autocomplétion. Soumettez-le, puis exécutez-le pour trouver vos erreurs.",
+    consigne: (
+      <>
+        Écrivez votre code comme sur papier : pas d'exécution, pas de coloration, pas d'autocomplétion.{" "}
+        <strong>
+          Avant de soumettre, relisez-le comme votre copie d'examen : à l'examen, vous n'aurez qu'une seule remise, et vous ne pourrez
+          pas exécuter votre code, ni avant ni après.
+        </strong>{" "}
+        Ici, vous pourrez ensuite l'exécuter pour trouver vos erreurs.
+      </>
+    ),
+    consigneVersion:
+      "Pas d'exécution avant la soumission, comme à l'examen. Relisez votre code ligne par ligne et déroulez-le dans votre tête, puis soumettez-le.",
     nom: "cet exercice",
   },
   prediction: {
     saisie: "Ce que la console affichera",
     consigne: "Écrivez exactement ce qui s'affichera, une ligne par print(). Soumettez votre prédiction, puis exécutez le code pour la comparer.",
+    consigneVersion: "Écrivez de nouveau ce que la console affichera, sans exécuter le code. Soumettez votre prédiction, puis comparez.",
     nom: "cet exercice",
   },
   texte: {
     saisie: "Votre réponse",
     consigne: "Écrivez votre réponse comme sur papier, puis soumettez-la avant de consulter les réponses.",
+    consigneVersion: "Réécrivez votre réponse comme sur papier, puis soumettez-la.",
     nom: "cet exercice",
   },
 };
@@ -52,17 +78,29 @@ function dateLisible(ms: number): string {
   return new Date(ms).toLocaleString("fr-CA", { dateStyle: "long", timeStyle: "short" });
 }
 
+/** « Tentative initiale » pour la première version, « Version 2 », « Version 3 »… pour les suivantes. */
+function nomVersion(index: number): string {
+  return index === 0 ? "Tentative initiale" : `Version ${index + 1}`;
+}
+
+function nomFichier(index: number): string {
+  return index === 0 ? "tentative.py" : `version_${index + 1}.py`;
+}
+
 /**
- * Tentative d'un exercice « comme à l'examen » : l'étudiant·e écrit sa réponse dans une boîte de texte brut,
- * la soumet (elle est alors figée), puis peut la copier (pour PyCharm), l'exécuter à l'écran et la corriger
- * dans une copie. Enregistré dans progression/{uid}/tentatives/{id} (voir README.md).
+ * Tentative d'un exercice « comme à l'examen ». Chaque version est un essai unique, comme à l'examen :
+ * l'étudiant·e l'écrit dans une boîte de texte brut sans pouvoir l'exécuter, la soumet (elle est alors figée),
+ * puis peut l'exécuter, la copier (pour PyCharm) et écrire une nouvelle version
+ * (à partir de zéro ou d'une copie). La dernière version s'affiche; les précédentes sont repliées dessous.
+ * Enregistré dans progression/{uid}/tentatives/{id} (voir README.md).
  */
 export default function TentativeExercice({ id, genre = "programme", code, depart = "" }: Props): JSX.Element {
   const { siteConfig } = useDocusaurusContext();
   const executionPossible = !siteConfig.customFields?.horsLigne;
   const departNormalise = desindenter(depart);
+  const pageBlanche = departNormalise ? departNormalise + "\n\n" : "";
   const codeEnonce = code ? desindenter(code) : undefined;
-  const analyser = useCallback((brut: string | null) => lireSauvegarde(brut, departNormalise ? departNormalise + "\n\n" : ""), [departNormalise]);
+  const analyser = useCallback((brut: string | null) => lireSauvegarde(brut, pageBlanche), [pageBlanche]);
   const { sauvegarde, mettreAJour, etat, erreur, enregistrement } = useProgression<Sauvegarde>({
     type: "tentatives",
     id,
@@ -70,11 +108,13 @@ export default function TentativeExercice({ id, genre = "programme", code, depar
   });
   const libelles = LIBELLES[genre];
 
-  const [confirmer, setConfirmer] = useState(false);
+  const [confirmer, setConfirmer] = useState<"abandonner" | null>(null);
+  const [choisirDepart, setChoisirDepart] = useState(false);
   // Panneau d'exécution ouvert : quelle version, et une clé pour relancer (nouveau montage) à chaque clic.
   const [execution, setExecution] = useState<{ source: Source; code: string; cle: number } | null>(null);
-  const executer = (source: Source, texte: string) =>
+  const executer = (source: Source, texte: string) => {
     setExecution((e) => ({ source, code: normaliserTexte(texte), cle: (e?.cle ?? 0) + 1 }));
+  };
 
   const panneau = (source: Source) =>
     execution?.source === source && (
@@ -84,147 +124,231 @@ export default function TentativeExercice({ id, genre = "programme", code, depar
           code={execution.code}
           modifiable={false}
           marquerErreur={source !== "enonce"}
-          titre={source === "soumise" ? "Exécution de votre tentative" : source === "corrigee" ? "Exécution de votre version corrigée" : "Exécution du code de l'énoncé"}
+          titre={
+            source === "enonce"
+              ? "Exécution du code de l'énoncé"
+              : source === 0
+                ? "Exécution de votre tentative initiale"
+                : `Exécution de votre version ${source + 1}`
+          }
           onFermer={() => setExecution(null)}
         />
       </Suspense>
     );
 
+  const boutonExecuter = (index: number, v: Version, principal: boolean) =>
+    executionPossible &&
+    genre === "programme" && (
+      <button type="button" className={principal ? es.boutonPrincipal : es.boutonSecondaire} onClick={() => executer(index, v.texte)}>
+        ▶ Exécuter {index === 0 ? "ma tentative initiale" : `la version ${index + 1}`}
+      </button>
+    );
+
+  const boutonEnonce = executionPossible && genre === "prediction" && codeEnonce && (
+    <button type="button" className={es.boutonPrincipal} onClick={() => executer("enonce", codeEnonce)}>
+      ▶ Exécuter le code de l'énoncé pour comparer
+    </button>
+  );
+
+  /** Versions soumises précédentes (les `nombre` premières), repliées, de la plus récente à la plus ancienne. */
+  /** Contenu d'une version soumise : le code, puis Copier / Exécuter. */
+  const detailVersion = (v: Version, i: number) => (
+    <>
+      <Lecture texte={v.texte} python={genre === "programme"} titre={nomFichier(i)} />
+      <div className={styles.boutons}>
+        <BoutonCopier texte={v.texte} />
+        {boutonExecuter(i, v, false)}
+      </div>
+      {panneau(i)}
+    </>
+  );
+
+  /**
+   * Versions soumises précédentes (les `nombre` premières), repliées. Une seule : son contenu directement.
+   * Plusieurs : une liste (de la plus récente à la plus ancienne) où chaque version se déplie séparément.
+   */
+  const historique = (versions: Version[], nombre: number) =>
+    nombre > 0 && (
+      <details className={styles.historique}>
+        <summary>
+          {nombre === 1 ? "📌 Revoir ma tentative initiale" : `🗂️ Revoir mes versions précédentes (${nombre})`}
+        </summary>
+        <div className={styles.historiqueContenu}>
+          {nombre === 1 ? (
+            <>
+              <span className={styles.note}>soumise le {dateLisible(versions[0].le)}</span>
+              {detailVersion(versions[0], 0)}
+            </>
+          ) : (
+            <ul className={styles.listeVersions}>
+              {versions
+                .slice(0, nombre)
+                .map((v, i) => ({ v, i }))
+                .reverse()
+                .map(({ v, i }) => (
+                  <li key={i}>
+                    <details className={styles.versionHistorique}>
+                      <summary>
+                        <span className={styles.pastille}>📌 {nomVersion(i)}</span>
+                        <span className={styles.note}>soumise le {dateLisible(v.le)}</span>
+                      </summary>
+                      <div className={styles.versionContenu}>{detailVersion(v, i)}</div>
+                    </details>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </div>
+      </details>
+    );
+
   const contenu = () => {
     if (!sauvegarde) return <p className={styles.note}>Chargement…</p>;
-    const { soumise, corrigee, brouillon } = sauvegarde;
+    const { versions, brouillon } = sauvegarde;
+    const n = versions.length;
 
-    if (!soumise) {
+    // Écriture d'une version (la tentative initiale si n = 0) : sans exécution, comme à l'examen.
+    if (brouillon !== null) {
       const vide = brouillon.trim() === "" || normaliserTexte(brouillon) === departNormalise;
+      const place = peutSoumettre(sauvegarde);
       return (
         <>
-          <Pourquoi />
-          <p className={styles.consigne}>{libelles.consigne}</p>
+          {n === 0 ? (
+            <Pourquoi />
+          ) : (
+            <div className={styles.entete}>
+              <span className={clsx(styles.pastille, styles.pastilleEnCours)}>✏️ Version {n + 1} en cours</span>
+              <span className={styles.note}>pas d'exécution avant la soumission, comme à l'examen</span>
+            </div>
+          )}
+          <p className={styles.consigne}>{n === 0 ? libelles.consigne : libelles.consigneVersion}</p>
           <Editeur
-            titre={genre === "programme" ? "tentative.py" : "tentative.txt"}
+            titre={nomFichier(n)}
             valeur={brouillon}
             onChange={(texte) => mettreAJour((s) => ({ ...s, brouillon: texte }))}
-            etiquette={libelles.saisie}
+            etiquette={n === 0 ? libelles.saisie : `${libelles.saisie} (version ${n + 1})`}
             numeros={genre !== "texte"}
           />
-          {confirmer ? (
-            <div className={clsx(ts.confirmation, styles.confirmation)} role="alertdialog" aria-label="Soumettre la tentative">
+          {confirmer === "abandonner" ? (
+            <div className={clsx(ts.confirmation, styles.confirmation)} role="alertdialog" aria-label="Abandonner la version">
               <p>
-                Une fois soumise, votre tentative <strong>ne pourra plus être modifiée</strong> : c'est voulu, elle montre où vous en êtes
-                aujourd'hui. Elle n'est <strong>pas notée</strong>, et une tentative incomplète ou avec des erreurs est tout aussi utile qu'une
-                réponse parfaite. Vous pourrez ensuite l'exécuter, trouver vos erreurs et la corriger dans une copie.
+                Abandonner la version {n + 1}? Ce que vous y avez écrit sera <strong>effacé</strong>. Vos versions soumises ne changent pas.
               </p>
               <div className={styles.boutons}>
                 <button
                   type="button"
-                  className={es.boutonPrincipal}
+                  className={es.boutonSecondaire}
                   onClick={() => {
-                    setConfirmer(false);
-                    mettreAJour((s) => ({ ...s, soumise: { texte: normaliserTexte(s.brouillon), le: Date.now() } }));
+                    setConfirmer(null);
+                    mettreAJour((s) => (s.versions.length > 0 ? { ...s, brouillon: null } : s));
                   }}
                 >
-                  📨 Soumettre
+                  🗑️ Abandonner cette version
                 </button>
-                <button type="button" className={es.boutonSecondaire} onClick={() => setConfirmer(false)}>
+                <button type="button" className={es.boutonPrincipal} onClick={() => setConfirmer(null)}>
                   Continuer à écrire
                 </button>
               </div>
             </div>
           ) : (
             <div className={styles.boutons}>
-              <button type="button" className={es.boutonPrincipal} disabled={vide} onClick={() => setConfirmer(true)}>
-                📨 Soumettre ma tentative
+              <button type="button" className={es.boutonPrincipal} disabled={vide || !place} onClick={() => {
+                  // Soumise directement, sans confirmation (on peut toujours écrire une nouvelle version).
+                  setExecution(null);
+                  mettreAJour((s) => soumettre(s, Date.now()));
+                }}
+              >
+                📨 {n === 0 ? "Soumettre ma tentative" : `Soumettre la version ${n + 1}`}
               </button>
+              {n > 0 && (
+                <button type="button" className={es.boutonSecondaire} onClick={() => setConfirmer("abandonner")}>
+                  Abandonner
+                </button>
+              )}
               <span className={styles.note}>
-                {vide
-                  ? "Écrivez ce que vous savez, même si c'est incomplet."
-                  : "Votre brouillon est enregistré automatiquement. Pas certain·e? Soumettez quand même : c'est le but."}
+                {!place
+                  ? "Il n'y a plus de place pour enregistrer une autre version de cet exercice."
+                  : vide
+                    ? "Écrivez ce que vous savez, même si c'est incomplet."
+                    : n === 0
+                      ? "Votre brouillon est enregistré automatiquement. Une fois soumise, votre tentative est conservée telle quelle. Pas certain·e? Soumettez quand même : c'est le but."
+                      : "Votre brouillon est enregistré automatiquement."}
               </span>
             </div>
           )}
+          {historique(versions, n)}
         </>
       );
     }
 
+    // Dernière version soumise, puis les précédentes repliées.
+    const i = n - 1;
+    const derniere = versions[i];
+    const nom = i === 0 ? "Tentative" : `Version ${n}`;
     return (
       <>
         <div className={styles.entete}>
-          <span className={styles.pastille}>📌 Tentative soumise</span>
-          <span className={styles.note}>le {dateLisible(soumise.le)} · ne peut plus être modifiée</span>
+          <span className={styles.pastille}>📌 {i === 0 ? "Tentative initiale soumise" : `Version ${n} soumise`}</span>
+          <span className={styles.note}>le {dateLisible(derniere.le)}</span>
         </div>
-        {!corrigee && (
-          <p className={styles.consigne}>
-            {genre === "programme"
-              ? "👍 Tentative enregistrée. Maintenant, exécutez-la (ou collez-la dans PyCharm) : chaque erreur repérée est une notion de mieux maîtrisée pour l'examen."
-              : genre === "prediction"
-                ? "👍 Prédiction enregistrée. Exécutez maintenant le code et comparez ligne par ligne : chaque différence vous indique une notion à revoir."
-                : "👍 Réponse enregistrée. Comparez-la maintenant avec les réponses ci-dessous : chaque différence vous indique une notion à revoir."}
-          </p>
-        )}
-        <Lecture texte={soumise.texte} python={genre === "programme"} />
+        <p className={styles.consigne}>
+          {genre === "programme"
+            ? `👍 ${nom} enregistrée. Maintenant, exécutez-la (ou collez-la dans PyCharm) : chaque erreur repérée est une notion de mieux maîtrisée pour l'examen.`
+            : genre === "prediction"
+              ? "👍 Prédiction enregistrée. Exécutez maintenant le code et comparez ligne par ligne : chaque différence vous indique une notion à revoir."
+              : "👍 Réponse enregistrée. Comparez-la maintenant avec les réponses ci-dessous : chaque différence vous indique une notion à revoir."}
+        </p>
+        <Lecture texte={derniere.texte} python={genre === "programme"} titre={nomFichier(i)} />
         <div className={styles.boutons}>
-          <BoutonCopier texte={soumise.texte} />
-          {executionPossible && genre === "programme" && (
-            <button type="button" className={es.boutonPrincipal} onClick={() => executer("soumise", soumise.texte)}>
-              ▶ Exécuter ma tentative
-            </button>
-          )}
-          {executionPossible && genre === "prediction" && codeEnonce && (
-            <button type="button" className={es.boutonPrincipal} onClick={() => executer("enonce", codeEnonce)}>
-              ▶ Exécuter le code de l'énoncé pour comparer
-            </button>
-          )}
-          {!corrigee && (
-            <button
-              type="button"
-              className={es.boutonSecondaire}
-              onClick={() => mettreAJour((s) => ({ ...s, corrigee: { texte: soumise.texte, le: Date.now() } }))}
-            >
-              ✏️ Corriger dans une copie
+          <BoutonCopier texte={derniere.texte} />
+          {boutonExecuter(i, derniere, true)}
+          {boutonEnonce}
+          {!choisirDepart && (
+            <button type="button" className={es.boutonSecondaire} onClick={() => setChoisirDepart(true)}>
+              ✏️ Écrire une nouvelle version
             </button>
           )}
         </div>
-        {genre === "programme" && (
-          <p className={styles.note}>
-            📋 Vous pouvez aussi coller votre code dans PyCharm pour l'exécuter et repérer vos erreurs.
-          </p>
-        )}
-        {panneau(genre === "prediction" ? "enonce" : "soumise")}
-
-        {corrigee && (
-          <div className={styles.corrigee}>
-            <div className={styles.entete}>
-              <span className={clsx(styles.pastille, styles.pastilleCorrigee)}>🛠️ Version corrigée</span>
-              <span className={styles.note}>modifiée le {dateLisible(corrigee.le)} · votre tentative soumise reste intacte</span>
-            </div>
-            <Editeur
-              titre={genre === "programme" ? "corrigee.py" : "corrigee.txt"}
-              valeur={corrigee.texte}
-              onChange={(texte) => mettreAJour((s) => ({ ...s, corrigee: { texte, le: Date.now() } }))}
-              etiquette="Version corrigée"
-              numeros={genre !== "texte"}
-              onExecuter={executionPossible && genre === "programme" ? () => executer("corrigee", corrigee.texte) : undefined}
-            />
+        {choisirDepart && (
+          <div className={clsx(ts.confirmation, styles.confirmation)} role="dialog" aria-label="Point de départ de la nouvelle version">
+            <p>
+              <strong>Repartir de zéro est le meilleur entraînement</strong>, idéalement quelques jours plus tard : à l'examen, vous écrirez tout
+              le programme vous-même. Partir d'une copie vous fait seulement retoucher les lignes fautives.
+            </p>
             <div className={styles.boutons}>
-              <BoutonCopier texte={normaliserTexte(corrigee.texte)} />
-              {executionPossible && genre === "programme" && (
-                <button type="button" className={es.boutonPrincipal} onClick={() => executer("corrigee", corrigee.texte)}>
-                  ▶ Exécuter la version corrigée
-                </button>
-              )}
-              {normaliserTexte(corrigee.texte) !== soumise.texte && (
-                <button
-                  type="button"
-                  className={es.boutonSecondaire}
-                  onClick={() => mettreAJour((s) => ({ ...s, corrigee: { texte: soumise.texte, le: Date.now() } }))}
-                >
-                  ↺ Repartir de ma tentative
-                </button>
-              )}
+              <button
+                type="button"
+                className={es.boutonPrincipal}
+                onClick={() => {
+                  setChoisirDepart(false);
+                  setExecution(null);
+                  mettreAJour((s) => ({ ...s, brouillon: pageBlanche }));
+                }}
+              >
+                🧹 Repartir de zéro (recommandé)
+              </button>
+              <button
+                type="button"
+                className={es.boutonSecondaire}
+                onClick={() => {
+                  setChoisirDepart(false);
+                  setExecution(null);
+                  mettreAJour((s) => ({ ...s, brouillon: s.versions[s.versions.length - 1]?.texte ?? pageBlanche }));
+                }}
+              >
+                📄 Partir d'une copie {i === 0 ? "de ma tentative initiale" : `de la version ${n}`}
+              </button>
+              <button type="button" className={es.boutonSecondaire} onClick={() => setChoisirDepart(false)}>
+                Annuler
+              </button>
             </div>
-            {panneau("corrigee")}
           </div>
         )}
+        {genre === "programme" && (
+          <p className={styles.note}>📋 Vous pouvez aussi coller votre code dans PyCharm pour l'exécuter et repérer vos erreurs.</p>
+        )}
+        {panneau(genre === "prediction" ? "enonce" : i)}
+        {historique(versions, n - 1)}
       </>
     );
   };
@@ -271,20 +395,51 @@ function Editeur({
   onChange,
   etiquette,
   numeros,
-  onExecuter,
 }: {
   titre: string;
   valeur: string;
   onChange: (texte: string) => void;
   etiquette: string;
   numeros: boolean;
-  onExecuter?: () => void;
 }): JSX.Element {
   const zone = useRef<HTMLTextAreaElement>(null);
-  const lignes = valeur.split("\n").length;
-  const changer = (texte: string) => onChange(texte.slice(0, TAILLE_MAX));
+  const lignes = nettoyerFrappe(valeur).split("\n").length;
+  const changer = (texte: string) => onChange(nettoyerFrappe(texte).slice(0, TAILLE_MAX));
+  const coller = (e: React.ClipboardEvent<HTMLTextAreaElement>) => collerNettoye(e, valeur, changer);
 
-  /** Tab insère 4 espaces (Maj+Tab retire une indentation), Ctrl+Entrée exécute. Échap puis Tab quitte la zone. */
+  // La zone grandit avec le texte (jamais de défilement interne) : les numéros de ligne restent alignés,
+  // et tout le programme est visible, comme sur papier. La hauteur inclut l'éventuelle barre de défilement horizontale.
+  // Dans un onglet ou un bloc replié (caché), la hauteur mesurée serait 0 : on attend qu'il soit affiché.
+  const ajusterHauteur = useCallback(() => {
+    const z = zone.current;
+    if (!z || z.getClientRects().length === 0) return;
+    z.style.height = "auto";
+    z.style.height = `${z.scrollHeight + z.offsetHeight - z.clientHeight}px`;
+    z.scrollTop = 0;
+  }, []);
+  useEffetMiseEnPage(ajusterHauteur, [valeur, ajusterHauteur]);
+  // Recalcul quand la boîte devient visible (onglet ouvert) ou change de largeur (barre de défilement horizontale).
+  useEffect(() => {
+    const parent = zone.current?.parentElement;
+    if (!parent || typeof ResizeObserver === "undefined") return;
+    let largeur = -1;
+    let image = 0;
+    const observateur = new ResizeObserver(([entree]) => {
+      if (entree.contentRect.width === largeur) return; // Seulement la hauteur a changé : c'est nous.
+      largeur = entree.contentRect.width;
+      // À l'image suivante : changer la hauteur pendant l'observation crée une boucle
+      // (« ResizeObserver loop completed with undelivered notifications »).
+      cancelAnimationFrame(image);
+      image = requestAnimationFrame(ajusterHauteur);
+    });
+    observateur.observe(parent);
+    return () => {
+      cancelAnimationFrame(image);
+      observateur.disconnect();
+    };
+  }, [ajusterHauteur]);
+
+  /** Tab insère 4 espaces (Maj+Tab retire une indentation). Échap puis Tab quitte la zone. */
   const touche = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     const z = e.currentTarget;
     const { selectionStart: d, selectionEnd: f } = z;
@@ -303,9 +458,6 @@ function Editeur({
     } else if (e.key === "Escape") {
       // La prochaine touche Tab quitte la zone (accessibilité au clavier).
       z.dataset.sortie = "1";
-    } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && onExecuter) {
-      e.preventDefault();
-      onExecuter();
     } else {
       delete z.dataset.sortie;
     }
@@ -321,7 +473,7 @@ function Editeur({
         </span>
         <span className={ts.fenetreTitre}>{titre}</span>
       </div>
-      <div className={es.editeur} onClick={() => zone.current?.focus()}>
+      <div className={clsx(es.editeur, styles.corpsEditeur)} onClick={() => zone.current?.focus()}>
         {numeros && (
           <div className={es.numeros} aria-hidden>
             {Array.from({ length: Math.max(lignes, 6) }, (_, i) => (
@@ -335,6 +487,7 @@ function Editeur({
           value={valeur}
           onChange={(e) => changer(e.target.value)}
           onKeyDown={touche}
+          onPaste={coller}
           onBlur={(e) => delete e.currentTarget.dataset.sortie}
           rows={Math.max(6, lignes + 1)}
           spellCheck={false}
@@ -348,21 +501,15 @@ function Editeur({
       <div className={es.barreEdition}>
         <span className={es.astuce}>
           <kbd>Tab</kbd> indenter · <kbd>Maj</kbd>+<kbd>Tab</kbd> désindenter · <kbd>Échap</kbd> puis <kbd>Tab</kbd> quitter
-          {onExecuter && (
-            <>
-              {" "}
-              · <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> exécuter
-            </>
-          )}
         </span>
       </div>
     </div>
   );
 }
 
-/** Tentative soumise, en lecture seule. */
-function Lecture({ texte, python }: { texte: string; python: boolean }): JSX.Element {
-  if (python) return <PanneauCode code={texte || " "} ligneCourante={null} lignePrecedente={null} ligneErreur={null} />;
+/** Version soumise, en lecture seule. */
+function Lecture({ texte, python, titre }: { texte: string; python: boolean; titre: string }): JSX.Element {
+  if (python) return <PanneauCode code={texte || " "} titre={titre} ligneCourante={null} lignePrecedente={null} ligneErreur={null} />;
   return (
     <div className={ts.code}>
       <div className={ts.fenetreBarre}>
@@ -371,7 +518,7 @@ function Lecture({ texte, python }: { texte: string; python: boolean }): JSX.Ele
           <i />
           <i />
         </span>
-        <span className={ts.fenetreTitre}>tentative.txt</span>
+        <span className={ts.fenetreTitre}>{titre}</span>
       </div>
       <pre className={styles.lecture}>{texte}</pre>
     </div>

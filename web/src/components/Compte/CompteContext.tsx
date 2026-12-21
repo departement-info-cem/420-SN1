@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { ReactNode } from "react";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { CLE_SESSION, type Autorisation, type Profil, type Role } from "./config";
-import { declarerSession, signalerErreur } from "../Erreurs/signalerErreur";
+import { codeDe, declarerSession, signalerErreur } from "../Erreurs/signalerErreur";
 
 type Services = typeof import("./services");
 
@@ -25,6 +25,11 @@ export type Statut = "inactif" | "chargement" | "anonyme" | "refuse" | "connecte
 
 export interface EtatCompte {
   statut: Statut;
+  /**
+   * Statut « refuse » à cause d'une ERREUR de lecture (réseau, serveur, navigateur), et non d'une absence de la liste :
+   * message lisible à afficher (Connexion) au lieu de « pas inscrit ».
+   */
+  erreurVerification?: string;
   uid?: string;
   courriel?: string;
   role?: Role;
@@ -75,11 +80,25 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
           setEtat({ statut: "refuse", uid: utilisateur.uid, courriel: utilisateur.email ?? undefined });
           return;
         }
+        // Lecture de l'autorisation : une ABSENCE (null) veut dire « pas inscrit »; une ERREUR (réseau, serveur, stockage
+        // du navigateur) n'est PAS une absence : on réessaie une fois (sans le cache), puis on affiche la vraie cause.
         let autorisation: Autorisation | null = null;
-        try {
-          autorisation = await services.lireAutorisation(courriel);
-        } catch {
-          // Règles Firestore : lecture refusée si l'adresse n'est pas autorisée.
+        let erreur: unknown = null;
+        for (let essai = 0; essai < 2; essai += 1) {
+          try {
+            autorisation = essai === 0 ? await services.lireAutorisation(courriel) : await services.lireAutorisationFraiche(courriel);
+            erreur = null;
+            break;
+          } catch (e) {
+            erreur = e;
+            if (essai === 0) await new Promise((r) => setTimeout(r, 1500));
+          }
+        }
+        if (erreur) {
+          // Sans session confirmée, le journal des erreurs est fermé : le détail va dans la console.
+          const message = signalerErreur("compte.connexion", erreur, { annonce: false });
+          setEtat({ statut: "refuse", uid: utilisateur.uid, courriel, erreurVerification: `${message} (code : ${codeDe(erreur)})` });
+          return;
         }
         if (!autorisation) {
           setEtat({ statut: "refuse", uid: utilisateur.uid, courriel });

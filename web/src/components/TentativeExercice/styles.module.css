@@ -28,6 +28,13 @@
   overflow: hidden;
 }
 
+/* La boîte grandit avec le code (pas de hauteur maximale ni de défilement vertical interne) : les numéros de
+   ligne restent alignés et tout le programme est visible, comme sur papier. */
+.editeur .corpsEditeur {
+  max-height: none;
+  overflow-y: visible;
+}
+
 /* Texte brut : pas de coloration, police à chasse fixe, défilement horizontal plutôt que retour à la ligne. */
 .zoneTexte {
   min-height: 9rem;
@@ -68,9 +75,10 @@
   color: var(--tr-accent);
 }
 
-.pastilleCorrigee {
-  background: var(--tr-bon-doux);
-  color: var(--tr-bon);
+/* Version en cours d'écriture (pas encore soumise) : neutre. */
+.pastilleEnCours {
+  background: var(--ifm-color-emphasis-200);
+  color: var(--ifm-color-emphasis-800);
 }
 
 .lecture {
@@ -82,14 +90,6 @@
   overflow-x: auto;
 }
 
-.corrigee {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-  padding-top: 1rem;
-  border-top: 1px dashed var(--tr-bord-fort);
-}
 
 /* Le panneau d'exécution est conçu pour se coller sous un bloc de code : on le décolle ici. */
 .conteneur :global(section[aria-label="Exécution du code"]) {
@@ -118,4 +118,74 @@
 .pourquoiTitre {
   margin: 0;
   font-weight: 700;
+}
+
+/* Versions soumises précédentes (figées), repliées sous la dernière. */
+.historique {
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--tr-bord-fort);
+}
+
+.historique > summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.historique > summary .note {
+  margin-left: 0.5rem;
+}
+
+.historiqueContenu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+/* Liste des versions précédentes : une ligne par version, chacune se déplie séparément. */
+.listeVersions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--tr-bord);
+  border-radius: 10px;
+}
+
+.listeVersions > li + li {
+  border-top: 1px solid var(--tr-bord);
+}
+
+.versionHistorique > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+}
+
+.versionHistorique > summary::before {
+  content: "▸";
+  color: var(--ifm-color-emphasis-600);
+}
+
+.versionHistorique[open] > summary::before {
+  content: "▾";
+}
+
+.versionHistorique > summary::-webkit-details-marker {
+  display: none;
+}
+
+.versionHistorique > summary:hover {
+  background: var(--ifm-color-emphasis-100);
+}
+
+.versionContenu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.25rem 0.75rem 0.75rem;
 }

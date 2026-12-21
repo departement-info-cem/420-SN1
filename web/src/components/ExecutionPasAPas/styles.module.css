@@ -97,9 +97,14 @@
   border-radius: 10px;
   padding: 0.45rem 1rem;
   font-weight: 700;
+  /* Selon le thème : blanc sur le vert foncé du mode clair (#278637), noir sur le vert pâle du mode sombre (#8dc640). */
   color: #fff;
   background: var(--tr-accent);
   cursor: pointer;
+}
+
+:global([data-theme="dark"]) .boutonPrincipal {
+  color: #000;
 }
 
 /* Panneau compact : la barre de commandes ne reste pas collée en haut (elle cacherait le code). */

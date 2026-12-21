@@ -4,6 +4,7 @@ import { Changements, PanneauCode, VITESSES, md, mouvementReduit, nomPortee, use
 import ts from "../TraceInteractive/styles.module.css";
 import { MAX_ETAPES, executerPython, pyodideCharge } from "./moteur";
 import { construireTrace, type TraceDemo } from "./trace";
+import { collerNettoye, nettoyerCollage, nettoyerFrappe } from "./collage";
 import styles from "./styles.module.css";
 
 /**
@@ -152,7 +153,7 @@ export default function ExecutionPasAPas({
     if (edition) editeur.current?.focus({ preventScroll: true });
   }, [edition]);
   const executerBrouillon = () => {
-    const source = brouillon.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+    const source = nettoyerCollage(brouillon).replace(/\n+$/, "");
     setCodeCourant(source);
     setEdition(false);
     relancer(source);
@@ -350,8 +351,9 @@ export default function ExecutionPasAPas({
                           ref={editeur}
                           className={styles.zoneTexte}
                           value={brouillon}
-                          onChange={(e) => setBrouillon(e.target.value)}
+                          onChange={(e) => setBrouillon(nettoyerFrappe(e.target.value))}
                           onKeyDown={toucheEditeur}
+                          onPaste={(e) => collerNettoye(e, brouillon, setBrouillon)}
                           rows={Math.max(4, brouillon.split("\n").length + 1)}
                           spellCheck={false}
                           autoCapitalize="off"

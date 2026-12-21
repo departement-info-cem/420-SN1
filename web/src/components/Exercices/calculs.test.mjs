@@ -26,7 +26,7 @@ import { normaliserExercice } from "./normaliser.ts";
 import { debutDeLigne, ligneDe, sectionDe, titresDe } from "../Enseignant/regles.ts";
 import { analyserTableau, courrielDe, nomFichierExport, nomPropre, validerFiche, versTableau } from "../Enseignant/etudiants.ts";
 import { ecrireXlsx, lireXlsx, lireZip } from "../Enseignant/xlsx.ts";
-import { cleJournal, codeDe, ecouterAnnonces, messageLisible, signalerErreur } from "../Erreurs/signalerErreur.ts";
+import { cleJournal, codeDe, ecouterAnnonces, estCacheAbime, messageLisible, signalerErreur } from "../Erreurs/signalerErreur.ts";
 import { dateVersMs, echeanceDestruction, estEchu, initiale, msVersDate, tousLesGroupes } from "../Enseignant/admin.ts";
 import {
   comptesEtudiants,
@@ -299,6 +299,13 @@ test("erreurs : codes, messages lisibles (jamais « INTERNAL »), clé du journa
   assert.equal(messageLisible({ code: "functions/already-exists", message: "Ce compte GitHub est déjà un compte de test." }), "Ce compte GitHub est déjà un compte de test.");
   assert.equal(messageLisible({ code: "functions/internal", message: "INTERNAL" }), "Une erreur inattendue est survenue. Réessaie.");
   assert.equal(cleJournal("suivi.groupe", { code: "unavailable" }), "suivi.groupe|unavailable");
+  // Cache Firestore abîmé (réparé tout seul) : assertion interne, IndexedDB, perte de données. Pas un refus ni le réseau.
+  assert.equal(estCacheAbime(new Error("FIRESTORE (12.19.0) INTERNAL ASSERTION FAILED: Unexpected state (ID: b815)")), true);
+  assert.equal(estCacheAbime(new Error("IndexedDbTransactionError: transaction aborted")), true);
+  assert.equal(estCacheAbime({ code: "data-loss", message: "x" }), true);
+  assert.equal(estCacheAbime({ code: "permission-denied", message: "Missing or insufficient permissions." }), false);
+  assert.equal(estCacheAbime({ code: "unavailable", message: "Failed to get document because the client is offline." }), false);
+  assert.equal(estCacheAbime(new TypeError("Failed to fetch")), false);
   // Une annonce par signalement (sauf annonce: false); la console reçoit le détail.
   const recues = [];
   const arret = ecouterAnnonces((a) => recues.push(a));

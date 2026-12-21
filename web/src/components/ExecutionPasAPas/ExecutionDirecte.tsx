@@ -4,6 +4,7 @@ import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { PanneauCode } from "../TraceInteractive/partage";
 import ts from "../TraceInteractive/styles.module.css";
 import { executerDirect, pyodideCharge, type ResultatDirect } from "./moteur";
+import { collerNettoye, nettoyerCollage, nettoyerFrappe } from "./collage";
 import styles from "./styles.module.css";
 
 type Etat = "chargement" | "paquets" | "execution" | "pret" | "echec";
@@ -104,7 +105,7 @@ export default function ExecutionDirecte({
     relancer(codeCourant, valeurs);
   };
   const executerBrouillon = () => {
-    const source = brouillon.replace(/\r\n/g, "\n").replace(/\n+$/, "");
+    const source = nettoyerCollage(brouillon).replace(/\n+$/, "");
     setCodeCourant(source);
     setEdition(false);
     relancer(source);
@@ -190,8 +191,9 @@ export default function ExecutionDirecte({
               ref={editeur}
               className={styles.zoneTexte}
               value={brouillon}
-              onChange={(e) => setBrouillon(e.target.value)}
+              onChange={(e) => setBrouillon(nettoyerFrappe(e.target.value))}
               onKeyDown={toucheEditeur}
+              onPaste={(e) => collerNettoye(e, brouillon, setBrouillon)}
               rows={Math.max(4, brouillon.split("\n").length + 1)}
               spellCheck={false}
               autoCapitalize="off"

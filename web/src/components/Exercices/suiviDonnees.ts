@@ -87,6 +87,8 @@ class Suivi {
   private readonly consentements = new Map<string, boolean | null | undefined>();
   private readonly etats = new Map<string, EtatGroupe>();
   private readonly ecoutes = new Map<string, () => void>();
+  /** Nombre d'écrans qui suivent chaque groupe (voir suivre). */
+  private readonly utilisateurs = new Map<string, number>();
   private readonly filesEtudiants = new Map<string, Promise<void>>();
   private readonly filesGroupes = new Map<string, Promise<void>>();
   private readonly listesRafraichies = new Set<string>();
@@ -145,14 +147,22 @@ class Suivi {
 
   // ── Écoute des index ──
 
-  /** Écoute l'index de ces groupes (et cesse d'écouter les autres). Retourne la fonction d'arrêt. */
+  /**
+   * Écoute l'index de ces groupes; retourne la fonction d'arrêt. Plusieurs écrans peuvent suivre le même groupe en même
+   * temps (ex. l'écran 9 et la fenêtre de relance) : un compteur par groupe garde UNE écoute tant qu'au moins un écran
+   * l'utilise. Sans lui, fermer la fenêtre coupait l'écoute de la page (plus de temps réel), et chaque visite recréait
+   * des écoutes : ce va-et-vient fragilise le cache IndexedDB de Firestore.
+   */
   suivre(groupes: string[]): () => void {
-    let actif = true;
+    const uniques = [...new Set(groupes)];
+    for (const g of uniques) {
+      this.utilisateurs.set(g, (this.utilisateurs.get(g) ?? 0) + 1);
+      if (!this.etats.has(g)) this.etats.set(g, { ...ETAT_VIDE });
+    }
     void this.svc().then((s) => {
-      if (!actif) return;
-      for (const g of groupes) {
-        if (this.ecoutes.has(g)) continue;
-        if (!this.etats.has(g)) this.etats.set(g, { ...ETAT_VIDE });
+      for (const g of uniques) {
+        // Déjà écouté, ou plus personne ne le veut (l'écran a été quitté pendant le chargement de Firebase).
+        if (this.ecoutes.has(g) || !this.utilisateurs.get(g)) continue;
         const arret = s.ecouterSuiviGroupe(
           g,
           (index) => {
@@ -161,7 +171,7 @@ class Suivi {
           },
           (erreur) => {
             // Sans index, on affiche quand même le groupe : cache, puis lecture complète des étudiants jamais lus.
-            console.warn(`Index du suivi du groupe ${g} indisponible :`, erreur);
+            signalerErreur("suivi.index", erreur, { annonce: false });
             this.ecoutes.delete(g);
             this.index.set(g, new Map());
             this.majEtat(g, { sansIndex: true });
@@ -172,9 +182,17 @@ class Suivi {
       }
       this.publier();
     });
+    let arrete = false;
     return () => {
-      actif = false;
-      for (const g of groupes) {
+      if (arrete) return;
+      arrete = true;
+      for (const g of uniques) {
+        const reste = (this.utilisateurs.get(g) ?? 1) - 1;
+        if (reste > 0) {
+          this.utilisateurs.set(g, reste);
+          continue;
+        }
+        this.utilisateurs.delete(g);
         this.ecoutes.get(g)?.();
         this.ecoutes.delete(g);
       }

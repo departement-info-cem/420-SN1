@@ -45,6 +45,7 @@ export function PanneauCode({
   ligneErreur,
   comptes,
   onClic,
+  titre = "programme.py",
 }: {
   code: string;
   ligneCourante?: number | null;
@@ -53,6 +54,8 @@ export function PanneauCode({
   ligneErreur?: number | null;
   comptes?: Map<number, number>;
   onClic?: (ligne: number) => void;
+  /** Nom de fichier affiché dans la barre de la fenêtre. */
+  titre?: string;
 }): JSX.Element {
   const theme = usePrismTheme();
   return (
@@ -63,7 +66,7 @@ export function PanneauCode({
           <i />
           <i />
         </span>
-        <span className={styles.fenetreTitre}>programme.py</span>
+        <span className={styles.fenetreTitre}>{titre}</span>
         {onClic && <span className={styles.codeAstuce}>👆 Cliquez sur une ligne pour l'ajouter à la trace</span>}
       </div>
       <div className={styles.codeCorps}>

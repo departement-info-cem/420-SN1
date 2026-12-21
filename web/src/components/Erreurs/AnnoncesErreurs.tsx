@@ -1,5 +1,5 @@
 import React, { useEffect, useState, type JSX } from "react";
-import { ecouterAnnonces, type AnnonceErreur } from "./signalerErreur";
+import { capterErreursGlobales, ecouterAnnonces, type AnnonceErreur } from "./signalerErreur";
 import styles from "./Erreurs.module.css";
 
 /** Durée d'affichage d'une annonce (elle reste tant que la souris est dessus). */
@@ -13,6 +13,9 @@ const DUREE = 10_000;
 export default function AnnoncesErreurs(): JSX.Element {
   const [annonces, setAnnonces] = useState<AnnonceErreur[]>([]);
   const [survol, setSurvol] = useState(false);
+
+  // Erreurs internes de Firestore qui surgissent hors de notre code : captées une fois pour tout le site.
+  useEffect(() => capterErreursGlobales(), []);
 
   useEffect(
     () =>

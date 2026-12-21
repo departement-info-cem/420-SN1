@@ -7,7 +7,7 @@ import styles from "./styles.module.css";
 
 /** Page /connexion : connexion avec GitHub (adresse du Cégep vérifiée dans le compte GitHub). */
 export default function Connexion(): JSX.Element {
-  const { statut, horsLigne, demarrer, deconnecter, courriel: courrielSession } = useCompte();
+  const { statut, horsLigne, demarrer, deconnecter, courriel: courrielSession, erreurVerification } = useCompte();
   const urlEspace = useBaseUrl("/mon-espace");
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
@@ -37,6 +37,47 @@ export default function Connexion(): JSX.Element {
 
   // Paramètre reçu de /mon-espace (ex. ?solutions-rencontre=2) : on y retourne avec lui.
   if (statut === "connecte") return <Redirect to={urlEspace + window.location.search} />;
+
+  if (statut === "refuse" && erreurVerification) {
+    // Erreur de lecture, pas une absence de la liste : on ne dit PAS « pas inscrit ».
+    return (
+      <div className={styles.pageEtroite}>
+        <div className={`${styles.carte} ${styles.centre}`}>
+          <div className={styles.icone} aria-hidden="true">
+            ⚠️
+          </div>
+          <h1>Impossible de vérifier ton inscription</h1>
+          <p>
+            La vérification de <strong>{courrielSession}</strong> a échoué pour une raison technique : ce n'est pas un refus.
+          </p>
+          <p role="alert">{erreurVerification}</p>
+          <p>
+            <button className="button button--primary" onClick={() => window.location.reload()}>
+              Réessayer
+            </button>{" "}
+            <button
+              className="button button--secondary"
+              onClick={async () => {
+                // Cache Firestore du navigateur (IndexedDB) abîmé : il survit aux redémarrages; on le vide, puis on recharge.
+                const services = await chargerServices();
+                await services.viderCacheFirestore();
+                window.location.reload();
+              }}
+            >
+              Vider le cache du site et réessayer
+            </button>{" "}
+            <button className="button button--secondary" onClick={() => void deconnecter()}>
+              Me déconnecter
+            </button>
+          </p>
+          <p className={styles.sousTexte}>
+            Si le problème persiste, ferme les autres onglets du site, puis utilise « Vider le cache du site et réessayer » (ta session reste
+            ouverte; seules les copies locales des données sont effacées).
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (statut === "refuse") {
     return (

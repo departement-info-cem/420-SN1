@@ -108,6 +108,7 @@ première fois), puis 20 s d'exécution; la console est tronquée au-delà de 10
 | `scripts/trace_python.py` | Le traceur : le **même** script que pour vérifier les traces des exercices (`scripts/verifier-traces.js`), importé tel quel dans le navigateur. |
 | `trace.ts` | Transforme la trace brute en étapes (colonnes, pile d'appels, valeurs modifiées) et génère les explications. |
 | `index.tsx` | Le panneau : reprend le lecteur et les styles de la trace interactive (`TraceInteractive/partage.tsx`, `TraceInteractive/styles.module.css`). |
+| `collage.ts` | Nettoie le code collé ou tapé dans les boîtes « ✏️ Modifier » (aussi utilisé par `TentativeExercice`) : sauts de ligne Unicode (U+2028…), espaces insécables et caractères invisibles, fréquents dans le code copié d'une page web. Sans ça, les numéros de ligne se décalaient et Python refusait le code (« invalid non-printable character »). |
 
 Garde-fous :
 
