@@ -1,0 +1,130 @@
+.schema {
+  container-type: inline-size;
+  margin: 1.5rem 0;
+}
+
+.etapes {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto 1fr;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: center;
+}
+
+.etape {
+  overflow: hidden;
+  border: 1px solid var(--ifm-color-info-darkest);
+  border-radius: 0.65rem;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+}
+
+.etape strong,
+.calcul,
+.terminal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.etape strong {
+  gap: 0.45rem;
+  padding: 0.55rem 0;
+  font-size: 0.95rem;
+  border-bottom: 1px solid var(--pycode-border);
+}
+
+.etape svg {
+  width: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.etape code,
+.calcul,
+.terminal {
+  min-height: 4rem;
+  font: 1.1rem var(--ifm-font-family-monospace);
+  white-space: pre;
+}
+
+.etape code {
+  display: block;
+  line-height: 4rem;
+  padding: 0;
+  background: var(--pycode-bg);
+  color: var(--pycode-text);
+  border: 0;
+  border-radius: 0;
+}
+
+.fonction {
+  color: var(--pycode-builtin);
+}
+
+.nombre {
+  color: var(--pycode-number);
+}
+
+.calcul {
+  background: var(--ifm-color-success-contrast-background);
+  color: var(--ifm-color-success-contrast-foreground);
+}
+
+.terminal {
+  background: var(--cem-bleu-marine-fonce);
+  color: var(--cem-vert-pomme);
+}
+
+.terminal em {
+  font: italic 1rem var(--ifm-font-family-base);
+  color: var(--cem-gris-1);
+}
+
+.fleche {
+  font-size: 1.8rem;
+  line-height: 1;
+}
+
+.schema figcaption {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.schema button {
+  flex-shrink: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--cem-bleu-pale);
+  border-radius: 0.5rem;
+  background: var(--cem-bleu-marine);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.schema button:hover {
+  background: var(--cem-bleu-marine-fonce);
+}
+
+@container (max-width: 44rem) {
+  .etapes {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .fleche {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+
+  .schema figcaption {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}

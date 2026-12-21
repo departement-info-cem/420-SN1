@@ -11,6 +11,7 @@ import TabItem from '@theme/TabItem';
 import RappelFonctionnementClasseInverse from '@site/docs/_components/RappelFonctionnementClasseInverse.mdx';
 import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/MessageSolutionsGuidees";
 import Feedback from "../../src/components/Feedback";
+import SchemaExecutionPython from "@site/src/components/SchemaExecutionPython";
 import TraceInteractive from "@site/src/components/TraceInteractive";
 import { traceSimplifiee1, traceSimplifiee2, traceVariablesVarient } from "@site/src/data/traces/r01";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
@@ -109,61 +110,127 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::
 
-        :::info Fonctionnement de Python et outils de développement
+        ::::note Que se passe-t-il quand vous exécutez un script Python?
 
-        ⚙️ Python est un **langage interprété**, ce qui signifie que le code n’est pas compilé en un fichier exécutable,
-        mais **lu et exécuté ligne par ligne** par un interpréteur Python installé sur votre ordinateur.
+        Sur une calculatrice, vous tapez `30 + 50`, puis vous appuyez sur `=`. Vous voyez `80`.
+        Si vous écrivez seulement `30 + 50` dans un fichier `calcul.py` et que vous l’exécutez,
+        **qu’est-ce qui s’affiche?**
 
-        💻 Peu importe le système d’exploitation (Windows, macOS ou Linux), tant que l’interpréteur Python est présent,
-        il peut comprendre et exécuter les instructions écrites dans un fichier `.py`.
+        <SchemaExecutionPython />
 
-        🧱 La machine ne fait **aucune déduction** : elle suit les instructions exactement comme elles sont écrites, dans
-        l’ordre, sans se poser de questions.
+        🧱 **L’ordinateur ne devine pas vos intentions.** Il suit bêtement vos instructions dans l’ordre prévu par le programme.
 
-        <p align="center">
-            <img src={require('/img/cours/resizecom-Python-interpreteur.png').default} width="25%"/>
-        </p>
+        Une fois la somme calculée, voulez-vous l’afficher, l’utiliser dans un autre calcul ou l’enregistrer dans un fichier?
+        C’est à vous de le préciser dans votre code.
+
+        Un **script** est un fichier texte qui contient vos instructions. Vous pouvez l’écrire dans un éditeur
+        comme **PyCharm**. Quand vous cliquez sur **▶ Run**, PyCharm demande à un autre programme,
+        l’**interpréteur Python**, d’exécuter ces instructions.
+
+        Vous pouvez aussi lancer l’interpréteur en tapant une commande dans le **terminal**.
+        Ce même script fonctionne sous Windows, macOS et Linux avec Python installé.
 
         ---
 
-        ### 👨‍💻 Exemple pour mieux comprendre le fonctionnement
+        ### 👨‍💻 Exécuter un premier script Python dans le terminal
 
-        On peut écrire du code Python avec un simple Bloc-notes ou TextEdit, puis l’exécuter via un terminal.
+        Reprenons la même addition en quatre instructions. Avant de lancer le script, repérez celle qui
+        demande à Python d’afficher le résultat.
 
-        - Créez un nouveau document texte sur votre bureau, nommez-le `fichier.txt` et ouvrez-le :
-            1. Clic droit sur le bureau > Nouveau > Document texte
-            2. Nommez le fichier `fichier.txt`
-            3. Ouvrez le fichier avec *Bloc-notes* (double-cliquez dessus)
-        - Copiez-collez les 4 instructions ci-dessous à l'intérieur du fichier, puis sauvegardez-le :
-            ```python executable
-            nombre1 = 30
-            nombre2 = 50
-            resultat = nombre1 + nombre2
-            print(f"La somme de {nombre1} et {nombre2} est : {resultat}")
-            ```
-            - Pour copier : utilisez le bouton de copie rapide <img src={require('/img/icons/copier.png').default} width="24" style={{ verticalAlign: 'middle' }}/> qui apparait en haut à droite du bloc de code lorsque vous le survolez avec votre souris
-            - Pour coller : utilisez la combinaison de touches **`CTRL + V`**
-            - Pour sauvegarder : utilisez la combinaison de touches **`CTRL + S`**
-        - Lancez un terminal sur le bureau et exécutez la commande : `python fichier.txt` :
-            1. Clic droit sur le bureau > Ouvrir dans le Terminal
-            2. Tapez la commande `python fichier.txt` et appuyez sur `Entrée`
-        - Vous devriez voir s’afficher dans le Terminal quelque chose comme ça :
-            ```
-            > python fichier.txt
-            La somme de 30 et 50 est : 80
-            >
-            ```
+        **Copiez les quatre instructions** à l’aide du bouton <img src={require('/img/icons/copier.png').default} alt="Copier" width="24" style={{ verticalAlign: 'middle' }}/> qui apparaît en haut à droite du bloc de code lorsque vous le survolez.
+
+        ```python executable
+        nombre1 = 30
+        nombre2 = 50
+        resultat = nombre1 + nombre2
+        print(f"La somme de {nombre1} et {nombre2} est : {resultat}")
+        ```
+
+        1. **Créer un document texte**
+            <div className="consignes-systemes">
+                :::info Windows
+                    <div>
+                       1. Faites un clic droit sur le **Bureau** et choisissez **Nouveau > Document texte**.
+                       2. Remplacez le nom sélectionné par `fichier` et appuyez sur `Entrée`. L’extension `.txt` est déjà là.
+                       3. Double-cliquez sur le fichier pour l’ouvrir dans le *Bloc-notes*.
+                    </div>
+                :::
+                :::tip Mac
+                    <div>
+                       1. Appuyez sur `⌘ + Espace` pour ouvrir Spotlight.
+                       2. Tapez `TextEdit` et appuyez sur `Retour`.
+                       3. Choisissez :
+                            - **Fichier > Nouveau**, puis
+                            - **Format > Convertir au format Texte** (si le document est en format enrichi).
+                    </div>
+                :::
+           </div>
+        2. **Copier et coller le code**<br/>
+           Cliquez sur le bouton <img src={require('/img/icons/copier.png').default} alt="Copier" width="24" style={{ verticalAlign: 'middle' }}/> en haut à droite du bloc de code ci-dessus, puis revenez dans votre document.
+            <div className="consignes-systemes">
+                :::info Windows
+                    <div>Collez avec `Ctrl + V`.</div>
+                :::
+                :::tip Mac
+                    <div>Collez avec `⌘ + V`.</div>
+                :::
+            </div>
+        3. **Enregistrer le fichier**
+            <div className="consignes-systemes">
+                :::info Windows
+                    <div>Appuyez sur `Ctrl + S`. Le fichier est déjà sur le **Bureau**.</div>
+                :::
+                :::tip Mac
+                    <div>Appuyez sur `⌘ + S`, nommez le fichier `fichier.txt` et choisissez **Bureau** (*Desktop*) comme emplacement.</div>
+                :::
+            </div>
+        4. **Ouvrir le terminal**
+            <div className="consignes-systemes">
+                :::info Windows
+                    <div>Faites un clic droit sur le **Bureau** et choisissez **Ouvrir dans le Terminal**.</div>
+                :::
+                :::tip Mac
+                    <div>Appuyez sur `⌘ + Espace`, tapez `Terminal` et appuyez sur `Retour`.</div>
+                :::
+            </div>
+        5. **Exécuter le script**
+            <div className="consignes-systemes">
+                :::info Windows
+                    <div>
+                        Tapez ou copiez-collez la commande suivante dans le terminal.
+                        ```
+                        python fichier.txt
+                        ```
+                        Appuyez ensuite sur `Entrée`.
+                    </div>
+                :::
+                :::tip Mac
+                    <div>
+                        Tapez ou copiez-collez la commande suivante dans le terminal.
+                        ```
+                        python3 ~/Desktop/fichier.txt
+                        ```
+                        Appuyez ensuite sur `Retour`.\
+                        Le chemin `~/Desktop/` désigne votre Bureau.
+                    </div>
+                :::
+            </div>
+
+        **Dans les deux cas**, le terminal devrait afficher la même ligne :
+
+        ```
+        La somme de 30 et 50 est : 80
+        ```
+
         👉 Par convention, les fichiers de code Python ont l’extension `.py` plutôt que `.txt` (ex : `fichier.py`), mais ce sont des fichiers texte comme les autres, que l’on peut ouvrir avec n’importe quel éditeur de texte.
 
         ---
 
         ### 🛠️ Environnements de développement (IDE)
 
-        📝 En théorie, on pourrait écrire du code Python avec un simple Bloc-notes ou TextEdit, puis l’exécuter via un
-        terminal. Mais dans la pratique, cela devient vite fastidieux et source d’erreurs.
+        📝 Comme vous venez de le faire, on peut écrire du code Python avec le *Bloc-notes* (Windows) ou *TextEdit* (Mac), puis l’exécuter dans un terminal. Mais dans la pratique, cela devient vite fastidieux et source d’erreurs.
 
-        💡 C’est pourquoi les programmeurs utilisent des outils appelés **environnements de développement** ou **IDE
-        (Integrated Development Environments)**, qui facilitent grandement le travail.
+        💡 C’est pourquoi les programmeurs utilisent des outils appelés **environnements de développement** ou ***IDE*** (*Integrated Development Environments*), qui facilitent grandement le travail.
 
         🔧 Un bon IDE ou éditeur de code propose :
         - 🎨 La **coloration syntaxique** pour une meilleure lisibilité ;
@@ -188,7 +255,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         Pour ce cours, nous utiliserons **PyCharm**.
 
-        :::
+        ::::
 
         :::warning Installation de Python et de PyCharm
 
