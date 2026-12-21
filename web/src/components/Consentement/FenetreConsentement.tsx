@@ -4,7 +4,7 @@ import { useExercices } from "../Exercices/ExercicesContext";
 import styles from "../Exercices/Exercices.module.css";
 
 /** À mettre à jour à chaque modification du texte de consentement. */
-const MISE_A_JOUR = "19 décembre 2026";
+const MISE_A_JOUR = "20 décembre 2026";
 const PRINCIPES_IAG =
   "https://www.cegepmontpetit.ca/uploads/CEM_Le_Cegep/Reglements-et-politiques/Reussite-educative-et-pedagogique/CEM_IntegriteIntellectuelle_PrincipesBalises.pdf";
 
@@ -154,12 +154,24 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
         <h2>Dans les deux cas</h2>
         <ul className={styles.listeConsentement}>
           <li>
-            <strong>Aucun effet sur vos résultats</strong> : ces exercices ne sont pas évalués, et votre choix ne change rien à
-            votre note ni à la façon dont vous êtes traité dans le cours.
+            <strong>Aucun effet sur vos résultats</strong>
+              <ul>
+                <li>Ces exercices ne sont pas évalués, et votre choix ne change rien à
+                  votre note ni à la façon dont vous êtes traité.e dans le cours.
+                </li>
+              </ul>
           </li>
           <li>
-            <strong>Vous pouvez changer d'avis en tout temps</strong> sur cette page. Si vous retirez votre consentement, plus
-            aucun exercice n'est analysé et les statuts déjà établis ne vous sont plus affichés.
+            <strong>Vous pouvez changer d'avis en tout temps</strong> sur cette page.
+              <ul>
+                <li>Si vous retirez votre consentement, plus
+                  aucun exercice n'est analysé et les statuts déjà établis ne vous sont plus affichés.
+                </li>
+                <li>
+                  Si vous redonnez votre consentement, vos prochaines remises seront analysées et les statuts encore
+                  disponibles redeviennent visibles.
+                </li>
+              </ul>
           </li>
         </ul>
 
