@@ -1,0 +1,15 @@
+/* Annonces d'erreur (signalerErreur), en bas à droite de toutes les pages. */
+.pile { position: fixed; right: 1rem; bottom: 1rem; z-index: 470; display: flex; flex-direction: column; gap: 0.5rem; width: min(420px, calc(100vw - 2rem)); pointer-events: none; }
+.annonce { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.7rem 0.8rem; border-radius: 8px; border: 1px solid #c62828; border-left-width: 4px; background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: var(--ifm-font-color-base); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.3); font-size: 0.875rem; pointer-events: auto; }
+[data-theme="dark"] .annonce { border-color: #ff6b6b; }
+.icone { color: #c62828; font-weight: 700; }
+[data-theme="dark"] .icone { color: #ff8a80; }
+.texte { flex: 1; }
+.fermer { border: 0; background: none; color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; padding: 0 0.2rem; }
+
+/* Bandeau dans un écran : données périmées ou en partie illisibles, avec « Réessayer ». */
+.bandeau { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 1rem; padding: 0.6rem 0.85rem; border-radius: 0 6px 6px 0; border-left: 4px solid #b07800; background: #fdf0d2; color: #4d3300; font-size: 0.875rem; }
+[data-theme="dark"] .bandeau { background: #3d300f; color: #f2dfae; border-left-color: #f2c15c; }
+.bandeauErreur { border-left-color: #c62828; background: color-mix(in srgb, #c62828 10%, transparent); color: inherit; }
+[data-theme="dark"] .bandeauErreur { border-left-color: #ff6b6b; }
+.bandeauTexte { flex: 1; min-width: 12rem; }
