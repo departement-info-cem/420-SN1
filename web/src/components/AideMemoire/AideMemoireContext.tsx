@@ -163,6 +163,8 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
       desabonner = services.ecouterAideMemoire(
         uid,
         (donnees, enAttente) => {
+          // Écoute arrêtée (changement de compte, déconnexion) : la réponse concerne l'ancien compte.
+          if (annule) return;
           // Écho d'une écriture de cet onglet : déjà affichée.
           if (enAttente) return;
           const distante = donnees ? normaliser(donnees) : aideMemoireVide();
@@ -180,6 +182,9 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
           }
         },
         (erreur) => {
+          // Au changement de compte, l'écoute de l'ancien compte peut être refusée (permission-denied) après
+          // son arrêt : sans ce garde, le message « accès refusé » s'affichait pour le nouveau compte.
+          if (annule) return;
           console.error("Aide-mémoire illisible :", erreur);
           setErreurChargement((erreur as { code?: string })?.code || "inconnue");
           setPret(false);

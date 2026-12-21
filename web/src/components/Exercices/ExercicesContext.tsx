@@ -83,10 +83,12 @@ export function ExercicesProvider({ children }: { children: ReactNode }): JSX.El
       arreter = services.ecouterExercices(
         uid,
         (liste) => {
+          if (annule) return; // Écoute arrêtée (changement de compte) : réponse de l'ancien compte.
           setExercices(liste);
           setChargement(false);
         },
         () => {
+          if (annule) return; // Erreur de l'ancien compte (ex. permission-denied après un changement de compte).
           setErreur(true);
           setChargement(false);
         },

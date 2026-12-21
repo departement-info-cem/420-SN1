@@ -148,6 +148,8 @@ export function useProgression<T>({ type, id, analyser }: Options<T>): Progressi
         type,
         id,
         (donnees, enAttente) => {
+          // Écoute arrêtée (changement de compte, déconnexion) : la réponse concerne l'ancien compte.
+          if (annule) return;
           if (!lue) {
             lue = true;
             dernierEnvoye.current = donnees;
@@ -168,6 +170,8 @@ export function useProgression<T>({ type, id, analyser }: Options<T>): Progressi
           }
         },
         (e) => {
+          // Même garde : une erreur de l'ancien compte (permission-denied) ne doit pas s'afficher pour le nouveau.
+          if (annule) return;
           setErreur((e as { code?: string })?.code ?? "inconnue");
           setEtat("erreur");
         },
