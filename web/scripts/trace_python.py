@@ -44,7 +44,18 @@ class _LimiteAtteinte(Exception):
     """Trop d'étapes (boucle infinie?)."""
 
 
-def tracer(source, retour_appels_seuls=False, entrees=None, max_etapes=None):
+def _valeur(v):
+    """Valeur notée dans la trace : repr(), sauf pour un tableau pandas (trop grand pour une case) : ses dimensions."""
+    if type(v).__module__.split(".")[0] == "pandas":
+        if type(v).__name__ == "DataFrame":
+            return f"DataFrame ({v.shape[0]} lignes × {v.shape[1]} colonnes)"
+        if type(v).__name__ == "Series":
+            return f"Series ({len(v)} valeurs)"
+    return repr(v)
+
+
+def tracer(source, retour_appels_seuls=False, entrees=None, max_etapes=None, prealable=""):
+    """Trace `source`. `prealable` : code exécuté avant, sans être tracé (ex. les données communes d'un contrôle)."""
     entrees = list(entrees or [])
     resultat = {"portees": [], "lignes": [], "sortie": "", "erreur": None, "entreeManquante": None, "limiteAtteinte": False}
 
@@ -83,6 +94,9 @@ def tracer(source, retour_appels_seuls=False, entrees=None, max_etapes=None):
 
     globales = {"__name__": "__main__", "__builtins__": dict(vars(builtins), input=faux_input)}
 
+    if prealable:
+        exec(compile(prealable, "<prealable>", "exec"), globales)
+
     lignes = resultat["lignes"]
     portees = {"globale": []}  # nom → variables dans l'ordre d'apparition
     en_cours = [None]  # ligne de trace en attente : (ligne, cadre, position dans le tampon, extras)
@@ -112,11 +126,11 @@ def tracer(source, retour_appels_seuls=False, entrees=None, max_etapes=None):
         valeurs = {}
         g = visibles(cadre.f_globals)
         noter_variables("globale", g)
-        valeurs["globale"] = {k: repr(v) for k, v in g.items()}
+        valeurs["globale"] = {k: _valeur(v) for k, v in g.items()}
         if contexte != "globale":
             loc = visibles(dict(cadre.f_locals))
             noter_variables(contexte, loc)
-            valeurs[contexte] = {k: repr(v) for k, v in loc.items()}
+            valeurs[contexte] = {k: _valeur(v) for k, v in loc.items()}
         affichage = tampon.getvalue()[debut:]
         if affichage.endswith("\n"):
             affichage = affichage[:-1]
@@ -146,7 +160,7 @@ def tracer(source, retour_appels_seuls=False, entrees=None, max_etapes=None):
             appelant = cadre.f_back
             if cadre.f_code.co_name != "<module>" and appelant and appelant.f_code.co_filename == FICHIER:
                 if retour_appels_seuls or appels_seuls.get(appelant.f_lineno) != cadre.f_code.co_name:
-                    commencer(appelant.f_lineno, appelant, renvoi=repr(arg), fonction=cadre.f_code.co_name)
+                    commencer(appelant.f_lineno, appelant, renvoi=_valeur(arg), fonction=cadre.f_code.co_name)
         return locale
 
     def globale(cadre, evenement, arg):

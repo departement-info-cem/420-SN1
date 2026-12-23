@@ -22,12 +22,15 @@ export default function ExecutionPasAPas({
   code,
   entrees: entreesInitiales = [],
   retourAppelsSeuls = false,
+  prealable,
   onFermer,
 }: {
   code: string;
   /** Valeurs données d'avance aux `input()` du programme (sinon, elles sont demandées dans la console). */
   entrees?: string[];
   retourAppelsSeuls?: boolean;
+  /** Code exécuté avant le programme, sans être montré ni tracé (ex. données communes d'un contrôle). */
+  prealable?: string;
   onFermer?: () => void;
 }): JSX.Element {
   const [etat, setEtat] = useState<"chargement" | "execution" | "pret" | "echec">(pyodideCharge() ? "execution" : "chargement");
@@ -56,7 +59,7 @@ export default function ExecutionPasAPas({
   const executer = useCallback(
     async (valeurs: string[], reprendre: boolean, source: string = code) => {
       try {
-        const brut = await executerPython({ code: source, entrees: valeurs, retourAppelsSeuls }, (e) => setEtat(e));
+        const brut = await executerPython({ code: source, entrees: valeurs, retourAppelsSeuls, prealable }, (e) => setEtat(e));
         const t = construireTrace(brut, source);
         setTrace(t);
         setInvite(brut.entreeManquante ? brut.entreeManquante.invite : null);
@@ -70,7 +73,7 @@ export default function ExecutionPasAPas({
         setEtat("echec");
       }
     },
-    [code, retourAppelsSeuls],
+    [code, retourAppelsSeuls, prealable],
   );
 
   useEffect(() => {

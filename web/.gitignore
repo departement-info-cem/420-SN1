@@ -25,3 +25,6 @@ yarn-error.log*
 
 # Fragments générés par plugins/aide-memoire
 /docs/_aidememoire
+
+# Certificats du serveur HTTPS « en classe » (scripts/certificat-classe.mjs) : clés privées locales
+/certs

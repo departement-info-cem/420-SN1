@@ -18,7 +18,7 @@ npm test
 ```
 
 Au premier lancement, Firebase CLI télécharge l'émulateur Firestore (environ 60 Mo). `npm test` démarre
-l'émulateur, exécute `regles.test.mjs`, puis l'arrête. Le code de sortie est 0 si tous les cas réussissent.
+l'émulateur, exécute `regles.test.mjs` puis `evaluations.test.mjs` (règles des évaluations en classe) et `parcours-evaluation.test.mjs` (parcours complet d'une évaluation avec `web/src/components/Evaluations/exemple-controle.json` : import, code, soumissions chiffrées, clôture, correction, export LÉA), puis l'arrête. Le code de sortie est 0 si tous les cas réussissent.
 
 L'émulateur affiche « Did not find a Cloud Firestore rules file… allowing all reads and writes » : c'est
 normal. Les règles ne sont pas déclarées dans `firebase.json` (l'émulateur refuse un fichier hors de ce dossier);

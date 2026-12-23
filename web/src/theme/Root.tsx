@@ -7,6 +7,7 @@ import {CompteProvider} from '../components/Compte/CompteContext';
 import {ExercicesProvider} from '../components/Exercices/ExercicesContext';
 import FenetreConsentement from '../components/Consentement/FenetreConsentement';
 import AnnoncesErreurs from '../components/Erreurs/AnnoncesErreurs';
+import PorteEvaluation from '../components/Evaluations/PorteEvaluation';
 import {useHistory, useLocation} from '@docusaurus/router';
 
 /**
@@ -108,6 +109,8 @@ export default function Root({children}: { children: ReactNode }): JSX.Element {
                         {/* Fenêtre de consentement IAG, superposée à la page courante (ouvrirConsentement). */}
                         <FenetreConsentement/>
                         <AnnoncesErreurs/>
+                        {/* Évaluations en classe : envoie les machines du local vers /evaluation pendant une séance. */}
+                        <PorteEvaluation/>
                     </AideMemoireProvider>
                 </ExercicesProvider>
             </CompteProvider>

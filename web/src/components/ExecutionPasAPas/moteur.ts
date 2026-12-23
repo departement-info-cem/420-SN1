@@ -46,6 +46,8 @@ export interface Demande {
   code: string;
   entrees?: string[];
   retourAppelsSeuls?: boolean;
+  /** Code exécuté avant le programme, sans être montré ni tracé (ex. données communes). */
+  prealable?: string;
 }
 
 /** Résultat de l'exécution directe (sans trace) : la console et les graphiques Matplotlib (PNG en base64). */
@@ -202,15 +204,15 @@ async function charger(traceur) {
   pyodide.runPython(traceur, { globals: ns });
   pyodide.runPython(
     "import json\\n" +
-    "def _executer(source, retour, entrees, maximum):\\n" +
-    "    return json.dumps(tracer(source, retour, list(entrees), maximum), ensure_ascii=False)\\n",
+    "def _executer(source, retour, entrees, maximum, prealable):\\n" +
+    "    return json.dumps(tracer(source, retour, list(entrees), maximum, prealable), ensure_ascii=False)\\n",
     { globals: ns }
   );
   pyodide.runPython(${JSON.stringify(PY_DIRECT)}, { globals: ns });
   return { pyodide, executer: ns.get("_executer"), executerDirect: ns.get("_executer_direct") };
 }
 self.onmessage = async (e) => {
-  const { id, traceur, code, entrees, retourAppelsSeuls, maxEtapes, mode, maxSortie, fichiers } = e.data;
+  const { id, traceur, code, prealable, entrees, retourAppelsSeuls, maxEtapes, mode, maxSortie, fichiers } = e.data;
   let moteur;
   try {
     if (!pret) pret = charger(traceur);
@@ -243,11 +245,12 @@ self.onmessage = async (e) => {
     }
     return;
   }
-  self.postMessage({ id, etat: "execution" });
+  self.postMessage({ id, etat: "paquets" });
   try {
-    // Modules externes (numpy, pandas…) : téléchargés au besoin.
-    try { await pyodide.loadPackagesFromImports(code); } catch (_) {}
-    const json = executer(code, !!retourAppelsSeuls, pyodide.toPy(entrees || []), maxEtapes);
+    // Modules externes (numpy, pandas…) : téléchargés au besoin, avant de démarrer le délai d'exécution.
+    try { await pyodide.loadPackagesFromImports((prealable || "") + "\\n" + code); } catch (_) {}
+    self.postMessage({ id, etat: "execution" });
+    const json = executer(code, !!retourAppelsSeuls, pyodide.toPy(entrees || []), maxEtapes, prealable || "");
     self.postMessage({ id, resultat: JSON.parse(json) });
   } catch (err) {
     self.postMessage({ id, erreurInterne: String(err && err.message || err) });
@@ -301,6 +304,13 @@ export function executerPython(demande: Demande, onEtat?: (etat: "chargement" | 
     }
     function recevoir(e: MessageEvent) {
       if (e.data.id !== id) return;
+      if (e.data.etat === "paquets") {
+        // Pyodide est prêt; le téléchargement des bibliothèques a son propre délai, plus long.
+        charge = true;
+        window.clearTimeout(minuterie);
+        minuterie = window.setTimeout(expire, DELAI_CHARGEMENT_MS);
+        return;
+      }
       if (e.data.etat === "execution") {
         // Pyodide est prêt : le délai d'exécution repart de zéro.
         charge = true;

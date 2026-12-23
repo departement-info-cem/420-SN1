@@ -53,6 +53,9 @@ Exemples déjà marqués : R01 (24), R02 (40), R03 (33), R04 (46), R05 (50), R09
 - les blocs qui utilisent des fichiers, `matplotlib`, `random`, `time`, `os`… (résultat non reproductible ou
   impossible dans le navigateur), et les fragments qui dépendent de variables définies ailleurs.
 
+Le composant accepte aussi `prealable` : du code exécuté avant le programme, sans être montré ni tracé (contrôles sur
+pandas, après la soumission : voir `src/components/Evaluations`). Un DataFrame est noté par ses dimensions dans la trace.
+
 ## Exécution directe (`direct`) : console et graphiques
 
 Pour les simulations, les calculs NumPy et les graphiques, la trace pas à pas ne convient pas (des milliers de tours,

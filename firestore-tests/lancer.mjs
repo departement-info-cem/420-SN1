@@ -20,7 +20,7 @@ if (process.platform === "win32") {
 
 const resultat = spawnSync(
   "npx",
-  ["firebase", "emulators:exec", "--only", "firestore", "--project", "demo-sn1", "\"node regles.test.mjs\""],
+  ["firebase", "emulators:exec", "--only", "firestore", "--project", "demo-sn1", "\"node regles.test.mjs && node evaluations.test.mjs && node --import ../web/src/components/Exercices/resoudre-ts.mjs parcours-evaluation.test.mjs\""],
   { cwd: ici, env, stdio: "inherit", shell: true },
 );
 process.exit(resultat.status ?? 1);

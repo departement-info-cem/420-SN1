@@ -482,6 +482,194 @@ service cloud.firestore {
         && request.resource.data.note.size() <= 2000;
     }
 
+    // ═══ Évaluations en classe (PLAN-EVALUATIONS.md, web/src/components/Evaluations) ═══════════════════════════
+    // Une collection par sorte de donnée, préfixe « eval » :
+    //   evalCles/{courriel enseignant}  clé publique RSA (JWK) : lue par toute personne autorisée (les étudiant·es
+    //                                   chiffrent avec), écrite par son enseignant·e seulement.
+    //   evalContenus/{evaluation}       contenu SANS les réponses attendues : lu par les enseignants, et par un·e
+    //                                   étudiant·e qui a rejoint la séance active de cette évaluation avec le bon code.
+    //   evalCorriges/{evaluation}       réponses attendues, explications, solutions : lues par les enseignants, et par
+    //                                   un·e étudiant·e qui a soumis, si le contenu permet la révélation.
+    //   evalSession/active              la séance en cours (une seule à la fois) : lisible sans connexion.
+    //   evalCodes/active                le code de connexion : lu par les enseignants SEULEMENT; les règles le
+    //                                   comparent à celui qu'écrit l'étudiant·e (evalParticipants).
+    //   evalParticipants/{uid}          « j'ai rejoint la séance avec le bon code » : ouvre la lecture du contenu.
+    //   evalMachines/{id machine}       machines connectées (état, progression, exclusion par l'enseignant·e).
+    //   evalSoumissions/{evaluation}__{uid}  une soumission par étudiant·e et par évaluation (une seule complétion) :
+    //                                   « donnees » est chiffré (AES-GCM + RSA-OAEP) avec la clé de l'enseignant·e « par ».
+    function idValide(id) {
+      return id is string && id.matches('^[a-z0-9-]{1,40}$');
+    }
+    function cheminSession() {
+      return /databases/$(database)/documents/evalSession/active;
+    }
+    function session() {
+      return get(cheminSession()).data;
+    }
+    function sessionOuverte() {
+      return exists(cheminSession()) && session().statut == 'active';
+    }
+
+    match /evalCles/{c} {
+      allow get: if autorise();
+      allow list: if enseignant();
+      allow create, update: if enseignant() && c == courriel()
+        && request.resource.data.keys().hasOnly(['jwk', 'empreinte', 'creeLe'])
+        && request.resource.data.keys().hasAll(['jwk', 'empreinte', 'creeLe'])
+        && request.resource.data.jwk is string && request.resource.data.jwk.size() <= 2000
+        && request.resource.data.empreinte is string && request.resource.data.empreinte.matches('^[0-9A-F]{4}( · [0-9A-F]{4}){2}$')
+        && request.resource.data.creeLe == request.time;
+    }
+
+    match /evalContenus/{evaluation} {
+      allow get, list: if enseignant();
+      // L'étudiant·e lit le contenu de l'évaluation de la séance qu'il ou elle a rejointe (code vérifié).
+      allow get: if autorise() && sessionOuverte() && session().evaluation == evaluation
+        && exists(/databases/$(database)/documents/evalParticipants/$(request.auth.uid))
+        && get(/databases/$(database)/documents/evalParticipants/$(request.auth.uid)).data.session == session().id;
+      allow create, update: if enseignant() && idValide(evaluation)
+        && request.resource.data.keys().hasOnly(['titre', 'categorie', 'nature', 'consignes', 'dureeMin', 'revelerReponses', 'elements', 'majLe', 'majPar'])
+        && request.resource.data.keys().hasAll(['titre', 'categorie', 'nature', 'consignes', 'dureeMin', 'revelerReponses', 'elements', 'majLe', 'majPar'])
+        && request.resource.data.titre is string && request.resource.data.titre.size() >= 1 && request.resource.data.titre.size() <= 120
+        && request.resource.data.categorie in ['controle', 'intra', 'final']
+        && request.resource.data.nature in ['formative', 'sommative']
+        && request.resource.data.consignes is string && request.resource.data.consignes.size() <= 4000
+        && (request.resource.data.dureeMin == null || (request.resource.data.dureeMin is int && request.resource.data.dureeMin >= 1 && request.resource.data.dureeMin <= 300))
+        && request.resource.data.revelerReponses is bool
+        && request.resource.data.elements is list && request.resource.data.elements.size() <= 80
+        && request.resource.data.majLe == request.time
+        && request.resource.data.majPar == courriel();
+      allow delete: if enseignant();
+    }
+
+    match /evalCorriges/{evaluation} {
+      allow get, list: if enseignant();
+      // Révélation : après sa soumission, si l'évaluation montre les réponses attendues (petits contrôles).
+      allow get: if autorise()
+        && exists(/databases/$(database)/documents/evalSoumissions/$(evaluation + '__' + request.auth.uid))
+        && get(/databases/$(database)/documents/evalContenus/$(evaluation)).data.revelerReponses == true;
+      allow create, update: if enseignant() && idValide(evaluation)
+        && request.resource.data.keys().hasOnly(['elements', 'majLe'])
+        && request.resource.data.keys().hasAll(['elements', 'majLe'])
+        && request.resource.data.elements is map && request.resource.data.elements.size() <= 80
+        && request.resource.data.majLe == request.time;
+      allow delete: if enseignant();
+    }
+
+    // Séance : créée au lancement (une seule à la fois), clôturée puis supprimée par l'enseignant·e qui l'a lancée.
+    // Lisible SANS connexion : une machine du local doit savoir qu'une évaluation est en cours pour afficher la page
+    // d'évaluation (et inviter à se connecter). Elle ne contient ni code ni réponse.
+    match /evalSession/{s} {
+      allow get: if s == 'active';
+      allow create: if enseignant() && s == 'active'
+        && request.resource.data.keys().hasOnly(['id', 'evaluation', 'par', 'statut', 'lanceLe'])
+        && request.resource.data.keys().hasAll(['id', 'evaluation', 'par', 'statut', 'lanceLe'])
+        && request.resource.data.id is string && request.resource.data.id.matches('^[A-Za-z0-9]{8,32}$')
+        && idValide(request.resource.data.evaluation)
+        && exists(/databases/$(database)/documents/evalContenus/$(request.resource.data.evaluation))
+        && exists(/databases/$(database)/documents/evalCles/$(courriel()))
+        && request.resource.data.par == courriel()
+        && request.resource.data.statut == 'active'
+        && request.resource.data.lanceLe == request.time;
+      // Clôture : seul changement permis, par l'enseignant·e qui a lancé la séance.
+      allow update: if enseignant() && resource.data.par == courriel()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'clotureLe'])
+        && resource.data.statut == 'active'
+        && request.resource.data.statut == 'cloture'
+        && request.resource.data.clotureLe == request.time;
+      // Un·e administrateur·rice peut fermer une séance oubliée.
+      allow delete: if enseignant() && (resource.data.par == courriel() || admin());
+    }
+
+    // Écrit dans le même lot que la séance (getAfter) : seul·e l'enseignant·e de la séance pose son code.
+    match /evalCodes/{s} {
+      allow get: if enseignant() && s == 'active';
+      allow create, update: if enseignant() && s == 'active'
+        && request.resource.data.keys().hasOnly(['code', 'session'])
+        && request.resource.data.keys().hasAll(['code', 'session'])
+        && request.resource.data.code is string && request.resource.data.code.matches('^[A-HJ-NP-Z2-9]{5}$')
+        && getAfter(cheminSession()).data.par == courriel()
+        && request.resource.data.session == getAfter(cheminSession()).data.id;
+      allow delete: if enseignant() && (!exists(cheminSession()) || session().par == courriel() || admin());
+    }
+
+    // Rejoindre : l'écriture n'est acceptée que si le code tapé est celui de la séance active.
+    match /evalParticipants/{uid} {
+      allow get: if autorise() && uid == request.auth.uid;
+      allow get, list, delete: if enseignant();
+      allow create, update: if autorise() && uid == request.auth.uid && sessionOuverte()
+        && request.resource.data.keys().hasOnly(['session', 'evaluation', 'courriel', 'code', 'machine', 'rejointLe'])
+        && request.resource.data.keys().hasAll(['session', 'evaluation', 'courriel', 'code', 'machine', 'rejointLe'])
+        && request.resource.data.session == session().id
+        && request.resource.data.evaluation == session().evaluation
+        && request.resource.data.courriel == courriel()
+        && request.resource.data.code == get(/databases/$(database)/documents/evalCodes/active).data.code
+        && request.resource.data.machine is string && request.resource.data.machine.matches('^[A-Za-z0-9]{8,32}$')
+        && request.resource.data.rejointLe == request.time;
+      allow delete: if connecte() && uid == request.auth.uid;
+    }
+
+    // Machines connectées (écran enseignant « Séance en cours ») : la machine se déclare et donne son état; seul·e
+    // l'enseignant·e l'exclut (« faire quitter ») ou la réintègre, et ne touche à rien d'autre. La machine est
+    // identifiée pour l'enseignant·e par l'étudiant·e connecté·e (courriel → N° étudiant, nom et prénom de
+    // autorisations/{courriel}) : un navigateur ne connaît pas le nom de son ordinateur.
+    function machineValide(d) {
+      return d.keys().hasOnly(['session', 'courriel', 'etat', 'repondus', 'total', 'vuLe', 'exclue'])
+        && d.keys().hasAll(['session', 'courriel', 'etat', 'repondus', 'total', 'vuLe', 'exclue'])
+        && d.session == session().id
+        && d.courriel == courriel()
+        && d.etat in ['attente-code', 'en-cours', 'soumis']
+        && d.repondus is int && d.total is int && d.repondus >= 0 && d.repondus <= d.total && d.total <= 80
+        && d.vuLe == request.time
+        && d.exclue is bool;
+    }
+    match /evalMachines/{machine} {
+      allow get: if autorise() && machine.matches('^[A-Za-z0-9]{8,32}$');
+      allow list, delete: if enseignant();
+      allow create: if autorise() && exists(cheminSession()) && machine.matches('^[A-Za-z0-9]{8,32}$')
+        && machineValide(request.resource.data) && request.resource.data.exclue == false;
+      allow update: if autorise() && exists(cheminSession())
+        && machineValide(request.resource.data) && request.resource.data.exclue == resource.data.exclue;
+      allow update: if enseignant()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['exclue'])
+        && request.resource.data.exclue is bool;
+    }
+
+    // Soumissions : une seule par étudiant·e et par évaluation (l'identifiant le garantit). Écrite par l'étudiant·e
+    // qui a rejoint la séance (pendant la séance ou à sa clôture), chiffrée pour l'enseignant·e qui l'a lancée.
+    // Lue et ré-écrite (notes ajustées, re-chiffrées) par cet·te enseignant·e ou par un·e enseignant·e du groupe.
+    function soumissionPourMoi(d) {
+      return d.par == courriel() || (d.groupe in mesGroupes());
+    }
+    match /evalSoumissions/{id} {
+      // L'étudiant·e vérifie si elle ou il a déjà soumis (le document peut ne pas exister).
+      allow get: if autorise() && id.matches('^[a-z0-9-]{1,40}__.+$') && id.split('__')[1] == request.auth.uid;
+      // Requêtes filtrées sur « par » (mes séances) ou sur « groupe » (mes groupes).
+      allow get, list: if enseignant() && soumissionPourMoi(resource.data);
+      allow create: if autorise()
+        && id == request.resource.data.evaluation + '__' + request.auth.uid
+        && exists(cheminSession()) && session().statut in ['active', 'cloture']
+        && request.resource.data.keys().hasOnly(['evaluation', 'session', 'uid', 'courriel', 'groupe', 'par', 'version', 'donnees', 'soumisLe', 'majLe'])
+        && request.resource.data.keys().hasAll(['evaluation', 'session', 'uid', 'courriel', 'groupe', 'par', 'version', 'donnees', 'soumisLe', 'majLe'])
+        && request.resource.data.evaluation == session().evaluation
+        && request.resource.data.session == session().id
+        && get(/databases/$(database)/documents/evalParticipants/$(request.auth.uid)).data.session == session().id
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.courriel == courriel()
+        && request.resource.data.groupe == get(cheminAutorisation()).data.get('groupe', '')
+        && request.resource.data.par == session().par
+        && request.resource.data.version == 1
+        && request.resource.data.donnees is string && request.resource.data.donnees.size() <= 900000
+        && request.resource.data.soumisLe == request.time
+        && request.resource.data.majLe == request.time;
+      allow update: if enseignant() && soumissionPourMoi(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['donnees', 'majLe'])
+        && request.resource.data.donnees is string && request.resource.data.donnees.size() <= 900000
+        && request.resource.data.majLe == request.time;
+      // Destruction (loi 25, groupes échus) : par un·e enseignant·e concerné·e.
+      allow delete: if enseignant() && soumissionPourMoi(resource.data);
+    }
+
     // Tout le reste est refusé.
   }
 }

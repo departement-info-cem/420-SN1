@@ -1,0 +1,53 @@
+{
+  "id": "exemple",
+  "titre": "Exemple : contrôle sur les conditions",
+  "categorie": "controle",
+  "nature": "formative",
+  "consignes": "Réponds à chaque élément. Tu peux revenir sur une réponse tant que tu n'as pas soumis. Notes et calculatrice non permises.",
+  "dureeMin": 15,
+  "revelerReponses": true,
+  "elements": [
+    {
+      "type": "question",
+      "id": "q1",
+      "points": 1,
+      "enonce": "Qu'affiche ce code dans la console ?",
+      "code": "note = 72\nif note >= 80:\n    print(\"A\")\nelif note >= 70:\n    print(\"B\")\nelse:\n    print(\"C\")",
+      "reponse": "B",
+      "explication": "72 n'est pas ≥ 80, mais il est ≥ 70 : la branche `elif` s'exécute et les suivantes sont ignorées."
+    },
+    {
+      "type": "question",
+      "id": "q2",
+      "points": 1,
+      "enonce": "Que vaut `not (x > 3 and y == 0)` si `x = 5` et `y = 2` ?",
+      "choix": ["True", "False"],
+      "reponse": "True",
+      "explication": "`y == 0` est faux, donc le `and` est faux et sa négation vaut `True`."
+    },
+    {
+      "type": "trace",
+      "id": "t1",
+      "points": 2,
+      "titre": "Complète la trace d'exécution",
+      "code": "a = 4\nb = a * 2\nif b > 6:\n    a = b - a\nprint(a, b)",
+      "portees": [{ "nom": "globale", "variables": ["a", "b"] }],
+      "etapes": [
+        { "ligne": 1, "contexte": "globale", "valeurs": { "globale": ["4", null] } },
+        { "ligne": 2, "contexte": "globale", "valeurs": { "globale": ["4", "8"] } },
+        { "ligne": 3, "contexte": "globale", "valeurs": { "globale": ["4", "8"] } },
+        { "ligne": 4, "contexte": "globale", "valeurs": { "globale": ["4", "8"] } },
+        { "ligne": 5, "contexte": "globale", "valeurs": { "globale": ["4", "8"] }, "affichage": "4 8" }
+      ],
+      "explication": "À la ligne 4, `a` devient 8 − 4 = 4 : sa valeur ne change donc pas."
+    },
+    {
+      "type": "code",
+      "id": "c1",
+      "points": 5,
+      "enonce": "Demande l'âge de l'utilisateur. Affiche « Mineur » s'il a moins de 18 ans, « Adulte » de 18 à 64 ans et « Aîné » à partir de 65 ans. Un âge négatif affiche « Âge invalide ».",
+      "solution": "age = int(input(\"Âge : \"))\nif age < 0:\n    print(\"Âge invalide\")\nelif age < 18:\n    print(\"Mineur\")\nelif age < 65:\n    print(\"Adulte\")\nelse:\n    print(\"Aîné\")",
+      "grille": "- 1 pt : lecture et conversion\n- 3 pts : conditions dans le bon ordre (if / elif / else)\n- 1 pt : messages exacts"
+    }
+  ]
+}

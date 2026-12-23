@@ -15,6 +15,9 @@
     "write-heading-ids": "docusaurus write-heading-ids",
     "typecheck": "tsc",
     "test:exercices": "node --experimental-strip-types --import ./src/components/Exercices/resoudre-ts.mjs --test src/components/Exercices/calculs.test.mjs src/components/TentativeExercice/donnees.test.mjs plugins/exercices/extraire.test.js",
+    "test:evaluations": "node --import ./src/components/Exercices/resoudre-ts.mjs --test src/components/Evaluations/chiffrement.test.mjs src/components/Evaluations/evaluations.test.mjs",
+    "serveur-https": "node scripts/serve-https.mjs",
+    "certificat-https": "node scripts/certificat-classe.mjs",
     "postinstall": "node patches/patch-search-tokenize.js"
   },
   "dependencies": {

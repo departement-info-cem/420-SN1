@@ -1,0 +1,118 @@
+# Evaluations — évaluations en classe
+
+Contrôles notés, intra et final (partie sans PyCharm), passés **en classe** sur le site. Spécification :
+`PLAN-EVALUATIONS.md` (racine du dépôt). Maquettes : artefact « Évaluations - maquettes ».
+
+## Parcours
+
+| Qui | Où | Quoi |
+|---|---|---|
+| Enseignant·e | `/mon-espace/evaluations` (onglet « Évaluations ») | **Séance en classe** : lancer une évaluation (code de 5 caractères généré), projeter le code, machines connectées, « faire quitter », clôturer puis terminer la séance. **Éditeur** : import/export JSON, modification, versions des questions, **aperçu étudiant·e** (version par version, avec ou sans les réponses attendues). **Résultats** : coller la clé privée, déchiffrer, corriger, exporter pour LÉA. |
+| Étudiant·e | `/evaluation` (plein écran, sans navigation) | Connexion GitHub → code → réponses (sauvegardées sur la machine) → soumission chiffrée → réponses attendues (contrôles) ou accusé de réception. |
+| Toute machine du local | toutes les pages | `PorteEvaluation` (monté dans `src/theme/Root.tsx`) redirige vers `/evaluation` pendant une séance active. |
+
+Le mode évaluation n'existe **qu'en classe** : site ouvert sur `localhost` ou une adresse IP (`contexte.ts`). Sur le site
+public (nom de domaine), la porte ne fait rien et l'onglet « Séance en classe » explique pourquoi.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `types.ts` | Modèle : contenu (sans réponses), corrigé, séance, machines, réponses, soumission chiffrée. |
+| `importation.ts` | Format JSON d'échange (une évaluation complète, réponses comprises) : lecture validée (messages en français), écriture. |
+| `correction.ts` | Notes automatiques (réutilise `estCorrecte` de ValidationConnaissances et `corriger` de TraceInteractive), notes manuelles, total. |
+| `chiffrement.ts` | Web Crypto : couple RSA-OAEP 2048 par enseignant·e, chiffrement hybride AES-GCM 256, clé privée PEM. |
+| `contexte.ts` | En classe (localhost, IP) ou site public. |
+| `local.ts` | Identifiant de machine, sauvegarde automatique des réponses (localStorage, effacée à la soumission), sortie du mode. |
+| `services.ts` | Accès Firestore (chargé à la demande). |
+| `PorteEvaluation.tsx` | Redirection des machines du local pendant une séance. |
+| `PageEtudiant.tsx`, `Saisie.tsx`, `Lecture.tsx` | Parcours étudiant·e ; saisie et lecture des trois genres d'éléments. |
+| `LienEvaluations.tsx` | Carte « Évaluations » de l'accueil de Mon espace (enseignant·es). |
+| `PageEnseignant.tsx`, `Cle.tsx`, `Seance.tsx`, `Editeur.tsx`, `Apercu.tsx`, `Resultats.tsx` | Espace enseignant. |
+
+## Données (Firestore, préfixe `eval`)
+
+Voir l'en-tête de la section « Évaluations » de `firestore.rules`. Points clés :
+
+- **Les réponses ne sont jamais lisibles pendant l'évaluation** : le contenu (`evalContenus`) n'en contient aucune ; le
+  corrigé (`evalCorriges`) n'est lu par un·e étudiant·e qu'après sa soumission, et seulement si l'évaluation le permet.
+  La note automatique est donc calculée dans le navigateur de l'enseignant·e, après déchiffrement.
+- **Le code de connexion** (`evalCodes`) n'est lisible que par les enseignant·es : les règles le comparent à celui que
+  l'étudiant·e écrit dans `evalParticipants`.
+- **Une seule complétion** : `evalSoumissions/{evaluation}__{uid}` ne se crée qu'une fois et ne se modifie que par
+  l'enseignant·e (notes ajustées, re-chiffrées).
+- **Machines** (`evalMachines`) : identifiées pour l'enseignant·e par l'étudiant·e connecté·e (N° étudiant, nom,
+  prénom). Une machine n'apparaît qu'après la connexion GitHub. « Faire quitter » l'exclut pour la séance.
+
+## Après la soumission
+
+Si l'évaluation montre les réponses attendues (`revelerReponses`), l'étudiant·e voit (`Revelation` de
+`PageEtudiant.tsx`; même vue dans l'aperçu de l'Éditeur) :
+
+- son **pointage**, calculé dans son navigateur par `bilan()` : le corrigé ne devient lisible qu'après la soumission. Les
+  codes à écrire sont annoncés « à corriger »; un ajustement fait ensuite par l'enseignant·e n'y paraît pas;
+- pour chaque élément : sa note, sa réponse, la réponse attendue et l'**explication**;
+- **▶ Exécuter pas à pas** : le composant des pages du cours (`../ExecutionPasAPas`). `prealable` (facultatif, sur une
+  question) est le code des données communes, déjà dans les consignes : il est préparé avant, sans être tracé (R11).
+
+## Versions des questions
+
+Une question peut avoir plusieurs versions (`variantes` : même notion, code différent), comme les contrôles R02 à R10
+(3 versions). Chaque étudiant·e reçoit **une** version pour toute l'évaluation, tirée de son compte (`versionPour` :
+stable d'un rechargement à l'autre, répartie au hasard dans la classe). Elle est enregistrée dans la soumission chiffrée
+(`variante`) et la correction compare avec les réponses de cette version.
+
+## Contenus
+
+Les vrais contenus (7 contrôles, 2 intras, 2 finaux) contiennent les réponses : ils sont dans le dépôt **privé**
+`420-SN1-prof`, dossier `evaluations/`, **jamais dans ce dépôt, qui est public**. Ils sont déjà importés en production
+(Éditeur → « Importer un fichier JSON… »). `outils/convertir-controles.py` y écrit les contrôles à partir de
+`questionnaires-evaluation.zip`; il refuse d'écrire dans ce dépôt.
+
+`exemple-controle.json` (ce dossier) : contrôle inventé, pour les tests et les démonstrations.
+
+Les questions d'affichage valent tout ou rien (correction automatique) : ajuster la note dans Résultats au besoin.
+
+## Format d'import
+
+Voir l'en-tête de `importation.ts`. Les éléments sont de type `question` (réponse simple ou choix), `trace` (code,
+`portees` et `etapes` comme `TraceInteractive`) ou `code` (énoncé, `depart` optionnel pré-rempli dans la zone de l'étudiant·e, solution possible, grille).
+
+## Serveur en classe
+
+`npm run serveur-https` (ou `serveur-https.bat`) : construit le site au besoin, gère les certificats
+(`scripts/certificat-classe.mjs`) et sert en HTTPS sur le port 3443 — `crypto.subtle` exige HTTPS sur les postes.
+`npm run certificat-https` crée ou renouvelle seulement les certificats.
+
+## Avant la première séance dans le local (démonstration)
+
+1. **Adresse IP du PC du local** : la noter (`ipconfig`), puis vérifier qu'elle figure dans la console Firebase,
+   Authentication → Paramètres → Domaines autorisés (déjà présentes : `192.168.2.90`, `192.168.2.10`). Sans elle, la
+   connexion GitHub échoue sur les postes.
+2. **Serveur** : `serveur-https.bat --build` (ou `npm run serveur-https -- --build`). Accepter Node.js dans le pare-feu
+   Windows (réseaux privés). Noter l'adresse « Postes du local » affichée.
+3. **Certificat** (une fois par poste) : installer `web\certs\autorite-sn1.cer` dans « Autorités de certification racines
+   de confiance », ou accepter l'avertissement du navigateur à la première visite.
+4. **Sur un 2ᵉ poste**, ouvrir l'adresse : la console du navigateur doit répondre `true` à `window.isSecureContext`.
+5. **Parcours** (avec l'évaluation « exemple », `web/src/components/Evaluations/exemple-controle.json`) :
+   - enseignant·e : Mon espace → Évaluations → Séance en classe → lancer; projeter le code;
+   - 2ᵉ poste : ouvrir l'accueil → redirection vers l'évaluation → connexion GitHub → code → répondre;
+   - fermer l'onglet du 2ᵉ poste puis rouvrir : retaper le code, les réponses reviennent;
+   - « Faire quitter » la machine, vérifier qu'elle revient au cours, puis « Réintégrer »;
+   - soumettre (ou clôturer pour vérifier la soumission automatique), terminer la séance;
+   - Résultats : coller la clé privée, corriger le code à écrire, exporter le XLSX et l'ouvrir dans Excel.
+6. **Après** : supprimer l'évaluation « exemple » dans l'Éditeur si elle n'est plus utile.
+
+## Tests
+
+- `npm run test:evaluations` (web/) : chiffrement, import, correction, contexte.
+- `npm test` (firestore-tests/) : règles, dont `evaluations.test.mjs`.
+
+## Limites connues
+
+- Une machine fermée avant la clôture ne soumet rien : ses réponses restent dans le localStorage de ce poste, et
+  l'étudiant·e peut les retrouver en retapant le code tant que la séance dure.
+- La séance (`evalSession/active`) est lisible sans connexion (pour rediriger les machines avant la connexion GitHub) :
+  elle ne contient ni code ni réponse, mais elle contient le courriel de l'enseignant·e.
+- La connexion GitHub depuis une adresse IP exige que cette adresse figure dans les domaines autorisés de Firebase
+  Authentication (vérifié : les adresses IP y sont acceptées; `192.168.2.90` et `192.168.2.10` y sont déjà).

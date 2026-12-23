@@ -9,6 +9,7 @@ const ONGLETS = [
   { cle: "suivi", libelle: "Suivi des exercices", vers: "/mon-espace/suivi-exercices" },
   { cle: "etudiants", libelle: "Gestion des étudiants", vers: "/mon-espace/gestion-etudiants" },
   { cle: "regles", libelle: "Règles de correction", vers: "/mon-espace/regles-correction" },
+  { cle: "evaluations", libelle: "Évaluations", vers: "/mon-espace/evaluations" },
 ] as const;
 
 export default function OngletsEnseignant({ actif }: { actif: (typeof ONGLETS)[number]["cle"] }): JSX.Element {

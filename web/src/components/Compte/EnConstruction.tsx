@@ -4,6 +4,7 @@ import CarteProfil from "./CarteProfil";
 import LienSolutions from "../SolutionsGuidees/LienSolutions";
 import LienRetroactions from "../Retroactions/LienRetroactions";
 import LienSuiviExercices from "../Exercices/LienSuiviExercices";
+import LienEvaluations from "../Evaluations/LienEvaluations";
 import LienAdministration from "../Enseignant/LienAdministration";
 import LienConsentement from "../Consentement/LienConsentement";
 import styles from "./styles.module.css";
@@ -21,6 +22,7 @@ export default function EnConstruction(): JSX.Element {
     <div className={enseignant ? styles.pageEtroite : styles.page}>
       {!enseignant && <CarteProfil />}
       {enseignant && <LienSuiviExercices />}
+      {enseignant && <LienEvaluations />}
       {enseignant && <LienRetroactions />}
       {enseignant && <LienAdministration />}
       <LienSolutions />

@@ -1,0 +1,210 @@
+// Tests de l'import des évaluations et de la correction automatique. Lancer : npm run test:evaluations (dans web/).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ecrireEvaluation, lireEvaluation } from "./importation.ts";
+import { bilan, formaterNote, lireNote } from "./correction.ts";
+import { estEnClasse } from "./contexte.ts";
+import { elementVu, estRepondu, matriculeDe, nombreVersions, totalPoints, versionPour } from "./types.ts";
+
+const fichier = {
+  id: "r04",
+  titre: "Contrôle : conditions",
+  categorie: "controle",
+  nature: "sommative",
+  consignes: "Réponds à tout.",
+  dureeMin: 15,
+  elements: [
+    { type: "question", id: "q1", points: 1, enonce: "Qu'affiche ce code ?", code: "print('B')", reponse: "B", acceptees: ["b"], explication: "…" },
+    { type: "question", id: "q2", points: 1, choix: ["True", "False"], reponse: "True" },
+    {
+      type: "trace",
+      id: "t1",
+      points: 2,
+      code: "a = 4\nb = a * 2\nprint(a, b)",
+      portees: [{ nom: "globale", variables: ["a", "b"] }],
+      etapes: [
+        { ligne: 1, contexte: "globale", valeurs: { globale: ["4", null] } },
+        { ligne: 2, contexte: "globale", valeurs: { globale: ["4", "8"] } },
+        { ligne: 3, contexte: "globale", valeurs: { globale: ["4", "8"] }, affichage: "4 8" },
+      ],
+    },
+    { type: "code", id: "c1", points: 5, enonce: "Écris le programme.", solution: "print(1)" },
+  ],
+};
+
+test("import : le contenu ne contient aucune réponse, le corrigé les contient toutes", () => {
+  const e = lireEvaluation(JSON.stringify(fichier));
+  const contenu = JSON.stringify(e.contenu);
+  for (const secret of ['"reponse"', '"acceptees"', '"explication"', '"etapes"', '"solution"', '"portees"']) {
+    assert.ok(!contenu.includes(secret), `le contenu ne doit pas contenir ${secret}`);
+  }
+  assert.equal(e.corrige.elements.q1.reponse, "B");
+  assert.equal(e.corrige.elements.t1.etapes.length, 3);
+  assert.equal(e.corrige.elements.c1.solution, "print(1)");
+  assert.equal(e.contenu.revelerReponses, true, "un contrôle révèle les réponses par défaut");
+});
+
+test("import puis export redonne le même fichier", () => {
+  const e = lireEvaluation(JSON.stringify(fichier));
+  assert.deepEqual(lireEvaluation(ecrireEvaluation(e)), e);
+});
+
+test("import : erreurs lisibles et toutes listées", () => {
+  const mauvais = { ...fichier, id: "R 04", categorie: "examen", elements: [{ type: "question", id: "q1", points: 0 }, { type: "autre", id: "q1", points: 1 }] };
+  assert.throws(() => lireEvaluation(JSON.stringify(mauvais)), (e) => {
+    assert.match(e.message, /« id »/);
+    assert.match(e.message, /« categorie »/);
+    assert.match(e.message, /« points »/);
+    assert.match(e.message, /« reponse » obligatoire/);
+    assert.match(e.message, /déjà utilisé/);
+    assert.match(e.message, /« type »/);
+    return true;
+  });
+  assert.throws(() => lireEvaluation("{ pas du json"), /JSON valide/);
+  assert.throws(() => lireEvaluation(JSON.stringify({ ...fichier, elements: [{ ...fichier.elements[1], reponse: "Vrai" }] })), /l'un des choix/);
+});
+
+const portees = [{ id: "p", nom: "globale", variables: [{ id: "va", nom: "a" }, { id: "vb", nom: "b" }] }];
+const lignesParfaites = [
+  { ligne: "1", contexte: "globale", valeurs: { va: "4", vb: "" }, affichage: "" },
+  { ligne: "2", contexte: "globale", valeurs: { va: "4", vb: "8" }, affichage: "" },
+  { ligne: "3", contexte: "globale", valeurs: { va: "4", vb: "8" }, affichage: "4 8" },
+];
+
+test("correction : questions, trace parfaite et code à corriger", () => {
+  const e = lireEvaluation(JSON.stringify(fichier));
+  const reponses = {
+    q1: { type: "question", texte: " b " },
+    q2: { type: "question", texte: "False" },
+    t1: { type: "trace", portees, lignes: lignesParfaites },
+    c1: { type: "code", code: "print(1)" },
+  };
+  const b = bilan(e.contenu.elements, e.corrige.elements, reponses);
+  assert.deepEqual(b.elements.map((n) => n.retenue), [1, 0, 2, null]);
+  assert.equal(b.total, 3);
+  assert.equal(b.max, 9);
+  assert.equal(b.maxNote, 4, "pointage montré à l'étudiant·e : sans le code à corriger (5 points)");
+  assert.equal(b.aCorriger, 1);
+});
+
+test("correction : la note manuelle remplace la note automatique et compte comme ajustée", () => {
+  const e = lireEvaluation(JSON.stringify(fichier));
+  const reponses = { q1: { type: "question", texte: "x" } };
+  const b = bilan(e.contenu.elements, e.corrige.elements, reponses, { q1: { points: 0.5 }, c1: { points: 4 } });
+  assert.equal(b.elements[0].auto, 0);
+  assert.equal(b.elements[0].retenue, 0.5);
+  assert.equal(b.ajustees, 1, "le code corrigé à la main n'est pas un ajustement");
+  assert.equal(b.aCorriger, 0);
+  assert.equal(b.total, 4.5, "élément sans réponse : 0");
+});
+
+test("utilitaires : notes, matricule, éléments répondus, contexte en classe", () => {
+  assert.equal(formaterNote(12.5), "12,5");
+  assert.equal(formaterNote(null), "?");
+  assert.equal(lireNote("2,5"), 2.5);
+  assert.equal(lireNote(""), null);
+  assert.ok(Number.isNaN(lireNote("abc")));
+  assert.equal(matriculeDe("2412345@cegepmontpetit.ca"), "2412345");
+  assert.equal(estRepondu({ type: "code" }, { type: "code", code: "  " }), false);
+  assert.equal(estRepondu({ type: "trace" }, { type: "trace", portees, lignes: [{ ligne: "1", contexte: "", valeurs: {}, affichage: "" }] }), true);
+  for (const h of ["localhost", "127.0.0.1", "10.0.12.5", "192.168.2.90", "[::1]", "poste.localhost"]) assert.ok(estEnClasse(h), h);
+  for (const h of ["info.cegepmontpetit.ca", "example.com", "300.1.1.1"]) assert.ok(!estEnClasse(h), h);
+});
+
+const trace = (corrige) => ({
+  type: "trace",
+  portees: corrige.portees.map((p, i) => ({ id: `p${i}`, nom: p.nom, variables: p.variables.map((v) => ({ id: `${p.nom}.${v}`, nom: v })) })),
+  lignes: corrige.etapes.map((x) => ({
+    ligne: String(x.ligne),
+    contexte: x.contexte,
+    valeurs: Object.fromEntries(corrige.portees.flatMap((p) => p.variables.map((v, i) => [`${p.nom}.${v}`, x.valeurs[p.nom]?.[i] ?? ""]))),
+    affichage: x.affichage ?? "",
+  })),
+});
+
+// Contrôle inventé à trois versions (les vrais contenus sont dans le dépôt privé, voir plus bas).
+const troisVersions = {
+  ...fichier,
+  elements: [1, 2].map((n) => ({
+    type: "question",
+    id: `q${n}`,
+    points: 1,
+    variantes: ["a", "b", "c"].map((l) => ({ code: `print("${l}${n}", end=" ")`, reponse: `${l}${n} ` })),
+  })),
+};
+
+test("versions : chaque étudiant·e a une version stable, et la correction suit sa version", () => {
+  const e = lireEvaluation(JSON.stringify(troisVersions));
+  assert.equal(nombreVersions(e.contenu.elements), 3);
+  assert.ok(!JSON.stringify(e.contenu).includes('"reponse"'), "aucune réponse dans le contenu, même dans les versions");
+  assert.deepEqual(lireEvaluation(ecrireEvaluation(e)), e, "import puis export identiques");
+  const v = versionPour("uid-alice", "r04", 3);
+  assert.equal(versionPour("uid-alice", "r04", 3), v, "stable");
+  const reparties = new Set(Array.from({ length: 60 }, (_, i) => versionPour(`uid-${i}`, "r04", 3)));
+  assert.deepEqual([...reparties].sort(), [0, 1, 2], "les trois versions sont distribuées");
+  // Réponses exactes de la version 2 : tous les points avec la version 2, aucun avec la version 1.
+  const reponses = { q1: { type: "question", texte: "b1" }, q2: { type: "question", texte: "b2" } };
+  assert.equal(bilan(e.contenu.elements, e.corrige.elements, reponses, {}, 1).total, 2);
+  assert.equal(bilan(e.contenu.elements, e.corrige.elements, reponses, {}, 0).total, 0);
+  // La question vue par l'étudiant·e est celle de sa version.
+  assert.equal(elementVu(e.contenu.elements[0], 2).code, 'print("c1", end=" ")');
+});
+
+test("code préalable (données communes) : gardé à l'import et à l'export", () => {
+  const e = lireEvaluation(JSON.stringify({ ...fichier, elements: [{ ...fichier.elements[0], prealable: "x = 1" }, { ...troisVersions.elements[1], prealable: "y = 2" }] }));
+  assert.deepEqual(e.contenu.elements.map((x) => x.prealable), ["x = 1", "y = 2"]);
+  assert.deepEqual(lireEvaluation(ecrireEvaluation(e)), e);
+});
+
+test("affichage sur plusieurs lignes et code de départ", () => {
+  const e = lireEvaluation(
+    JSON.stringify({
+      ...fichier,
+      elements: [
+        { type: "question", id: "q1", points: 2, code: "print(1)\nprint(2)", reponse: "1\n2" },
+        { type: "code", id: "c1", points: 3, enonce: "Affiche la somme.", depart: "nombres = [1, 2]", solution: "print(sum(nombres))" },
+      ],
+    }),
+  );
+  const note = (texte) => bilan(e.contenu.elements, e.corrige.elements, { q1: { type: "question", texte } }).elements[0].retenue;
+  assert.equal(note("1\n2\n"), 2);
+  assert.equal(note("1 2"), 0);
+  // Le code de départ est dans le contenu; le laisser tel quel ne compte pas comme une réponse.
+  const c1 = e.contenu.elements[1];
+  assert.equal(c1.depart, "nombres = [1, 2]");
+  assert.equal(estRepondu(c1, { type: "code", code: c1.depart }), false);
+  assert.equal(estRepondu(c1, { type: "code", code: `${c1.depart}\nprint(3)` }), true);
+});
+
+test("exemple-controle.json s'importe, et une trace exacte vaut tous ses points", () => {
+  const e = lireEvaluation(readFileSync(new URL("./exemple-controle.json", import.meta.url), "utf8"));
+  assert.equal(totalPoints(e.contenu.elements), 9);
+  const b = bilan(e.contenu.elements, e.corrige.elements, { t1: trace(e.corrige.elements.t1) });
+  assert.equal(b.elements.find((n) => n.id === "t1").retenue, 2);
+});
+
+// Vrais contenus (questions ET réponses) : dépôt privé 420-SN1-prof, dossier evaluations/, jamais dans ce dépôt public.
+// Vérifiés seulement si les deux dépôts sont côte à côte (ou si EVALUATIONS_DIR donne le dossier).
+const PRIVE = process.env.EVALUATIONS_DIR ?? fileURLToPath(new URL("../../../../../420-SN1-prof/evaluations/", import.meta.url));
+test("contenus du dépôt privé : import, export, aucune réponse dans le contenu", { skip: !existsSync(PRIVE) && "420-SN1-prof absent" }, () => {
+  const fichiers = readdirSync(PRIVE).filter((f) => f.endsWith(".json"));
+  assert.ok(fichiers.length > 0);
+  for (const f of fichiers) {
+    const e = lireEvaluation(readFileSync(join(PRIVE, f), "utf8"));
+    assert.equal(`${e.id}.json`, f);
+    assert.ok(!/"(solution|etapes|reponse|acceptees|grille)"/.test(JSON.stringify(e.contenu)), `${f} : aucune réponse dans le contenu`);
+    assert.deepEqual(lireEvaluation(ecrireEvaluation(e)), e, `${f} : import puis export identiques`);
+    if (e.contenu.categorie === "controle") {
+      for (const [id, c] of Object.entries(e.corrige.elements)) {
+        for (const v of c.variantes ?? [c]) assert.ok(v.explication, `${f} : ${id} sans explication`);
+      }
+    }
+    for (const x of e.contenu.elements.filter((y) => y.type === "trace")) {
+      const b = bilan([x], e.corrige.elements, { [x.id]: trace(e.corrige.elements[x.id]) });
+      assert.equal(b.total, x.points, `${f} : ${x.id}`);
+    }
+  }
+});

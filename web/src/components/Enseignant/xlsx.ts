@@ -151,14 +151,21 @@ function indexColonne(reference: string): number {
   return n - 1;
 }
 
-/** Classeur d'une feuille : la première ligne est l'en-tête (en gras, figé). Toutes les cellules sont du texte. */
-export function ecrireXlsx(nomFeuille: string, lignes: string[][]): Uint8Array {
+/**
+ * Classeur d'une feuille : la première ligne est l'en-tête (en gras, figé). Les cellules sont du texte, sauf dans les
+ * colonnes `colonnesNombres` (indices) où une valeur numérique (« 12.5 ») devient un vrai nombre (ex. notes pour LÉA).
+ */
+export function ecrireXlsx(nomFeuille: string, lignes: string[][], colonnesNombres: number[] = []): Uint8Array {
   const e = new TextEncoder();
   const largeurs = (lignes[0] ?? []).map((_, j) => Math.min(60, Math.max(10, ...lignes.map((l) => (l[j] ?? "").length + 2))));
   const rangees = lignes
     .map((ligne, i) => {
       const cellules = ligne
-        .map((v, j) => `<c r="${lettreColonne(j)}${i + 1}" t="inlineStr"${i === 0 ? ' s="1"' : ""}><is><t xml:space="preserve">${xml(v)}</t></is></c>`)
+        .map((v, j) =>
+          i > 0 && colonnesNombres.includes(j) && /^-?\d+(\.\d+)?$/.test(v)
+            ? `<c r="${lettreColonne(j)}${i + 1}"><v>${v}</v></c>`
+            : `<c r="${lettreColonne(j)}${i + 1}" t="inlineStr"${i === 0 ? ' s="1"' : ""}><is><t xml:space="preserve">${xml(v)}</t></is></c>`,
+        )
         .join("");
       return `<row r="${i + 1}">${cellules}</row>`;
     })
@@ -279,8 +286,8 @@ export async function lireXlsx(donnees: ArrayBuffer): Promise<string[][]> {
 export const TYPE_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 /** Fait télécharger un classeur au navigateur (aucun envoi réseau). */
-export function telechargerXlsx(nom: string, nomFeuille: string, lignes: string[][]): void {
-  const url = URL.createObjectURL(new Blob([ecrireXlsx(nomFeuille, lignes)], { type: TYPE_XLSX }));
+export function telechargerXlsx(nom: string, nomFeuille: string, lignes: string[][], colonnesNombres: number[] = []): void {
+  const url = URL.createObjectURL(new Blob([ecrireXlsx(nomFeuille, lignes, colonnesNombres)], { type: TYPE_XLSX }));
   const a = document.createElement("a");
   a.href = url;
   a.download = nom;

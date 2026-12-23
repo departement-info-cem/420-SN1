@@ -13,7 +13,7 @@ export default function LienAdministration(): JSX.Element | null {
   return (
     <div className={styles.lien}>
       <span>
-        <span aria-hidden="true">🔒</span> Administration : enseignants, groupes et destruction des données en fin de session (loi 25).
+        <span aria-hidden="true">🔒</span> Administration : enseignants, groupes, destruction des données en fin de session (loi 25) et erreurs du site.
       </span>
       <span>
         <Link className="button button--secondary button--sm" to="/mon-espace/administration">
@@ -21,6 +21,9 @@ export default function LienAdministration(): JSX.Element | null {
         </Link>{" "}
         <Link className="button button--secondary button--sm" to="/mon-espace/administration?onglet=groupes">
           Groupes
+        </Link>{" "}
+        <Link className="button button--secondary button--sm" to="/mon-espace/administration?onglet=erreurs">
+          Erreurs récentes
         </Link>
       </span>
     </div>
