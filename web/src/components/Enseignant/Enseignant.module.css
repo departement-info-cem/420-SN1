@@ -109,7 +109,7 @@
 .lateralEntete h2 { margin: 0; font-size: 1.25rem; outline: none; }
 .formulaire { display: flex; flex-direction: column; gap: 0.9rem; }
 .formulaire label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8125rem; font-weight: 700; }
-.formulaire input, .formulaire select { font: inherit; font-weight: 400; font-size: 0.9rem; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid var(--ifm-color-emphasis-300); background: var(--ifm-background-color); color: inherit; color-scheme: light; }
+.formulaire input, .formulaire select { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; font-weight: 400; font-size: 0.9rem; padding: 0.45rem 0.6rem; border-radius: 6px; border: 1px solid var(--ifm-color-emphasis-300); background: var(--ifm-background-color); color: inherit; color-scheme: light; }
 [data-theme="dark"] .formulaire input, [data-theme="dark"] .formulaire select { color-scheme: dark; }
 .formulaire input[aria-invalid="true"] { border-color: #b3261e; }
 .formulaire small { font-weight: 400; font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
@@ -167,7 +167,7 @@
 .typeChoixActif { background: var(--ifm-color-emphasis-200); color: var(--ifm-font-color-base); font-weight: 700; }
 .typeChoixTest { background: #fdf0d2; color: #6b4600; font-weight: 700; }
 [data-theme="dark"] .typeChoixTest { background: #3d300f; color: #f2c15c; }
-.deuxColonnes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.deuxColonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .encadreTest { margin: 0; padding: 0.55rem 0.75rem; border-left: 4px solid #d9a400; background: #fdf0d2; color: #4d3300; font-size: 0.75rem; }
 [data-theme="dark"] .encadreTest { background: #3d300f; color: #f2dfae; border-left-color: #f2c15c; }
 .succesPetit { color: #1b7a3d !important; font-weight: 600 !important; }
@@ -204,3 +204,14 @@
 [data-theme="dark"] .titreDanger { color: #ff8a80; }
 .confirmationSaisie { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.75rem 0; font-size: 0.8125rem; font-weight: 700; }
 .confirmationSaisie input { font: inherit; font-weight: 400; width: 12rem; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid #c62828; background: var(--ifm-background-color); color: inherit; }
+
+/* Identifiant (pseudonyme) : discret, copiable. */
+.identifiant { padding: 0.1rem 0.35rem; border: 1px solid transparent; border-radius: 4px; background: var(--ifm-color-emphasis-100); color: var(--ifm-color-emphasis-700); font-family: var(--ifm-font-family-monospace); font-size: 0.75rem; white-space: nowrap; cursor: copy; }
+.identifiant:hover, .identifiant:focus-visible { border-color: var(--ifm-color-primary); color: var(--ifm-font-color-base); }
+
+/* Fiche d'un étudiant : les champs chiffrés regroupés, avec qui peut les lire. */
+.secret { display: flex; flex-direction: column; gap: 0.7rem; margin: 0; padding: 0.4rem 0.8rem 0.8rem; min-width: 0; border: 1px solid var(--ifm-color-primary); border-radius: 8px; background: color-mix(in srgb, var(--ifm-color-primary) 6%, transparent); }
+.secret legend { padding: 0 0.35rem; font-size: 0.8125rem; font-weight: 700; color: var(--ifm-color-primary); }
+.secretExplication { margin: 0; font-size: 0.8125rem; }
+.secretQui { list-style: none; margin: 0; padding: 0.55rem 0 0; border-top: 1px dashed var(--ifm-color-emphasis-300); font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
+.secretQui li { display: flex; gap: 0.4rem; margin: 0; }

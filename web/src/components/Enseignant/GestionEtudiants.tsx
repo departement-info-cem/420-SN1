@@ -12,7 +12,7 @@ import OngletsEnseignant from "./OngletsEnseignant";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import BandeauIdentites from "../Identites/BandeauIdentites";
 import { useCleDeverrouillee } from "../Identites/magasin";
-import { CHIFFRE } from "../Identites/numeros";
+import { CHIFFRE, matricules } from "../Identites/numeros";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import {
   courrielDe,
@@ -155,13 +155,13 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
           </p>
         </div>
         <div className={styles.actionsEntete}>
-          <button type="button" className="button button--secondary" onClick={exporter} disabled={!cle || !pret || aExporter.length === 0} title={libelleExport} aria-label={libelleExport}>
+          <button type="button" className="button button--secondary" onClick={exporter} disabled={!cle || !pret || aExporter.length === 0} title={cle ? libelleExport : "Colle ta clé pour exporter"} aria-label={libelleExport}>
             Exporter (Excel)
           </button>
-          <button type="button" className="button button--secondary" onClick={() => setImporter(true)} disabled={!cle}>
+          <button type="button" className="button button--secondary" onClick={() => setImporter(true)} disabled={!cle} title={cle ? undefined : "Colle ta clé pour importer (le fichier est comparé aux noms existants)"}>
             Importer (Excel)
           </button>
-          <button type="button" className="button button--primary" onClick={() => setPanneau({ type: "ajout" })} disabled={!cle}>
+          <button type="button" className="button button--primary" onClick={() => setPanneau({ type: "ajout" })}>
             + Ajouter un étudiant
           </button>
         </div>
@@ -186,8 +186,8 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
         <input
           type="search"
           className={styles.recherche}
-          placeholder="Nom, prénom ou N° étudiant"
-          aria-label="Rechercher un·e étudiant·e (nom, prénom ou N° étudiant)"
+          placeholder="Nom, prénom, matricule ou identifiant"
+          aria-label="Rechercher un·e étudiant·e (nom, prénom, matricule ou identifiant)"
           value={recherche}
           onChange={(e) => setRecherche(e.target.value)}
         />
@@ -206,7 +206,8 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
               <tr>
                 <th scope="col">Nom</th>
                 <th scope="col">Prénom</th>
-                <th scope="col">N° étudiant</th>
+                <th scope="col">Matricule</th>
+                <th scope="col">Identifiant</th>
                 <th scope="col">Nom GitHub</th>
                 <th scope="col">Groupe</th>
                 <th scope="col">Consentement IAG</th>
@@ -223,7 +224,10 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
                     {estCompteTest(e) && <span className={styles.badgeTest}>Test</span>}
                   </th>
                   <td>{e.prenom ?? (e.identite ? <Chiffre /> : "")}</td>
-                  <td className={styles.numero}>{estCompteTest(e) ? <span className={styles.vide} title="Un compte de test n'a pas de N° étudiant">—</span> : noEtudiantDe(e.identifiant)}</td>
+                  <td className={styles.numero}>{estCompteTest(e) ? <span className={styles.vide} title="Un compte de test n'a pas de matricule">—</span> : matricules.has(e.identifiant) ? noEtudiantDe(e.identifiant) : <Chiffre />}</td>
+                  <td>
+                    <Identifiant valeur={e.identifiant} annoncer={setAnnonce} />
+                  </td>
                   <td>
                     {e.loginGithub ? (
                       <span className={styles.loginGithub}>{e.loginGithub}</span>
@@ -252,8 +256,8 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
         </div>
       )}
       <p className={styles.note}>
-        Les noms et prénoms ne sont visibles que par les enseignant·es du groupe. Le surnom choisi par l'étudiant·e et ses données de progression
-        ne sont pas touchés ici.
+        Les informations sensibles (noms, matricules, comptes GitHub) sont chiffrées : seul·es les enseignant·es du groupe peuvent les lire. L'identifiant
+        est le seul repère enregistré en clair. Le surnom choisi par l'étudiant·e et ses données de progression ne sont pas touchés ici.
       </p>
 
       {panneau?.type === "ajout" && (
@@ -269,6 +273,21 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
         {annonce}
       </div>
     </div>
+  );
+}
+
+/** Identifiant enregistré dans la base (pseudonyme ou alias de test), abrégé; un clic le copie au complet. */
+function Identifiant({ valeur, annoncer }: { valeur: string; annoncer: (texte: string) => void }): JSX.Element {
+  return (
+    <button
+      type="button"
+      className={styles.identifiant}
+      title={`${valeur} (cliquer pour copier)`}
+      aria-label={`Copier l'identifiant ${valeur}`}
+      onClick={() => void navigator.clipboard.writeText(valeur).then(() => annoncer("Identifiant copié."))}
+    >
+      {valeur.length > 18 ? `${valeur.slice(0, 10)}…` : valeur}
+    </button>
   );
 }
 
@@ -427,7 +446,7 @@ function PanneauFiche({
             noEtudiant:
               ailleurs.role === "etudiant"
                 ? `Déjà inscrit au groupe ${ailleurs.groupe} : demande à son enseignant·e de le retirer d'abord.`
-                : "Cette adresse appartient à un·e enseignant·e.",
+                : "Ce matricule correspond à un·e enseignant·e.",
           });
           return;
         }
@@ -481,77 +500,93 @@ function PanneauFiche({
             </button>
           </div>
         )}
-        {test && (
-          <label>
-            <span>Nom d'utilisateur GitHub{modification && " · non modifiable"}</span>
-            {modification ? (
-              <input value={fiche.loginGithub || "(inconnu)"} readOnly className={styles.verrouille} />
-            ) : (
-              <input {...champ("loginGithub")} autoComplete="off" spellCheck={false} maxLength={39} placeholder="ex. kevvix" />
-            )}
-            {erreurs.loginGithub && <small id="erreur-loginGithub" className={styles.erreur}>{erreurs.loginGithub}</small>}
-            {!modification && verification?.login === fiche.loginGithub.trim() ? (
-              verification.etat === "trouve" ? (
-                <span className={styles.compteTrouve} role="status">
-                  {verification.avatar && <img src={verification.avatar} alt="" width={24} height={24} />}
-                  <span>
-                    ✓ Compte trouvé : <strong>{verification.nomAffiche ?? verification.login}</strong>
-                    <small> · identifiant numérique {verification.id}</small>
-                  </span>
-                </span>
+        <fieldset className={styles.secret}>
+          <legend>
+            <span aria-hidden="true">🔒</span> Informations sensibles
+          </legend>
+          <p className={styles.secretExplication}>
+            Tout ce qui est dans cet encadré est <strong>chiffré avant d'être enregistré</strong>.
+          </p>
+          {test && (
+            <label>
+              <span>Nom d'utilisateur GitHub{modification && " · non modifiable"}</span>
+              {modification ? (
+                <input value={fiche.loginGithub || "(inconnu)"} readOnly className={styles.verrouille} />
               ) : (
-                <small className={verification.etat === "verification" ? undefined : styles.erreur} role="status">
-                  {verification.etat === "verification"
-                    ? "Vérification sur GitHub…"
-                    : verification.etat === "introuvable"
-                      ? "✕ Ce compte GitHub n'existe pas."
-                      : "GitHub ne répond pas pour l'instant : le compte sera vérifié à la création."}
+                <input {...champ("loginGithub")} autoComplete="off" spellCheck={false} maxLength={39} placeholder="ex. kevvix" />
+              )}
+              {erreurs.loginGithub && <small id="erreur-loginGithub" className={styles.erreur}>{erreurs.loginGithub}</small>}
+              {!modification && verification?.login === fiche.loginGithub.trim() ? (
+                verification.etat === "trouve" ? (
+                  <span className={styles.compteTrouve} role="status">
+                    {verification.avatar && <img src={verification.avatar} alt="" width={24} height={24} />}
+                    <span>
+                      ✓ Compte trouvé : <strong>{verification.nomAffiche ?? verification.login}</strong>
+                      <small> · identifiant numérique {verification.id}</small>
+                    </span>
+                  </span>
+                ) : (
+                  <small className={verification.etat === "verification" ? undefined : styles.erreur} role="status">
+                    {verification.etat === "verification"
+                      ? "Vérification sur GitHub…"
+                      : verification.etat === "introuvable"
+                        ? "✕ Ce compte GitHub n'existe pas."
+                        : "GitHub ne répond pas pour l'instant : le compte sera vérifié à la création."}
+                  </small>
+                )
+              ) : (
+                !modification && <small>
+                  Le nom affiché dans l'adresse de son profil :
+                  <br />
+                  github.com/<strong>kevvix</strong> → kevvix
                 </small>
-              )
-            ) : (
-              !modification && <small>
-                Le nom affiché dans l'adresse de son profil :
-                <br />
-                github.com/<strong>kevvix</strong> → kevvix
+              )}
+            </label>
+          )}
+          <div className={styles.deuxColonnes}>
+            <label>
+              <span>Nom</span>
+              <input {...champ("nom")} autoComplete="off" maxLength={60} />
+              {erreurs.nom && <small id="erreur-nom" className={styles.erreur}>{erreurs.nom}</small>}
+            </label>
+            <label>
+              <span>Prénom</span>
+              <input {...champ("prenom")} autoComplete="off" maxLength={60} />
+              {erreurs.prenom && <small id="erreur-prenom" className={styles.erreur}>{erreurs.prenom}</small>}
+            </label>
+          </div>
+          {!test && (
+            <label>
+              <span>Matricule{modification && " · non modifiable"}</span>
+              {modification ? (
+                <input value={fiche.noEtudiant} readOnly className={styles.verrouille} />
+              ) : (
+                <input {...champ("noEtudiant")} inputMode="numeric" autoComplete="off" maxLength={9} />
+              )}
+              {erreurs.noEtudiant && <small id="erreur-noEtudiant" className={styles.erreur}>{erreurs.noEtudiant}</small>}
+              <small>
+                {modification
+                  ? "Pour le corriger, supprime l'étudiant puis ajoute-le de nouveau."
+                  : "Sert à reconnaître l'étudiant·e à sa connexion avec GitHub."}
               </small>
-            )}
-          </label>
-        )}
-        <div className={styles.deuxColonnes}>
-          <label>
-            <span>Nom</span>
-            <input {...champ("nom")} autoComplete="off" maxLength={60} />
-            {erreurs.nom && <small id="erreur-nom" className={styles.erreur}>{erreurs.nom}</small>}
-          </label>
-          <label>
-            <span>Prénom</span>
-            <input {...champ("prenom")} autoComplete="off" maxLength={60} />
-            {erreurs.prenom && <small id="erreur-prenom" className={styles.erreur}>{erreurs.prenom}</small>}
-          </label>
-        </div>
-        {!test && (
-          <label>
-            <span>N° étudiant{modification && " · non modifiable"}</span>
-            {modification ? (
-              <input value={fiche.noEtudiant} readOnly className={styles.verrouille} />
-            ) : (
-              <input {...champ("noEtudiant")} inputMode="numeric" autoComplete="off" maxLength={9} />
-            )}
-            {erreurs.noEtudiant && <small id="erreur-noEtudiant" className={styles.erreur}>{erreurs.noEtudiant}</small>}
-            <small>
-              {modification
-                ? "Identifiant de l'étudiant : pour le corriger, supprime l'étudiant puis ajoute-le de nouveau."
-                : "Le courriel du Cégep en est tiré (N° étudiant@cegepmontpetit.ca)."}
-            </small>
-          </label>
-        )}
-        {modification && !test && (
-          <label>
-            <span>Nom GitHub · non modifiable</span>
-            <input value={etudiant?.loginGithub ?? "(connu à sa première connexion au site)"} readOnly className={styles.verrouille} />
-            <small>Copié de son compte GitHub à chaque connexion au site.</small>
-          </label>
-        )}
+            </label>
+          )}
+          {modification && !test && (
+            <label>
+              <span>Nom GitHub · non modifiable</span>
+              <input value={etudiant?.loginGithub ?? "(connu à sa première connexion au site)"} readOnly className={styles.verrouille} />
+              <small>Copié de son compte GitHub à chaque connexion au site.</small>
+            </label>
+          )}
+          <ul className={styles.secretQui}>
+            <li>
+              <span aria-hidden="true">👁️</span> Lisibles par les profs du {fiche.groupe} avec leur clé.
+            </li>
+            <li>
+              <span aria-hidden="true">🗄️</span> La base ne garde en clair qu'un identifiant {test ? "de test" : "anonyme"}.
+            </li>
+          </ul>
+        </fieldset>
         <label>
           <span>Groupe{modification && " · non modifiable"}</span>
           {modification ? (
@@ -570,23 +605,9 @@ function PanneauFiche({
             {modification ? "Pour changer de groupe : supprime l'étudiant puis ajoute-le de nouveau dans l'autre groupe." : "Seuls tes groupes sont proposés."}
           </small>
         </label>
-        <label>
-          <span>{test ? "Identifiant sur le site (adresse fictive)" : "Courriel du Cégep"} · non modifiable</span>
-          <input
-            value={test ? (modification ? etudiant!.identifiant : "(attribuée à la création)") : NO_COURRIEL(fiche.noEtudiant)}
-            readOnly
-            className={styles.verrouille}
-          />
-          <small>
-            {test
-              ? "Sert seulement à reconnaître ce compte de test dans le site : ce n'est pas une vraie boîte courriel, rien n'y est envoyé. Le compte se connecte avec GitHub."
-              : "C'est avec ce compte (ajouté à son compte GitHub) que l'étudiant·e se connecte au site."}
-          </small>
-        </label>
         {test && (
           <p className={styles.encadreTest}>
             Le compte GitHub peut avoir n'importe quelle adresse (ex. Gmail). Il se connecte au site comme un étudiant du groupe {fiche.groupe}.
-            {!modification && " Si l'adresse est déjà prise, un suffixe (-2, -3…) est ajouté."}
           </p>
         )}
         {modification && (
@@ -640,8 +661,6 @@ function PanneauFiche({
     </PanneauLateral>
   );
 }
-
-const NO_COURRIEL = (no: string) => (no.trim() ? courrielDe(no) : "(rempli à partir du N° étudiant)");
 
 const LIBELLE_DECISION: Record<LigneHistoriqueConsentement["decision"], string> = { accorde: "Accordé", refuse: "Refusé", retire: "Retiré" };
 
