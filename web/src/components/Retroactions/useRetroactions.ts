@@ -49,7 +49,7 @@ export function useRetroactions(): EtatRetroactions {
           setEtat({
             retroactions: documents
               .map(normaliser)
-              .filter((r): r is Retroaction => r !== null && !enseignants.has(r.courriel)),
+              .filter((r): r is Retroaction => r !== null && !enseignants.has(r.identifiant)),
             chargement: false,
             erreur: null,
             synchro: Date.now(),
@@ -79,16 +79,16 @@ export function useRetroactions(): EtatRetroactions {
   // lues qu'à ce moment (une lecture par auteur).
   const cle = useCleDeverrouillee();
   const version = useVersionIdentites();
-  const pseudos = [...new Set(etat.retroactions.map((r) => r.courriel).filter(estPseudonyme))].sort().join(",");
+  const pseudos = [...new Set(etat.retroactions.map((r) => r.identifiant).filter(estPseudonyme))].sort().join(",");
   useEffect(() => {
     if (cle && pseudos) void chargerServices().then((s) => s.lireIdentitesEtudiants(pseudos.split(",")));
   }, [cle, pseudos]);
   const retroactions = useMemo(
     () =>
       etat.retroactions.map((r) => {
-        if (!estPseudonyme(r.courriel)) return r;
-        const i = identiteDe(r.courriel);
-        return { ...r, auteur: i ? `${i.nom}, ${i.prenom} (${numeroDe(r.courriel)})` : numeroDe(r.courriel) };
+        if (!estPseudonyme(r.identifiant)) return r;
+        const i = identiteDe(r.identifiant);
+        return { ...r, auteur: i ? `${i.nom}, ${i.prenom} (${numeroDe(r.identifiant)})` : numeroDe(r.identifiant) };
       }),
     [etat.retroactions, version],
   );

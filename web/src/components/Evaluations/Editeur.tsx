@@ -40,7 +40,7 @@ function idLibre(elements: Element[], prefixe: string): string {
   for (let i = 1; ; i++) if (!elements.some((e) => e.id === `${prefixe}${i}`)) return `${prefixe}${i}`;
 }
 
-export default function OngletEditeur({ services, courriel }: PropsOnglet): JSX.Element {
+export default function OngletEditeur({ services, identifiant }: PropsOnglet): JSX.Element {
   const [liste, setListe] = useState<{ id: string; contenu: ContenuEvaluation }[]>([]);
   const [eval_, setEval] = useState<EvaluationComplete | null>(null);
   const [existante, setExistante] = useState(false);
@@ -115,7 +115,7 @@ export default function OngletEditeur({ services, courriel }: PropsOnglet): JSX.
     }
     setEnCours(true);
     try {
-      await services.enregistrerEvaluation(valide.id, valide.contenu, valide.corrige, courriel);
+      await services.enregistrerEvaluation(valide.id, valide.contenu, valide.corrige, identifiant);
       setOriginal(ecrireEvaluation(eval_));
       setExistante(true);
       setMessage({ type: "ok", texte: "Évaluation enregistrée." });

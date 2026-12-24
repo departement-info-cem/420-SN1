@@ -65,17 +65,17 @@ function charger() {
 
 /** La personne connectée est un·e enseignant·e de la liste : { courriel, groupes }. Sinon : refus. */
 async function enseignant(request) {
-  const courriel = request.auth?.token?.courriel;
-  if (typeof courriel !== "string" || !/^[a-z0-9._-]+@cegepmontpetit[.]ca$/.test(courriel)) {
+  const identifiant = request.auth?.token?.identifiant;
+  if (typeof identifiant !== "string" || !/^[a-z0-9._-]+@cegepmontpetit[.]ca$/.test(identifiant)) {
     throw new HttpsError("unauthenticated", "Connecte-toi avec ton compte du Cégep.");
   }
-  const snap = await charger().db.doc(`autorisations/${courriel}`).get();
+  const snap = await charger().db.doc(`autorisations/${identifiant}`).get();
   const a = snap.data();
   if (!a || a.role !== "enseignant") throw new HttpsError("permission-denied", "Réservé aux enseignant·es.");
-  return { courriel, groupes: Array.isArray(a.groupes) ? a.groupes.filter((g) => typeof g === "string") : [], admin: a.admin === true };
+  return { identifiant, groupes: Array.isArray(a.groupes) ? a.groupes.filter((g) => typeof g === "string") : [], admin: a.admin === true };
 }
 
-const identifiant = (courriel) => courriel.split("@")[0];
+const nomCourt = (identifiant) => identifiant.split("@")[0];
 
 // ── Règles de correction (écran 14) ──────────────────────────────────────────
 
@@ -153,7 +153,7 @@ const reglesCorrection = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN_REGLES] }, 
     if (sha !== null && (typeof sha !== "string" || !/^[0-9a-f]{40}$/.test(sha))) {
       throw new HttpsError("invalid-argument", "Version de départ inconnue.");
     }
-    const nom = identifiant(prof.courriel);
+    const nom = nomCourt(prof.identifiant);
     const resultat = await github(`contents/${FICHIER_REGLES}`, {
       methode: "PUT",
       corps: {
@@ -161,11 +161,11 @@ const reglesCorrection = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN_REGLES] }, 
         content: Buffer.from(texte, "utf8").toString("base64"),
         // sha : version que l'enseignant·e a modifiée. Si le fichier a changé depuis, GitHub refuse (409) : pas d'écrasement.
         ...(sha ? { sha } : {}),
-        author: { name: nom, email: prof.courriel },
-        committer: { name: nom, email: prof.courriel },
+        author: { name: nom, email: prof.identifiant },
+        committer: { name: nom, email: prof.identifiant },
       },
     });
-    logger.info("Règles de correction enregistrées", { par: prof.courriel, commit: resultat?.commit?.sha });
+    logger.info("Règles de correction enregistrées", { par: prof.identifiant, commit: resultat?.commit?.sha });
     return { sha: resultat?.content?.sha ?? null, derniere: resultat?.commit ? resumeCommit({ sha: resultat.commit.sha, commit: resultat.commit }) : null };
   }
 
@@ -216,9 +216,9 @@ const relancerCorrection = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] },
 
   const plan = [];
   for (const c of cibles) {
-    const courriel = (await db.doc(`progression/${c.uid}`).get()).data()?.courriel;
-    if (typeof courriel !== "string") continue;
-    const autorisation = (await db.doc(`autorisations/${courriel}`).get()).data();
+    const identifiant = (await db.doc(`progression/${c.uid}`).get()).data()?.identifiant;
+    if (typeof identifiant !== "string") continue;
+    const autorisation = (await db.doc(`autorisations/${identifiant}`).get()).data();
     if (autorisation?.role !== "etudiant" || autorisation.groupe !== c.groupe) continue;
 
     let requete = db.collection(`progression/${c.uid}/exercices`);
@@ -233,7 +233,7 @@ const relancerCorrection = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] },
       lot.docs.push({ ref: d.ref, id: d.id, chemin: typeof x.chemin === "string" ? x.chemin : cheminParDefaut(d.id) });
       parCommit.set(x.commitSha, lot);
     }
-    if (parCommit.size) plan.push({ ...c, courriel, lots: [...parCommit.values()] });
+    if (parCommit.size) plan.push({ ...c, identifiant, lots: [...parCommit.values()] });
   }
 
   const corrections = plan.reduce((n, p) => n + p.lots.reduce((m, l) => m + l.docs.length, 0), 0);
@@ -252,10 +252,10 @@ const relancerCorrection = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] },
           depotChiffre: chiffrerDepot(p.depot),
           sha: lot.sha,
           commitLe,
-          etudiants: [{ githubId: null, login: null, uid: p.uid, courriel: p.courriel }],
+          etudiants: [{ githubId: null, login: null, uid: p.uid, identifiant: p.identifiant }],
           fichiers: lot.docs.map((d) => d.chemin),
           relance: true,
-          demandePar: prof.courriel,
+          demandePar: prof.identifiant,
         },
         { delivery_id: `relance-${Date.now()}-${p.uid}-${lot.sha.slice(0, 7)}`, depot: p.depot },
       );
@@ -275,7 +275,7 @@ const relancerCorrection = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] },
       { merge: true },
     );
   }
-  logger.info("Correction relancée", { par: prof.courriel, ...demande, corrections, etudiants: plan.length });
+  logger.info("Correction relancée", { par: prof.identifiant, ...demande, corrections, etudiants: plan.length });
   return { corrections, etudiants: plan.length };
 });
 
@@ -286,13 +286,13 @@ const relancerCorrection = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] },
  * consentements, profil, aide-mémoire, journal, rétroactions, évaluations en classe, comptesGithub, comptesTest, index du
  * suivi, cache des dépôts, compte Firebase Auth. Retourne le nombre de comptes (uid) trouvés. Toute NOUVELLE collection liée à un étudiant va ici.
  */
-async function effacerEtudiant(courriel) {
+async function effacerEtudiant(identifiant) {
   const { db, FieldValue, FieldPath } = charger();
   // uid : fiche de progression, profil, compte GitHub ou évaluation (selon ce que l'étudiant a déjà fait sur le site).
   // La valeur est soit l'identifiant du document, soit son champ « uid ».
   const uids = new Set();
   for (const collection of ["progression", "profils", "comptesGithub", "evalParticipants", "evalSoumissions"]) {
-    const snap = await db.collection(collection).where("courriel", "==", courriel).get();
+    const snap = await db.collection(collection).where("identifiant", "==", identifiant).get();
     snap.forEach((d) => uids.add(["comptesGithub", "evalSoumissions"].includes(collection) ? d.data().uid : d.id));
   }
   for (const uid of [...uids].filter((u) => typeof u === "string" && u)) {
@@ -311,38 +311,38 @@ async function effacerEtudiant(courriel) {
   // Documents retrouvés par le courriel de la session, ou par l'uid (rétroactions).
   const parCourriel = ["journalisation", "retroactions", "comptesTest", "evalSoumissions", "evalParticipants", "evalMachines"];
   for (const collection of parCourriel) {
-    const snap = await db.collection(collection).where("courriel", "==", courriel).get();
+    const snap = await db.collection(collection).where("identifiant", "==", identifiant).get();
     for (const d of snap.docs) await d.ref.delete();
   }
   for (const uid of uids) {
     const snap = await db.collection("retroactions").where("uid", "==", uid).get();
     for (const d of snap.docs) await d.ref.delete();
   }
-  const comptes = await db.collection("comptesGithub").where("courriel", "==", courriel).get();
+  const comptes = await db.collection("comptesGithub").where("identifiant", "==", identifiant).get();
   const ids = new Set(comptes.docs.map((d) => d.id));
   for (const d of comptes.docs) await d.ref.delete();
   // Cache du relais GitHub : les dépôts de cet étudiant seront relus (sans lui) au prochain push.
   const depots = await db.collection("depots").get();
   for (const d of depots.docs) {
-    if ((d.data().etudiants ?? []).some((e) => e.courriel === courriel || ids.has(String(e.githubId)))) await d.ref.delete();
+    if ((d.data().etudiants ?? []).some((e) => e.identifiant === identifiant || ids.has(String(e.githubId)))) await d.ref.delete();
   }
   return uids.size;
 }
 
 const supprimerEtudiant = onCall(OPTIONS, async (request) => {
   const prof = await enseignant(request);
-  const courriel = request.data?.courriel;
-  if (typeof courriel !== "string" || !/^[a-z0-9._-]+@cegepmontpetit[.]ca$/.test(courriel)) throw new HttpsError("invalid-argument", "Adresse invalide.");
+  const identifiant = request.data?.identifiant;
+  if (typeof identifiant !== "string" || !/^(e-[0-9a-f]{32}|zz-test-[a-z0-9-]{1,60})$/.test(identifiant)) throw new HttpsError("invalid-argument", "Identifiant invalide.");
   const { db } = charger();
-  const autorisation = (await db.doc(`autorisations/${courriel}`).get()).data();
+  const autorisation = (await db.doc(`autorisations/${identifiant}`).get()).data();
   if (!autorisation) throw new HttpsError("not-found", "Cet·te étudiant·e n'est plus dans la liste.");
   if (autorisation.role !== "etudiant" || !prof.groupes.includes(autorisation.groupe)) {
     throw new HttpsError("permission-denied", "Tu ne peux supprimer que les étudiant·es de tes groupes.");
   }
 
-  const comptes = await effacerEtudiant(courriel);
-  await db.doc(`autorisations/${courriel}`).delete();
-  logger.info("Étudiant supprimé", { par: prof.courriel, courriel, groupe: autorisation.groupe, comptes });
+  const comptes = await effacerEtudiant(identifiant);
+  await db.doc(`autorisations/${identifiant}`).delete();
+  logger.info("Étudiant supprimé", { par: prof.identifiant, identifiant, groupe: autorisation.groupe, comptes });
   return { supprime: true };
 });
 
@@ -387,21 +387,21 @@ const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN, SECRET_PSEU
   const { db, FieldValue } = charger();
   const githubId = pseudonymeGithub(id);
   const existant = (await db.doc(`comptesTest/${githubId}`).get()).data();
-  if (existant) throw new HttpsError("already-exists", `Ce compte GitHub est déjà un compte de test (${existant.courriel}).`);
+  if (existant) throw new HttpsError("already-exists", `Ce compte GitHub est déjà un compte de test (${existant.identifiant}).`);
 
   // Alias sans nom, pour que la base n'en contienne aucun en clair (32 bits aléatoires : pas de collision réaliste).
-  const courriel = `${PREFIXE_TEST}${randomBytes(4).toString("hex")}@cegepmontpetit.ca`;
+  const identifiant = `${PREFIXE_TEST}${randomBytes(4).toString("hex")}`;
 
   const destinataires = await destinatairesDuGroupe(db, groupe);
   if (!destinataires.length) throw new HttpsError("failed-precondition", "Aucun·e enseignant·e du groupe n'a de clé de chiffrement.");
   const github = { ...(await chiffrerPour({ login: loginGithub }, destinataires)), h: hacheLogin(loginGithub) };
 
   const lot = db.batch();
-  lot.set(db.doc(`comptesTest/${githubId}`), { courriel, creePar: prof.courriel, majLe: FieldValue.serverTimestamp() });
-  lot.set(db.doc(`autorisations/${courriel}`), { role: "etudiant", groupe, identite, github, ajouteLe: FieldValue.serverTimestamp() });
+  lot.set(db.doc(`comptesTest/${githubId}`), { identifiant, creePar: prof.identifiant, majLe: FieldValue.serverTimestamp() });
+  lot.set(db.doc(`autorisations/${identifiant}`), { role: "etudiant", groupe, identite, github, ajouteLe: FieldValue.serverTimestamp() });
   await lot.commit();
-  logger.info("Compte de test créé", { par: prof.courriel, courriel, groupe });
-  return { courriel, idGithub: id, github };
+  logger.info("Compte de test créé", { par: prof.identifiant, identifiant, groupe });
+  return { identifiant, idGithub: id, github };
 });
 
 // ── Noms des dépôts (écrans 8 et 9) ──────────────────────────────────────────
@@ -440,7 +440,7 @@ const supprimerGroupe = onCall({ ...OPTIONS, timeoutSeconds: 300 }, async (reque
   const enseignants = await db.collection("autorisations").where("groupes", "array-contains", numero).get();
   for (const d of enseignants.docs) await d.ref.update({ groupes: FieldValue.arrayRemove(numero), ajouteLe: FieldValue.serverTimestamp() });
   await db.doc(`groupes/${numero}`).delete();
-  logger.info("Groupe supprimé (loi 25)", { par: prof.courriel, groupe: numero, etudiants: etudiants.size, comptes, enseignants: enseignants.size });
+  logger.info("Groupe supprimé (loi 25)", { par: prof.identifiant, groupe: numero, etudiants: etudiants.size, comptes, enseignants: enseignants.size });
   return { etudiants: etudiants.size, enseignants: enseignants.size };
 });
 

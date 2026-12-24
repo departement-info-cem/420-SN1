@@ -57,7 +57,7 @@ export interface Progression<T> {
 }
 
 export function useProgression<T>({ type, id, analyser }: Options<T>): Progression<T> {
-  const { statut, uid, courriel, horsLigne } = useCompte();
+  const { statut, uid, identifiant, horsLigne } = useCompte();
   const [sauvegarde, setSauvegarde] = useState<T | null>(null);
   const [etat, setEtat] = useState<EtatProgression>("chargement");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -73,7 +73,7 @@ export function useProgression<T>({ type, id, analyser }: Options<T>): Progressi
   const dernierEnvoye = useRef<string | null>(null);
   const envoiEnCours = useRef(false);
   const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cible = useRef<{ uid: string; courriel: string } | null>(null);
+  const cible = useRef<{ uid: string; identifiant: string } | null>(null);
 
   const envoyer = useCallback(() => {
     if (minuterie.current) {
@@ -87,7 +87,7 @@ export function useProgression<T>({ type, id, analyser }: Options<T>): Progressi
     envoiEnCours.current = true;
     setEnregistrement("enCours");
     chargerServices()
-      .then((services) => services.enregistrerProgression(destination.uid, destination.courriel, type, id, json))
+      .then((services) => services.enregistrerProgression(destination.uid, destination.identifiant, type, id, json))
       .then(() => {
         dernierEnvoye.current = json;
         envoiEnCours.current = false;
@@ -127,14 +127,14 @@ export function useProgression<T>({ type, id, analyser }: Options<T>): Progressi
       setEtat("refuse");
       return;
     }
-    if (statut !== "connecte" || !uid || !courriel) {
+    if (statut !== "connecte" || !uid || !identifiant) {
       setSauvegarde(null);
       setEtat("chargement");
       return;
     }
 
     effacerAnciennesSauvegardes();
-    cible.current = { uid, courriel };
+    cible.current = { uid, identifiant };
     setSauvegarde(null);
     setEtat("chargement");
     setErreur(null);
@@ -181,7 +181,7 @@ export function useProgression<T>({ type, id, analyser }: Options<T>): Progressi
       annule = true;
       arreter?.();
     };
-  }, [horsLigne, statut, uid, courriel, type, id]);
+  }, [horsLigne, statut, uid, identifiant, type, id]);
 
   // Onglet masqué, page quittée ou composant retiré : on envoie sans attendre.
   useEffect(() => {

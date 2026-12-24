@@ -8,7 +8,7 @@ import styles from "./styles.module.css";
 
 /** Carte de profil de l'étudiant·e connecté·e : avatar (image téléversée ou générée) et surnom modifiables. */
 export default function CarteProfil(): JSX.Element {
-  const { uid, courriel, groupe, profil, majProfil } = useCompte();
+  const { uid, identifiant, groupe, profil, majProfil } = useCompte();
   const [edition, setEdition] = useState(!profil);
   const [surnom, setSurnom] = useState(profil?.surnom ?? "");
   const [avatar, setAvatar] = useState<string | null>(profil?.avatar ?? null);
@@ -48,7 +48,7 @@ export default function CarteProfil(): JSX.Element {
     setOccupe(true);
     setErreur(null);
     const services = await chargerServices();
-    const nouveau: Profil = { courriel: courriel!, surnom: surnom.trim(), avatar };
+    const nouveau: Profil = { identifiant: identifiant!, surnom: surnom.trim(), avatar };
     try {
       await services.enregistrerProfil(uid!, nouveau);
       majProfil(nouveau);

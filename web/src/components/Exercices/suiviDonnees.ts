@@ -100,9 +100,9 @@ class Suivi {
   private instantane: Record<string, EtatGroupe> = {};
 
   constructor(prof: string) {
-    this.cle = `sn1-suivi-v3-${prof}`;
+    this.cle = `sn1-suivi-v4-${prof}`;
     // Les anciennes versions gardaient des noms, puis les noms GitHub et des dépôts, en clair : leur copie est effacée.
-    if (typeof window !== "undefined") for (const v of [1, 2]) window.localStorage.removeItem(`sn1-suivi-v${v}-${prof}`);
+    if (typeof window !== "undefined") for (const v of [1, 2, 3]) window.localStorage.removeItem(`sn1-suivi-v${v}-${prof}`);
     this.copie = this.lireCopie();
   }
 
@@ -271,7 +271,7 @@ class Suivi {
       resultats.forEach((r, j) => {
         if (r.status === "fulfilled") return;
         const e = lot[j];
-        echecs.push(e.surnom ?? numeroDe(e.courriel));
+        echecs.push(e.surnom ?? numeroDe(e.identifiant));
         premiereErreur ??= r.reason;
       });
     }
@@ -279,7 +279,7 @@ class Suivi {
     await this.lireConsentements(avecUid.map((e) => e.uid));
 
     const etudiants: EtudiantSuivi[] = liste.map((e) => ({
-      courriel: e.courriel,
+      identifiant: e.identifiant,
       groupe: g,
       ...(e.uid ? { uid: e.uid } : {}),
       ...(e.surnom ? { surnom: e.surnom } : {}),
@@ -379,7 +379,7 @@ class Suivi {
   private placer(e: EtudiantDuGroupe): void {
     let precedent: EtudiantDuGroupe | undefined;
     for (const liste of Object.values(this.copie.listes)) {
-      const i = liste.etudiants.findIndex((x) => x.courriel === e.courriel);
+      const i = liste.etudiants.findIndex((x) => x.identifiant === e.identifiant);
       if (i >= 0) precedent ??= liste.etudiants.splice(i, 1)[0];
     }
     const cible = this.copie.listes[e.groupe];
@@ -389,16 +389,16 @@ class Suivi {
 
   /** Écran 10 : un ajout ou une modification faite sur ce poste est visible tout de suite (aucune relecture). */
   appliquerEtudiant(e: EtudiantDuGroupe): void {
-    const avant = Object.entries(this.copie.listes).find(([, l]) => l.etudiants.some((x) => x.courriel === e.courriel))?.[0];
+    const avant = Object.entries(this.copie.listes).find(([, l]) => l.etudiants.some((x) => x.identifiant === e.identifiant))?.[0];
     this.placer(e);
     this.ecrireCopie();
     for (const g of new Set([avant, e.groupe])) if (g && this.etats.has(g)) this.planifier(g);
   }
 
   /** Écran 10 : retrait d'un étudiant fait sur ce poste. */
-  oublierEtudiant(courriel: string): void {
+  oublierEtudiant(identifiant: string): void {
     for (const [g, liste] of Object.entries(this.copie.listes)) {
-      const i = liste.etudiants.findIndex((x) => x.courriel === courriel);
+      const i = liste.etudiants.findIndex((x) => x.identifiant === identifiant);
       if (i < 0) continue;
       liste.etudiants.splice(i, 1);
       if (this.etats.has(g)) this.planifier(g);
@@ -446,7 +446,7 @@ let instance: Suivi | null = null;
 
 /** Le suivi de l'enseignant connecté : gardé en mémoire entre les pages (aucune relecture en naviguant). */
 export function suiviDe(prof: string): Suivi {
-  if (!instance || instance.cle !== `sn1-suivi-v3-${prof}`) instance = new Suivi(prof);
+  if (!instance || instance.cle !== `sn1-suivi-v4-${prof}`) instance = new Suivi(prof);
   return instance;
 }
 

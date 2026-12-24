@@ -17,15 +17,15 @@ import { signalerErreur } from "../Erreurs/signalerErreur";
  * (agrégation : une lecture par groupe, sans lire les documents des étudiants).
  */
 export default function Administration(): JSX.Element {
-  const { statut, role, admin, courriel, horsLigne, demarrer } = useCompte();
+  const { statut, role, admin, identifiant, horsLigne, demarrer } = useCompte();
   const urlConnexion = useBaseUrl("/connexion");
   useEffect(() => demarrer(), [demarrer]);
 
   if (horsLigne) return <p className={styles.page}>L'administration n'est pas disponible dans la version hors-ligne du site.</p>;
   if (statut === "anonyme" || statut === "refuse") return <Redirect to={urlConnexion} />;
-  if (statut !== "connecte" || !courriel) return <p className={styles.page}>Chargement…</p>;
+  if (statut !== "connecte" || !identifiant) return <p className={styles.page}>Chargement…</p>;
   if (role !== "enseignant" || !admin) return <p className={styles.page}>Cette page est réservée aux administrateurs.</p>;
-  return <Console moi={courriel} />;
+  return <Console moi={identifiant} />;
 }
 
 type Donnees = { enseignants: Enseignant[]; fiches: FicheGroupe[]; nbEtudiants: Record<string, number> };
@@ -154,7 +154,7 @@ function Enseignants({ donnees, moi, recharger, annoncer }: { donnees: Donnees; 
   const [panneau, setPanneau] = useState<{ enseignant?: Enseignant } | null>(null);
   const groupes = useMemo(() => tousLesGroupes(donnees.fiches, donnees.enseignants), [donnees]);
   const liste = useMemo(
-    () => [...donnees.enseignants].sort((a, b) => (a.nomComplet ?? a.courriel).localeCompare(b.nomComplet ?? b.courriel, "fr")),
+    () => [...donnees.enseignants].sort((a, b) => (a.nomComplet ?? a.identifiant).localeCompare(b.nomComplet ?? b.identifiant, "fr")),
     [donnees.enseignants],
   );
   return (
@@ -191,12 +191,12 @@ function Enseignants({ donnees, moi, recharger, annoncer }: { donnees: Donnees; 
           </thead>
           <tbody>
             {liste.map((e) => (
-              <tr key={e.courriel} className={clsx(panneau?.enseignant?.courriel === e.courriel && styles.ligneChoisie)}>
+              <tr key={e.identifiant} className={clsx(panneau?.enseignant?.identifiant === e.identifiant && styles.ligneChoisie)}>
                 <th scope="row">
                   {e.nomComplet ?? <span className={styles.aCompleter}>à compléter</span>}
-                  {e.courriel === moi && <span className={styles.badgeVous}>Vous</span>}
+                  {e.identifiant === moi && <span className={styles.badgeVous}>Vous</span>}
                 </th>
-                <td className={styles.loginGithub}>{e.courriel}</td>
+                <td className={styles.loginGithub}>{e.identifiant}</td>
                 <td>
                   Enseignant{e.admin && <span className={styles.badgeAdmin}>Admin</span>}
                 </td>
@@ -230,7 +230,7 @@ function Enseignants({ donnees, moi, recharger, annoncer }: { donnees: Donnees; 
           enseignant={panneau.enseignant}
           moi={moi}
           groupes={groupes}
-          existants={new Set(donnees.enseignants.map((e) => e.courriel))}
+          existants={new Set(donnees.enseignants.map((e) => e.identifiant))}
           fermer={() => setPanneau(null)}
           termine={async (t) => {
             setPanneau(null);
@@ -259,22 +259,22 @@ function PanneauEnseignant({
   termine: (texte: string) => Promise<void>;
 }): JSX.Element {
   const modification = !!enseignant;
-  const soiMeme = enseignant?.courriel === moi;
+  const soiMeme = enseignant?.identifiant === moi;
   const [nomComplet, setNomComplet] = useState(enseignant?.nomComplet ?? "");
-  const [courriel, setCourriel] = useState(enseignant?.courriel ?? "");
+  const [identifiant, setCourriel] = useState(enseignant?.identifiant ?? "");
   const [estAdmin, setEstAdmin] = useState(enseignant?.admin ?? false);
   const [choisis, setChoisis] = useState<string[]>(enseignant?.groupes ?? []);
-  const [erreurs, setErreurs] = useState<{ nom?: string; courriel?: string }>({});
+  const [erreurs, setErreurs] = useState<{ nom?: string; identifiant?: string }>({});
   const [message, setMessage] = useState<string | null>(null);
   const [envoi, setEnvoi] = useState(false);
   const [confirmer, setConfirmer] = useState(false);
 
   async function enregistrer() {
-    const adresse = courriel.trim().toLowerCase();
+    const adresse = identifiant.trim().toLowerCase();
     const e: typeof erreurs = {};
     if (!nomPropre(nomComplet)) e.nom = "Lettres, espaces, apostrophes et traits d'union seulement (60 caractères au plus).";
-    if (!modification && !COURRIEL_CEGEP.test(adresse)) e.courriel = "Adresse du Cégep attendue (prenom.nom@cegepmontpetit.ca).";
-    else if (!modification && existants.has(adresse)) e.courriel = "Cet enseignant est déjà dans la liste.";
+    if (!modification && !COURRIEL_CEGEP.test(adresse)) e.identifiant = "Adresse du Cégep attendue (prenom.nom@cegepmontpetit.ca).";
+    else if (!modification && existants.has(adresse)) e.identifiant = "Cet enseignant est déjà dans la liste.";
     setErreurs(e);
     if (Object.keys(e).length) return;
     setEnvoi(true);
@@ -284,11 +284,11 @@ function PanneauEnseignant({
       if (!modification) {
         const ailleurs = await s.lireAutorisationDirecte(adresse);
         if (ailleurs) {
-          setErreurs({ courriel: ailleurs.role === "etudiant" ? `Cette adresse est celle d'un étudiant (groupe ${ailleurs.groupe}).` : "Cet enseignant est déjà dans la liste." });
+          setErreurs({ identifiant: ailleurs.role === "etudiant" ? `Cette adresse est celle d'un étudiant (groupe ${ailleurs.groupe}).` : "Cet enseignant est déjà dans la liste." });
           return;
         }
       }
-      await s.enregistrerEnseignant(modification ? enseignant!.courriel : adresse, { nomComplet: nomPropre(nomComplet)!, groupes: choisis, admin: soiMeme ? true : estAdmin });
+      await s.enregistrerEnseignant(modification ? enseignant!.identifiant : adresse, { nomComplet: nomPropre(nomComplet)!, groupes: choisis, admin: soiMeme ? true : estAdmin });
       await termine(modification ? `${nomPropre(nomComplet)} : modifications enregistrées.` : `${nomPropre(nomComplet)} ajouté·e.`);
     } catch (erreur) {
       console.error(erreur);
@@ -303,8 +303,8 @@ function PanneauEnseignant({
     setEnvoi(true);
     const s = await chargerServices();
     try {
-      await s.retirerEnseignant(enseignant.courriel);
-      await termine(`${enseignant.nomComplet ?? enseignant.courriel} retiré·e.`);
+      await s.retirerEnseignant(enseignant.identifiant);
+      await termine(`${enseignant.nomComplet ?? enseignant.identifiant} retiré·e.`);
     } catch (erreur) {
       console.error(erreur);
       setMessage("Le retrait a été refusé. Réessaie.");
@@ -332,11 +332,11 @@ function PanneauEnseignant({
         <label>
           <span>Courriel du Cégep{modification && " · non modifiable"}</span>
           {modification ? (
-            <input value={enseignant!.courriel} readOnly className={styles.verrouille} />
+            <input value={enseignant!.identifiant} readOnly className={styles.verrouille} />
           ) : (
-            <input value={courriel} onChange={(e) => setCourriel(e.target.value)} placeholder="ex. prenom.nom@cegepmontpetit.ca" autoComplete="off" aria-invalid={!!erreurs.courriel || undefined} />
+            <input value={identifiant} onChange={(e) => setCourriel(e.target.value)} placeholder="ex. prenom.nom@cegepmontpetit.ca" autoComplete="off" aria-invalid={!!erreurs.identifiant || undefined} />
           )}
-          {erreurs.courriel && <small className={styles.erreur}>{erreurs.courriel}</small>}
+          {erreurs.identifiant && <small className={styles.erreur}>{erreurs.identifiant}</small>}
           <small>
             {modification
               ? "Pour changer de courriel, retire l'enseignant puis ajoute-le de nouveau."
@@ -378,7 +378,7 @@ function PanneauEnseignant({
               </div>
               {confirmer ? (
                 <div>
-                  Retirer <strong>{enseignant?.nomComplet ?? enseignant?.courriel}</strong>? Il perd l'accès à l'espace enseignant.
+                  Retirer <strong>{enseignant?.nomComplet ?? enseignant?.identifiant}</strong>? Il perd l'accès à l'espace enseignant.
                 </div>
               ) : (
                 <div>Son accès à l'espace enseignant est retiré. Ses groupes et leurs étudiants ne sont pas supprimés : ils peuvent être réassignés.</div>
@@ -610,7 +610,7 @@ function Groupes({
                 <tr key={g} className={clsx(echu && styles.ligneErreur)}>
                   <th scope="row">{g}</th>
                   <td>{f?.session || <span className={styles.aCompleter}>à compléter</span>}</td>
-                  <td>{profs.length ? profs.map((e) => initiale(e.nomComplet, e.courriel)).join(", ") : <span className={styles.aucunGroupe}>⚠ Aucun</span>}</td>
+                  <td>{profs.length ? profs.map((e) => initiale(e.nomComplet, e.identifiant)).join(", ") : <span className={styles.aucunGroupe}>⚠ Aucun</span>}</td>
                   <td className={styles.numero}>{donnees.nbEtudiants[g] ?? "…"}</td>
                   <td>{f ? dateFr(f.finSession) : "—"}</td>
                   <td>{echu ? <span className={styles.echu}>Échue : à supprimer</span> : f ? dateFr(echeanceDestruction(f.finSession)) : "—"}</td>

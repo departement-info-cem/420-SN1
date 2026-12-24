@@ -56,7 +56,7 @@ const MAX_CHARS = 500;
  * du FeedbackProvider parent, puis des DEFAULT_CONFIG.
  */
 export default function Feedback({ surveyId, ...configProps }: FeedbackProps): JSX.Element | null {
-  const { statut, uid, courriel, role, horsLigne } = useCompte();
+  const { statut, uid, identifiant, role, horsLigne } = useCompte();
 
   // Résolution de la configuration (props > contexte > défauts)
   const {
@@ -95,7 +95,7 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
 
   // ── Rétroaction précédente ──────────────────────────────────────────────────
 
-  const connecte = !horsLigne && statut === 'connecte' && !!uid && !!courriel;
+  const connecte = !horsLigne && statut === 'connecte' && !!uid && !!identifiant;
   useEffect(() => {
     if (!connecte || !uid || role === 'enseignant') return;
     let actif = true;
@@ -128,7 +128,7 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
   // ── Envoi générique ─────────────────────────────────────────────────────────
 
   const send = async (ratingValue: number, commentValue: string): Promise<void> => {
-    if (!uid || !courriel) return;
+    if (!uid || !identifiant) return;
     const loc = window.location;
     // Bornes : voir retroactionValide dans firestore.rules.
     const contenu = {
@@ -144,7 +144,7 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
     };
     try {
       const services = await chargerServices();
-      idRef.current = await services.enregistrerRetroaction(idRef.current, uid, courriel, contenu);
+      idRef.current = await services.enregistrerRetroaction(idRef.current, uid, identifiant, contenu);
       setError(null);
     } catch (err) {
       console.error('[feedback] envoi échoué :', err, contenu);

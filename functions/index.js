@@ -53,8 +53,8 @@ function refuser(message) {
   return new HttpsError("permission-denied", message);
 }
 
-function estAdresseDuCegep(courriel) {
-  return typeof courriel === "string" && courriel.toLowerCase().endsWith(DOMAINE);
+function estAdresseDuCegep(identifiant) {
+  return typeof identifiant === "string" && identifiant.toLowerCase().endsWith(DOMAINE);
 }
 
 /**
@@ -89,9 +89,9 @@ async function aliasDeTest(event) {
   const id = event.additionalUserInfo?.profile?.id;
   if (typeof id !== "number") return null;
   const snap = await firestore().doc(`comptesTest/${pseudonymeGithub(id)}`).get();
-  const courriel = snap.exists ? snap.data().courriel : null;
-  return typeof courriel === "string" && courriel.startsWith(PREFIXE_TEST) && estAdresseDuCegep(courriel)
-    ? courriel.toLowerCase()
+  const identifiant = snap.exists ? snap.data().identifiant : null;
+  return typeof identifiant === "string" && identifiant.startsWith(PREFIXE_TEST)
+    ? identifiant.toLowerCase()
     : null;
 }
 
@@ -113,7 +113,8 @@ async function adressesProuvees(event) {
 
 /** Première adresse prouvée qui figure dans la collection « autorisations ». */
 async function trouverAutorisation(event) {
-  const adresses = (await adressesProuvees(event)).filter(estAdresseDuCegep);
+  // Adresses du Cégep prouvées par GitHub, ou l'alias d'un compte de test.
+  const adresses = await adressesProuvees(event);
   if (adresses.length === 0) {
     throw refuser(`Utilise ton adresse du Cégep (matricule${DOMAINE}). L'espace du cours est réservé au Cégep Édouard-Montpetit.`);
   }
@@ -121,11 +122,11 @@ async function trouverAutorisation(event) {
     // Enseignant·e et compte de test : sous leur adresse. Étudiant·e : sous son pseudonyme seulement.
     const directe = await firestore().doc(`autorisations/${adresse}`).get();
     if (directe.exists && (directe.data().role === "enseignant" || adresse.startsWith(PREFIXE_TEST))) {
-      return { courriel: adresse, autorisation: directe.data() };
+      return { identifiant: adresse, autorisation: directe.data() };
     }
-    const courriel = pseudonyme(adresse);
-    const snap = await firestore().doc(`autorisations/${courriel}`).get();
-    if (snap.exists && snap.data().role === "etudiant") return { courriel, autorisation: snap.data() };
+    const identifiant = pseudonyme(adresse);
+    const snap = await firestore().doc(`autorisations/${identifiant}`).get();
+    if (snap.exists && snap.data().role === "etudiant") return { identifiant, autorisation: snap.data() };
   }
   throw refuser(
     `Le compte ${adresses.join(", ")} n'est pas inscrit au cours 420-SN1. ` +
@@ -143,12 +144,12 @@ exports.avantCreationCompte = beforeUserCreated(OPTIONS, async (event) => {
  * Écrit aussi le nom GitHub de l'étudiant dans son autorisation (champ « github »), CHIFFRÉ pour les enseignant·es du
  * groupe qui ont une clé; réécrit seulement s'il a changé.
  */
-async function noterCompteGithub(event, courriel, autorisation) {
+async function noterCompteGithub(event, identifiant, autorisation) {
   const profil = event.additionalUserInfo?.profile;
   if (typeof profil?.id !== "number" || !event.data?.uid) return;
   try {
     const { FieldValue } = require("firebase-admin/firestore");
-    await firestore().doc(`comptesGithub/${pseudonymeGithub(profil.id)}`).set({ uid: event.data.uid, courriel, majLe: FieldValue.serverTimestamp() });
+    await firestore().doc(`comptesGithub/${pseudonymeGithub(profil.id)}`).set({ uid: event.data.uid, identifiant, majLe: FieldValue.serverTimestamp() });
     // ajouteLe change aussi, pour que la liste en cache des enseignant·es (delta) le reçoive.
     const login = typeof profil.login === "string" ? profil.login.toLowerCase() : null;
     if (!login || autorisation?.role !== "etudiant") return;
@@ -157,18 +158,18 @@ async function noterCompteGithub(event, courriel, autorisation) {
     const destinataires = await destinatairesDuGroupe(firestore(), autorisation.groupe);
     if (!destinataires.length) return;
     const github = { ...(await chiffrerPour({ login }, destinataires)), h };
-    await firestore().doc(`autorisations/${courriel}`).update({ github, loginGithub: FieldValue.delete(), ajouteLe: FieldValue.serverTimestamp() });
+    await firestore().doc(`autorisations/${identifiant}`).update({ github, loginGithub: FieldValue.delete(), ajouteLe: FieldValue.serverTimestamp() });
   } catch (erreur) {
     console.error("comptesGithub non mis à jour :", erreur);
   }
 }
 
 exports.avantConnexion = beforeUserSignedIn(OPTIONS, async (event) => {
-  const { courriel, autorisation } = await trouverAutorisation(event);
-  await noterCompteGithub(event, courriel, autorisation);
+  const { identifiant, autorisation } = await trouverAutorisation(event);
+  await noterCompteGithub(event, identifiant, autorisation);
   // Revendications de la session, lues par firestore.rules (courriel) et par le site (courriel, role).
   // Le rôle n'y est qu'à titre indicatif : les règles relisent la collection à chaque requête.
-  return { sessionClaims: { courriel, role: autorisation.role } };
+  return { sessionClaims: { identifiant, role: autorisation.role } };
 });
 
 // Webhook « push » de l'organisation GitHub du cours → Pub/Sub (voir relais-github.js).

@@ -105,15 +105,15 @@ export interface ClePublique {
   creeLe: number;
 }
 
-export async function lireCle(courriel: string): Promise<ClePublique | null> {
-  const snap = await getDocFromServer(doc(db, "evalCles", courriel)).catch(() => getDoc(doc(db, "evalCles", courriel)));
+export async function lireCle(identifiant: string): Promise<ClePublique | null> {
+  const snap = await getDocFromServer(doc(db, "evalCles", identifiant)).catch(() => getDoc(doc(db, "evalCles", identifiant)));
   if (!snap.exists()) return null;
   const d = snap.data();
   return { jwk: d.jwk, empreinte: d.empreinte, creeLe: ms(d.creeLe) };
 }
 
-export function publierCle(courriel: string, jwk: string, empreinte: string): Promise<void> {
-  return setDoc(doc(db, "evalCles", courriel), { jwk, empreinte, creeLe: serverTimestamp() });
+export function publierCle(identifiant: string, jwk: string, empreinte: string): Promise<void> {
+  return setDoc(doc(db, "evalCles", identifiant), { jwk, empreinte, creeLe: serverTimestamp() });
 }
 
 // ── Contenu et corrigé ─────────────────────────────────────────────────────────
@@ -166,13 +166,13 @@ export async function supprimerEvaluation(id: string): Promise<void> {
 
 // ── Participants (rejoindre avec le code) ──────────────────────────────────────
 /** Rejoint la séance; false si le code est refusé (mauvais code ou séance close). */
-export async function rejoindre(uid: string, courriel: string, session: Session, code: string, machine: string): Promise<boolean> {
+export async function rejoindre(uid: string, identifiant: string, session: Session, code: string, machine: string): Promise<boolean> {
   try {
     await setDoc(doc(db, "evalParticipants", uid), {
       session: session.id,
       evaluation: session.evaluation,
       par: session.par,
-      courriel,
+      identifiant,
       code: code.toUpperCase(),
       machine,
       rejointLe: serverTimestamp(),
@@ -185,8 +185,8 @@ export async function rejoindre(uid: string, courriel: string, session: Session,
 }
 
 /** Essaie le code dans chaque séance, dans l'ordre; null si aucune ne l'accepte. */
-export async function rejoindreAvecCode(uid: string, courriel: string, sessions: Session[], code: string, machine: string): Promise<Session | null> {
-  for (const s of sessions) if (await rejoindre(uid, courriel, s, code, machine)) return s;
+export async function rejoindreAvecCode(uid: string, identifiant: string, sessions: Session[], code: string, machine: string): Promise<Session | null> {
+  for (const s of sessions) if (await rejoindre(uid, identifiant, s, code, machine)) return s;
   return null;
 }
 
@@ -202,7 +202,7 @@ export async function aRejoint(uid: string, session: string): Promise<boolean> {
 
 // ── Machines ───────────────────────────────────────────────────────────────────
 function versMachine(id: string, d: DocumentData): Machine {
-  return { id, session: d.session, courriel: d.courriel, etat: d.etat, repondus: d.repondus ?? 0, total: d.total ?? 0, vuLe: ms(d.vuLe), exclue: d.exclue === true };
+  return { id, session: d.session, identifiant: d.identifiant, etat: d.etat, repondus: d.repondus ?? 0, total: d.total ?? 0, vuLe: ms(d.vuLe), exclue: d.exclue === true };
 }
 
 export function ecouterMachine(id: string, rappel: (m: Machine | null) => void): () => void {
@@ -216,9 +216,9 @@ let declaree = "";
  * Déclare ou met à jour la machine (l'exclusion n'est jamais changée ici : seul·e l'enseignant·e le fait). La fiche n'est
  * relue qu'à la première déclaration : ensuite « exclue » n'est pas envoyé, donc reste tel quel.
  */
-export async function signalerMachine(id: string, m: { session: string; par: string; courriel: string; etat: Machine["etat"]; repondus: number; total: number }): Promise<void> {
+export async function signalerMachine(id: string, m: { session: string; par: string; identifiant: string; etat: Machine["etat"]; repondus: number; total: number }): Promise<void> {
   const ref = doc(db, "evalMachines", id);
-  const cle = `${id} ${m.session} ${m.courriel}`;
+  const cle = `${id} ${m.session} ${m.identifiant}`;
   if (declaree === cle) {
     try {
       return await updateDoc(ref, { etat: m.etat, repondus: m.repondus, total: m.total, vuLe: serverTimestamp() });
@@ -254,7 +254,7 @@ function versSoumission(id: string, d: DocumentData): Soumission {
     evaluation: d.evaluation,
     session: d.session,
     uid: d.uid,
-    courriel: d.courriel,
+    identifiant: d.identifiant,
     groupe: d.groupe ?? "",
     par: d.par,
     donnees: d.donnees,
@@ -269,7 +269,7 @@ export async function dejaSoumis(evaluation: string, uid: string): Promise<boole
   return snap.exists();
 }
 
-export function soumettre(s: { evaluation: string; session: string; uid: string; courriel: string; groupe: string; par: string; donnees: string }): Promise<void> {
+export function soumettre(s: { evaluation: string; session: string; uid: string; identifiant: string; groupe: string; par: string; donnees: string }): Promise<void> {
   return setDoc(doc(db, "evalSoumissions", idSoumission(s.evaluation, s.uid)), {
     ...s,
     version: 1,

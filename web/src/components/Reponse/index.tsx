@@ -64,7 +64,7 @@ function marquerOuverte(cle: string): void {
  *     </Reponse>
  */
 export default function Reponse({ activite, numero, children }: Props): JSX.Element {
-  const { statut, uid, courriel, role, horsLigne } = useCompte();
+  const { statut, uid, identifiant, role, horsLigne } = useCompte();
   const urlConnexion = useBaseUrl("/connexion");
   const idContenu = useId();
   const [acces, setAcces] = useState<Acces>("chargement");
@@ -88,9 +88,9 @@ export default function Reponse({ activite, numero, children }: Props): JSX.Elem
     }
     if (statut === "anonyme" || (statut === "inactif" && !sessionAttendue)) return setAcces("connexion");
     if (statut === "refuse") return setAcces("refuse");
-    if (statut === "connecte" && uid && courriel) return setAcces("connecte");
+    if (statut === "connecte" && uid && identifiant) return setAcces("connecte");
     return setAcces("chargement");
-  }, [horsLigne, statut, uid, courriel]);
+  }, [horsLigne, statut, uid, identifiant]);
 
   // Réponse déjà consultée sur ce navigateur : on l'indique (étudiant·e connecté·e seulement).
   useEffect(() => {
@@ -100,14 +100,14 @@ export default function Reponse({ activite, numero, children }: Props): JSX.Elem
   const basculer = () => {
     const ouvrir = !ouverte;
     setOuverte(ouvrir);
-    if (!ouvrir || acces !== "connecte" || enseignant || !uid || !courriel) return;
+    if (!ouvrir || acces !== "connecte" || enseignant || !uid || !identifiant) return;
     const cle = cleOuverture(uid, activite, numero);
     if (lireOuverte(cle)) return;
     marquerOuverte(cle);
     setDejaVue(true);
     // La réponse s'affiche sans attendre : Firestore envoie l'événement en arrière-plan (et réessaie au besoin).
     void chargerServices()
-      .then((s) => s.journaliser(uid, courriel, { type: "consultation-reponse", details: { rencontre, activite, numero } }))
+      .then((s) => s.journaliser(uid, identifiant, { type: "consultation-reponse", details: { rencontre, activite, numero } }))
       .catch(() => {
         // Journal indisponible (réseau) : la consultation n'est pas bloquée.
       });

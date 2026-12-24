@@ -15,7 +15,7 @@ import styles from "./styles.module.css";
  * solutions guidées (/mon-espace/solutions, seul accès aux solutions des exercices).
  */
 export default function EnConstruction(): JSX.Element {
-  const { role, courriel, deconnecter } = useCompte();
+  const { role, identifiant, deconnecter } = useCompte();
   const enseignant = role === "enseignant";
 
   return (
@@ -46,7 +46,7 @@ export default function EnConstruction(): JSX.Element {
         </p>
         {enseignant && (
           <p className={styles.sousTexte}>
-            <span className={styles.mono}>{courriel}</span>
+            <span className={styles.mono}>{identifiant}</span>
           </p>
         )}
         <button className="button button--secondary button--sm" onClick={() => void deconnecter()}>

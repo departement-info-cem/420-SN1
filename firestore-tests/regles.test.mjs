@@ -83,34 +83,34 @@ const env = await initializeTestEnvironment({
 
 // ── Personnes fictives ─────────────────────────────────────────────────────────
 // Chaque cas repart de ces données (initialiser), pour que les cas soient indépendants.
-const etudiantA = { uid: "uid-etudiant-a", courriel: "e-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@cegepmontpetit.ca" }; // groupe 1010
-const etudiantB = { uid: "uid-etudiant-b", courriel: "e-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb@cegepmontpetit.ca" }; // groupe 1010, sans feuille
-const etudiantAutreGroupe = { uid: "uid-etudiant-c", courriel: "e-cccccccccccccccccccccccccccccccc@cegepmontpetit.ca" }; // groupe 2020
-const etudiantRetire = { uid: "uid-etudiant-x", courriel: "e-ffffffffffffffffffffffffffffffff@cegepmontpetit.ca" }; // absent de la liste
-const profGroupe1010 = { uid: "uid-prof-1010", courriel: "prof.1010@cegepmontpetit.ca" }; // groupes [1010, 3030], administrateur
-const profGroupe2020 = { uid: "uid-prof-2020", courriel: "prof.2020@cegepmontpetit.ca" }; // groupes [2020]
-const profAncienFormat = { uid: "uid-prof-ancien", courriel: "prof.ancien@cegepmontpetit.ca" }; // groupe "1010" sans « groupes »
+const etudiantA = { uid: "uid-etudiant-a", identifiant: "e-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }; // groupe 1010
+const etudiantB = { uid: "uid-etudiant-b", identifiant: "e-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }; // groupe 1010, sans feuille
+const etudiantAutreGroupe = { uid: "uid-etudiant-c", identifiant: "e-cccccccccccccccccccccccccccccccc" }; // groupe 2020
+const etudiantRetire = { uid: "uid-etudiant-x", identifiant: "e-ffffffffffffffffffffffffffffffff" }; // absent de la liste
+const profGroupe1010 = { uid: "uid-prof-1010", identifiant: "prof.1010@cegepmontpetit.ca" }; // groupes [1010, 3030], administrateur
+const profGroupe2020 = { uid: "uid-prof-2020", identifiant: "prof.2020@cegepmontpetit.ca" }; // groupes [2020]
+const profAncienFormat = { uid: "uid-prof-ancien", identifiant: "prof.ancien@cegepmontpetit.ca" }; // groupe "1010" sans « groupes »
 
 async function initialiser() {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     const t = Timestamp.now();
-    const autoriser = (p, donnees) => setDoc(doc(db, "autorisations", p.courriel), { ...donnees, ajouteLe: t });
+    const autoriser = (p, donnees) => setDoc(doc(db, "autorisations", p.identifiant), { ...donnees, ajouteLe: t });
     await autoriser(etudiantA, { role: "etudiant", groupe: "1010" });
     await autoriser(etudiantB, { role: "etudiant", groupe: "1010" });
     await autoriser(etudiantAutreGroupe, { role: "etudiant", groupe: "2020" });
     await autoriser(profGroupe1010, { role: "enseignant", groupes: ["1010", "3030"], admin: true }); // administrateur
     await autoriser(profGroupe2020, { role: "enseignant", groupes: ["2020"] });
     await autoriser(profAncienFormat, { role: "enseignant", groupe: "1010" });
-    const feuille = (p) => setDoc(doc(db, "aideMemoires", p.uid), { courriel: p.courriel, version: 1, sections: [], modifieLe: 1, majLe: t });
+    const feuille = (p) => setDoc(doc(db, "aideMemoires", p.uid), { identifiant: p.identifiant, version: 1, sections: [], modifieLe: 1, majLe: t });
     await feuille(etudiantA);
     await feuille(etudiantAutreGroupe);
     await feuille(profGroupe1010);
     await feuille(etudiantRetire); // feuille créée avant son retrait de la liste
     // Progression : fiche (courriel) + un questionnaire et une trace
     const progression = async (p) => {
-      await setDoc(doc(db, "progression", p.uid), { courriel: p.courriel, majLe: t });
+      await setDoc(doc(db, "progression", p.uid), { identifiant: p.identifiant, majLe: t });
       await setDoc(doc(db, "progression", p.uid, "questionnaires", "r02"), { version: 1, donnees: "{}", modifieLe: 1, majLe: t });
       await setDoc(doc(db, "progression", p.uid, "traces", "trace-script"), { version: 1, donnees: "{}", modifieLe: 1, majLe: t });
       // Écrit par le serveur (SDK Admin) : les règles sont désactivées ici, comme pour lui.
@@ -143,11 +143,11 @@ async function initialiser() {
       setDoc(doc(db, "journalisation", id), {
         type: "consultation-solution",
         uid: p.uid,
-        courriel: p.courriel,
+        identifiant: p.identifiant,
         date: t,
         details: { rencontre: 2, solution: "r02-question-de-gravite" },
       });
-    await setDoc(doc(db, "consentements", etudiantA.uid), { courriel: etudiantA.courriel, version: 1, retroactionIag: true, decideLe: t, majLe: t });
+    await setDoc(doc(db, "consentements", etudiantA.uid), { identifiant: etudiantA.identifiant, version: 1, retroactionIag: true, decideLe: t, majLe: t });
     // Index du suivi des exercices (serveur-correction/correcteur.py, signaler_suivi).
     await setDoc(doc(db, "suiviGroupes", "1010"), { etudiants: { [etudiantA.uid]: { majLe: t, depot: "org/exercices-a" } }, majLe: t });
     await setDoc(doc(db, "suiviGroupes", "2020"), { etudiants: { [etudiantAutreGroupe.uid]: { majLe: t, depot: "org/exercices-c" } }, majLe: t });
@@ -163,12 +163,12 @@ async function initialiser() {
 const heureClient = () => Timestamp.fromMillis(Date.now() - 60_000);
 
 /** Firestore vu par cette personne (jeton avec la revendication « courriel », comme après la fonction de blocage). */
-const db = (p) => env.authenticatedContext(p.uid, { courriel: p.courriel }).firestore();
+const db = (p) => env.authenticatedContext(p.uid, { identifiant: p.identifiant }).firestore();
 const feuilleDe = (vu, proprietaire) => doc(vu, "aideMemoires", proprietaire.uid);
 
 /** Feuille valide, telle que le site l'enregistre (web/src/components/Compte/services.ts). */
-const feuilleValide = (courriel, changements = {}) => ({
-  courriel,
+const feuilleValide = (identifiant, changements = {}) => ({
+  identifiant,
   version: 1,
   sections: [
     { id: "a-classer", theme: "a-classer", elements: [{ ref: "rencontre5/for/info-x", masques: ["t", "3.1"], note: "note", demi: false }] },
@@ -203,8 +203,8 @@ async function cas(nom, attendu, operation) {
 async function casForme(nom, modifier) {
   await cas(nom, REFUSE, async () => {
     const ref = feuilleDe(db(etudiantA), etudiantA);
-    await assertSucceeds(setDoc(ref, feuilleValide(etudiantA.courriel))); // témoin
-    return setDoc(ref, modifier(feuilleValide(etudiantA.courriel)));
+    await assertSucceeds(setDoc(ref, feuilleValide(etudiantA.identifiant))); // témoin
+    return setDoc(ref, modifier(feuilleValide(etudiantA.identifiant)));
   });
 }
 
@@ -218,36 +218,36 @@ groupe("Propriétaire", "l'étudiant gère sa propre feuille");
 await cas("A lit sa feuille", PERMIS, () => getDoc(feuilleDe(db(etudiantA), etudiantA)));
 await cas("B lit sa feuille pas encore créée (le site la crée à la première modification)", PERMIS, () =>
   getDoc(feuilleDe(db(etudiantB), etudiantB)));
-await cas("A remplace sa feuille", PERMIS, () => setDoc(feuilleDe(db(etudiantA), etudiantA), feuilleValide(etudiantA.courriel)));
-await cas("B crée sa feuille", PERMIS, () => setDoc(feuilleDe(db(etudiantB), etudiantB), feuilleValide(etudiantB.courriel)));
+await cas("A remplace sa feuille", PERMIS, () => setDoc(feuilleDe(db(etudiantA), etudiantA), feuilleValide(etudiantA.identifiant)));
+await cas("B crée sa feuille", PERMIS, () => setDoc(feuilleDe(db(etudiantB), etudiantB), feuilleValide(etudiantB.identifiant)));
 await cas("A supprime sa feuille", PERMIS, () => deleteDoc(feuilleDe(db(etudiantA), etudiantA)));
 
 groupe(
   "Forme du document",
   "le courriel enregistré sert à retrouver le groupe : il doit être celui de la session; champs et bornes contrôlés",
 );
-await casForme("courriel d'un étudiant d'un autre groupe (s'y rattacher)", (f) => ({ ...f, courriel: etudiantAutreGroupe.courriel }));
+await casForme("courriel d'un étudiant d'un autre groupe (s'y rattacher)", (f) => ({ ...f, identifiant: etudiantAutreGroupe.identifiant }));
 await casForme("champ supplémentaire (ex. groupe)", (f) => ({ ...f, groupe: "2020" }));
-await casForme("courriel manquant", ({ courriel, ...f }) => f);
+await casForme("courriel manquant", ({ identifiant, ...f }) => f);
 await casForme("majLe fourni par le client (doit être l'heure du serveur)", (f) => ({ ...f, majLe: heureClient() }));
 await casForme("version 2", (f) => ({ ...f, version: 2 }));
 await casForme("51 sections (maximum 50, comme stockage.ts)", (f) => ({ ...f, sections: Array.from({ length: 51 }, (_, i) => ({ id: `s${i}` })) }));
 await cas("50 sections (borne permise)", PERMIS, () =>
-  setDoc(feuilleDe(db(etudiantA), etudiantA), feuilleValide(etudiantA.courriel, { sections: Array.from({ length: 50 }, (_, i) => ({ id: `s${i}` })) })));
+  setDoc(feuilleDe(db(etudiantA), etudiantA), feuilleValide(etudiantA.identifiant, { sections: Array.from({ length: 50 }, (_, i) => ({ id: `s${i}` })) })));
 await casForme("sections n'est pas une liste", (f) => ({ ...f, sections: { a: 1 } }));
 await casForme("modifieLe décimal", (f) => ({ ...f, modifieLe: 1.5 }));
 await cas("mise à jour partielle qui ne change que le courriel", REFUSE, async () => {
   const ref = feuilleDe(db(etudiantA), etudiantA);
   await assertSucceeds(updateDoc(ref, { modifieLe: 2, majLe: serverTimestamp() })); // témoin
-  return updateDoc(ref, { courriel: etudiantAutreGroupe.courriel, majLe: serverTimestamp() });
+  return updateDoc(ref, { identifiant: etudiantAutreGroupe.identifiant, majLe: serverTimestamp() });
 });
 
 groupe("Autres étudiants", "personne d'autre que le propriétaire et les enseignants de son groupe ne lit la feuille");
 await cas("B (même groupe) lit la feuille de A", REFUSE, () => getDoc(feuilleDe(db(etudiantB), etudiantA)));
 await cas("étudiant d'un autre groupe lit la feuille de A", REFUSE, () => getDoc(feuilleDe(db(etudiantAutreGroupe), etudiantA)));
-await cas("B écrit dans la feuille de A", REFUSE, () => setDoc(feuilleDe(db(etudiantB), etudiantA), feuilleValide(etudiantB.courriel)));
+await cas("B écrit dans la feuille de A", REFUSE, () => setDoc(feuilleDe(db(etudiantB), etudiantA), feuilleValide(etudiantB.identifiant)));
 await cas("B écrit dans la feuille de A avec le courriel de A", REFUSE, () =>
-  setDoc(feuilleDe(db(etudiantB), etudiantA), feuilleValide(etudiantA.courriel)));
+  setDoc(feuilleDe(db(etudiantB), etudiantA), feuilleValide(etudiantA.identifiant)));
 await cas("B supprime la feuille de A", REFUSE, () => deleteDoc(feuilleDe(db(etudiantB), etudiantA)));
 await cas("A liste la collection", REFUSE, () => getDocs(collection(db(etudiantA), "aideMemoires")));
 
@@ -261,7 +261,7 @@ await cas("prof 2020 lit la feuille d'un étudiant du groupe 2020", PERMIS, () =
 await cas("prof 2020 lit la feuille de A (groupe 1010)", REFUSE, () => getDoc(feuilleDe(db(profGroupe2020), etudiantA)));
 await cas("prof à l'ancien format (groupe 1010, sans « groupes ») lit A", REFUSE, () =>
   getDoc(feuilleDe(db(profAncienFormat), etudiantA)));
-await cas("prof 1010 modifie la feuille de A", REFUSE, () => setDoc(feuilleDe(db(profGroupe1010), etudiantA), feuilleValide(etudiantA.courriel)));
+await cas("prof 1010 modifie la feuille de A", REFUSE, () => setDoc(feuilleDe(db(profGroupe1010), etudiantA), feuilleValide(etudiantA.identifiant)));
 await cas("prof 1010 supprime la feuille de A", REFUSE, () => deleteDoc(feuilleDe(db(profGroupe1010), etudiantA)));
 await cas("prof 1010 liste la collection", REFUSE, () => getDocs(collection(db(profGroupe1010), "aideMemoires")));
 await cas("prof 2020 lit la feuille du prof 1010", REFUSE, () => getDoc(feuilleDe(db(profGroupe2020), profGroupe1010)));
@@ -273,10 +273,10 @@ await cas("visiteur anonyme lit la feuille de A", REFUSE, () => getDoc(feuilleDe
 await cas("session de A sans revendication « courriel »", REFUSE, () =>
   getDoc(feuilleDe(env.authenticatedContext(etudiantA.uid, {}).firestore(), etudiantA)));
 await cas("session de A avec une adresse hors du Cégep", REFUSE, () =>
-  getDoc(feuilleDe(env.authenticatedContext(etudiantA.uid, { courriel: "etudiant.a@gmail.com" }).firestore(), etudiantA)));
+  getDoc(feuilleDe(env.authenticatedContext(etudiantA.uid, { identifiant: "etudiant.a@gmail.com" }).firestore(), etudiantA)));
 await cas("étudiant retiré de la liste lit sa feuille", REFUSE, () => getDoc(feuilleDe(db(etudiantRetire), etudiantRetire)));
 await cas("étudiant retiré de la liste modifie sa feuille", REFUSE, () =>
-  setDoc(feuilleDe(db(etudiantRetire), etudiantRetire), feuilleValide(etudiantRetire.courriel)));
+  setDoc(feuilleDe(db(etudiantRetire), etudiantRetire), feuilleValide(etudiantRetire.identifiant)));
 await cas("étudiant retiré de la liste supprime sa feuille (loi 25)", PERMIS, () => deleteDoc(feuilleDe(db(etudiantRetire), etudiantRetire)));
 
 // ── progression (questionnaires et traces) ────────────────────────────────────
@@ -286,7 +286,7 @@ const exerciceDe = (vu, proprietaire, type = "questionnaires", id = "r02") =>
   doc(vu, "progression", proprietaire.uid, type, id);
 const exercicesDe = (vu, proprietaire, type = "questionnaires") => collection(vu, "progression", proprietaire.uid, type);
 /** Fiche et exercice valides, tels que le site les enregistre (enregistrerProgression dans services.ts). */
-const ficheValide = (courriel, changements = {}) => ({ courriel, majLe: serverTimestamp(), ...changements });
+const ficheValide = (identifiant, changements = {}) => ({ identifiant, majLe: serverTimestamp(), ...changements });
 const exerciceValide = (changements = {}) => ({
   version: 1,
   donnees: JSON.stringify({ version: 1, tentative: null, historique: [], vues: {}, maitrise: {} }),
@@ -310,7 +310,7 @@ await cas("A lit une trace", PERMIS, () => getDoc(exerciceDe(db(etudiantA), etud
 await cas("A liste ses traces", PERMIS, () => getDocs(exercicesDe(db(etudiantA), etudiantA, "traces")));
 await cas("B lit un questionnaire pas encore fait", PERMIS, () => getDoc(exerciceDe(db(etudiantB), etudiantB)));
 await cas("B crée sa fiche puis un questionnaire", PERMIS, async () => {
-  await assertSucceeds(setDoc(ficheDe(db(etudiantB), etudiantB), ficheValide(etudiantB.courriel)));
+  await assertSucceeds(setDoc(ficheDe(db(etudiantB), etudiantB), ficheValide(etudiantB.identifiant)));
   return setDoc(exerciceDe(db(etudiantB), etudiantB), exerciceValide());
 });
 await cas("A enregistre une trace", PERMIS, () => setDoc(exerciceDe(db(etudiantA), etudiantA, "traces", "portee-locale"), exerciceValide()));
@@ -324,12 +324,12 @@ groupe(
   "le courriel de la fiche doit être celui de la session; exercices : type, identifiant, champs et taille contrôlés",
 );
 await cas("fiche avec le courriel d'un étudiant d'un autre groupe (s'y rattacher)", REFUSE, async () => {
-  await assertSucceeds(setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.courriel))); // témoin
-  return setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantAutreGroupe.courriel));
+  await assertSucceeds(setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.identifiant))); // témoin
+  return setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantAutreGroupe.identifiant));
 });
 await cas("fiche avec un champ supplémentaire (ex. groupe)", REFUSE, async () => {
-  await assertSucceeds(setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.courriel))); // témoin
-  return setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.courriel, { groupe: "2020" }));
+  await assertSucceeds(setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.identifiant))); // témoin
+  return setDoc(ficheDe(db(etudiantA), etudiantA), ficheValide(etudiantA.identifiant, { groupe: "2020" }));
 });
 await casFormeExercice("sous-collection inconnue (autre que questionnaires, traces et tentatives)", (e) => e, "notes", "r02");
 await casFormeExercice("identifiant avec des caractères interdits", (e) => e, "questionnaires", "r02 copie!");
@@ -337,7 +337,7 @@ await casFormeExercice("donnees n'est pas une chaîne (objet)", (e) => ({ ...e, 
 await casFormeExercice("donnees de plus de 100 000 caractères", (e) => ({ ...e, donnees: "x".repeat(100001) }));
 await cas("donnees de 100 000 caractères (borne permise)", PERMIS, () =>
   setDoc(exerciceDe(db(etudiantA), etudiantA), exerciceValide({ donnees: "x".repeat(100000) })));
-await casFormeExercice("champ supplémentaire (ex. courriel)", (e) => ({ ...e, courriel: etudiantA.courriel }));
+await casFormeExercice("champ supplémentaire (ex. courriel)", (e) => ({ ...e, identifiant: etudiantA.identifiant }));
 await casFormeExercice("version 2", (e) => ({ ...e, version: 2 }));
 await casFormeExercice("majLe fourni par le client", (e) => ({ ...e, majLe: heureClient() }));
 await casFormeExercice("modifieLe décimal", (e) => ({ ...e, modifieLe: 1.5 }));
@@ -348,7 +348,7 @@ await cas("B (même groupe) lit un questionnaire de A", REFUSE, () => getDoc(exe
 await cas("B (même groupe) liste les traces de A", REFUSE, () => getDocs(exercicesDe(db(etudiantB), etudiantA, "traces")));
 await cas("B (même groupe) lit une tentative de A", REFUSE, () => getDoc(exerciceDe(db(etudiantB), etudiantA, "tentatives", "r02_vitesse_impact")));
 await cas("B écrit un questionnaire de A", REFUSE, () => setDoc(exerciceDe(db(etudiantB), etudiantA), exerciceValide()));
-await cas("B remplace la fiche de A par son courriel", REFUSE, () => setDoc(ficheDe(db(etudiantB), etudiantA), ficheValide(etudiantB.courriel)));
+await cas("B remplace la fiche de A par son courriel", REFUSE, () => setDoc(ficheDe(db(etudiantB), etudiantA), ficheValide(etudiantB.identifiant)));
 await cas("B supprime une trace de A", REFUSE, () => deleteDoc(exerciceDe(db(etudiantB), etudiantA, "traces", "trace-script")));
 await cas("A liste la collection progression", REFUSE, () => getDocs(collection(db(etudiantA), "progression")));
 
@@ -376,7 +376,7 @@ groupe("Progression : sans session valide", "la revendication « courriel » et 
 await cas("visiteur anonyme lit un questionnaire de A", REFUSE, () =>
   getDoc(exerciceDe(env.unauthenticatedContext().firestore(), etudiantA)));
 await cas("session de A avec une adresse hors du Cégep", REFUSE, () =>
-  getDoc(exerciceDe(env.authenticatedContext(etudiantA.uid, { courriel: "etudiant.a@gmail.com" }).firestore(), etudiantA)));
+  getDoc(exerciceDe(env.authenticatedContext(etudiantA.uid, { identifiant: "etudiant.a@gmail.com" }).firestore(), etudiantA)));
 await cas("étudiant retiré de la liste lit sa trace", REFUSE, () =>
   getDoc(exerciceDe(db(etudiantRetire), etudiantRetire, "traces", "trace-script")));
 await cas("étudiant retiré de la liste enregistre un questionnaire", REFUSE, () =>
@@ -390,12 +390,12 @@ await cas("étudiant retiré de la liste supprime sa trace et sa fiche (loi 25)"
 
 const evenementDe = (vu, id) => doc(vu, "journalisation", id);
 const nouvelEvenement = (vu) => doc(collection(vu, "journalisation"));
-const journalDe = (vu, p) => query(collection(vu, "journalisation"), where("courriel", "==", p.courriel));
+const journalDe = (vu, p) => query(collection(vu, "journalisation"), where("identifiant", "==", p.identifiant));
 /** Événement valide, tel que le site l'enregistre (journaliser dans services.ts). */
 const evenementValide = (p, changements = {}) => ({
   type: "consultation-solution",
   uid: p.uid,
-  courriel: p.courriel,
+  identifiant: p.identifiant,
   date: serverTimestamp(),
   details: { rencontre: 3, solution: "r03-aire-d-un-rectangle" },
   ...changements,
@@ -420,8 +420,8 @@ await cas("A remplace un de ses événements (même contenu valide)", REFUSE, ()
   setDoc(evenementDe(db(etudiantA), "evenement-a"), evenementValide(etudiantA)));
 
 groupe("Journalisation : forme", "uid, courriel et heure fidèles à la session; type connu; détails contrôlés");
-await casFormeEvenement("au nom d'un autre étudiant (uid et courriel de B)", (e) => ({ ...e, uid: etudiantB.uid, courriel: etudiantB.courriel }));
-await casFormeEvenement("courriel d'un autre étudiant", (e) => ({ ...e, courriel: etudiantAutreGroupe.courriel }));
+await casFormeEvenement("au nom d'un autre étudiant (uid et courriel de B)", (e) => ({ ...e, uid: etudiantB.uid, identifiant: etudiantB.identifiant }));
+await casFormeEvenement("courriel d'un autre étudiant", (e) => ({ ...e, identifiant: etudiantAutreGroupe.identifiant }));
 await casFormeEvenement("date fournie par le client (doit être l'heure du serveur)", (e) => ({ ...e, date: heureClient() }));
 await casFormeEvenement("type inconnu", (e) => ({ ...e, type: "connexion" }));
 await casFormeEvenement("champ supplémentaire (ex. groupe)", (e) => ({ ...e, groupe: "1010" }));
@@ -455,7 +455,7 @@ const retroactionDe = (vu, id) => doc(vu, "retroactions", id);
 /** Rétroaction valide, telle que le site l'enregistre (enregistrerRetroaction dans services.ts). */
 const retroactionValide = (p, changements = {}) => ({
   uid: p.uid,
-  courriel: p.courriel,
+  identifiant: p.identifiant,
   surveyId: "Rencontre #4 - if",
   rating: 4,
   ratingLabel: "Merci !",
@@ -490,7 +490,7 @@ async function ajouterRetroactions() {
     const t = Timestamp.now();
     const base = { surveyId: "Rencontre #4 - if", rating: 3, ratingLabel: "", comment: "", page: "/p", url: "", queryString: "",
       domain: "", userAgent: "", createdAt: t, updatedAt: t, submittedAt: t };
-    await setDoc(doc(ctx.firestore(), "retroactions", "retro-a"), { ...base, uid: etudiantA.uid, courriel: etudiantA.courriel });
+    await setDoc(doc(ctx.firestore(), "retroactions", "retro-a"), { ...base, uid: etudiantA.uid, identifiant: etudiantA.identifiant });
     await setDoc(doc(ctx.firestore(), "retroactions", "retro-importee"), { ...base, visitorId: "0b6c-uuid" });
   });
 }
@@ -505,7 +505,7 @@ await cas("un enseignant crée une rétroaction (il voit un résumé à la place
 });
 await casRetro("un enseignant modifie une rétroaction à son nom (créée avant)", REFUSE, async () => {
   await env.withSecurityRulesDisabled((ctx) =>
-    updateDoc(doc(ctx.firestore(), "retroactions", "retro-a"), { uid: profGroupe1010.uid, courriel: profGroupe1010.courriel }));
+    updateDoc(doc(ctx.firestore(), "retroactions", "retro-a"), { uid: profGroupe1010.uid, identifiant: profGroupe1010.identifiant }));
   return setDoc(retroactionDe(db(profGroupe1010), "retro-a"), modificationRetroaction(profGroupe1010), { merge: true });
 });
 await casRetro("A modifie sa note et ajoute un commentaire", PERMIS, () =>
@@ -535,7 +535,7 @@ await casRetro("B modifie la rétroaction de A (en se l'attribuant)", REFUSE, ()
 await casRetro("B modifie la rétroaction de A (uid de A conservé)", REFUSE, () =>
   setDoc(retroactionDe(db(etudiantB), "retro-a"), modificationRetroaction(etudiantA), { merge: true }));
 await casRetro("A modifie sa rétroaction créée sans courriel (le courriel s'ajoute)", PERMIS, async () => {
-  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "retroactions", "retro-a"), { courriel: deleteField() }));
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "retroactions", "retro-a"), { identifiant: deleteField() }));
   return setDoc(retroactionDe(db(etudiantA), "retro-a"), modificationRetroaction(etudiantA), { merge: true });
 });
 await casRetro("A modifie une rétroaction importée (sans uid)", REFUSE, () =>
@@ -555,8 +555,8 @@ await casFormeRetroaction("note 6", (r) => ({ ...r, rating: 6 }));
 await casFormeRetroaction("note en texte", (r) => ({ ...r, rating: "4" }));
 await casFormeRetroaction("commentaire de plus de 500 caractères", (r) => ({ ...r, comment: "a".repeat(501) }));
 await casFormeRetroaction("surveyId vide", (r) => ({ ...r, surveyId: "" }));
-await casFormeRetroaction("courriel d'un autre", (r) => ({ ...r, courriel: etudiantB.courriel }));
-await casFormeRetroaction("sans courriel", ({ courriel, ...r }) => r);
+await casFormeRetroaction("courriel d'un autre", (r) => ({ ...r, identifiant: etudiantB.identifiant }));
+await casFormeRetroaction("sans courriel", ({ identifiant, ...r }) => r);
 await casFormeRetroaction("champ supplémentaire (groupe)", (r) => ({ ...r, groupe: "1010" }));
 await casFormeRetroaction("note interne à la création", (r) => ({ ...r, note: "parfait" }));
 await casFormeRetroaction("champ manquant (userAgent)", ({ userAgent, ...r }) => r);
@@ -581,7 +581,7 @@ await casRetro("prof 1010 supprime une rétroaction", REFUSE, () => deleteDoc(re
 
 const exerciceServeurDe = (vu, p, id = "r05_cible") => doc(vu, "progression", p.uid, "exercices", id);
 const exercicesServeurDe = (vu, p) => collection(vu, "progression", p.uid, "exercices");
-const ficheParCourriel = (vu, p) => query(collection(vu, "progression"), where("courriel", "==", p.courriel));
+const ficheParCourriel = (vu, p) => query(collection(vu, "progression"), where("identifiant", "==", p.identifiant));
 /** Document tel que le serveur l'écrit : un client ne doit jamais pouvoir en créer un. */
 const exerciceServeurValide = () => ({ rencontre: 5, statut: "parfait", statutLe: serverTimestamp(), notions: [], remarqueEtat: "aucune" });
 /** Témoin : la lecture du même exercice par son propriétaire réussit, donc le refus qui suit vient bien de l'écriture. */
@@ -760,7 +760,7 @@ await cas("prof 1010 lit comptesGithub", REFUSE, async () => {
 });
 await cas("A se crée une entrée comptesGithub", REFUSE, async () => {
   await assertSucceeds(getDoc(exerciceServeurDe(db(etudiantA), etudiantA))); // témoin
-  return setDoc(doc(db(etudiantA), "comptesGithub", "12345678"), { uid: etudiantA.uid, courriel: etudiantA.courriel });
+  return setDoc(doc(db(etudiantA), "comptesGithub", "12345678"), { uid: etudiantA.uid, identifiant: etudiantA.identifiant });
 });
 await cas("prof 1010 lit depots", REFUSE, async () => {
   await temoinBrouillon();
@@ -771,8 +771,8 @@ await cas("prof 1010 lit depots", REFUSE, async () => {
 
 const consentementDe = (vu, p) => doc(vu, "consentements", p.uid);
 /** Consentement valide, tel que le site l'enregistre (enregistrerConsentement dans services.ts). */
-const consentementValide = (courriel, changements = {}) => ({
-  courriel,
+const consentementValide = (identifiant, changements = {}) => ({
+  identifiant,
   version: 1,
   retroactionIag: true,
   decideLe: serverTimestamp(),
@@ -784,23 +784,23 @@ const consentementValide = (courriel, changements = {}) => ({
 async function casFormeConsentement(nom, modifier) {
   await cas(nom, REFUSE, async () => {
     const ref = consentementDe(db(etudiantB), etudiantB);
-    await assertSucceeds(setDoc(ref, consentementValide(etudiantB.courriel))); // témoin
-    return setDoc(ref, modifier(consentementValide(etudiantB.courriel)));
+    await assertSucceeds(setDoc(ref, consentementValide(etudiantB.identifiant))); // témoin
+    return setDoc(ref, modifier(consentementValide(etudiantB.identifiant)));
   });
 }
 
 groupe("Consentements : étudiant", "il crée, retire et supprime son propre consentement");
 await cas("A lit son consentement", PERMIS, () => getDoc(consentementDe(db(etudiantA), etudiantA)));
 await cas("B lit son consentement pas encore créé", PERMIS, () => getDoc(consentementDe(db(etudiantB), etudiantB)));
-await cas("B enregistre son consentement", PERMIS, () => setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.courriel)));
+await cas("B enregistre son consentement", PERMIS, () => setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant)));
 await cas("B refuse (retroactionIag à false)", PERMIS, () =>
-  setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.courriel, { retroactionIag: false })));
+  setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant, { retroactionIag: false })));
 await cas("A retire son consentement", PERMIS, () =>
-  setDoc(consentementDe(db(etudiantA), etudiantA), consentementValide(etudiantA.courriel, { retroactionIag: false })));
+  setDoc(consentementDe(db(etudiantA), etudiantA), consentementValide(etudiantA.identifiant, { retroactionIag: false })));
 await cas("A supprime son consentement", PERMIS, () => deleteDoc(consentementDe(db(etudiantA), etudiantA)));
 
 groupe("Consentements : forme", "courriel et heures fidèles à la session; champs et types contrôlés");
-await casFormeConsentement("courriel d'un autre étudiant", (c) => ({ ...c, courriel: etudiantA.courriel }));
+await casFormeConsentement("courriel d'un autre étudiant", (c) => ({ ...c, identifiant: etudiantA.identifiant }));
 await casFormeConsentement("champ supplémentaire (ex. groupe)", (c) => ({ ...c, groupe: "1010" }));
 await casFormeConsentement("retroactionIag en texte", (c) => ({ ...c, retroactionIag: "oui" }));
 await casFormeConsentement("retroactionIag manquant", ({ retroactionIag, ...c }) => c);
@@ -819,28 +819,28 @@ await cas("B (même groupe) lit le consentement de A", REFUSE, async () => {
   return getDoc(consentementDe(db(etudiantB), etudiantA));
 });
 await cas("B enregistre un consentement au nom de A", REFUSE, async () => {
-  await assertSucceeds(setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.courriel))); // témoin
-  return setDoc(consentementDe(db(etudiantB), etudiantA), consentementValide(etudiantA.courriel));
+  await assertSucceeds(setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant))); // témoin
+  return setDoc(consentementDe(db(etudiantB), etudiantA), consentementValide(etudiantA.identifiant));
 });
 await cas("prof 1010 modifie le consentement de A", REFUSE, async () => {
   await assertSucceeds(getDoc(consentementDe(db(profGroupe1010), etudiantA))); // témoin
-  return setDoc(consentementDe(db(profGroupe1010), etudiantA), consentementValide(etudiantA.courriel, { retroactionIag: false }));
+  return setDoc(consentementDe(db(profGroupe1010), etudiantA), consentementValide(etudiantA.identifiant, { retroactionIag: false }));
 });
 await cas("prof 1010 supprime le consentement de A", REFUSE, async () => {
   await assertSucceeds(getDoc(consentementDe(db(profGroupe1010), etudiantA))); // témoin
   return deleteDoc(consentementDe(db(profGroupe1010), etudiantA));
 });
 await cas("visiteur anonyme enregistre un consentement", REFUSE, async () => {
-  await assertSucceeds(setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.courriel))); // témoin
-  return setDoc(consentementDe(env.unauthenticatedContext().firestore(), etudiantB), consentementValide(etudiantB.courriel));
+  await assertSucceeds(setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant))); // témoin
+  return setDoc(consentementDe(env.unauthenticatedContext().firestore(), etudiantB), consentementValide(etudiantB.identifiant));
 });
 await cas("étudiant retiré de la liste enregistre un consentement", REFUSE, async () => {
-  await assertSucceeds(setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.courriel))); // témoin
-  return setDoc(consentementDe(db(etudiantRetire), etudiantRetire), consentementValide(etudiantRetire.courriel));
+  await assertSucceeds(setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant))); // témoin
+  return setDoc(consentementDe(db(etudiantRetire), etudiantRetire), consentementValide(etudiantRetire.identifiant));
 });
 await cas("étudiant retiré de la liste supprime son consentement (loi 25)", PERMIS, async () => {
   await env.withSecurityRulesDisabled((ctx) =>
-    setDoc(doc(ctx.firestore(), "consentements", etudiantRetire.uid), { courriel: etudiantRetire.courriel, version: 1, retroactionIag: true, decideLe: Timestamp.now(), majLe: heureClient() }));
+    setDoc(doc(ctx.firestore(), "consentements", etudiantRetire.uid), { identifiant: etudiantRetire.identifiant, version: 1, retroactionIag: true, decideLe: Timestamp.now(), majLe: heureClient() }));
   return deleteDoc(consentementDe(db(etudiantRetire), etudiantRetire));
 });
 
@@ -921,9 +921,9 @@ await cas("prof 1010 lit les événements de réponse de A", PERMIS, async () =>
 // ── autorisations ──────────────────────────────────────────────────────────────
 
 groupe("Liste d'autorisation", "un étudiant a un « groupe », un enseignant une liste « groupes »; seuls les enseignants la gèrent");
-const PSEUDO = `e-${"1".repeat(32)}@cegepmontpetit.ca`;
-const NOUVEAU = `e-${"2".repeat(32)}@cegepmontpetit.ca`;
-const autorisation = (courriel) => doc(db(profGroupe1010), "autorisations", courriel);
+const PSEUDO = `e-${"1".repeat(32)}`;
+const NOUVEAU = `e-${"2".repeat(32)}`;
+const autorisation = (identifiant) => doc(db(profGroupe1010), "autorisations", identifiant);
 await cas("un enseignant ajoute un enseignant avec groupes (liste)", PERMIS, () =>
   setDoc(autorisation("nouveau.prof@cegepmontpetit.ca"), { role: "enseignant", groupes: ["1010"], ajouteLe: serverTimestamp() }));
 await cas("un enseignant ajoute un étudiant avec groupe", PERMIS, () =>
@@ -932,10 +932,10 @@ await cas("un enseignant ajoute un étudiant sans groupe", REFUSE, () =>
   setDoc(autorisation(NOUVEAU), { role: "etudiant", ajouteLe: serverTimestamp() }));
 await cas("un enseignant ajoute un étudiant avec une liste groupes", REFUSE, () =>
   setDoc(autorisation(NOUVEAU), { role: "etudiant", groupe: "1010", groupes: ["2020"], ajouteLe: serverTimestamp() }));
-await cas("A change son propre groupe", REFUSE, () => updateDoc(doc(db(etudiantA), "autorisations", etudiantA.courriel), { groupe: "2020" }));
+await cas("A change son propre groupe", REFUSE, () => updateDoc(doc(db(etudiantA), "autorisations", etudiantA.identifiant), { groupe: "2020" }));
 
 groupe("Gestion des étudiants (écrans 10 et 11)", "pseudonyme et nom chiffré seulement; un enseignant ne touche qu'aux étudiants de SES groupes");
-const identiteChiffree = (changements = {}) => ({ v: 1, iv: "AAAAAAAAAAAAAAAA", d: "QUJD", cles: { [profGroupe1010.courriel]: { e: "0000 · 0000 · 0000", k: "QUJD" } }, ...changements });
+const identiteChiffree = (changements = {}) => ({ v: 1, iv: "AAAAAAAAAAAAAAAA", d: "QUJD", cles: { [profGroupe1010.identifiant]: { e: "0000 · 0000 · 0000", k: "QUJD" } }, ...changements });
 const etudiantNomme = (groupe, changements = {}) => ({ role: "etudiant", groupe, identite: identiteChiffree(), ajouteLe: serverTimestamp(), ...changements });
 await cas("prof 1010 ajoute un étudiant du groupe 1010 (pseudonyme, nom chiffré)", PERMIS, () =>
   setDoc(autorisation(PSEUDO), etudiantNomme("1010")));
@@ -951,25 +951,25 @@ await cas("prof 1010 ajoute un étudiant au groupe 2020 (pas le sien)", REFUSE, 
   return setDoc(autorisation(PSEUDO), etudiantNomme("2020"));
 });
 await cas("prof 1010 modifie le nom d'un étudiant de son groupe", PERMIS, () =>
-  updateDoc(autorisation(etudiantA.courriel), { identite: identiteChiffree({ d: "REVG" }), ajouteLe: serverTimestamp() }));
+  updateDoc(autorisation(etudiantA.identifiant), { identite: identiteChiffree({ d: "REVG" }), ajouteLe: serverTimestamp() }));
 await cas("prof 1010 déplace un étudiant de son groupe 1010 vers son autre groupe 3030 (groupe non modifiable)", REFUSE, async () => {
-  await assertSucceeds(updateDoc(autorisation(etudiantA.courriel), { identite: identiteChiffree({ d: "REVG" }), ajouteLe: serverTimestamp() })); // témoin
-  return updateDoc(autorisation(etudiantA.courriel), { groupe: "3030", ajouteLe: serverTimestamp() });
+  await assertSucceeds(updateDoc(autorisation(etudiantA.identifiant), { identite: identiteChiffree({ d: "REVG" }), ajouteLe: serverTimestamp() })); // témoin
+  return updateDoc(autorisation(etudiantA.identifiant), { groupe: "3030", ajouteLe: serverTimestamp() });
 });
 await cas("prof 1010 déplace un étudiant de son groupe vers le groupe 2020", REFUSE, () =>
-  updateDoc(autorisation(etudiantA.courriel), { groupe: "2020", ajouteLe: serverTimestamp() }));
+  updateDoc(autorisation(etudiantA.identifiant), { groupe: "2020", ajouteLe: serverTimestamp() }));
 await cas("prof 1010 change un étudiant de son groupe en enseignant", REFUSE, () =>
-  setDoc(autorisation(etudiantA.courriel), { role: "enseignant", groupes: ["1010"], ajouteLe: serverTimestamp() }));
+  setDoc(autorisation(etudiantA.identifiant), { role: "enseignant", groupes: ["1010"], ajouteLe: serverTimestamp() }));
 await cas("prof 1010 modifie un étudiant du groupe 2020", REFUSE, async () => {
-  await assertSucceeds(updateDoc(doc(db(profGroupe2020), "autorisations", etudiantAutreGroupe.courriel), { identite: identiteChiffree({ d: "REVG" }), ajouteLe: serverTimestamp() })); // témoin
-  return updateDoc(autorisation(etudiantAutreGroupe.courriel), { identite: identiteChiffree({ d: "REVG" }), ajouteLe: serverTimestamp() });
+  await assertSucceeds(updateDoc(doc(db(profGroupe2020), "autorisations", etudiantAutreGroupe.identifiant), { identite: identiteChiffree({ d: "REVG" }), ajouteLe: serverTimestamp() })); // témoin
+  return updateDoc(autorisation(etudiantAutreGroupe.identifiant), { identite: identiteChiffree({ d: "REVG" }), ajouteLe: serverTimestamp() });
 });
 await cas("prof 1010 « ajoute » un étudiant déjà inscrit au groupe 2020 (écrase)", REFUSE, () =>
-  setDoc(autorisation(etudiantAutreGroupe.courriel), etudiantNomme("1010")));
-await cas("prof 1010 retire un étudiant de son groupe", PERMIS, () => deleteDoc(autorisation(etudiantB.courriel)));
+  setDoc(autorisation(etudiantAutreGroupe.identifiant), etudiantNomme("1010")));
+await cas("prof 1010 retire un étudiant de son groupe", PERMIS, () => deleteDoc(autorisation(etudiantB.identifiant)));
 await cas("prof 1010 retire un étudiant du groupe 2020", REFUSE, async () => {
-  await assertSucceeds(getDoc(autorisation(etudiantAutreGroupe.courriel))); // témoin : il le voit
-  return deleteDoc(autorisation(etudiantAutreGroupe.courriel));
+  await assertSucceeds(getDoc(autorisation(etudiantAutreGroupe.identifiant))); // témoin : il le voit
+  return deleteDoc(autorisation(etudiantAutreGroupe.identifiant));
 });
 await cas("prof à l'ancien format (sans « groupes ») ajoute un étudiant", REFUSE, () =>
   setDoc(doc(db(profAncienFormat), "autorisations", PSEUDO), etudiantNomme("1010")));
@@ -998,15 +998,15 @@ await cas("prof 1010 efface le nom GitHub", REFUSE, async () => {
 });
 await cas("prof 1010 pose un nom GitHub à l'ajout", REFUSE, () => setDoc(autorisation(PSEUDO), etudiantNomme("1010", { github: githubChiffre() })));
 await cas("prof 1010 ajoute un nom GitHub à un étudiant qui n'en a pas", REFUSE, () =>
-  updateDoc(autorisation(etudiantA.courriel), { github: githubChiffre(), ajouteLe: serverTimestamp() }));
+  updateDoc(autorisation(etudiantA.identifiant), { github: githubChiffre(), ajouteLe: serverTimestamp() }));
 await cas("nom GitHub en clair", REFUSE, () => setDoc(autorisation(PSEUDO), etudiantNomme("1010", { loginGithub: "quelquun" })));
 
 // ── historique des consentements (écran 12) ───────────────────────────────────
 
 groupe("Historique des consentements", "l'étudiant ajoute une ligne par décision; l'enseignant du groupe la lit; personne ne la modifie");
 const historiqueDe = (vu, p) => collection(vu, "consentements", p.uid, "historique");
-const ligneValide = (p, changements = {}) => ({ decision: "accorde", version: 1, le: serverTimestamp(), courriel: p.courriel, ...changements });
-const historiqueParCourriel = (vu, p) => query(historiqueDe(vu, p), where("courriel", "==", p.courriel));
+const ligneValide = (p, changements = {}) => ({ decision: "accorde", version: 1, le: serverTimestamp(), identifiant: p.identifiant, ...changements });
+const historiqueParCourriel = (vu, p) => query(historiqueDe(vu, p), where("identifiant", "==", p.identifiant));
 async function ajouterLigne(p = etudiantA) {
   const ref = doc(historiqueDe(db(p), p));
   await assertSucceeds(setDoc(ref, ligneValide(p)));
@@ -1016,7 +1016,7 @@ await cas("A ajoute une ligne à son historique", PERMIS, () => setDoc(doc(histo
 await cas("A ajoute une ligne « retire »", PERMIS, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { decision: "retire" })));
 await cas("décision inconnue", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { decision: "peut-etre" })));
 await cas("date fournie par le client", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { le: heureClient() })));
-await cas("courriel d'un autre", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { courriel: etudiantB.courriel })));
+await cas("courriel d'un autre", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { identifiant: etudiantB.identifiant })));
 await cas("champ supplémentaire", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantA), etudiantA)), ligneValide(etudiantA, { note: "x" })));
 await cas("B ajoute une ligne à l'historique de A", REFUSE, () => setDoc(doc(historiqueDe(db(etudiantB), etudiantA)), ligneValide(etudiantB)));
 await cas("A modifie une ligne de son historique", REFUSE, async () => {
@@ -1047,7 +1047,7 @@ await cas("B lit l'historique de A", REFUSE, async () => {
 
 groupe("Comptes de test", "aucun client ne lit ni n'écrit les alias : sinon n'importe qui prendrait l'identité d'un autre");
 const aliasTest = (vu) => doc(vu, "comptesTest", "123456");
-const aliasValide = { courriel: "zz-test-01@cegepmontpetit.ca", login: "prof-test-1" };
+const aliasValide = { identifiant: "zz-test-01", login: "prof-test-1" };
 await cas("prof 1010 lit un alias de test", REFUSE, () => getDoc(aliasTest(db(profGroupe1010))));
 await cas("prof 1010 crée un alias de test", REFUSE, () => setDoc(aliasTest(db(profGroupe1010)), aliasValide));
 await cas("A crée un alias de test", REFUSE, () => setDoc(aliasTest(db(etudiantA)), aliasValide));
@@ -1057,27 +1057,27 @@ await cas("visiteur anonyme crée un alias de test", REFUSE, () => setDoc(aliasT
 // ── administration (écrans 18 et 19) ───────────────────────────────────────────
 
 groupe("Administration : enseignants", "seul un administrateur ajoute, modifie ou retire un enseignant; il ne se retire pas son rôle");
-const prof = (vu, courriel) => doc(vu, "autorisations", courriel);
+const prof = (vu, identifiant) => doc(vu, "autorisations", identifiant);
 const enseignantValide = (changements = {}) => ({ role: "enseignant", groupes: ["1010"], nomComplet: "Marie Tremblay", ajouteLe: serverTimestamp(), ...changements });
 await cas("un administrateur ajoute un enseignant (nom complet, groupes)", PERMIS, () => setDoc(prof(db(profGroupe1010), "marie.tremblay@cegepmontpetit.ca"), enseignantValide()));
 await cas("un administrateur nomme un autre administrateur", PERMIS, () => setDoc(prof(db(profGroupe1010), "marie.tremblay@cegepmontpetit.ca"), enseignantValide({ admin: true })));
 await cas("un administrateur modifie les groupes d'un autre enseignant", PERMIS, () =>
-  updateDoc(prof(db(profGroupe1010), profGroupe2020.courriel), { groupes: ["2020", "1010"], ajouteLe: serverTimestamp() }));
-await cas("un administrateur retire un autre enseignant", PERMIS, () => deleteDoc(prof(db(profGroupe1010), profGroupe2020.courriel)));
+  updateDoc(prof(db(profGroupe1010), profGroupe2020.identifiant), { groupes: ["2020", "1010"], ajouteLe: serverTimestamp() }));
+await cas("un administrateur retire un autre enseignant", PERMIS, () => deleteDoc(prof(db(profGroupe1010), profGroupe2020.identifiant)));
 await cas("un enseignant (pas administrateur) ajoute un enseignant", REFUSE, () => setDoc(prof(db(profGroupe2020), "marie.tremblay@cegepmontpetit.ca"), enseignantValide()));
 await cas("un enseignant (pas administrateur) se donne d'autres groupes", REFUSE, () =>
-  updateDoc(prof(db(profGroupe2020), profGroupe2020.courriel), { groupes: ["2020", "1010"], ajouteLe: serverTimestamp() }));
+  updateDoc(prof(db(profGroupe2020), profGroupe2020.identifiant), { groupes: ["2020", "1010"], ajouteLe: serverTimestamp() }));
 await cas("un enseignant (pas administrateur) se nomme administrateur", REFUSE, () =>
-  updateDoc(prof(db(profGroupe2020), profGroupe2020.courriel), { admin: true, ajouteLe: serverTimestamp() }));
-await cas("un enseignant (pas administrateur) retire un enseignant", REFUSE, () => deleteDoc(prof(db(profGroupe2020), profAncienFormat.courriel)));
+  updateDoc(prof(db(profGroupe2020), profGroupe2020.identifiant), { admin: true, ajouteLe: serverTimestamp() }));
+await cas("un enseignant (pas administrateur) retire un enseignant", REFUSE, () => deleteDoc(prof(db(profGroupe2020), profAncienFormat.identifiant)));
 await cas("un administrateur se retire son propre rôle d'administrateur", REFUSE, () =>
-  updateDoc(prof(db(profGroupe1010), profGroupe1010.courriel), { admin: false, ajouteLe: serverTimestamp() }));
+  updateDoc(prof(db(profGroupe1010), profGroupe1010.identifiant), { admin: false, ajouteLe: serverTimestamp() }));
 await cas("un administrateur change ses propres groupes (en restant administrateur)", PERMIS, () =>
-  updateDoc(prof(db(profGroupe1010), profGroupe1010.courriel), { groupes: ["1010"], ajouteLe: serverTimestamp() }));
-await cas("un administrateur se retire lui-même", REFUSE, () => deleteDoc(prof(db(profGroupe1010), profGroupe1010.courriel)));
+  updateDoc(prof(db(profGroupe1010), profGroupe1010.identifiant), { groupes: ["1010"], ajouteLe: serverTimestamp() }));
+await cas("un administrateur se retire lui-même", REFUSE, () => deleteDoc(prof(db(profGroupe1010), profGroupe1010.identifiant)));
 await cas("champ admin sur un étudiant", REFUSE, () => setDoc(prof(db(profGroupe1010), PSEUDO), { role: "etudiant", groupe: "1010", admin: true, ajouteLe: serverTimestamp() }));
 await cas("un administrateur change un étudiant en enseignant", REFUSE, () =>
-  setDoc(prof(db(profGroupe1010), etudiantA.courriel), enseignantValide()));
+  setDoc(prof(db(profGroupe1010), etudiantA.identifiant), enseignantValide()));
 
 groupe("Administration : fiches des groupes", "lues par les enseignants, écrites par les administrateurs, jamais supprimées par un client");
 const ficheGroupe = (changements = {}) => ({ session: "Automne 2026", finSession: Timestamp.fromDate(new Date("2026-12-18T12:00:00-05:00")), majLe: serverTimestamp(), ...changements });
@@ -1112,7 +1112,7 @@ const nouvelleErreur = (vu) => doc(collection(vu, "erreursSite"));
 await cas("A (étudiant) inscrit une erreur", PERMIS, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA)));
 await cas("prof 2020 (enseignant) inscrit une erreur", PERMIS, () => setDoc(nouvelleErreur(db(profGroupe2020)), erreurValide(profGroupe2020, "enseignant")));
 await cas("A se déclare enseignant dans une erreur", REFUSE, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA, "enseignant")));
-await cas("erreur avec un champ de plus (ex. courriel)", REFUSE, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA, "etudiant", { courriel: etudiantA.courriel })));
+await cas("erreur avec un champ de plus (ex. courriel)", REFUSE, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA, "etudiant", { identifiant: etudiantA.identifiant })));
 await cas("message de plus de 500 caractères", REFUSE, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA, "etudiant", { message: "x".repeat(501) })));
 await cas("date fournie par le client", REFUSE, () => setDoc(nouvelleErreur(db(etudiantA)), erreurValide(etudiantA, "etudiant", { quand: heureClient() })));
 await cas("personne retirée de la liste inscrit une erreur", REFUSE, () => setDoc(nouvelleErreur(db(etudiantRetire)), erreurValide(etudiantRetire)));

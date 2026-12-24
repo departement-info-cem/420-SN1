@@ -79,8 +79,8 @@ const ERREURS_DEFINITIVES = new Set(["permission-denied", "unauthenticated", "in
  * Sans session autorisée, rien n'est offert : la feuille est vide et `disponible` est faux.
  */
 export function AideMemoireProvider({ children }: { children: ReactNode }) {
-  const { statut, uid, courriel } = useCompte();
-  const disponible = statut === "connecte" && !!uid && !!courriel;
+  const { statut, uid, identifiant } = useCompte();
+  const disponible = statut === "connecte" && !!uid && !!identifiant;
   const [aideMemoire, setAideMemoire] = useState<AideMemoire>(aideMemoireVide);
   const [pret, setPret] = useState(false);
   const [erreurChargement, setErreurChargement] = useState<string | null>(null);
@@ -133,7 +133,7 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
 
   // Lecture et suivi de la feuille de la personne connectée.
   useEffect(() => {
-    if (!disponible || !uid || !courriel) {
+    if (!disponible || !uid || !identifiant) {
       uidActif.current = null;
       courrielActif.current = null;
       window.clearTimeout(minuterie.current);
@@ -144,7 +144,7 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
       return undefined;
     }
     uidActif.current = uid;
-    courrielActif.current = courriel;
+    courrielActif.current = identifiant;
     version.current = 0;
     envoyee.current = 0;
     setPret(false);
@@ -195,7 +195,7 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
       annule = true;
       desabonner?.();
     };
-  }, [disponible, uid, courriel]);
+  }, [disponible, uid, identifiant]);
 
   // Page quittée ou onglet masqué : envoyer tout de suite ce qui attend.
   useEffect(() => {

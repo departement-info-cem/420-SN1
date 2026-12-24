@@ -294,9 +294,9 @@ def date_commit(valeur: str | None) -> datetime | None:
         return None
 
 
-def groupe_etudiant(db: firestore.Client, courriel: str) -> str | None:
+def groupe_etudiant(db: firestore.Client, identifiant: str) -> str | None:
     """Groupe de l'étudiant inscrit (autorisations/{courriel}); None s'il n'est pas (ou plus) inscrit comme étudiant."""
-    snap = db.document(f"autorisations/{courriel}").get()
+    snap = db.document(f"autorisations/{identifiant}").get()
     donnees = (snap.to_dict() or {}) if snap.exists else {}
     groupe = donnees.get("groupe")
     return groupe if donnees.get("role") == "etudiant" and isinstance(groupe, str) and groupe else None
@@ -364,7 +364,7 @@ def retirer_marque(db: firestore.Client, uid: str, exercice_id: str, sha: str, g
         journal.warning("Marque « reçu » de %s non retirée pour %s : %s", exercice_id, uid, erreur)
 
 
-def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: str, champs: dict,
+def ecrire_resultat(db: firestore.Client, uid: str, identifiant: str, exercice_id: str, champs: dict,
                     brouillon: dict | None, commit_le: datetime | None, relance: bool = False) -> bool | str:
     """
     Écrit le résultat si le commit est plus récent que celui déjà corrigé. Retourne True s'il est écrit, False s'il est
@@ -398,7 +398,7 @@ def ecrire_resultat(db: firestore.Client, uid: str, courriel: str, exercice_id: 
 
         # La fiche (courriel) permet aux enseignants du groupe de lire les exercices (firestore.rules, enseigneA).
         if not snap_fiche.exists:
-            transaction.set(fiche, {"courriel": courriel, "majLe": firestore.SERVER_TIMESTAMP})
+            transaction.set(fiche, {"identifiant": identifiant, "majLe": firestore.SERVER_TIMESTAMP})
 
         donnees = {
             **champs,
@@ -538,10 +538,10 @@ class Correcteur:
 
         etudiants = []
         for e in donnees.get("etudiants", []):
-            if not e.get("uid") or not e.get("courriel"):
+            if not e.get("uid") or not e.get("identifiant"):
                 journal.warning("%s : %s ne s'est jamais connecté au site, ignoré", depot, e.get("login"))
-            elif not (groupe := groupe_etudiant(self.db, e["courriel"])):
-                journal.warning("%s : %s n'est pas (ou plus) inscrit comme étudiant, ignoré", depot, e["courriel"])
+            elif not (groupe := groupe_etudiant(self.db, e["identifiant"])):
+                journal.warning("%s : %s n'est pas (ou plus) inscrit comme étudiant, ignoré", depot, e["identifiant"])
             else:
                 etudiants.append({**e, "groupe": groupe})
         if not etudiants:
@@ -612,13 +612,13 @@ class Correcteur:
                 champs.update(solution)
                 brouillon = ev.champs_brouillon(sha, retro) if retro else None
                 champs["chemin"] = chemin  # chemin du fichier dans le dépôt : utile pour une relance
-                ecrit = ecrire_resultat(self.db, e["uid"], e["courriel"], exercice_id, champs, brouillon, commit_le, relance)
+                ecrit = ecrire_resultat(self.db, e["uid"], e["identifiant"], exercice_id, champs, brouillon, commit_le, relance)
                 if ecrit:  # True ou « marque » : le document a changé
                     signaler_suivi(self.db, e["groupe"], e["uid"], depot_chiffre)
                 etat = (f"statut {retro['statut']} (IAG)" if retro else
                         "en correction (Qwen injoignable)" if en_attente else
                         "remis (réponse de Qwen inutilisable)" if consenti else "remis, sans vérification (pas de consentement)")
-                journal.info("  %s : %s, %s", e["courriel"], "écrit" if ecrit is True else "ignoré (commit déjà corrigé ou plus ancien)", etat)
+                journal.info("  %s : %s, %s", e["identifiant"], "écrit" if ecrit is True else "ignoré (commit déjà corrigé ou plus ancien)", etat)
 
         if qwen_en_panne:
             # L'exécution est écrite; le message est relivré plus tard pour ajouter le statut et la rétroaction IAG.

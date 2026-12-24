@@ -31,7 +31,7 @@ export interface EtatCompte {
    */
   erreurVerification?: string;
   uid?: string;
-  courriel?: string;
+  identifiant?: string;
   role?: Role;
   groupe?: string;
   /** Groupes de l'enseignant (suivi des exercices). */
@@ -74,10 +74,10 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
           return;
         }
         window.localStorage.setItem(CLE_SESSION, "1");
-        const courriel = await services.lireCourrielSession(utilisateur).catch(() => null);
-        if (!courriel) {
+        const identifiant = await services.lireCourrielSession(utilisateur).catch(() => null);
+        if (!identifiant) {
           // Session sans adresse du Cégep validée par la fonction de blocage : aucun accès.
-          setEtat({ statut: "refuse", uid: utilisateur.uid, courriel: utilisateur.email ?? undefined });
+          setEtat({ statut: "refuse", uid: utilisateur.uid, identifiant: utilisateur.email ?? undefined });
           return;
         }
         // Lecture de l'autorisation : une ABSENCE (null) veut dire « pas inscrit »; une ERREUR (réseau, serveur, stockage
@@ -86,7 +86,7 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
         let erreur: unknown = null;
         for (let essai = 0; essai < 2; essai += 1) {
           try {
-            autorisation = essai === 0 ? await services.lireAutorisation(courriel) : await services.lireAutorisationFraiche(courriel);
+            autorisation = essai === 0 ? await services.lireAutorisation(identifiant) : await services.lireAutorisationFraiche(identifiant);
             erreur = null;
             break;
           } catch (e) {
@@ -97,11 +97,11 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
         if (erreur) {
           // Sans session confirmée, le journal des erreurs est fermé : le détail va dans la console.
           const message = signalerErreur("compte.connexion", erreur, { annonce: false });
-          setEtat({ statut: "refuse", uid: utilisateur.uid, courriel, erreurVerification: `${message} (code : ${codeDe(erreur)})` });
+          setEtat({ statut: "refuse", uid: utilisateur.uid, identifiant, erreurVerification: `${message} (code : ${codeDe(erreur)})` });
           return;
         }
         if (!autorisation) {
-          setEtat({ statut: "refuse", uid: utilisateur.uid, courriel });
+          setEtat({ statut: "refuse", uid: utilisateur.uid, identifiant });
           return;
         }
         let profil: Profil | null = null;
@@ -113,7 +113,7 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
         setEtat({
           statut: "connecte",
           uid: utilisateur.uid,
-          courriel,
+          identifiant,
           role: autorisation.role,
           groupe: autorisation.groupe,
           groupes: autorisation.groupes,
@@ -137,13 +137,13 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
   const rafraichi = useRef(false);
   const rafraichirAutorisation = useCallback(() => {
     // Une fois par chargement du site : chaque ouverture d'un écran de l'espace enseignant ne relit pas l'autorisation.
-    if (rafraichi.current || etat.statut !== "connecte" || !etat.courriel) return;
+    if (rafraichi.current || etat.statut !== "connecte" || !etat.identifiant) return;
     rafraichi.current = true;
-    const courriel = etat.courriel;
+    const identifiant = etat.identifiant;
     void (async () => {
       try {
         const services = await chargerServices();
-        const a = await services.lireAutorisationFraiche(courriel);
+        const a = await services.lireAutorisationFraiche(identifiant);
         if (!a) return; // retiré de la liste : la prochaine visite le refusera
         setEtat((p) => ({ ...p, role: a.role, groupe: a.groupe, groupes: a.groupes, admin: a.admin === true }));
       } catch (e) {
@@ -151,7 +151,7 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
         signalerErreur("compte.autorisation", e, { annonce: false });
       }
     })();
-  }, [etat.statut, etat.courriel]);
+  }, [etat.statut, etat.identifiant]);
 
   const majProfil = useCallback((profil: Profil | null) => {
     setEtat((precedent) => ({ ...precedent, profil }));
@@ -159,7 +159,7 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
 
   const deconnecter = useCallback(async () => {
     const uid = etat.uid;
-    const courriel = etat.courriel;
+    const identifiant = etat.identifiant;
     const services = await chargerServices();
     await services.deconnecter();
     // On efface les copies locales de l'utilisateur qui se déconnecte (postes partagés du cégep).
@@ -169,10 +169,10 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
     services.effacerCopieSuivi();
     // Le cache journalier d'autorisation survit à la déconnexion sans cela : un rôle changé
     // en plein journée resterait affiché jusqu'à demain (voir services.ts, lireAutorisation).
-    services.oublierCacheAutorisation(courriel);
+    services.oublierCacheAutorisation(identifiant);
     services.viderCacheFirestore();
     window.location.reload();
-  }, [etat.uid, etat.courriel]);
+  }, [etat.uid, etat.identifiant]);
 
   const valeur = useMemo<EtatCompte>(
     () => ({ ...etat, horsLigne, demarrer, majProfil, deconnecter, rafraichirAutorisation }),

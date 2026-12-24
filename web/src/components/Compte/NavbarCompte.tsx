@@ -12,10 +12,10 @@ interface Props {
 
 /** Élément « custom-compte » de la navbar : « Se connecter », ou l'avatar et le surnom une fois connecté. */
 export default function NavbarCompte({ mobile, className }: Props): JSX.Element | null {
-  const { statut, horsLigne, uid, courriel, profil, role } = useCompte();
+  const { statut, horsLigne, uid, identifiant, profil, role } = useCompte();
   if (horsLigne) return null;
 
-  const connecte = statut === "connecte" && uid && courriel;
+  const connecte = statut === "connecte" && uid && identifiant;
   const nom = profil?.surnom || "Mon espace";
   const libelle = connecte ? (role === "enseignant" ? "Mon espace" : nom) : "Se connecter";
   const contenu = (

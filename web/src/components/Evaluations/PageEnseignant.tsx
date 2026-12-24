@@ -25,7 +25,7 @@ type Onglet = "seance" | "editeur" | "resultats";
 
 export interface PropsOnglet {
   services: Services;
-  courriel: string;
+  identifiant: string;
   groupes: string[];
   admin: boolean;
   cle: ClePublique;
@@ -33,19 +33,19 @@ export interface PropsOnglet {
 }
 
 export default function PageEnseignant(): JSX.Element {
-  const { statut, role, courriel, groupes, admin, horsLigne, demarrer, rafraichirAutorisation } = useCompte();
+  const { statut, role, identifiant, groupes, admin, horsLigne, demarrer, rafraichirAutorisation } = useCompte();
   const urlConnexion = useBaseUrl("/connexion");
   useEffect(() => demarrer(), [demarrer]);
   useEffect(() => rafraichirAutorisation(), [rafraichirAutorisation]);
 
   if (horsLigne) return <p className={styles.page}>Les évaluations ne sont pas disponibles dans la version hors ligne du site.</p>;
   if (statut === "anonyme" || statut === "refuse") return <Redirect to={urlConnexion} />;
-  if (statut !== "connecte" || !courriel) return <p className={styles.page}>Chargement…</p>;
+  if (statut !== "connecte" || !identifiant) return <p className={styles.page}>Chargement…</p>;
   if (role !== "enseignant") return <p className={styles.page}>Cette page est réservée aux enseignant·es.</p>;
-  return <Evaluations courriel={courriel} groupes={groupes ?? []} admin={!!admin} />;
+  return <Evaluations identifiant={identifiant} groupes={groupes ?? []} admin={!!admin} />;
 }
 
-function Evaluations({ courriel, groupes, admin }: { courriel: string; groupes: string[]; admin: boolean }): JSX.Element {
+function Evaluations({ identifiant, groupes, admin }: { identifiant: string; groupes: string[]; admin: boolean }): JSX.Element {
   const { search } = useLocation();
   const history = useHistory();
   const onglet = ((new URLSearchParams(search).get("onglet") as Onglet | null) ?? "seance") as Onglet;
@@ -59,12 +59,12 @@ function Evaluations({ courriel, groupes, admin }: { courriel: string; groupes: 
     void chargerEvaluations()
       .then(async (s) => {
         setServices(s);
-        const c = await s.lireCle(courriel);
+        const c = await s.lireCle(identifiant);
         setCle(c);
         if (!c) setDialogue("premiere");
       })
       .catch((e) => setErreur(e instanceof Error ? e.message : String(e)));
-  }, [courriel]);
+  }, [identifiant]);
 
   const changer = useCallback((o: Onglet) => history.replace({ search: `?onglet=${o}` }), [history]);
 
@@ -110,11 +110,11 @@ function Evaluations({ courriel, groupes, admin }: { courriel: string; groupes: 
       )}
       {services && cle ? (
         onglet === "editeur" ? (
-          <OngletEditeur services={services} courriel={courriel} groupes={groupes} admin={admin} cle={cle} regenererCle={regenererCle} />
+          <OngletEditeur services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} regenererCle={regenererCle} />
         ) : onglet === "resultats" ? (
-          <OngletResultats services={services} courriel={courriel} groupes={groupes} admin={admin} cle={cle} regenererCle={regenererCle} />
+          <OngletResultats services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} regenererCle={regenererCle} />
         ) : (
-          <OngletSeance services={services} courriel={courriel} groupes={groupes} admin={admin} cle={cle} regenererCle={regenererCle} enClasse={enClasse} hote={hote} />
+          <OngletSeance services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} regenererCle={regenererCle} enClasse={enClasse} hote={hote} />
         )
       ) : (
         !erreur && cle !== null && <p>Chargement…</p>
@@ -132,7 +132,7 @@ function Evaluations({ courriel, groupes, admin }: { courriel: string; groupes: 
           regeneration={dialogue === "regeneration"}
           onAnnuler={dialogue === "regeneration" ? () => setDialogue(null) : undefined}
           onPublier={async (couple) => {
-            await services.publierCle(courriel, couple.jwkPublique, couple.empreinte);
+            await services.publierCle(identifiant, couple.jwkPublique, couple.empreinte);
             setCle({ jwk: couple.jwkPublique, empreinte: couple.empreinte, creeLe: Date.now() });
             setDialogue(null);
           }}

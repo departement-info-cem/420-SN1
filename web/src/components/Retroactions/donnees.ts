@@ -11,7 +11,7 @@ export const JOUR = 86400000;
 export interface Retroaction {
   id: string;
   /** Courriel de la personne connectée (vide pour les rétroactions plus anciennes). */
-  courriel: string;
+  identifiant: string;
   /** uid de la personne connectée (vide pour les documents importés de l'ancienne base). */
   uid: string;
   /** Qui a répondu, prêt à afficher : le courriel, sinon l'uid, sinon « étudiant·e non identifié·e ». */
@@ -73,10 +73,10 @@ export function normaliser(brut: Record<string, unknown> & { id: string }): Retr
   const userAgent = texte(brut.userAgent);
   return {
     id: brut.id,
-    courriel: texte(brut.courriel),
+    identifiant: texte(brut.identifiant),
     uid: texte(brut.uid),
     auteur:
-      texte(brut.courriel) ||
+      texte(brut.identifiant) ||
       (texte(brut.uid) ? `compte ${texte(brut.uid)}` : "étudiant·e non identifié·e (avant la connexion obligatoire)"),
     surveyId: texte(brut.surveyId),
     rating: Math.round(rating),
@@ -186,7 +186,7 @@ export function exporterCsv(items: Retroaction[]): void {
     "submittedAt",
     "os",
     "navigateur",
-    "courriel",
+    "identifiant",
     "uid",
     "domain",
   ];

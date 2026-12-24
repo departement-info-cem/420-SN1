@@ -5,9 +5,9 @@ import { chiffrerIdentite, dechiffrerIdentite, partagerIdentite } from "./chiffr
 import { matricules, numeroDe } from "./numeros.ts";
 
 const identite = { nom: "Béland", prenom: "Camille", matricule: "2493743" };
-async function prof(courriel) {
+async function prof(identifiant) {
   const c = await genererCouple();
-  return { dest: { courriel, jwk: c.jwkPublique, empreinte: c.empreinte }, privee: await importerClePrivee(c.pemPrive) };
+  return { dest: { identifiant, jwk: c.jwkPublique, empreinte: c.empreinte }, privee: await importerClePrivee(c.pemPrive) };
 }
 
 test("chaque enseignant·e du groupe lit avec sa clé, les autres non; rien en clair", async () => {
@@ -32,7 +32,7 @@ test("partage : nouveau collègue, clé régénérée, collègue retiré", async
 });
 
 test("N° affiché : pseudonyme abrégé sans la clé", () => {
-  const p = `e-${"ab12cd".padEnd(32, "0")}@cegepmontpetit.ca`;
+  const p = `e-${"ab12cd".padEnd(32, "0")}`;
   assert.equal(numeroDe(p), "🔒 chiffré");
   matricules.set(p, "2493743");
   assert.equal(numeroDe(p), "2493743");

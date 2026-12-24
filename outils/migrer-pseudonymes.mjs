@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 /**
- * Migration (une seule fois) vers les pseudonymes et les noms chiffrés (PLAN-PSEUDONYMES.md) : remplace le courriel de
- * chaque étudiant·e par son pseudonyme dans toute la base, et chiffre nom, prénom et N° étudiant pour les
- * enseignant·es de son groupe. Les noms GitHub sont chiffrés de même, les identifiants GitHub pseudonymisés, les noms
- * de dépôts chiffrés par le secret, et le cache des dépôts vidé (le relais le refait). L'identifiant des enseignant·es
- * ne change pas. Sans --appliquer : simulation, rien n'est écrit.
+ * Migration vers le format actuel (PLAN-PSEUDONYMES.md). Sans --appliquer : simulation, rien n'est écrit.
+ *
+ *   - le champ « courriel » devient « identifiant », partout;
+ *   - chaque étudiant·e est désigné·e par son pseudonyme « e-<32 hex> » (les alias de test perdent aussi le domaine);
+ *     les enseignant·es gardent leur courriel;
+ *   - nom, prénom, N° étudiant et nom GitHub sont chiffrés pour les enseignant·es du groupe;
+ *   - les identifiants GitHub deviennent des pseudonymes, les noms de dépôts sont chiffrés, le cache des dépôts est vidé.
  *
  *   node outils/migrer-pseudonymes.mjs              (simulation)
  *   node outils/migrer-pseudonymes.mjs --appliquer
  *
- * Avant : sauvegarder la base; créer le secret (firebase functions:secrets:set SECRET_PSEUDONYMES), déployer les
- * fonctions; chaque enseignant·e d'un groupe qui doit lire les noms a créé sa clé (Mon espace → Évaluations).
- * Variables : SECRET_PSEUDONYMES (la même valeur que le secret), PROJET (défaut : cem-sn1). Identifiants
- * administrateur : gcloud auth application-default login. Peut être relancé sans danger après une interruption.
+ * Accepte une base jamais migrée, à moitié migrée ou déjà migrée (rien à faire). Avant : sauvegarder la base; créer le
+ * secret (firebase functions:secrets:set SECRET_PSEUDONYMES), déployer les fonctions et les règles; chaque enseignant·e
+ * qui doit lire les noms a créé sa clé. Variables : SECRET_PSEUDONYMES (la même valeur que le secret), PROJET (défaut :
+ * cem-sn1). Identifiants administrateur : gcloud auth application-default login. À lancer hors des heures d'utilisation.
  */
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -24,7 +26,7 @@ const require = createRequire(join(racine, "functions/package.json"));
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
-const { pseudonyme, EST_PSEUDONYME, pseudonymeGithub, hacheLogin, chiffrerDepot } = require("./pseudonyme.js");
+const { pseudonyme, pseudonymeGithub, hacheLogin, chiffrerDepot } = require("./pseudonyme.js");
 const { chiffrerPour } = require("./enveloppe.js");
 
 const appliquer = process.argv.includes("--appliquer");
@@ -42,87 +44,104 @@ const cles = new Map((await db.collection("evalCles").get()).docs.map((d) => [d.
 const destinataires = (groupe) =>
   [...enseignants]
     .filter(([c, e]) => cles.has(c) && (e.groupes ?? []).includes(groupe))
-    .map(([courriel]) => ({ courriel, jwk: cles.get(courriel).jwk, empreinte: cles.get(courriel).empreinte }));
+    .map(([identifiant]) => ({ identifiant, jwk: cles.get(identifiant).jwk, empreinte: cles.get(identifiant).empreinte }));
 
-/** Nouvel identifiant, ou null s'il n'y a rien à changer. Les anciens alias de test contenaient le nom. */
-function nouveau(courriel) {
-  if (typeof courriel !== "string" || !courriel.endsWith("@cegepmontpetit.ca") || enseignants.has(courriel) || EST_PSEUDONYME.test(courriel)) return null;
-  if (courriel.startsWith("zz-test-")) {
-    return /^zz-test-(\d+|[0-9a-f]{8})@/.test(courriel) ? null : `zz-test-${pseudonyme(courriel, secret).slice(2, 10)}@cegepmontpetit.ca`;
-  }
-  return pseudonyme(courriel, secret);
+/** Identifiant actuel d'une ancienne valeur (courriel, pseudonyme avec domaine, alias de test). */
+function nouveau(valeur) {
+  if (typeof valeur !== "string" || enseignants.has(valeur)) return valeur;
+  const actuel = /^(e-[0-9a-f]{32}|zz-test-(\d+|[0-9a-f]{8}))(@cegepmontpetit[.]ca)?$/.exec(valeur);
+  if (actuel) return actuel[1];
+  if (!valeur.endsWith("@cegepmontpetit.ca")) return valeur;
+  // Les anciens alias de test contenaient le nom.
+  if (valeur.startsWith("zz-test-")) return `zz-test-${pseudonyme(valeur, secret).slice(2, 10)}`;
+  return pseudonyme(valeur, secret);
 }
 
-// 1. Préparer les autorisations (et vérifier les clés AVANT d'écrire quoi que ce soit).
-const etudiants = [];
+const estObjet = (v) => !!v && Object.getPrototypeOf(v) === Object.prototype;
+/** Champ « courriel » → « identifiant », à toute profondeur; les Timestamp et autres types Firestore restent tels quels. */
+function renommer(v) {
+  if (Array.isArray(v)) return v.map(renommer);
+  if (!estObjet(v)) return v;
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => (k === "courriel" || k === "identifiant" ? ["identifiant", nouveau(x)] : [k, renommer(x)])));
+}
+const contient = (v) =>
+  Array.isArray(v) ? v.some(contient) : estObjet(v) && Object.entries(v).some(([k, x]) => k === "courriel" || (k === "identifiant" && nouveau(x) !== x) || contient(x));
+
+async function* documents(collection) {
+  const refs = await collection.listDocuments();
+  for (let i = 0; i < refs.length; i += 300) {
+    const snaps = await db.getAll(...refs.slice(i, i + 300));
+    for (const s of snaps) {
+      if (s.exists) yield s;
+      for (const sous of await s.ref.listCollections()) yield* documents(sous);
+    }
+  }
+}
+
+// 1. Tout préparer (et vérifier les clés AVANT d'écrire quoi que ce soit).
+const ecritures = [];
+const retraits = [];
 const sansCle = new Set();
-for (const d of autorisations.docs) {
-  const x = d.data();
-  if (x.role !== "etudiant") continue;
-  const id = nouveau(d.id) ?? d.id;
-  const { nom, prenom, loginGithub, ...reste } = x;
-  if (nom || prenom || loginGithub) {
-    const dest = destinataires(x.groupe);
-    if (!dest.length) {
-      sansCle.add(x.groupe);
+const compte = {};
+for (const collection of await db.listCollections()) {
+  for await (const snap of documents(collection)) {
+    const nom = snap.ref.path.split("/").filter((_, i) => i % 2 === 0).join("/");
+    let donnees = snap.data();
+    let cible = snap.ref;
+    let change = contient(donnees);
+
+    if (nom === "autorisations" && donnees.role === "etudiant") {
+      cible = db.doc(`autorisations/${nouveau(snap.id)}`);
+      const { nom: patronyme, prenom, loginGithub, ...reste } = donnees;
+      if (patronyme || prenom || loginGithub) {
+        const dest = destinataires(donnees.groupe);
+        if (!dest.length) {
+          sansCle.add(donnees.groupe);
+          continue;
+        }
+        const matricule = snap.id.startsWith("zz-test-") || snap.id.startsWith("e-") ? "" : snap.id.split("@")[0];
+        if (patronyme || prenom) reste.identite = await chiffrerIdentite({ nom: patronyme ?? "", prenom: prenom ?? "", matricule }, dest);
+        if (loginGithub) {
+          const login = String(loginGithub).toLowerCase();
+          reste.github = { ...(await chiffrerPour({ login }, dest)), h: hacheLogin(login, secret) };
+        }
+        donnees = reste;
+        change = true;
+      }
+      if (change || cible.id !== snap.id) donnees = { ...donnees, ajouteLe: FieldValue.serverTimestamp() };
+    } else if ((nom === "comptesGithub" || nom === "comptesTest") && /^\d+$/.test(snap.id)) {
+      const { login, ...reste } = donnees;
+      donnees = reste;
+      cible = db.doc(`${nom}/${pseudonymeGithub(Number(snap.id), secret)}`);
+    } else if (nom === "depots" && (change || /^\d+$/.test(snap.id))) {
+      // Cache du relais : effacé, il sera refait au prochain push sous la nouvelle forme.
+      retraits.push(snap.ref);
+      compte[nom] = (compte[nom] ?? 0) + 1;
       continue;
+    } else if (nom === "suiviGroupes") {
+      const etudiants = {};
+      for (const [uid, e] of Object.entries(donnees.etudiants ?? {})) {
+        if (typeof e?.depot !== "string") {
+          etudiants[uid] = e;
+          continue;
+        }
+        const { depot, ...reste } = e;
+        etudiants[uid] = { ...reste, depotChiffre: chiffrerDepot(depot, secret) };
+        change = true;
+      }
+      donnees = { ...donnees, etudiants };
     }
-    const matricule = d.id.startsWith("zz-test-") ? "" : d.id.split("@")[0];
-    if (nom || prenom) reste.identite = await chiffrerIdentite({ nom: nom ?? "", prenom: prenom ?? "", matricule }, dest);
-    if (loginGithub) {
-      const login = String(loginGithub).toLowerCase();
-      reste.github = { ...(await chiffrerPour({ login }, dest)), h: hacheLogin(login, secret) };
-    }
-  } else if (id === d.id) continue;
-  etudiants.push({ ancien: d.id, id, donnees: { ...reste, ajouteLe: FieldValue.serverTimestamp() } });
+
+    const deplace = cible.path !== snap.ref.path;
+    if (!change && !deplace) continue;
+    ecritures.push({ ref: cible, donnees: renommer(donnees) });
+    if (deplace) retraits.push(snap.ref);
+    compte[nom] = (compte[nom] ?? 0) + 1;
+  }
 }
 if (sansCle.size) {
   console.error(`Aucun·e enseignant·e avec une clé pour le(s) groupe(s) ${[...sansCle].join(", ")} : crée la clé (Mon espace → Évaluations), puis relance.`);
   process.exit(1);
-}
-
-// 2. Documents qui portent le courriel.
-const changements = [];
-const compte = { autorisations: etudiants.length };
-const noter = (nom, ref, donnees) => {
-  changements.push({ ref, donnees });
-  compte[nom] = (compte[nom] ?? 0) + 1;
-};
-const examiner = (nom, docs) => {
-  for (const d of docs) {
-    const courriel = nouveau(d.data().courriel);
-    if (courriel) noter(nom, d.ref, { courriel });
-  }
-};
-for (const c of ["profils", "aideMemoires", "progression", "consentements", "journalisation", "retroactions", "evalSoumissions", "evalParticipants", "evalMachines"]) {
-  examiner(c, (await db.collection(c).get()).docs);
-}
-for (const ref of await db.collection("consentements").listDocuments()) examiner("consentements/historique", (await ref.collection("historique").get()).docs);
-// comptesGithub et comptesTest : l'identifiant du document (numéro GitHub) devient son pseudonyme, sans le nom d'utilisateur.
-const deplacements = [];
-for (const c of ["comptesGithub", "comptesTest"]) {
-  for (const d of (await db.collection(c).get()).docs) {
-    if (!/^\d+$/.test(d.id)) {
-      const courriel = nouveau(d.data().courriel);
-      if (courriel) noter(c, d.ref, { courriel });
-      continue;
-    }
-    const { login, ...reste } = d.data();
-    deplacements.push({ ancien: d.ref, nouveau: db.doc(`${c}/${pseudonymeGithub(Number(d.id), secret)}`), donnees: { ...reste, courriel: nouveau(reste.courriel) ?? reste.courriel } });
-    compte[c] = (compte[c] ?? 0) + 1;
-  }
-}
-// Cache du relais, rangé par numéro de dépôt : effacé, il sera refait au prochain push sous la nouvelle forme.
-const caches = (await db.collection("depots").get()).docs.filter((d) => /^\d+$/.test(d.id));
-if (caches.length) compte.depots = caches.length;
-for (const d of (await db.collection("suiviGroupes").get()).docs) {
-  const donnees = {};
-  for (const [uid, e] of Object.entries(d.data().etudiants ?? {})) {
-    if (typeof e?.depot !== "string") continue;
-    donnees[`etudiants.${uid}.depotChiffre`] = chiffrerDepot(e.depot, secret);
-    donnees[`etudiants.${uid}.depot`] = FieldValue.delete();
-  }
-  if (Object.keys(donnees).length) noter("suiviGroupes", d.ref, donnees);
 }
 
 console.table(compte);
@@ -131,29 +150,26 @@ if (!appliquer) {
   process.exit(0);
 }
 
-// 3. Écrire : nouvelles autorisations, puis le reste, puis le retrait des anciennes (reprise possible à chaque étape).
-async function ecrire(operations) {
+// 2. Écrire, puis seulement retirer les anciens documents (relançable après une interruption).
+async function lancer(operations) {
   const ecrivain = db.bulkWriter();
   operations.forEach((op) => void op(ecrivain));
   await ecrivain.close();
 }
-await ecrire(etudiants.map((e) => (w) => w.set(db.doc(`autorisations/${e.id}`), e.donnees)));
-await ecrire(changements.map((c) => (w) => w.update(c.ref, c.donnees)));
-await ecrire(deplacements.map((x) => (w) => w.set(x.nouveau, x.donnees)));
-await ecrire([...deplacements.map((x) => x.ancien), ...caches.map((d) => d.ref)].map((ref) => (w) => w.delete(ref)));
-await ecrire(etudiants.filter((e) => e.id !== e.ancien).map((e) => (w) => w.delete(db.doc(`autorisations/${e.ancien}`))));
+await lancer(ecritures.map((e) => (w) => w.set(e.ref, e.donnees)));
+await lancer(retraits.map((ref) => (w) => w.delete(ref)));
 
-// 4. Les sessions ouvertes portent encore l'ancien courriel : les étudiant·es devront se reconnecter.
+// 3. Les sessions ouvertes portent encore l'ancienne revendication : tout le monde devra se reconnecter.
 let sessions = 0;
-let page;
-do {
-  const lot = await getAuth().listUsers(1000, page);
-  for (const u of lot.users) {
-    const compteGithub = await db.collection("comptesGithub").where("uid", "==", u.uid).limit(1).get();
-    if (!compteGithub.empty && enseignants.has(compteGithub.docs[0].data().courriel)) continue;
-    await getAuth().revokeRefreshTokens(u.uid);
-    sessions += 1;
-  }
-  page = lot.pageToken;
-} while (page);
-console.log(`Terminé. ${sessions} session(s) d'étudiant·es fermée(s).`);
+if (ecritures.length || retraits.length) {
+  let page;
+  do {
+    const lot = await getAuth().listUsers(1000, page);
+    for (const u of lot.users) {
+      await getAuth().revokeRefreshTokens(u.uid);
+      sessions += 1;
+    }
+    page = lot.pageToken;
+  } while (page);
+}
+console.log(`Terminé. ${sessions} session(s) fermée(s).`);

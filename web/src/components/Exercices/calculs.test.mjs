@@ -32,7 +32,7 @@ import {
   comptesEtudiants,
   correspond,
   depotCourt,
-  identifiant,
+  numeroAffiche,
   libelleEtudiant,
   lignesGroupe,
   matriceRencontre,
@@ -216,7 +216,7 @@ test("importation Excel : colonnes, ajouts, modifications, groupe fixe, erreurs 
   assert.ok(a.lignes.filter((l) => l.erreur).every((l) => l.action === "erreur"));
   // Colonnes dans un autre ordre.
   const b = analyserTableau([["groupe", "no_etudiant", "prenom", "nom"], ["1020", "2600837", "William", "Gagnon"]], ["1020"], new Map());
-  assert.deepEqual(b.lignes[0], { ligne: 2, nom: "Gagnon", prenom: "William", noEtudiant: "2600837", loginGithub: "", groupe: "1020", action: "ajout", courriel: "2600837@cegepmontpetit.ca" });
+  assert.deepEqual(b.lignes[0], { ligne: 2, nom: "Gagnon", prenom: "William", noEtudiant: "2600837", loginGithub: "", groupe: "1020", action: "ajout", identifiant: "2600837@cegepmontpetit.ca" });
   assert.match(analyserTableau([["nom", "prenom"], ["A", "B"]], ["1010"], new Map()).erreurFichier, /no_etudiant, groupe/);
   // Aller-retour : la liste exportée, réimportée telle quelle, ne change rien (et personne n'est retiré).
   const liste = [{ nom: "Lemieux", prenom: "Sophie-Anne", noEtudiant: "2561873", groupe: "1010" }];
@@ -251,16 +251,16 @@ test("importation Excel : comptes de test (login_github au lieu du N°)", () => 
     "Nom GitHub déjà utilisé dans le fichier (ligne 2)",
   ]);
   // Étudiant réel avec un nom GitHub dans le fichier : c'est un étudiant réel, et ce nom est ignoré.
-  assert.deepEqual([a.lignes[2].courriel, a.lignes[2].loginGithub], ["2512345@cegepmontpetit.ca", ""]);
+  assert.deepEqual([a.lignes[2].identifiant, a.lignes[2].loginGithub], ["2512345@cegepmontpetit.ca", ""]);
   // Étudiant réel exporté avec son nom GitHub (copié à sa connexion), réimporté tel quel : inchangé, nom GitHub gardé.
   const reel = new Map([["2682396@cegepmontpetit.ca", { nom: "Lemieux", prenom: "Sophie", groupe: "1020", loginGithub: "slemieux" }]]);
   const rr = analyserTableau(versTableau([{ nom: "Lemieux", prenom: "Sophie", noEtudiant: "2682396", loginGithub: "slemieux", groupe: "1020" }], false), ["1020"], reel);
   assert.deepEqual(rr.lignes.map((l) => [l.action, l.loginGithub]), [["inchange", "slemieux"]]);
   const rm = analyserTableau([["nom", "prenom", "no_etudiant", "login_github", "groupe"], ["Lemieux", "Sophie-Anne", "2682396", "autre", "1020"]], ["1020"], reel);
   assert.deepEqual(rm.lignes.map((l) => [l.action, l.loginGithub]), [["modification", "slemieux"]]);
-  assert.equal(a.lignes[0].courriel, "zz-test-nikola-tesla@cegepmontpetit.ca");
+  assert.equal(a.lignes[0].identifiant, "zz-test-nikola-tesla@cegepmontpetit.ca");
   assert.equal(a.lignes[0].loginGithub, "nikolateslasn1");
-  assert.equal(a.lignes[1].courriel, undefined); // nouveau compte de test : alias créé par le serveur
+  assert.equal(a.lignes[1].identifiant, undefined); // nouveau compte de test : alias créé par le serveur
   // Groupe d'un compte de test existant : non modifiable non plus.
   const g = analyserTableau([tableau[0], ["Tesla", "Nikola", "", "nikolateslasn1", "1010"]], ["1010", "1020"], existants);
   assert.equal(g.lignes[0].erreur, "Le groupe ne peut pas être modifié (actuellement 1020)");
@@ -532,14 +532,14 @@ test("normaliserExercice : justifications conservées seulement si la remarque e
   assert.equal(normaliserExercice(brut("en-attente")).notions[0].etat, "a-revoir");
 });
 
-const etudiant = (courriel, exercices, extra = {}) => ({ courriel, exercices: new Map(exercices), ...extra });
+const etudiant = (identifiant, exercices, extra = {}) => ({ identifiant, exercices: new Map(exercices), ...extra });
 
 test("identifiant et libellé d'un étudiant", () => {
-  assert.equal(identifiant("1234567@cegepmontpetit.ca"), "1234567");
-  assert.equal(libelleEtudiant({ courriel: "1234567@x.ca" }), "1234567");
-  assert.equal(libelleEtudiant({ courriel: "1234567@x.ca", surnom: "Lynx" }), "Lynx · 1234567");
-  assert.equal(libelleEtudiant({ courriel: "1234567@x.ca", surnom: "Lynx", nom: "Béland", prenom: "Camille" }), "Béland, Camille");
-  assert.ok(correspond({ courriel: "1@x.ca", nom: "Béland", prenom: "Camille", exercices: new Map() }, "beland, cam"));
+  assert.equal(numeroAffiche("1234567@cegepmontpetit.ca"), "1234567");
+  assert.equal(libelleEtudiant({ identifiant: "1234567@x.ca" }), "1234567");
+  assert.equal(libelleEtudiant({ identifiant: "1234567@x.ca", surnom: "Lynx" }), "Lynx · 1234567");
+  assert.equal(libelleEtudiant({ identifiant: "1234567@x.ca", surnom: "Lynx", nom: "Béland", prenom: "Camille" }), "Béland, Camille");
+  assert.ok(correspond({ identifiant: "1@x.ca", nom: "Béland", prenom: "Camille", exercices: new Map() }, "beland, cam"));
 });
 
 test("lignesGroupe, totalGroupe et totalRencontre", () => {
@@ -549,7 +549,7 @@ test("lignesGroupe, totalGroupe et totalRencontre", () => {
     etudiant("3@x.ca", []),
   ];
   const lignes = lignesGroupe(catalogue, etudiants);
-  assert.deepEqual(lignes.map((l) => l.etudiant.courriel), ["3@x.ca", "1@x.ca", "2@x.ca"]);
+  assert.deepEqual(lignes.map((l) => l.etudiant.identifiant), ["3@x.ca", "1@x.ca", "2@x.ca"]);
   assert.equal(lignes[2].global.parfait, 2);
   assert.equal(lignes[1].parRencontre[2].erreur, 1);
   const total = totalGroupe(lignes);

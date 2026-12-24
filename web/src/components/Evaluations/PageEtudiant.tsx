@@ -154,7 +154,7 @@ export default function PageEtudiant(): JSX.Element {
     setChoix((n) => n + 1);
   };
   const aEssayer = seancesAEssayer(sessions, session);
-  if (!session) return <SaisieCodeConnexion services={services} sessions={aEssayer} horsGroupe={accueil} uid={compte.uid!} courriel={compte.courriel!} onRejoint={choisir} />;
+  if (!session) return <SaisieCodeConnexion services={services} sessions={aEssayer} horsGroupe={accueil} uid={compte.uid!} identifiant={compte.identifiant!} onRejoint={choisir} />;
   return (
     <Parcours
       key={session.id}
@@ -163,7 +163,7 @@ export default function PageEtudiant(): JSX.Element {
       aEssayer={aEssayer}
       choisir={choisir}
       uid={compte.uid!}
-      courriel={compte.courriel!}
+      identifiant={compte.identifiant!}
       groupe={compte.groupe ?? ""}
       accueil={accueil}
     />
@@ -286,7 +286,7 @@ function Parcours({
   aEssayer,
   choisir,
   uid,
-  courriel,
+  identifiant,
   groupe,
   accueil,
 }: {
@@ -295,7 +295,7 @@ function Parcours({
   aEssayer: Session[];
   choisir: (s: Session) => void;
   uid: string;
-  courriel: string;
+  identifiant: string;
   groupe: string;
   accueil: string;
 }): JSX.Element {
@@ -321,11 +321,11 @@ function Parcours({
   /** Envoie l'état de la machine; false si l'envoi est refusé. */
   const signaler = useCallback(
     (signal: Signal) =>
-      services.signalerMachine(machine, { session: session.id, par: session.par, courriel, ...signal }).then(
+      services.signalerMachine(machine, { session: session.id, par: session.par, identifiant, ...signal }).then(
         () => true,
         () => false,
       ),
-    [services, machine, session.id, session.par, courriel],
+    [services, machine, session.id, session.par, identifiant],
   );
 
   const ouvrir = useCallback(async () => {
@@ -409,7 +409,7 @@ function Parcours({
           evaluation: session.evaluation,
           session: session.id,
           uid,
-          courriel,
+          identifiant,
           groupe,
           par: session.par,
           donnees: await chiffrer(donnees, cle.jwk),
@@ -429,7 +429,7 @@ function Parcours({
         setEnvoi(false);
       }
     },
-    [services, session, uid, courriel, groupe, signaler, total],
+    [services, session, uid, identifiant, groupe, signaler, total],
   );
 
   // Clôture par l'enseignant·e : ce qui a été saisi est soumis immédiatement.
@@ -465,7 +465,7 @@ function Parcours({
         services={services}
         sessions={aEssayer}
         uid={uid}
-        courriel={courriel}
+        identifiant={identifiant}
         onRejoint={(s) => {
           choisir(s); // une autre séance : la page repart sur celle-là
           return s.id === session.id ? ouvrir() : undefined;
@@ -697,7 +697,7 @@ function SaisieCodeConnexion({
   sessions,
   horsGroupe,
   uid,
-  courriel,
+  identifiant,
   onRejoint,
 }: {
   services: Services;
@@ -706,7 +706,7 @@ function SaisieCodeConnexion({
   /** Adresse de l'accueil, si aucune séance ne vise le groupe de l'étudiant·e (rattrapage possible avec le code). */
   horsGroupe?: string;
   uid: string;
-  courriel: string;
+  identifiant: string;
   onRejoint: (s: Session) => void | Promise<void>;
 }): JSX.Element {
   const [code, setCode] = useState("");
@@ -719,7 +719,7 @@ function SaisieCodeConnexion({
     setEnCours(true);
     setErreur(null);
     try {
-      const rejointe = await services.rejoindreAvecCode(uid, courriel, sessions, code, idMachine());
+      const rejointe = await services.rejoindreAvecCode(uid, identifiant, sessions, code, idMachine());
       if (!rejointe) {
         setErreur("Ce code ne correspond à aucune évaluation en cours. Vérifie-le au tableau.");
         return;

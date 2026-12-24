@@ -6,8 +6,9 @@ rules_version = '2';
 //
 // autorisations/{courriel} : liste d'autorisation gérée par les enseignants
 //   étudiant :   { role: "etudiant", groupe: string, identite?: map, github?: map, ajouteLe: timestamp }
-//     Pour un étudiant, {courriel} est son PSEUDONYME « e-<32 hex>@cegepmontpetit.ca » (functions/pseudonyme.js), ici
-//     comme dans tous les champs « courriel » et dans la revendication de session : l'adresse réelle n'est jamais écrite.
+//     {identifiant} : l'adresse du Cégep d'un enseignant, le PSEUDONYME « e-<32 hex> » d'un étudiant
+//     (functions/pseudonyme.js) ou l'alias « zz-test-… » d'un compte de test. De même pour tous les champs
+//     « identifiant » et la revendication de session : l'adresse d'un étudiant n'est jamais écrite.
 //     identite : nom, prénom et N° chiffrés pour les enseignants du groupe (web/src/components/Identites).
 //     github : nom GitHub chiffré pour les enseignants du groupe, écrit par le serveur seulement (à la connexion, ou par
 //     creerCompteTest). Un·e enseignant·e ne peut que redonner une copie de sa clé à ses collègues (« cles »).
@@ -91,27 +92,27 @@ rules_version = '2';
 //   supprimé par les administrateurs seulement; jamais modifié.
 // comptesGithub/{gh-…} et depots/{d-…} : réservés au serveur (functions/relais-github.js), AUCUNE règle :
 //   tout client est refusé (contiennent uid et courriel). Voir l'en-tête de functions/relais-github.js.
-// comptesTest/{githubId} : alias de test « zz-test-NN@cegepmontpetit.ca » d'un compte GitHub sans adresse du Cégep,
+// comptesTest/{gh-…} : alias de test « zz-test-… » d'un compte GitHub sans adresse du Cégep,
 //   lu par la fonction de blocage (functions/index.js), géré par outils/comptes-test.mjs. AUCUNE règle : tout client
 //   est refusé (sinon n'importe qui pourrait s'attribuer l'identité d'un autre).
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Adresse du Cégep vérifiée dans le compte GitHub à la connexion, copiée dans le jeton de la
-    // session par la fonction de blocage (functions/index.js). Seul le serveur peut écrire cette revendication :
+    // Identifiant établi à la connexion (adresse du Cégep d'un enseignant, pseudonyme « e-… » d'un étudiant, ou alias
+    // « zz-test-… »), copié dans le jeton de la session par la fonction de blocage (functions/index.js). Seul le serveur peut écrire cette revendication :
     // sans elle (fonction contournée, ancien jeton), aucun accès.
     function connecte() {
       return request.auth != null
-        && request.auth.token.courriel is string
-        && request.auth.token.courriel.matches('^[a-z0-9._-]+@cegepmontpetit[.]ca$');
+        && request.auth.token.identifiant is string
+        && request.auth.token.identifiant.matches('^([a-z0-9._-]+@cegepmontpetit[.]ca|e-[0-9a-f]{32}|zz-test-[a-z0-9-]{1,60})$');
     }
 
-    function courriel() {
-      return request.auth.token.courriel;
+    function identifiant() {
+      return request.auth.token.identifiant;
     }
 
     function cheminAutorisation() {
-      return /databases/$(database)/documents/autorisations/$(courriel());
+      return /databases/$(database)/documents/autorisations/$(identifiant());
     }
 
     // Vérifié à chaque requête : retirer une adresse de la liste coupe l'accès immédiatement.
@@ -188,10 +189,10 @@ service cloud.firestore {
     // Un étudiant appartient à un groupe; un enseignant en a plusieurs (liste « groupes »).
     // « groupe » reste accepté pour un enseignant (anciens documents), mais ne donne accès à rien.
     function autorisationValide(c, d) {
-      return c.matches('^[a-z0-9._-]+@cegepmontpetit[.]ca$')
+      // Enseignant·e : son adresse du Cégep. Étudiant·e : jamais une adresse, seulement un pseudonyme ou un alias de test.
+      return (d.role != 'enseignant' || c.matches('^[a-z0-9._-]+@cegepmontpetit[.]ca$'))
         && d.keys().hasOnly(['role', 'groupe', 'groupes', 'identite', 'github', 'nomComplet', 'admin', 'ajouteLe'])
-        // Étudiant·e : jamais sous son adresse, seulement sous un pseudonyme (ou un alias de test).
-        && (d.role != 'etudiant' || c.matches('^(e-[0-9a-f]{32}|zz-test-[a-z0-9-]{1,60})@cegepmontpetit[.]ca$'))
+        && (d.role != 'etudiant' || c.matches('^(e-[0-9a-f]{32}|zz-test-[a-z0-9-]{1,60})$'))
         && (!('identite' in d) || (d.role == 'etudiant' && identiteValide(d.identite)))
         && (!('nomComplet' in d) || (d.role == 'enseignant' && nomValide(d.nomComplet)))
         && (!('admin' in d) || (d.role == 'enseignant' && d.admin is bool))
@@ -217,7 +218,7 @@ service cloud.firestore {
 
     match /autorisations/{c} {
       // Chacun peut vérifier sa propre inscription (le document peut ne pas exister).
-      allow get: if connecte() && c == courriel();
+      allow get: if connecte() && c == identifiant();
       allow get, list: if enseignant();
       allow create: if enseignant()
         && autorisationValide(c, request.resource.data)
@@ -226,7 +227,7 @@ service cloud.firestore {
         && etudiantDeMesGroupes(request.resource.data)
         && (touchePasUnEnseignant(request.resource.data) || admin())
         // Un enseignant ne peut pas se retirer son propre rôle par erreur.
-        && !(c == courriel() && request.resource.data.role != 'enseignant');
+        && !(c == identifiant() && request.resource.data.role != 'enseignant');
       allow update: if enseignant()
         && autorisationValide(c, request.resource.data)
         // … ni par une modification (il doit rester celui que la connexion a copié).
@@ -236,10 +237,10 @@ service cloud.firestore {
         // Le groupe d'un étudiant est fixé à l'ajout (ni l'écran 10 ni l'import ne le changent).
         && (resource.data.role != 'etudiant' || (request.resource.data.role == 'etudiant' && request.resource.data.groupe == resource.data.groupe))
         && ((touchePasUnEnseignant(resource.data) && touchePasUnEnseignant(request.resource.data)) || admin())
-        && !(c == courriel() && request.resource.data.role != 'enseignant')
+        && !(c == identifiant() && request.resource.data.role != 'enseignant')
         // Un administrateur ne se retire pas lui-même ce rôle : il en reste toujours au moins un.
-        && !(c == courriel() && resource.data.get('admin', false) == true && request.resource.data.get('admin', false) != true);
-      allow delete: if enseignant() && c != courriel() && etudiantDeMesGroupes(resource.data)
+        && !(c == identifiant() && resource.data.get('admin', false) == true && request.resource.data.get('admin', false) != true);
+      allow delete: if enseignant() && c != identifiant() && etudiantDeMesGroupes(resource.data)
         && (touchePasUnEnseignant(resource.data) || admin());
     }
 
@@ -278,9 +279,9 @@ service cloud.firestore {
 
       // L'étudiant crée ou remplace son propre profil.
       allow create, update: if autorise() && uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['courriel', 'surnom', 'avatar', 'majLe'])
-        && request.resource.data.keys().hasAll(['courriel', 'surnom', 'avatar', 'majLe'])
-        && request.resource.data.courriel == courriel()
+        && request.resource.data.keys().hasOnly(['identifiant', 'surnom', 'avatar', 'majLe'])
+        && request.resource.data.keys().hasAll(['identifiant', 'surnom', 'avatar', 'majLe'])
+        && request.resource.data.identifiant == identifiant()
         && surnomValide(request.resource.data.surnom)
         && avatarValide(request.resource.data.avatar)
         && request.resource.data.majLe == request.time;
@@ -306,12 +307,12 @@ service cloud.firestore {
     // Garder synchronisé avec stockage.ts (50 sections au plus).
     match /aideMemoires/{uid} {
       allow get: if autorise() && uid == request.auth.uid;
-      allow get: if enseigneA(resource.data.courriel);
+      allow get: if enseigneA(resource.data.identifiant);
 
       allow create, update: if autorise() && uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['courriel', 'version', 'sections', 'modifieLe', 'majLe'])
-        && request.resource.data.keys().hasAll(['courriel', 'version', 'sections', 'modifieLe', 'majLe'])
-        && request.resource.data.courriel == courriel()
+        && request.resource.data.keys().hasOnly(['identifiant', 'version', 'sections', 'modifieLe', 'majLe'])
+        && request.resource.data.keys().hasAll(['identifiant', 'version', 'sections', 'modifieLe', 'majLe'])
+        && request.resource.data.identifiant == identifiant()
         && request.resource.data.version == 1
         && request.resource.data.sections is list
         && request.resource.data.sections.size() <= 50
@@ -330,19 +331,19 @@ service cloud.firestore {
     // le relisent pour retrouver le groupe de l'étudiant. Comme il dépend seulement du chemin (uid), un enseignant
     // peut aussi lister les exercices d'un étudiant (page de consultation à venir).
     function courrielProgression(uid) {
-      return get(/databases/$(database)/documents/progression/$(uid)).data.courriel;
+      return get(/databases/$(database)/documents/progression/$(uid)).data.identifiant;
     }
 
     match /progression/{uid} {
       allow get: if autorise() && uid == request.auth.uid;
       // « list » : une requête filtrée sur le courriel (where("courriel", "==", …)) permet à un enseignant de retrouver
       // le uid d'un étudiant de son groupe, sans lister toute la collection.
-      allow get, list: if enseigneA(resource.data.courriel);
+      allow get, list: if enseigneA(resource.data.identifiant);
 
       allow create, update: if autorise() && uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['courriel', 'majLe'])
-        && request.resource.data.keys().hasAll(['courriel', 'majLe'])
-        && request.resource.data.courriel == courriel()
+        && request.resource.data.keys().hasOnly(['identifiant', 'majLe'])
+        && request.resource.data.keys().hasAll(['identifiant', 'majLe'])
+        && request.resource.data.identifiant == identifiant()
         && request.resource.data.majLe == request.time;
 
       // Droit à l'effacement : même une personne retirée de la liste peut supprimer sa fiche.
@@ -384,12 +385,12 @@ service cloud.firestore {
     // Le courriel enregistré est celui de la session : il sert à retrouver le groupe.
     match /consentements/{uid} {
       allow get: if autorise() && uid == request.auth.uid;
-      allow get: if enseigneA(resource.data.courriel);
+      allow get: if enseigneA(resource.data.identifiant);
 
       allow create, update: if autorise() && uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['courriel', 'version', 'retroactionIag', 'decideLe', 'majLe'])
-        && request.resource.data.keys().hasAll(['courriel', 'version', 'retroactionIag', 'decideLe', 'majLe'])
-        && request.resource.data.courriel == courriel()
+        && request.resource.data.keys().hasOnly(['identifiant', 'version', 'retroactionIag', 'decideLe', 'majLe'])
+        && request.resource.data.keys().hasAll(['identifiant', 'version', 'retroactionIag', 'decideLe', 'majLe'])
+        && request.resource.data.identifiant == identifiant()
         && request.resource.data.version == 1
         && request.resource.data.retroactionIag is bool
         && request.resource.data.decideLe == request.time
@@ -402,14 +403,14 @@ service cloud.firestore {
       // une requête filtrée sur le courriel (where("courriel", "==", …)), comme le journal.
       match /historique/{ligne} {
         allow get, list: if autorise() && uid == request.auth.uid;
-        allow list: if enseigneA(resource.data.courriel);
+        allow list: if enseigneA(resource.data.identifiant);
         allow create: if autorise() && uid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['decision', 'version', 'le', 'courriel'])
-          && request.resource.data.keys().hasAll(['decision', 'version', 'le', 'courriel'])
+          && request.resource.data.keys().hasOnly(['decision', 'version', 'le', 'identifiant'])
+          && request.resource.data.keys().hasAll(['decision', 'version', 'le', 'identifiant'])
           && request.resource.data.decision in ['accorde', 'refuse', 'retire']
           && request.resource.data.version is int
           && request.resource.data.le == request.time
-          && request.resource.data.courriel == courriel();
+          && request.resource.data.identifiant == identifiant();
         allow delete: if connecte() && uid == request.auth.uid;
       }
     }
@@ -449,14 +450,14 @@ service cloud.firestore {
 
     match /journalisation/{evenement} {
       allow create: if autorise()
-        && request.resource.data.keys().hasOnly(['type', 'uid', 'courriel', 'date', 'details'])
-        && request.resource.data.keys().hasAll(['type', 'uid', 'courriel', 'date', 'details'])
+        && request.resource.data.keys().hasOnly(['type', 'uid', 'identifiant', 'date', 'details'])
+        && request.resource.data.keys().hasAll(['type', 'uid', 'identifiant', 'date', 'details'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.courriel == courriel()
+        && request.resource.data.identifiant == identifiant()
         && request.resource.data.date == request.time
         && evenementValide(request.resource.data.type, request.resource.data.details);
 
-      allow get, list: if enseigneA(resource.data.courriel);
+      allow get, list: if enseigneA(resource.data.identifiant);
     }
 
     // Rétroactions : un document par composant <Feedback /> affiché (identifiant automatique créé par le site).
@@ -469,7 +470,7 @@ service cloud.firestore {
     // Garder synchronisé avec web/src/components/Feedback (MAX_CHARS = 500).
     function retroactionValide(d) {
       return d.uid == request.auth.uid
-        && d.courriel == courriel()
+        && d.identifiant == identifiant()
         && d.surveyId is string && d.surveyId.size() >= 1 && d.surveyId.size() <= 200
         && d.rating is int && d.rating >= 1 && d.rating <= 5
         && d.ratingLabel is string && d.ratingLabel.size() <= 200
@@ -488,16 +489,16 @@ service cloud.firestore {
       allow get, list: if autorise() && resource.data.uid == request.auth.uid;
 
       allow create: if etudiant()
-        && request.resource.data.keys().hasOnly(['uid', 'courriel', 'surveyId', 'rating', 'ratingLabel', 'comment', 'page', 'url',
+        && request.resource.data.keys().hasOnly(['uid', 'identifiant', 'surveyId', 'rating', 'ratingLabel', 'comment', 'page', 'url',
              'queryString', 'domain', 'userAgent', 'createdAt', 'updatedAt', 'submittedAt'])
-        && request.resource.data.keys().hasAll(['uid', 'courriel', 'surveyId', 'rating', 'ratingLabel', 'comment', 'page', 'url',
+        && request.resource.data.keys().hasAll(['uid', 'identifiant', 'surveyId', 'rating', 'ratingLabel', 'comment', 'page', 'url',
              'queryString', 'domain', 'userAgent', 'createdAt', 'updatedAt', 'submittedAt'])
         && retroactionValide(request.resource.data)
         && request.resource.data.createdAt == request.time;
 
       allow update: if etudiant()
         && resource.data.get('uid', null) == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['courriel', 'rating', 'ratingLabel', 'comment',
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['identifiant', 'rating', 'ratingLabel', 'comment',
              'page', 'url', 'queryString', 'domain', 'userAgent', 'updatedAt', 'submittedAt'])
         && retroactionValide(request.resource.data);
 
@@ -544,7 +545,7 @@ service cloud.firestore {
     match /evalCles/{c} {
       allow get: if autorise();
       allow list: if enseignant();
-      allow create, update: if enseignant() && c == courriel()
+      allow create, update: if enseignant() && c == identifiant()
         && request.resource.data.keys().hasOnly(['jwk', 'empreinte', 'creeLe'])
         && request.resource.data.keys().hasAll(['jwk', 'empreinte', 'creeLe'])
         && request.resource.data.jwk is string && request.resource.data.jwk.size() <= 2000
@@ -571,7 +572,7 @@ service cloud.firestore {
         && request.resource.data.revelerReponses is bool
         && request.resource.data.elements is list && request.resource.data.elements.size() <= 80
         && request.resource.data.majLe == request.time
-        && request.resource.data.majPar == courriel();
+        && request.resource.data.majPar == identifiant();
       allow delete: if enseignant();
     }
 
@@ -596,7 +597,7 @@ service cloud.firestore {
     // d'évaluation (et inviter à se connecter). Elle ne contient ni code ni réponse.
     match /evalSession/{s} {
       allow get, list: if true;
-      allow create: if enseignant() && s == courriel()
+      allow create: if enseignant() && s == identifiant()
         && request.resource.data.keys().hasOnly(['id', 'evaluation', 'par', 'groupes', 'hote', 'statut', 'lanceLe'])
         && request.resource.data.keys().hasAll(['id', 'evaluation', 'par', 'groupes', 'hote', 'statut', 'lanceLe'])
         && request.resource.data.groupes is list && request.resource.data.groupes.size() <= 30
@@ -605,43 +606,43 @@ service cloud.firestore {
         && request.resource.data.id is string && request.resource.data.id.matches('^[A-Za-z0-9]{8,32}$')
         && idValide(request.resource.data.evaluation)
         && exists(/databases/$(database)/documents/evalContenus/$(request.resource.data.evaluation))
-        && exists(/databases/$(database)/documents/evalCles/$(courriel()))
-        && request.resource.data.par == courriel()
+        && exists(/databases/$(database)/documents/evalCles/$(identifiant()))
+        && request.resource.data.par == identifiant()
         && request.resource.data.statut == 'active'
         && request.resource.data.lanceLe == request.time;
       // Clôture : seul changement permis, par l'enseignant·e qui a lancé la séance.
-      allow update: if enseignant() && resource.data.par == courriel()
+      allow update: if enseignant() && resource.data.par == identifiant()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statut', 'clotureLe'])
         && resource.data.statut == 'active'
         && request.resource.data.statut == 'cloture'
         && request.resource.data.clotureLe == request.time;
       // Un·e administrateur·rice peut fermer une séance oubliée.
-      allow delete: if enseignant() && (resource.data.par == courriel() || admin());
+      allow delete: if enseignant() && (resource.data.par == identifiant() || admin());
     }
 
     // Écrit dans le même lot que la séance (getAfter) : seul·e l'enseignant·e de la séance pose son code.
     match /evalCodes/{s} {
-      allow get: if enseignant() && s == courriel();
-      allow create, update: if enseignant() && s == courriel()
+      allow get: if enseignant() && s == identifiant();
+      allow create, update: if enseignant() && s == identifiant()
         && request.resource.data.keys().hasOnly(['code', 'session'])
         && request.resource.data.keys().hasAll(['code', 'session'])
         && request.resource.data.code is string && request.resource.data.code.matches('^[A-HJ-NP-Z2-9]{5}$')
         && request.resource.data.session == getAfter(cheminSession(s)).data.id;
-      allow delete: if enseignant() && (s == courriel() || admin());
+      allow delete: if enseignant() && (s == identifiant() || admin());
     }
 
     // Rejoindre : l'écriture n'est acceptée que si le code tapé est celui de la séance active de « par ».
     match /evalParticipants/{uid} {
       allow get: if autorise() && uid == request.auth.uid;
       allow get, list: if enseignant();
-      allow delete: if enseignant() && (resource.data.get('par', '') == courriel() || admin());
+      allow delete: if enseignant() && (resource.data.get('par', '') == identifiant() || admin());
       allow create, update: if autorise() && uid == request.auth.uid
         && request.resource.data.par is string && sessionOuverte(request.resource.data.par)
-        && request.resource.data.keys().hasOnly(['session', 'evaluation', 'par', 'courriel', 'code', 'machine', 'rejointLe'])
-        && request.resource.data.keys().hasAll(['session', 'evaluation', 'par', 'courriel', 'code', 'machine', 'rejointLe'])
+        && request.resource.data.keys().hasOnly(['session', 'evaluation', 'par', 'identifiant', 'code', 'machine', 'rejointLe'])
+        && request.resource.data.keys().hasAll(['session', 'evaluation', 'par', 'identifiant', 'code', 'machine', 'rejointLe'])
         && request.resource.data.session == session(request.resource.data.par).id
         && request.resource.data.evaluation == session(request.resource.data.par).evaluation
-        && request.resource.data.courriel == courriel()
+        && request.resource.data.identifiant == identifiant()
         && request.resource.data.code == get(/databases/$(database)/documents/evalCodes/$(request.resource.data.par)).data.code
         && request.resource.data.machine is string && request.resource.data.machine.matches('^[A-Za-z0-9]{8,32}$')
         && request.resource.data.rejointLe == request.time;
@@ -653,11 +654,11 @@ service cloud.firestore {
     // identifiée pour l'enseignant·e par l'étudiant·e connecté·e (courriel → N° étudiant, nom et prénom de
     // autorisations/{courriel}) : un navigateur ne connaît pas le nom de son ordinateur.
     function machineValide(d) {
-      return d.keys().hasOnly(['session', 'par', 'courriel', 'etat', 'repondus', 'total', 'vuLe', 'exclue'])
-        && d.keys().hasAll(['session', 'par', 'courriel', 'etat', 'repondus', 'total', 'vuLe', 'exclue'])
+      return d.keys().hasOnly(['session', 'par', 'identifiant', 'etat', 'repondus', 'total', 'vuLe', 'exclue'])
+        && d.keys().hasAll(['session', 'par', 'identifiant', 'etat', 'repondus', 'total', 'vuLe', 'exclue'])
         && d.par is string && exists(cheminSession(d.par))
         && d.session == session(d.par).id
-        && d.courriel == courriel()
+        && d.identifiant == identifiant()
         && d.etat in ['attente-code', 'en-cours', 'soumis']
         && d.repondus is int && d.total is int && d.repondus >= 0 && d.repondus <= d.total && d.total <= 80
         && d.vuLe == request.time
@@ -666,13 +667,13 @@ service cloud.firestore {
     match /evalMachines/{machine} {
       allow get: if autorise() && machine.matches('^[A-Za-z0-9]{8,32}$');
       allow list: if enseignant();
-      allow delete: if enseignant() && (resource.data.get('par', '') == courriel() || admin());
+      allow delete: if enseignant() && (resource.data.get('par', '') == identifiant() || admin());
       allow create: if autorise() && machine.matches('^[A-Za-z0-9]{8,32}$')
         && machineValide(request.resource.data) && request.resource.data.exclue == false;
       // L'exclusion vaut pour une séance : elle est gardée dans la même séance et ne suit pas la machine dans une autre.
       allow update: if autorise() && machineValide(request.resource.data)
         && request.resource.data.exclue == (resource.data.session == request.resource.data.session && resource.data.exclue);
-      allow update: if enseignant() && resource.data.get('par', '') == courriel()
+      allow update: if enseignant() && resource.data.get('par', '') == identifiant()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['exclue'])
         && request.resource.data.exclue is bool;
     }
@@ -681,7 +682,7 @@ service cloud.firestore {
     // qui a rejoint la séance (pendant la séance ou à sa clôture), chiffrée pour l'enseignant·e qui l'a lancée.
     // Lue et ré-écrite (notes ajustées, re-chiffrées) par cet·te enseignant·e ou par un·e enseignant·e du groupe.
     function soumissionPourMoi(d) {
-      return d.par == courriel() || (d.groupe in mesGroupes());
+      return d.par == identifiant() || (d.groupe in mesGroupes());
     }
     match /evalSoumissions/{id} {
       // L'étudiant·e vérifie si elle ou il a déjà soumis (le document peut ne pas exister).
@@ -692,13 +693,13 @@ service cloud.firestore {
         && id == request.resource.data.evaluation + '__' + request.auth.uid
         && request.resource.data.par is string && exists(cheminSession(request.resource.data.par))
         && session(request.resource.data.par).statut in ['active', 'cloture']
-        && request.resource.data.keys().hasOnly(['evaluation', 'session', 'uid', 'courriel', 'groupe', 'par', 'version', 'donnees', 'soumisLe', 'majLe'])
-        && request.resource.data.keys().hasAll(['evaluation', 'session', 'uid', 'courriel', 'groupe', 'par', 'version', 'donnees', 'soumisLe', 'majLe'])
+        && request.resource.data.keys().hasOnly(['evaluation', 'session', 'uid', 'identifiant', 'groupe', 'par', 'version', 'donnees', 'soumisLe', 'majLe'])
+        && request.resource.data.keys().hasAll(['evaluation', 'session', 'uid', 'identifiant', 'groupe', 'par', 'version', 'donnees', 'soumisLe', 'majLe'])
         && request.resource.data.evaluation == session(request.resource.data.par).evaluation
         && request.resource.data.session == session(request.resource.data.par).id
         && participation().session == request.resource.data.session
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.courriel == courriel()
+        && request.resource.data.identifiant == identifiant()
         && request.resource.data.groupe == get(cheminAutorisation()).data.get('groupe', '')
         && request.resource.data.version == 1
         && request.resource.data.donnees is string && request.resource.data.donnees.size() <= 900000

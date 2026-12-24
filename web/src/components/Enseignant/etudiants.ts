@@ -19,8 +19,8 @@ export function courrielDe(noEtudiant: string): string {
   return `${noEtudiant.trim()}${DOMAINE}`;
 }
 
-export function noEtudiantDe(courriel: string): string {
-  return numeroDe(courriel);
+export function noEtudiantDe(identifiant: string): string {
+  return numeroDe(identifiant);
 }
 
 /** Nom ou prénom nettoyé (espaces en trop retirés); null s'il n'est pas valide. */
@@ -71,7 +71,7 @@ export interface LigneImport {
   loginGithub: string;
   groupe: string;
   /** Adresse visée : N°@cegepmontpetit.ca, ou l'alias d'un compte de test existant (absente pour un nouveau compte de test). */
-  courriel?: string;
+  identifiant?: string;
   action: ActionImport;
   /** Raison du refus (action « erreur »). */
   erreur?: string;
@@ -126,7 +126,7 @@ export function analyserTableau(
 
   const vus = new Map<string, number>();
   const parLogin = new Map<string, [string, EtudiantExistant]>();
-  for (const [courriel, e] of existants) if (e.loginGithub) parLogin.set(e.loginGithub.toLowerCase(), [courriel, e]);
+  for (const [identifiant, e] of existants) if (e.loginGithub) parLogin.set(e.loginGithub.toLowerCase(), [identifiant, e]);
   const lignes: LigneImport[] = [];
   tableau.forEach((brute, i) => {
     const c = brute.map((x) => String(x ?? "").trim());
@@ -159,9 +159,9 @@ export function analyserTableau(
     if (ligne.erreur) ligne.action = "erreur";
     else {
       const trouve = test ? parLogin.get(ligne.loginGithub) : undefined;
-      if (!test) ligne.courriel = identifiantDe(ligne.noEtudiant);
-      else if (trouve) ligne.courriel = trouve[0];
-      const avant = ligne.courriel ? existants.get(ligne.courriel) : undefined;
+      if (!test) ligne.identifiant = identifiantDe(ligne.noEtudiant);
+      else if (trouve) ligne.identifiant = trouve[0];
+      const avant = ligne.identifiant ? existants.get(ligne.identifiant) : undefined;
       // Étudiant réel : on garde le nom GitHub qu'il a déjà (les règles refusent de l'effacer ou de le changer).
       if (!test && avant?.loginGithub) ligne.loginGithub = avant.loginGithub;
       if (avant && avant.groupe !== ligne.groupe) {

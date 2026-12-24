@@ -24,7 +24,7 @@ export function EtiquetteNature({ nature }: { nature: ContenuEvaluation["nature"
 }
 
 export default function OngletSeance(props: PropsOnglet & { enClasse: boolean; hote: string }): JSX.Element {
-  const { services, courriel, enClasse, hote } = props;
+  const { services, identifiant, enClasse, hote } = props;
   const [sessions, setSessions] = useState<Session[] | undefined>(undefined);
   useEffect(() => (enClasse ? services.ecouterSessions(setSessions, () => setSessions([])) : undefined), [services, enClasse]);
 
@@ -44,7 +44,7 @@ export default function OngletSeance(props: PropsOnglet & { enClasse: boolean; h
     );
   }
   if (sessions === undefined) return <p>Chargement…</p>;
-  const session = sessions.find((s) => s.par === courriel);
+  const session = sessions.find((s) => s.par === identifiant);
   if (session) return <SeanceEnCours {...props} session={session} />;
   return <Lancement {...props} autres={sessions} />;
 }
@@ -52,7 +52,7 @@ export default function OngletSeance(props: PropsOnglet & { enClasse: boolean; h
 /** « groupe 1010 », « groupes 1010 et 1020 » ou « rattrapage ». */
 const libelleGroupes = (g: string[]) => (g.length ? `groupe${g.length > 1 ? "s" : ""} ${new Intl.ListFormat("fr-CA").format(g)}` : "rattrapage");
 
-function Lancement({ services, courriel, groupes: mesGroupes, admin, hote, cle, regenererCle, autres }: PropsOnglet & { hote: string; autres: Session[] }): JSX.Element {
+function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cle, regenererCle, autres }: PropsOnglet & { hote: string; autres: Session[] }): JSX.Element {
   // Un seul groupe : déjà choisi. Sinon, un choix est demandé (jamais tous les groupes par oubli).
   const [groupesVises, setGroupesVises] = useState<string[]>(mesGroupes.length === 1 ? mesGroupes : []);
   const [rattrapage, setRattrapage] = useState(false);
@@ -71,10 +71,10 @@ function Lancement({ services, courriel, groupes: mesGroupes, admin, hote, cle, 
         const ordre = { controle: 0, intra: 1, final: 2 } as const;
         l.sort((a, b) => ordre[a.contenu.categorie] - ordre[b.contenu.categorie] || a.id.localeCompare(b.id, "fr", { numeric: true }));
         setListe(l);
-        setComptes(await services.compterSoumissions(courriel, l.map((x) => x.id)));
+        setComptes(await services.compterSoumissions(identifiant, l.map((x) => x.id)));
       })
       .catch((e) => setErreur(e instanceof Error ? e.message : String(e)));
-  }, [services, courriel]);
+  }, [services, identifiant]);
 
   const choisie = liste?.find((x) => x.id === choix);
   const lancer = async () => {
@@ -82,7 +82,7 @@ function Lancement({ services, courriel, groupes: mesGroupes, admin, hote, cle, 
     setEnCours(true);
     setErreur(null);
     try {
-      await services.lancerSeance(courriel, choix, rattrapage ? [] : groupesVises, hote);
+      await services.lancerSeance(identifiant, choix, rattrapage ? [] : groupesVises, hote);
     } catch (e) {
       setErreur(services.estRefus(e) ? "Lancement refusé : tu as peut-être déjà une séance en cours, ou un groupe choisi n'est plus dans ta liste." : e instanceof Error ? e.message : String(e));
       setEnCours(false);
@@ -265,7 +265,7 @@ function Lancement({ services, courriel, groupes: mesGroupes, admin, hote, cle, 
 
 type Filtre = "toutes" | "en-cours" | "attente-code" | "soumis" | "exclues";
 
-function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session: Session }): JSX.Element {
+function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { session: Session }): JSX.Element {
   const [code, setCode] = useState<string | null>(null);
   // Rattrapage : aucun groupe n'est redirigé, l'adresse mène donc directement à la page d'évaluation.
   const pageEval = useBaseUrl("/evaluation");
@@ -285,19 +285,19 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
     void services.lireCode(session.par).then(setCode);
     void services.lireContenu(session.evaluation).then(setContenu);
     const a = services.ecouterMachines(session.id, setMachines, (e) => setErreur(String(e)));
-    const b = services.ecouterSoumissionsSeance(courriel, session.id, setSoumissions);
+    const b = services.ecouterSoumissionsSeance(identifiant, session.id, setSoumissions);
     const t = window.setInterval(() => setMaintenant(Date.now()), 30_000);
     return () => {
       a();
       b();
       window.clearInterval(t);
     };
-  }, [services, session.id, session.par, session.evaluation, courriel]);
+  }, [services, session.id, session.par, session.evaluation, identifiant]);
 
   // Rend de nouveau l'écran quand les noms sont déchiffrés.
   useVersionIdentites();
   const nomsDemandes = useRef(new Set<string>());
-  const courriels = useMemo(() => [...new Set(machines.map((m) => m.courriel))].sort().join(","), [machines]);
+  const courriels = useMemo(() => [...new Set(machines.map((m) => m.identifiant))].sort().join(","), [machines]);
   useEffect(() => {
     // Seulement les noms pas encore demandés : la liste change à chaque nouvelle machine.
     const nouveaux = courriels.split(",").filter((c) => c && !nomsDemandes.current.has(c));
@@ -309,12 +309,12 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
     });
   }, [services, courriels]);
 
-  const soumisPar = new Set(soumissions.map((s) => s.courriel));
-  const etatDe = (m: Machine): Filtre => (m.exclue ? "exclues" : soumisPar.has(m.courriel) || m.etat === "soumis" ? "soumis" : m.etat === "en-cours" ? "en-cours" : "attente-code");
+  const soumisPar = new Set(soumissions.map((s) => s.identifiant));
+  const etatDe = (m: Machine): Filtre => (m.exclue ? "exclues" : soumisPar.has(m.identifiant) || m.etat === "soumis" ? "soumis" : m.etat === "en-cours" ? "en-cours" : "attente-code");
   const compte = (f: Filtre) => machines.filter((m) => etatDe(m) === f).length;
   const visibles = machines
     .filter((m) => filtre === "toutes" || etatDe(m) === filtre)
-    .sort((a, b) => matriculeDe(a.courriel).localeCompare(matriculeDe(b.courriel)));
+    .sort((a, b) => matriculeDe(a.identifiant).localeCompare(matriculeDe(b.identifiant)));
   const nomDe = (c: string) => {
     const i = identiteDe(c) ?? identites.get(c);
     return i?.nom ? `${i.nom}, ${i.prenom ?? ""}` : "—";
@@ -424,9 +424,9 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
                 const inactive = e === "en-cours" && maintenant - m.vuLe > INACTIVE_APRES;
                 return (
                   <tr key={m.id}>
-                    <td className={styles.mono}>{matriculeDe(m.courriel)}</td>
-                    <td>{nomDe(m.courriel)}</td>
-                    <td>{identites.get(m.courriel)?.groupe ?? ""}</td>
+                    <td className={styles.mono}>{matriculeDe(m.identifiant)}</td>
+                    <td>{nomDe(m.identifiant)}</td>
+                    <td>{identites.get(m.identifiant)?.groupe ?? ""}</td>
                     <td>
                       <EtatMachine etat={e} />
                     </td>
@@ -476,7 +476,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
           <div role="dialog" aria-modal="true" aria-labelledby="quitter-titre" className={clsx(styles.modal, styles.modalEtroit)}>
             <h2 id="quitter-titre" className={styles.titreModalEtroit}>Faire quitter cette machine du mode évaluation ?</h2>
             <p>
-              Machine de <strong>{nomDe(aQuitter.courriel)}</strong> ({matriculeDe(aQuitter.courriel)}). Elle revient au cours et{" "}
+              Machine de <strong>{nomDe(aQuitter.identifiant)}</strong> ({matriculeDe(aQuitter.identifiant)}). Elle revient au cours et{" "}
               <strong>ne sera plus redirigée</strong> vers l'évaluation pendant cette séance, même avec le code.
             </p>
             <p className={styles.discret}>Utile pour une machine qui ne passe pas l'évaluation : poste de démonstration, étudiant·e d'un autre cours, machine en panne. Tu peux la réintégrer depuis la liste.</p>

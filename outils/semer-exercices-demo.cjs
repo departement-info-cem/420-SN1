@@ -2,13 +2,15 @@
 /**
  * Données de DÉMONSTRATION pour voir les écrans des exercices (état, notions, comparaison, suivi enseignant).
  *
- *   node outils/semer-exercices-demo.cjs <courriel>             écrit les documents de démonstration
- *   node outils/semer-exercices-demo.cjs <courriel> --effacer   supprime ceux qui portent la marque demo: true
- *   node outils/semer-exercices-demo.cjs <courriel> --simuler   affiche ce qui serait écrit, sans rien écrire
+ * <identifiant> : courriel d'un·e enseignant·e, pseudonyme « e-… » ou alias « zz-test-… » (champ « identifiant »).
+ *
+ *   node outils/semer-exercices-demo.cjs <identifiant>             écrit les documents de démonstration
+ *   node outils/semer-exercices-demo.cjs <identifiant> --effacer   supprime ceux qui portent la marque demo: true
+ *   node outils/semer-exercices-demo.cjs <identifiant> --simuler   affiche ce qui serait écrit, sans rien écrire
  *
  * Écrit dans progression/{uid}/exercices/{id} (l'état normalement écrit par le serveur) avec le SDK Admin :
  * il faut donc des identifiants administrateur (voir le bas de ce fichier). Chaque document porte demo: true.
- * L'uid est retrouvé à partir du courriel (profils, progression, puis Firebase Auth) : la personne doit s'être
+ * L'uid est retrouvé à partir de l'identifiant (profils, progression, puis Firebase Auth) : la personne doit s'être
  * connectée au site au moins une fois. Les exercices et leurs notions viennent des vraies pages du cours.
  */
 const fs = require("fs");
@@ -17,9 +19,9 @@ const path = require("path");
 const racine = path.join(__dirname, "..");
 const { extraireExercices } = require(path.join(racine, "web/plugins/exercices/extraire.js"));
 
-const [courriel, ...options] = process.argv.slice(2);
-if (!courriel || !courriel.includes("@")) {
-  console.error("Usage : node outils/semer-exercices-demo.cjs <courriel> [--effacer | --simuler]");
+const [identifiant, ...options] = process.argv.slice(2);
+if (!identifiant || identifiant.startsWith("--")) {
+  console.error("Usage : node outils/semer-exercices-demo.cjs <identifiant> [--effacer | --simuler]");
   process.exit(1);
 }
 const effacer = options.includes("--effacer");
@@ -128,14 +130,14 @@ async function main() {
 
   let uid = null;
   for (const collection of ["profils", "progression"]) {
-    const snap = await db.collection(collection).where("courriel", "==", courriel).limit(1).get();
+    const snap = await db.collection(collection).where("identifiant", "==", identifiant).limit(1).get();
     if (!snap.empty) { uid = snap.docs[0].id; break; }
   }
   if (!uid) {
-    try { uid = (await getAuth().getUserByEmail(courriel)).uid; } catch { /* pas trouvé */ }
+    try { uid = (await getAuth().getUserByEmail(identifiant)).uid; } catch { /* pas trouvé */ }
   }
   if (!uid) {
-    console.error(`Aucun uid trouvé pour ${courriel} : la personne doit d'abord se connecter une fois au site.`);
+    console.error(`Aucun uid trouvé pour ${identifiant} : la personne doit d'abord se connecter une fois au site.`);
     process.exit(1);
   }
   console.log(`uid : ${uid}`);
@@ -152,7 +154,7 @@ async function main() {
 
   // La fiche progression/{uid} (courriel) permet aux enseignants du groupe de lire les exercices (voir firestore.rules).
   const fiche = db.collection("progression").doc(uid);
-  if (!(await fiche.get()).exists) await fiche.set({ courriel, majLe: FieldValue.serverTimestamp() });
+  if (!(await fiche.get()).exists) await fiche.set({ identifiant, majLe: FieldValue.serverTimestamp() });
   const lot = db.batch();
   for (const { id, doc } of docs) lot.set(ref.doc(id), doc);
   await lot.commit();

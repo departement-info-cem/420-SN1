@@ -16,7 +16,7 @@ export interface Identite {
 }
 
 export interface Destinataire {
-  courriel: string;
+  identifiant: string;
   /** Clé publique (JWK sérialisée) et son empreinte, telles que publiées dans evalCles. */
   jwk: string;
   empreinte: string;
@@ -52,7 +52,7 @@ export async function chiffrerIdentite(identite: Identite, destinataires: readon
   const d = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes, new TextEncoder().encode(JSON.stringify(identite)));
   const brute = await crypto.subtle.exportKey("raw", aes);
   const cles: IdentiteChiffree["cles"] = {};
-  for (const dest of destinataires) cles[dest.courriel] = await envelopper(brute, dest);
+  for (const dest of destinataires) cles[dest.identifiant] = await envelopper(brute, dest);
   return { v: 1, iv: versBase64(iv), d: versBase64(d), cles };
 }
 
@@ -86,13 +86,13 @@ export async function partagerIdentite(
   destinataires: readonly Destinataire[],
 ): Promise<IdentiteChiffree | null> {
   if (destinataires.length === 0) return null;
-  const aJour = destinataires.every((d) => env.cles[d.courriel]?.e === d.empreinte);
+  const aJour = destinataires.every((d) => env.cles[d.identifiant]?.e === d.empreinte);
   if (aJour && Object.keys(env.cles).length === destinataires.length) return null;
   const brute = await ouvrir(env, moi, clePrivee);
   if (!brute) return null;
   const cles: IdentiteChiffree["cles"] = {};
   for (const d of destinataires) {
-    cles[d.courriel] = env.cles[d.courriel]?.e === d.empreinte ? env.cles[d.courriel] : await envelopper(brute, d);
+    cles[d.identifiant] = env.cles[d.identifiant]?.e === d.empreinte ? env.cles[d.identifiant] : await envelopper(brute, d);
   }
   return { ...env, cles };
 }

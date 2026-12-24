@@ -194,7 +194,7 @@ export default function FenetreRelance({
                           {libelleEtudiant(e)}
                         </option>
                       ) : (
-                        <option key={e.courriel} disabled>
+                        <option key={e.identifiant} disabled>
                           {"\u00a0\u00a0"}
                           {libelleEtudiant(e)} (jamais connecté·e)
                         </option>

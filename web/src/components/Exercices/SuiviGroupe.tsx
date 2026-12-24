@@ -286,7 +286,7 @@ function Sommaire({
             </thead>
             <tbody>
               {lignes.map(({ etudiant, global, parRencontre }) => (
-                <tr key={etudiant.courriel}>
+                <tr key={etudiant.identifiant}>
                   <th scope="row">
                     <span className={styles.nomEtudiant}>
                       {libelleEtudiant(etudiant)}
@@ -488,7 +488,7 @@ function DetailRencontre({
             </thead>
             <tbody>
               {lignes.map(({ etudiant, cellules, comptes }, i) => (
-                <tr key={etudiant.courriel}>
+                <tr key={etudiant.identifiant}>
                   <th scope="row">
                     {libelleEtudiant(etudiant)}
                     <BadgeTest e={etudiant} />

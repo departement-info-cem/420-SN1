@@ -123,14 +123,14 @@ export default function ImportEtudiants({
         aAppliquer.slice(i, i + PARALLELE).map(async (l) => {
           const fiche = { nom: l.nom, prenom: l.prenom, groupe: l.groupe, matricule: l.noEtudiant };
           try {
-            if (l.loginGithub && !l.courriel) {
+            if (l.loginGithub && !l.identifiant) {
               // Nouveau compte de test : le serveur vérifie le compte GitHub et choisit l'alias (creerCompteTest).
               const r = await s.creerCompteTest({ login: l.loginGithub, ...fiche });
-              suivi.appliquerEtudiant({ courriel: r.courriel, groupe: l.groupe, identite: r.identite, github: r.github });
+              suivi.appliquerEtudiant({ identifiant: r.identifiant, groupe: l.groupe, identite: r.identite, github: r.github });
             } else {
-              const courriel = l.courriel!;
-              const identite = await s.enregistrerEtudiant(courriel, fiche, l.action === "modification");
-              suivi.appliquerEtudiant({ courriel, groupe: l.groupe, identite });
+              const identifiant = l.identifiant!;
+              const identite = await s.enregistrerEtudiant(identifiant, fiche, l.action === "modification");
+              suivi.appliquerEtudiant({ identifiant, groupe: l.groupe, identite });
             }
             appliquees += 1;
           } catch (erreur) {
@@ -140,7 +140,7 @@ export default function ImportEtudiants({
             refusees.push({
               ...l,
               action: "erreur",
-              erreur: l.loginGithub && !l.courriel ? `Refusé : ${s.messageFonction(erreur)}` : "Refusé : déjà inscrit dans un autre groupe, ou adresse d'un·e enseignant·e",
+              erreur: l.loginGithub && !l.identifiant ? `Refusé : ${s.messageFonction(erreur)}` : "Refusé : déjà inscrit dans un autre groupe, ou adresse d'un·e enseignant·e",
             });
           }
         }),

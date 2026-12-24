@@ -35,7 +35,7 @@ export default function OngletResultats(props: PropsOnglet): JSX.Element {
   return <ListeResultats {...props} clePrivee={cle} verrouiller={verrouiller} />;
 }
 
-function Deverrouiller({ cle, courriel, groupes }: PropsOnglet): JSX.Element {
+function Deverrouiller({ cle, identifiant, groupes }: PropsOnglet): JSX.Element {
   const [pem, setPem] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
@@ -43,7 +43,7 @@ function Deverrouiller({ cle, courriel, groupes }: PropsOnglet): JSX.Element {
     setEnCours(true);
     setErreur(null);
     try {
-      await ouvrirAvecCle(pem, courriel, groupes);
+      await ouvrirAvecCle(pem, identifiant, groupes);
       setPem("");
     } catch (e) {
       setErreur(e instanceof ErreurCle ? e.message : String(e));
@@ -76,7 +76,7 @@ function Deverrouiller({ cle, courriel, groupes }: PropsOnglet): JSX.Element {
 
 function ListeResultats({
   services,
-  courriel,
+  identifiant,
   cle: cleActuelle,
   clePrivee: cle,
   verrouiller,
@@ -98,13 +98,13 @@ function ListeResultats({
       setCopies(null);
       setErreur(null);
       try {
-        const [soumissions, cor] = await Promise.all([services.lireSoumissions(courriel, id), services.lireCorrige(id)]);
+        const [soumissions, cor] = await Promise.all([services.lireSoumissions(identifiant, id), services.lireCorrige(id)]);
         const c = cor ?? { elements: {} };
         setCorrige(c);
-        const identites = await services.lireIdentites(soumissions.map((s) => s.courriel));
+        const identites = await services.lireIdentites(soumissions.map((s) => s.identifiant));
         const lues = await Promise.all(
           soumissions.map(async (s): Promise<Copie> => {
-            const i = identites.get(s.courriel);
+            const i = identites.get(s.identifiant);
             const nom = i?.nom ? `${i.nom}, ${i.prenom ?? ""}` : "";
             try {
               const d = await dechiffrer<DonneesSoumission>(s.donnees, cle.cle);
@@ -114,13 +114,13 @@ function ListeResultats({
             }
           }),
         );
-        lues.sort((a, b) => (a.nom || a.soumission.courriel).localeCompare(b.nom || b.soumission.courriel, "fr"));
+        lues.sort((a, b) => (a.nom || a.soumission.identifiant).localeCompare(b.nom || b.soumission.identifiant, "fr"));
         setCopies(lues);
       } catch (e) {
         setErreur(e instanceof Error ? e.message : String(e));
       }
     },
-    [services, courriel, cle],
+    [services, identifiant, cle],
   );
 
   useEffect(() => {
@@ -141,16 +141,16 @@ function ListeResultats({
     if (aCorriger.length && !window.confirm(`${aCorriger.length} copie(s) ont encore des codes à écrire non corrigés : ils compteront pour 0. Exporter quand même ?`)) return;
     const lignes = [
       ["matricule", "note", "Commentaire"],
-      ...lisibles.map((c) => [matriculeDe(c.soumission.courriel), String(Math.round(c.bilan!.total * 100) / 100), detailNotes(c.bilan!)]),
+      ...lisibles.map((c) => [matriculeDe(c.soumission.identifiant), String(Math.round(c.bilan!.total * 100) / 100), detailNotes(c.bilan!)]),
     ];
     telechargerXlsx(`notes-${choisie}${groupe ? `-${groupe}` : ""}.xlsx`, choisie, lignes, [1]);
   };
 
   const enregistrerCorrection = async (copie: Copie, correction: Record<string, CorrectionElement>) => {
     if (!copie.donnees) return;
-    const maCle = await services.lireCle(courriel);
+    const maCle = await services.lireCle(identifiant);
     if (!maCle) throw new Error("Ta clé publique est introuvable.");
-    const donnees: DonneesSoumission = { ...copie.donnees, correction, corrigeLe: Date.now(), corrigePar: courriel };
+    const donnees: DonneesSoumission = { ...copie.donnees, correction, corrigeLe: Date.now(), corrigePar: identifiant };
     await services.majSoumission(copie.soumission.id, await chiffrer(donnees, maCle.jwk));
     setCopies((cs) =>
       (cs ?? []).map((c) =>
@@ -302,7 +302,7 @@ function ListeResultats({
                     };
                     return (
                       <tr key={c.soumission.id}>
-                        <td className={styles.mono}>{matriculeDe(c.soumission.courriel)}</td>
+                        <td className={styles.mono}>{matriculeDe(c.soumission.identifiant)}</td>
                         <td>{c.nom || "—"}</td>
                         <td>{c.soumission.groupe}</td>
                         <td>
@@ -412,12 +412,12 @@ function CorrectionCopie({
         <button type="button" className={styles.lienBouton} onClick={retour}>
           Résultats
         </button>{" "}
-        › {titre} › {copie.nom || matriculeDe(copie.soumission.courriel)}
+        › {titre} › {copie.nom || matriculeDe(copie.soumission.identifiant)}
       </nav>
       <div className={styles.entete}>
         <div>
           <h2 className={styles.titreSection}>
-            {copie.nom || "—"} <span className={styles.discret}>· {matriculeDe(copie.soumission.courriel)} · groupe {copie.soumission.groupe}</span>
+            {copie.nom || "—"} <span className={styles.discret}>· {matriculeDe(copie.soumission.identifiant)} · groupe {copie.soumission.groupe}</span>
           </h2>
           <p className={styles.discret}>
             Soumise le {dateHeure(d.soumisLe)}

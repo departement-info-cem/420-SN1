@@ -106,13 +106,13 @@ async function etudiantsDuDepot(depot) {
       githubId,
       login: c.login,
       uid: compte.exists ? compte.data().uid : null,
-      courriel: compte.exists ? compte.data().courriel : null,
+      identifiant: compte.exists ? compte.data().identifiant : null,
     });
   }
   // Pas de cache tant qu'un étudiant ne s'est jamais connecté : on réessaiera au prochain push.
   if (etudiants.length > 0 && etudiants.every((e) => e.uid)) {
     // Le nom d'utilisateur ne sert qu'au message (journal du correcteur) : il n'est pas enregistré.
-    const sansLogin = etudiants.map(({ githubId, uid, courriel }) => ({ githubId, uid, courriel }));
+    const sansLogin = etudiants.map(({ githubId, uid, identifiant }) => ({ githubId, uid, identifiant }));
     await ref.set({ etudiants: sansLogin, majLe: FieldValue.serverTimestamp() });
   }
   return etudiants;
@@ -133,10 +133,10 @@ async function marquerRecus(message) {
   const commitLe = message.commitLe && !Number.isNaN(Date.parse(message.commitLe)) ? Timestamp.fromDate(new Date(message.commitLe)) : null;
   let marques = 0;
   for (const e of message.etudiants) {
-    if (!e.uid || !e.courriel) continue;
+    if (!e.uid || !e.identifiant) continue;
     const [consentement, autorisation, fiche] = await Promise.all([
       db.doc(`consentements/${e.uid}`).get(),
-      db.doc(`autorisations/${e.courriel}`).get(),
+      db.doc(`autorisations/${e.identifiant}`).get(),
       db.doc(`progression/${e.uid}`).get(),
     ]);
     if (consentement.data()?.retroactionIag !== true) continue;
@@ -144,7 +144,7 @@ async function marquerRecus(message) {
     if (autorisation.data()?.role !== "etudiant" || typeof groupe !== "string") continue;
     const lot = db.batch();
     // La fiche (courriel) permet aux enseignants du groupe de lire les exercices (firestore.rules, enseigneA).
-    if (!fiche.exists) lot.set(fiche.ref, { courriel: e.courriel, majLe: FieldValue.serverTimestamp() });
+    if (!fiche.exists) lot.set(fiche.ref, { identifiant: e.identifiant, majLe: FieldValue.serverTimestamp() });
     for (const x of exercices) {
       lot.set(
         db.doc(`progression/${e.uid}/exercices/${x.id}`),

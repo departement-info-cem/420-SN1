@@ -4,15 +4,15 @@
  */
 export const matricules = new Map<string, string>();
 
-const PSEUDONYME = /^e-[0-9a-f]{32}@/;
+const PSEUDONYME = /^e-[0-9a-f]{32}$/;
 
 /** Affiché à la place de toute valeur chiffrée tant que la clé n'est pas saisie. */
 export const CHIFFRE = "🔒 chiffré";
 
-export const estPseudonyme = (courriel: string): boolean => PSEUDONYME.test(courriel);
+export const estPseudonyme = (identifiant: string): boolean => PSEUDONYME.test(identifiant);
 
 /** Sans la clé : « 🔒 chiffré ». Pour toute autre adresse que les pseudonymes : la partie avant « @ ». */
-export function numeroDe(courriel: string): string {
-  if (!PSEUDONYME.test(courriel)) return courriel.split("@")[0];
-  return matricules.get(courriel) || CHIFFRE;
+export function numeroDe(identifiant: string): string {
+  if (!PSEUDONYME.test(identifiant)) return identifiant.split("@")[0];
+  return matricules.get(identifiant) || CHIFFRE;
 }

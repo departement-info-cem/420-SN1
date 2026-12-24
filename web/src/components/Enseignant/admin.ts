@@ -25,9 +25,9 @@ export function estEchu(finSession: number, maintenant: number): boolean {
 }
 
 /** « Kevin Leduc » → « K. Leduc » (colonne « Enseignant » de l'écran 19). */
-export function initiale(nomComplet: string | undefined, courriel: string): string {
+export function initiale(nomComplet: string | undefined, identifiant: string): string {
   const n = (nomComplet ?? "").trim();
-  if (!n) return courriel.split("@")[0];
+  if (!n) return identifiant.split("@")[0];
   const [prenom, ...reste] = n.split(/\s+/);
   return reste.length ? `${prenom[0]}. ${reste.join(" ")}` : prenom;
 }

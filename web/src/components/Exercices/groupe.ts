@@ -17,7 +17,7 @@ import {
 import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
 
 export interface EtudiantSuivi {
-  courriel: string;
+  identifiant: string;
   groupe?: string;
   uid?: string;
   surnom?: string;
@@ -43,19 +43,19 @@ export function iagEtudiant(e: Pick<EtudiantSuivi, "iag">): boolean {
 }
 
 /** Compte de test (faux étudiant) : son adresse est un alias zz-test-… (functions/enseignants.js, creerCompteTest). */
-export function estCompteTest(e: Pick<EtudiantSuivi, "courriel">): boolean {
-  return e.courriel.startsWith("zz-test-");
+export function estCompteTest(e: Pick<EtudiantSuivi, "identifiant">): boolean {
+  return e.identifiant.startsWith("zz-test-");
 }
 
 /** Identifiant affiché à l'enseignant : le N° étudiant (clé saisie), sinon le début du pseudonyme. */
-export function identifiant(courriel: string): string {
-  return numeroDe(courriel);
+export function numeroAffiche(identifiant: string): string {
+  return numeroDe(identifiant);
 }
 
 /** « Nom, Prénom » s'ils sont connus (écrans 10 et 11); sinon « surnom · numéro », ou le numéro seul. */
-export function libelleEtudiant(e: Pick<EtudiantSuivi, "courriel" | "surnom" | "nom" | "prenom">): string {
+export function libelleEtudiant(e: Pick<EtudiantSuivi, "identifiant" | "surnom" | "nom" | "prenom">): string {
   if (e.nom && e.prenom) return `${e.nom}, ${e.prenom}`;
-  return e.surnom ? `${e.surnom} · ${identifiant(e.courriel)}` : identifiant(e.courriel);
+  return e.surnom ? `${e.surnom} · ${numeroAffiche(e.identifiant)}` : numeroAffiche(e.identifiant);
 }
 
 /** « org/exercices-camb-dev » → « exercices-camb-dev ». */
@@ -77,7 +77,7 @@ function sansAccents(texte: string): string {
 export function correspond(e: EtudiantSuivi, recherche: string): boolean {
   const r = sansAccents(recherche.trim());
   if (!r) return true;
-  return [e.nom, e.prenom, e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : undefined, e.surnom, numeroDe(e.courriel), e.courriel, e.depot, e.loginGithub].some(
+  return [e.nom, e.prenom, e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : undefined, e.surnom, numeroDe(e.identifiant), e.identifiant, e.depot, e.loginGithub].some(
     (t) => t && sansAccents(t).includes(r),
   );
 }

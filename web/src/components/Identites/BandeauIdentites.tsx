@@ -10,12 +10,12 @@ import styles from "./Identites.module.css";
  * Elle reste en mémoire (jamais enregistrée) : nouvel onglet ou rechargement, il faut la coller de nouveau.
  */
 export default function BandeauIdentites(): JSX.Element | null {
-  const { courriel, groupes, role } = useCompte();
+  const { identifiant, groupes, role } = useCompte();
   const cle = useCleDeverrouillee();
   const [pem, setPem] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
-  if (role !== "enseignant" || !courriel) return null;
+  if (role !== "enseignant" || !identifiant) return null;
 
   if (cle) {
     return (
@@ -32,7 +32,7 @@ export default function BandeauIdentites(): JSX.Element | null {
     setEnCours(true);
     setErreur(null);
     try {
-      await ouvrirAvecCle(pem, courriel, groupes ?? []);
+      await ouvrirAvecCle(pem, identifiant, groupes ?? []);
       setPem("");
     } catch (e) {
       setErreur(e instanceof Error ? e.message : String(e));

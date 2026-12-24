@@ -103,15 +103,15 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
           (a, b) =>
             (a.nom ?? "\uffff").localeCompare(b.nom ?? "\uffff", "fr") ||
             (a.prenom ?? "").localeCompare(b.prenom ?? "", "fr") ||
-            a.courriel.localeCompare(b.courriel),
+            a.identifiant.localeCompare(b.identifiant),
         ),
     [tous, filtre, recherche],
   );
-  const existants = useMemo(() => new Set(tous.map((e) => e.courriel)), [tous]);
+  const existants = useMemo(() => new Set(tous.map((e) => e.identifiant)), [tous]);
   const fiches = useMemo(
     () =>
       new Map<string, EtudiantExistant>(
-        tous.map((e) => [e.courriel, { nom: e.nom, prenom: e.prenom, groupe: e.groupe ?? "", ...(e.loginGithub ? { loginGithub: e.loginGithub } : {}) }]),
+        tous.map((e) => [e.identifiant, { nom: e.nom, prenom: e.prenom, groupe: e.groupe ?? "", ...(e.loginGithub ? { loginGithub: e.loginGithub } : {}) }]),
       ),
     [tous],
   );
@@ -133,7 +133,7 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
           .map((e) => ({
             nom: e.nom ?? "",
             prenom: e.prenom ?? "",
-            noEtudiant: estCompteTest(e) ? "" : noEtudiantDe(e.courriel),
+            noEtudiant: estCompteTest(e) ? "" : noEtudiantDe(e.identifiant),
             // Étudiant réel : nom GitHub à titre d'information (copié à sa connexion, ignoré à la réimportation).
             loginGithub: e.loginGithub ?? "",
             groupe: e.groupe ?? "",
@@ -217,13 +217,13 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
             </thead>
             <tbody>
               {affiches.map((e) => (
-                <tr key={e.courriel} className={clsx(panneau && "etudiant" in panneau && panneau.etudiant.courriel === e.courriel && styles.ligneChoisie)}>
+                <tr key={e.identifiant} className={clsx(panneau && "etudiant" in panneau && panneau.etudiant.identifiant === e.identifiant && styles.ligneChoisie)}>
                   <th scope="row">
                     {e.nom ?? (e.identite ? <Chiffre /> : <span className={styles.aCompleter}>à compléter</span>)}
                     {estCompteTest(e) && <span className={styles.badgeTest}>Test</span>}
                   </th>
                   <td>{e.prenom ?? (e.identite ? <Chiffre /> : "")}</td>
-                  <td className={styles.numero}>{estCompteTest(e) ? <span className={styles.vide} title="Un compte de test n'a pas de N° étudiant">—</span> : noEtudiantDe(e.courriel)}</td>
+                  <td className={styles.numero}>{estCompteTest(e) ? <span className={styles.vide} title="Un compte de test n'a pas de N° étudiant">—</span> : noEtudiantDe(e.identifiant)}</td>
                   <td>
                     {e.loginGithub ? (
                       <span className={styles.loginGithub}>{e.loginGithub}</span>
@@ -339,7 +339,7 @@ function PanneauFiche({
   const [fiche, setFiche] = useState({
     nom: etudiant?.nom ?? "",
     prenom: etudiant?.prenom ?? "",
-    noEtudiant: etudiant && !compteTestExistant ? noEtudiantDe(etudiant.courriel) : "",
+    noEtudiant: etudiant && !compteTestExistant ? noEtudiantDe(etudiant.identifiant) : "",
     loginGithub: etudiant?.loginGithub ?? "",
     groupe: etudiant?.groupe ?? groupeParDefaut ?? groupes[0],
   });
@@ -407,21 +407,21 @@ function PanneauFiche({
       if (test && !modification) {
         // Nouveau compte de test : le serveur vérifie le compte GitHub et choisit l'alias.
         const r = await s.creerCompteTest({ login: fiche.loginGithub.trim(), ...propre });
-        suivi.appliquerEtudiant({ courriel: r.courriel, groupe: propre.groupe, identite: r.identite, github: r.github });
-        annoncer(`Compte de test ${propre.prenom} ${propre.nom} créé (${r.courriel}).`);
+        suivi.appliquerEtudiant({ identifiant: r.identifiant, groupe: propre.groupe, identite: r.identite, github: r.github });
+        annoncer(`Compte de test ${propre.prenom} ${propre.nom} créé (${r.identifiant}).`);
         fermer();
         return;
       }
       const adresse = courrielDe(fiche.noEtudiant);
       // L'adresse du Cégep n'est jamais enregistrée : la base ne connaît que son pseudonyme.
-      const courriel = modification ? etudiant!.courriel : (await s.pseudonymes([adresse]))[adresse];
+      const identifiant = modification ? etudiant!.identifiant : (await s.pseudonymes([adresse]))[adresse];
       if (!modification) {
-        if (existants.has(courriel)) {
+        if (existants.has(identifiant)) {
           setErreurs({ noEtudiant: "Cet étudiant est déjà dans la liste : utilise « Modifier »." });
           return;
         }
         // Inscrit ailleurs (autre groupe, enseignant·e) : refusé avant d'essayer d'écrire.
-        const ailleurs = await s.lireAutorisationDirecte(courriel);
+        const ailleurs = await s.lireAutorisationDirecte(identifiant);
         if (ailleurs) {
           setErreurs({
             noEtudiant:
@@ -432,8 +432,8 @@ function PanneauFiche({
           return;
         }
       }
-      const identite = await s.enregistrerEtudiant(courriel, { ...propre, matricule: compteTestExistant ? "" : fiche.noEtudiant.trim() }, modification);
-      suivi.appliquerEtudiant({ courriel, groupe: propre.groupe, identite, ...(etudiant?.github ? { github: etudiant.github } : {}) });
+      const identite = await s.enregistrerEtudiant(identifiant, { ...propre, matricule: compteTestExistant ? "" : fiche.noEtudiant.trim() }, modification);
+      suivi.appliquerEtudiant({ identifiant, groupe: propre.groupe, identite, ...(etudiant?.github ? { github: etudiant.github } : {}) });
       annoncer(modification ? `${propre.prenom} ${propre.nom} : modifications enregistrées.` : `${propre.prenom} ${propre.nom} ajouté·e au groupe ${propre.groupe}.`);
       fermer();
     } catch (erreur) {
@@ -449,9 +449,9 @@ function PanneauFiche({
     const s = await chargerServices();
     setEnvoi(true);
     try {
-      await s.supprimerEtudiant(etudiant.courriel);
-      suivi.oublierEtudiant(etudiant.courriel);
-      annoncer(`${[etudiant.prenom, etudiant.nom].filter(Boolean).join(" ") || noEtudiantDe(etudiant.courriel)} : étudiant·e supprimé·e.`);
+      await s.supprimerEtudiant(etudiant.identifiant);
+      suivi.oublierEtudiant(etudiant.identifiant);
+      annoncer(`${[etudiant.prenom, etudiant.nom].filter(Boolean).join(" ") || noEtudiantDe(etudiant.identifiant)} : étudiant·e supprimé·e.`);
       fermer();
     } catch (erreur) {
       setMessage(signalerErreur("etudiants.supprimer", erreur, { annonce: false }));
@@ -573,7 +573,7 @@ function PanneauFiche({
         <label>
           <span>{test ? "Identifiant sur le site (adresse fictive)" : "Courriel du Cégep"} · non modifiable</span>
           <input
-            value={test ? (modification ? etudiant!.courriel : "(attribuée à la création)") : NO_COURRIEL(fiche.noEtudiant)}
+            value={test ? (modification ? etudiant!.identifiant : "(attribuée à la création)") : NO_COURRIEL(fiche.noEtudiant)}
             readOnly
             className={styles.verrouille}
           />
@@ -597,7 +597,7 @@ function PanneauFiche({
               </div>
               {confirmerRetrait ? (
                 <div>
-                  Supprimer définitivement <strong>{[etudiant?.prenom, etudiant?.nom].filter(Boolean).join(" ") || noEtudiantDe(etudiant!.courriel)}</strong> et
+                  Supprimer définitivement <strong>{[etudiant?.prenom, etudiant?.nom].filter(Boolean).join(" ") || noEtudiantDe(etudiant!.identifiant)}</strong> et
                   toutes ses données? Cette action ne peut pas être annulée.
                 </div>
               ) : (
@@ -660,7 +660,7 @@ function PanneauConsentements({ etudiant, fermer }: { etudiant: EtudiantSuivi; f
     void (async () => {
       const s = await chargerServices();
       try {
-        const d = await s.lireConsentementsEtudiant(etudiant.uid!, etudiant.courriel);
+        const d = await s.lireConsentementsEtudiant(etudiant.uid!, etudiant.identifiant);
         if (actif) setDonnees(d);
       } catch (e) {
         const message = signalerErreur("etudiants.consentements", e, { annonce: false });
@@ -670,10 +670,10 @@ function PanneauConsentements({ etudiant, fermer }: { etudiant: EtudiantSuivi; f
     return () => {
       actif = false;
     };
-  }, [etudiant.uid, etudiant.courriel]);
+  }, [etudiant.uid, etudiant.identifiant]);
 
   // Sans nom ni prénom, le N° n'est affiché qu'une fois.
-  const identite = [etudiant.nom && etudiant.prenom ? `${etudiant.nom}, ${etudiant.prenom}` : null, noEtudiantDe(etudiant.courriel), `groupe ${etudiant.groupe}`]
+  const identite = [etudiant.nom && etudiant.prenom ? `${etudiant.nom}, ${etudiant.prenom}` : null, noEtudiantDe(etudiant.identifiant), `groupe ${etudiant.groupe}`]
     .filter(Boolean)
     .join(" · ");
   // Une décision prise avant la mise en place de l'historique n'a pas de ligne : on la montre à partir de l'état actuel.

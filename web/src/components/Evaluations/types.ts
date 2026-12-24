@@ -130,7 +130,7 @@ export type EtatMachine = "attente-code" | "en-cours" | "soumis";
 export interface Machine {
   id: string;
   session: string;
-  courriel: string;
+  identifiant: string;
   etat: EtatMachine;
   repondus: number;
   total: number;
@@ -185,7 +185,7 @@ export interface Soumission {
   evaluation: string;
   session: string;
   uid: string;
-  courriel: string;
+  identifiant: string;
   groupe: string;
   par: string;
   donnees: string;
@@ -197,8 +197,8 @@ export interface Soumission {
 export const ID_EVALUATION = /^[a-z0-9-]{1,40}$/;
 
 /** N° étudiant (identités déchiffrées avec la clé de l'enseignant·e), sinon le début du pseudonyme. */
-export function matriculeDe(courriel: string): string {
-  return numeroDe(courriel);
+export function matriculeDe(identifiant: string): string {
+  return numeroDe(identifiant);
 }
 
 /** Un élément a-t-il une réponse ? (progression, éléments sans réponse avant la soumission) */

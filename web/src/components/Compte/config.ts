@@ -38,7 +38,7 @@ export interface Autorisation {
 
 /** Document profils/{uid} : géré par l'étudiant. */
 export interface Profil {
-  courriel: string;
+  identifiant: string;
   surnom: string;
   /** Image 256 × 256 encodée en data URL (WebP ou JPEG), ou null pour l'avatar généré. */
   avatar: string | null;

@@ -42,14 +42,14 @@ const env = await initializeTestEnvironment({
   firestore: { rules: readFileSync(process.env.REGLES ?? join(ici, "..", "firestore.rules"), "utf8"), host: "127.0.0.1", port: Number(process.env.PORT_FIRESTORE ?? 8080) },
 });
 
-const etudiantA = { uid: "uid-etudiant-a", courriel: "e-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@cegepmontpetit.ca" }; // groupe 1010
-const etudiantB = { uid: "uid-etudiant-b", courriel: "e-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb@cegepmontpetit.ca" }; // groupe 1010
-const etudiantC = { uid: "uid-etudiant-c", courriel: "e-cccccccccccccccccccccccccccccccc@cegepmontpetit.ca" }; // groupe 2020
-const etudiantRetire = { uid: "uid-etudiant-x", courriel: "e-ffffffffffffffffffffffffffffffff@cegepmontpetit.ca" }; // absent de la liste
-const profLanceur = { uid: "uid-prof-1010", courriel: "prof.1010@cegepmontpetit.ca" }; // groupes [1010], lance la séance
-const profAutre = { uid: "uid-prof-2020", courriel: "prof.2020@cegepmontpetit.ca" }; // groupes [2020]
-const profSansCle = { uid: "uid-prof-3030", courriel: "prof.3030@cegepmontpetit.ca" }; // groupes [3030], pas de clé
-const admin = { uid: "uid-admin", courriel: "admin.sn1@cegepmontpetit.ca" }; // administrateur, groupes []
+const etudiantA = { uid: "uid-etudiant-a", identifiant: "e-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }; // groupe 1010
+const etudiantB = { uid: "uid-etudiant-b", identifiant: "e-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }; // groupe 1010
+const etudiantC = { uid: "uid-etudiant-c", identifiant: "e-cccccccccccccccccccccccccccccccc" }; // groupe 2020
+const etudiantRetire = { uid: "uid-etudiant-x", identifiant: "e-ffffffffffffffffffffffffffffffff" }; // absent de la liste
+const profLanceur = { uid: "uid-prof-1010", identifiant: "prof.1010@cegepmontpetit.ca" }; // groupes [1010], lance la séance
+const profAutre = { uid: "uid-prof-2020", identifiant: "prof.2020@cegepmontpetit.ca" }; // groupes [2020]
+const profSansCle = { uid: "uid-prof-3030", identifiant: "prof.3030@cegepmontpetit.ca" }; // groupes [3030], pas de clé
+const admin = { uid: "uid-admin", identifiant: "admin.sn1@cegepmontpetit.ca" }; // administrateur, groupes []
 
 const SESSION = "Sess1234abcd";
 const CODE = "K7P4Q";
@@ -68,7 +68,7 @@ const contenuValide = (p, changements = {}) => ({
   revelerReponses: true,
   elements: [{ id: "q1", type: "question", points: 1, enonce: "Qu'affiche ce code ?", code: "print(1)" }],
   majLe: serverTimestamp(),
-  majPar: p.courriel,
+  majPar: p.identifiant,
   ...changements,
 });
 
@@ -77,7 +77,7 @@ async function initialiser({ session = "active", participantA = true, soumission
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     const t = Timestamp.now();
-    const autoriser = (p, d) => setDoc(doc(db, "autorisations", p.courriel), { ...d, ajouteLe: t });
+    const autoriser = (p, d) => setDoc(doc(db, "autorisations", p.identifiant), { ...d, ajouteLe: t });
     await autoriser(etudiantA, { role: "etudiant", groupe: "1010" });
     await autoriser(etudiantB, { role: "etudiant", groupe: "1010" });
     await autoriser(etudiantC, { role: "etudiant", groupe: "2020" });
@@ -85,25 +85,25 @@ async function initialiser({ session = "active", participantA = true, soumission
     await autoriser(profAutre, { role: "enseignant", groupes: ["2020"] });
     await autoriser(profSansCle, { role: "enseignant", groupes: ["3030"] });
     await autoriser(admin, { role: "enseignant", groupes: [], admin: true });
-    await setDoc(doc(db, "evalCles", profLanceur.courriel), { jwk: "{}", empreinte: EMPREINTE, creeLe: t });
-    await setDoc(doc(db, "evalCles", profAutre.courriel), { jwk: "{}", empreinte: EMPREINTE, creeLe: t });
+    await setDoc(doc(db, "evalCles", profLanceur.identifiant), { jwk: "{}", empreinte: EMPREINTE, creeLe: t });
+    await setDoc(doc(db, "evalCles", profAutre.identifiant), { jwk: "{}", empreinte: EMPREINTE, creeLe: t });
     for (const id of ["r04", "r05"]) {
       await setDoc(doc(db, "evalContenus", id), { ...contenuValide(profLanceur), revelerReponses: reveler, majLe: t });
       await setDoc(doc(db, "evalCorriges", id), { elements: { q1: { reponse: "1", explication: "…" } }, majLe: t });
     }
     if (session) {
-      await setDoc(doc(db, "evalSession", profLanceur.courriel), { id: SESSION, evaluation: "r04", par: profLanceur.courriel, groupes: ["1010"], hote: "10.0.12.5", statut: session, lanceLe: t });
-      await setDoc(doc(db, "evalCodes", profLanceur.courriel), { code: CODE, session: SESSION });
+      await setDoc(doc(db, "evalSession", profLanceur.identifiant), { id: SESSION, evaluation: "r04", par: profLanceur.identifiant, groupes: ["1010"], hote: "10.0.12.5", statut: session, lanceLe: t });
+      await setDoc(doc(db, "evalCodes", profLanceur.identifiant), { code: CODE, session: SESSION });
       // Deuxième séance au même moment : autre enseignant·e, autre évaluation, autre code.
-      await setDoc(doc(db, "evalSession", profAutre.courriel), { id: SESSION_2, evaluation: "r05", par: profAutre.courriel, groupes: ["2020"], hote: "10.0.12.6", statut: "active", lanceLe: t });
-      await setDoc(doc(db, "evalCodes", profAutre.courriel), { code: CODE_2, session: SESSION_2 });
+      await setDoc(doc(db, "evalSession", profAutre.identifiant), { id: SESSION_2, evaluation: "r05", par: profAutre.identifiant, groupes: ["2020"], hote: "10.0.12.6", statut: "active", lanceLe: t });
+      await setDoc(doc(db, "evalCodes", profAutre.identifiant), { code: CODE_2, session: SESSION_2 });
       await setDoc(doc(db, "evalMachines", MACHINE), {
-        session: SESSION, par: profLanceur.courriel, courriel: etudiantA.courriel, etat: "en-cours", repondus: 1, total: 8, vuLe: t, exclue: false,
+        session: SESSION, par: profLanceur.identifiant, identifiant: etudiantA.identifiant, etat: "en-cours", repondus: 1, total: 8, vuLe: t, exclue: false,
       });
     }
     if (participantA) {
       await setDoc(doc(db, "evalParticipants", etudiantA.uid), {
-        session: SESSION, evaluation: "r04", par: profLanceur.courriel, courriel: etudiantA.courriel, code: CODE, machine: MACHINE, rejointLe: t,
+        session: SESSION, evaluation: "r04", par: profLanceur.identifiant, identifiant: etudiantA.identifiant, code: CODE, machine: MACHINE, rejointLe: t,
       });
     }
     if (soumissionA) {
@@ -112,22 +112,22 @@ async function initialiser({ session = "active", participantA = true, soumission
   });
 }
 
-const db = (p) => env.authenticatedContext(p.uid, { courriel: p.courriel }).firestore();
+const db = (p) => env.authenticatedContext(p.uid, { identifiant: p.identifiant }).firestore();
 const heureClient = () => Timestamp.fromMillis(Date.now() - 60_000);
 
 const participant = (p, changements = {}) => ({
-  session: SESSION, evaluation: "r04", par: profLanceur.courriel, courriel: p.courriel, code: CODE, machine: MACHINE, rejointLe: serverTimestamp(), ...changements,
+  session: SESSION, evaluation: "r04", par: profLanceur.identifiant, identifiant: p.identifiant, code: CODE, machine: MACHINE, rejointLe: serverTimestamp(), ...changements,
 });
 const machine = (p, changements = {}) => ({
-  session: SESSION, par: profLanceur.courriel, courriel: p.courriel, etat: "attente-code", repondus: 0, total: 8, vuLe: serverTimestamp(), exclue: false, ...changements,
+  session: SESSION, par: profLanceur.identifiant, identifiant: p.identifiant, etat: "attente-code", repondus: 0, total: 8, vuLe: serverTimestamp(), exclue: false, ...changements,
 });
 const soumission = (p, changements = {}) => ({
   evaluation: "r04",
   session: SESSION,
   uid: p.uid,
-  courriel: p.courriel,
+  identifiant: p.identifiant,
   groupe: p === etudiantC ? "2020" : "1010",
-  par: profLanceur.courriel,
+  par: profLanceur.identifiant,
   version: 1,
   donnees: "Y2hpZmZyw6k=",
   soumisLe: serverTimestamp(),
@@ -157,13 +157,13 @@ const groupe = (titre, intention) => console.log(`\n${titre} — ${intention}`);
 // ── Clés publiques ─────────────────────────────────────────────────────────────
 groupe("evalCles", "lues par toute personne autorisée, écrites par leur enseignant·e seulement");
 const cle = (changements = {}) => ({ jwk: '{"kty":"RSA"}', empreinte: EMPREINTE, creeLe: serverTimestamp(), ...changements });
-await cas("un·e étudiant·e lit la clé publique de l'enseignant·e", PERMIS, () => getDoc(doc(db(etudiantA), "evalCles", profLanceur.courriel)));
-await cas("une personne retirée de la liste lit la clé", REFUSE, () => getDoc(doc(db(etudiantRetire), "evalCles", profLanceur.courriel)));
-await cas("l'enseignant·e publie sa clé", PERMIS, () => setDoc(doc(db(profSansCle), "evalCles", profSansCle.courriel), cle()));
-await cas("l'enseignant·e publie une clé au nom d'un·e collègue", REFUSE, () => setDoc(doc(db(profSansCle), "evalCles", profAutre.courriel), cle()));
-await cas("un·e étudiant·e publie une clé à son nom", REFUSE, () => setDoc(doc(db(etudiantA), "evalCles", etudiantA.courriel), cle()));
-await cas("empreinte mal formée", REFUSE, () => setDoc(doc(db(profSansCle), "evalCles", profSansCle.courriel), cle({ empreinte: "abc" })));
-await cas("date fournie par le client", REFUSE, () => setDoc(doc(db(profSansCle), "evalCles", profSansCle.courriel), cle({ creeLe: heureClient() })));
+await cas("un·e étudiant·e lit la clé publique de l'enseignant·e", PERMIS, () => getDoc(doc(db(etudiantA), "evalCles", profLanceur.identifiant)));
+await cas("une personne retirée de la liste lit la clé", REFUSE, () => getDoc(doc(db(etudiantRetire), "evalCles", profLanceur.identifiant)));
+await cas("l'enseignant·e publie sa clé", PERMIS, () => setDoc(doc(db(profSansCle), "evalCles", profSansCle.identifiant), cle()));
+await cas("l'enseignant·e publie une clé au nom d'un·e collègue", REFUSE, () => setDoc(doc(db(profSansCle), "evalCles", profAutre.identifiant), cle()));
+await cas("un·e étudiant·e publie une clé à son nom", REFUSE, () => setDoc(doc(db(etudiantA), "evalCles", etudiantA.identifiant), cle()));
+await cas("empreinte mal formée", REFUSE, () => setDoc(doc(db(profSansCle), "evalCles", profSansCle.identifiant), cle({ empreinte: "abc" })));
+await cas("date fournie par le client", REFUSE, () => setDoc(doc(db(profSansCle), "evalCles", profSansCle.identifiant), cle({ creeLe: heureClient() })));
 
 // ── Contenu et corrigé ─────────────────────────────────────────────────────────
 groupe("evalContenus", "lu par les enseignant·es, et par un·e étudiant·e qui a rejoint la séance de cette évaluation");
@@ -179,7 +179,7 @@ await cas("contenu : catégorie inconnue", REFUSE, () => setDoc(doc(db(profAutre
 await cas("contenu : nature inconnue", REFUSE, () => setDoc(doc(db(profAutre), "evalContenus", "intra"), contenuValide(profAutre, { nature: "notee" })));
 await cas("contenu : durée prévue absente (null) acceptée", PERMIS, () => setDoc(doc(db(profAutre), "evalContenus", "intra"), contenuValide(profAutre, { dureeMin: null })));
 await cas("contenu : durée prévue négative", REFUSE, () => setDoc(doc(db(profAutre), "evalContenus", "intra"), contenuValide(profAutre, { dureeMin: -5 })));
-await cas("contenu : auteur·e falsifié·e", REFUSE, () => setDoc(doc(db(profAutre), "evalContenus", "intra"), contenuValide(profAutre, { majPar: profLanceur.courriel })));
+await cas("contenu : auteur·e falsifié·e", REFUSE, () => setDoc(doc(db(profAutre), "evalContenus", "intra"), contenuValide(profAutre, { majPar: profLanceur.identifiant })));
 await cas("contenu : identifiant invalide", REFUSE, () => setDoc(doc(db(profAutre), "evalContenus", "Intra Finale"), contenuValide(profAutre)));
 await cas("contenu : champ de plus (réponses glissées dans le contenu)", REFUSE, () => setDoc(doc(db(profAutre), "evalContenus", "intra"), contenuValide(profAutre, { reponses: {} })));
 
@@ -194,50 +194,50 @@ await cas("un·e étudiant·e enregistre un corrigé", REFUSE, () => setDoc(doc(
 
 // ── Séance et code ─────────────────────────────────────────────────────────────
 groupe("evalSession / evalCodes", "lancée avec son code dans un même lot, clôturée et fermée par son enseignant·e");
-const lancer = (p, changementsSession = {}, code = CODE, id = p.courriel) => {
+const lancer = (p, changementsSession = {}, code = CODE, id = p.identifiant) => {
   const vu = db(p);
   const lot = writeBatch(vu);
-  lot.set(doc(vu, "evalSession", id), { id: SESSION, evaluation: "r04", par: p.courriel, groupes: [], hote: "10.0.12.5", statut: "active", lanceLe: serverTimestamp(), ...changementsSession });
+  lot.set(doc(vu, "evalSession", id), { id: SESSION, evaluation: "r04", par: p.identifiant, groupes: [], hote: "10.0.12.5", statut: "active", lanceLe: serverTimestamp(), ...changementsSession });
   lot.set(doc(vu, "evalCodes", id), { code, session: changementsSession.id ?? SESSION });
   return lot.commit();
 };
 await cas("l'enseignant·e lance une séance avec son code", PERMIS, () => lancer(profLanceur), { session: null });
 await cas("lancer une séance pendant celle d'un·e collègue", PERMIS, async () => {
-  await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), "evalSession", profAutre.courriel)));
+  await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), "evalSession", profAutre.identifiant)));
   return lancer(profAutre, { groupes: ["2020"], evaluation: "r05" }, CODE_2);
 });
 await cas("lancer une deuxième séance quand la sienne est en cours", REFUSE, () => lancer(profLanceur, { id: "NouvelleSeance1" }));
 await cas("lancer pour ses groupes", PERMIS, () => lancer(profLanceur, { groupes: ["1010"] }), { session: null });
 await cas("lancer pour le groupe d'un·e collègue", REFUSE, () => lancer(profLanceur, { groupes: ["1010", "2020"] }), { session: null });
-await cas("lancer à la place d'un·e collègue (son document)", REFUSE, () => lancer(profLanceur, {}, CODE, profAutre.courriel), { session: null });
+await cas("lancer à la place d'un·e collègue (son document)", REFUSE, () => lancer(profLanceur, {}, CODE, profAutre.identifiant), { session: null });
 await cas("lancer sous l'ancien identifiant « active »", REFUSE, () => lancer(profLanceur, {}, CODE, "active"), { session: null });
 await cas("lancer sans clé publique", REFUSE, () => lancer(profSansCle), { session: null });
 await cas("lancer une évaluation sans contenu", REFUSE, () => lancer(profLanceur, { evaluation: "inconnue" }), { session: null });
-await cas("lancer au nom d'un·e collègue", REFUSE, () => lancer(profLanceur, { par: profAutre.courriel }), { session: null });
+await cas("lancer au nom d'un·e collègue", REFUSE, () => lancer(profLanceur, { par: profAutre.identifiant }), { session: null });
 await cas("code de 6 caractères", REFUSE, () => lancer(profLanceur, {}, "K7P4QM"), { session: null });
 await cas("code avec un caractère ambigu (O)", REFUSE, () => lancer(profLanceur, {}, "K7P4O"), { session: null });
 await cas("un·e étudiant·e lance une séance", REFUSE, () => lancer(etudiantA), { session: null });
-await cas("un·e étudiant·e lit la séance (sans le code)", PERMIS, () => getDoc(doc(db(etudiantB), "evalSession", profLanceur.courriel)));
+await cas("un·e étudiant·e lit la séance (sans le code)", PERMIS, () => getDoc(doc(db(etudiantB), "evalSession", profLanceur.identifiant)));
 await cas("un visiteur non connecté voit qu'une séance est en cours", PERMIS, () => getDocs(collection(env.unauthenticatedContext().firestore(), "evalSession")));
-await cas("un visiteur non connecté lit le code", REFUSE, () => getDoc(doc(env.unauthenticatedContext().firestore(), "evalCodes", profLanceur.courriel)));
-await cas("un·e étudiant·e lit le code", REFUSE, () => getDoc(doc(db(etudiantB), "evalCodes", profLanceur.courriel)));
-await cas("l'enseignant·e lit le code de sa séance", PERMIS, () => getDoc(doc(db(profLanceur), "evalCodes", profLanceur.courriel)));
-await cas("un·e enseignant·e lit le code d'un·e collègue", REFUSE, () => getDoc(doc(db(profAutre), "evalCodes", profLanceur.courriel)));
-await cas("un·e collègue remplace le code de la séance", REFUSE, () => setDoc(doc(db(profAutre), "evalCodes", profLanceur.courriel), { code: "AAAAA", session: SESSION }));
-const cloturer = (p, changements = {}) => updateDoc(doc(db(p), "evalSession", profLanceur.courriel), { statut: "cloture", clotureLe: serverTimestamp(), ...changements });
+await cas("un visiteur non connecté lit le code", REFUSE, () => getDoc(doc(env.unauthenticatedContext().firestore(), "evalCodes", profLanceur.identifiant)));
+await cas("un·e étudiant·e lit le code", REFUSE, () => getDoc(doc(db(etudiantB), "evalCodes", profLanceur.identifiant)));
+await cas("l'enseignant·e lit le code de sa séance", PERMIS, () => getDoc(doc(db(profLanceur), "evalCodes", profLanceur.identifiant)));
+await cas("un·e enseignant·e lit le code d'un·e collègue", REFUSE, () => getDoc(doc(db(profAutre), "evalCodes", profLanceur.identifiant)));
+await cas("un·e collègue remplace le code de la séance", REFUSE, () => setDoc(doc(db(profAutre), "evalCodes", profLanceur.identifiant), { code: "AAAAA", session: SESSION }));
+const cloturer = (p, changements = {}) => updateDoc(doc(db(p), "evalSession", profLanceur.identifiant), { statut: "cloture", clotureLe: serverTimestamp(), ...changements });
 await cas("l'enseignant·e de la séance la clôture", PERMIS, () => cloturer(profLanceur));
 await cas("un·e collègue clôture la séance", REFUSE, () => cloturer(profAutre));
 await cas("clôture qui change aussi l'évaluation", REFUSE, () => cloturer(profLanceur, { evaluation: "r05" }));
-await cas("l'enseignant·e de la séance la ferme (suppression)", PERMIS, () => deleteDoc(doc(db(profLanceur), "evalSession", profLanceur.courriel)));
-await cas("un·e collègue ferme la séance", REFUSE, () => deleteDoc(doc(db(profAutre), "evalSession", profLanceur.courriel)));
-await cas("un·e administrateur·rice ferme une séance oubliée", PERMIS, () => deleteDoc(doc(db(admin), "evalSession", profLanceur.courriel)));
+await cas("l'enseignant·e de la séance la ferme (suppression)", PERMIS, () => deleteDoc(doc(db(profLanceur), "evalSession", profLanceur.identifiant)));
+await cas("un·e collègue ferme la séance", REFUSE, () => deleteDoc(doc(db(profAutre), "evalSession", profLanceur.identifiant)));
+await cas("un·e administrateur·rice ferme une séance oubliée", PERMIS, () => deleteDoc(doc(db(admin), "evalSession", profLanceur.identifiant)));
 
 // ── Rejoindre ──────────────────────────────────────────────────────────────────
 groupe("evalParticipants", "accepté seulement avec le code de la séance active");
 const rejoindre = (p, changements) => setDoc(doc(db(p), "evalParticipants", p.uid), participant(p, changements));
 await cas("B rejoint avec le bon code", PERMIS, () => rejoindre(etudiantB));
 await cas("B rejoint avec un mauvais code", REFUSE, () => rejoindre(etudiantB, { code: "AAAAA" }));
-const seance2 = { session: SESSION_2, evaluation: "r05", par: profAutre.courriel, code: CODE_2 };
+const seance2 = { session: SESSION_2, evaluation: "r05", par: profAutre.identifiant, code: CODE_2 };
 await cas("C rejoint l'autre séance avec son code", PERMIS, () => rejoindre(etudiantC, seance2));
 await cas("B rejoint l'autre séance avec son code (rattrapage)", PERMIS, () => rejoindre(etudiantB, seance2));
 await cas("C rejoint l'autre séance avec le code de la première", REFUSE, () => rejoindre(etudiantC, { ...seance2, code: CODE }));
@@ -264,7 +264,7 @@ await cas("A lève lui-même son exclusion", REFUSE, async () => {
 });
 await cas("la machine exclue de A passe à l'autre séance, exclusion levée", PERMIS, async () => {
   await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "evalMachines", MACHINE), { exclue: true }));
-  return setDoc(doc(db(etudiantA), "evalMachines", MACHINE), machine(etudiantA, { session: SESSION_2, par: profAutre.courriel }));
+  return setDoc(doc(db(etudiantA), "evalMachines", MACHINE), machine(etudiantA, { session: SESSION_2, par: profAutre.identifiant }));
 });
 const progres = { etat: "en-cours", repondus: 6, total: 8, vuLe: serverTimestamp() };
 await cas("A met à jour sa progression sans renvoyer toute la fiche", PERMIS, () => updateDoc(doc(db(etudiantA), "evalMachines", MACHINE), progres));
@@ -273,7 +273,7 @@ await cas("… même exclue (l'exclusion reste)", PERMIS, async () => {
   return updateDoc(doc(db(etudiantA), "evalMachines", MACHINE), progres);
 });
 await cas("B met à jour ainsi la fiche d'A", REFUSE, () => updateDoc(doc(db(etudiantB), "evalMachines", MACHINE), progres));
-await cas("machine : séance et enseignant·e qui ne vont pas ensemble", REFUSE, () => setDoc(doc(db(etudiantB), "evalMachines", MACHINE_B), machine(etudiantB, { par: profAutre.courriel })));
+await cas("machine : séance et enseignant·e qui ne vont pas ensemble", REFUSE, () => setDoc(doc(db(etudiantB), "evalMachines", MACHINE_B), machine(etudiantB, { par: profAutre.identifiant })));
 await cas("un·e enseignant·e exclut une machine de la séance d'un·e collègue", REFUSE, () => updateDoc(doc(db(profAutre), "evalMachines", MACHINE), { exclue: true }));
 await cas("un·e enseignant·e supprime une machine de la séance d'un·e collègue", REFUSE, () => deleteDoc(doc(db(profAutre), "evalMachines", MACHINE)));
 await cas("l'enseignant·e supprime une machine de sa séance", PERMIS, () => deleteDoc(doc(db(profLanceur), "evalMachines", MACHINE)));
@@ -286,14 +286,14 @@ await cas("un·e enseignant·e liste les machines", PERMIS, () => getDocs(collec
 groupe("evalSoumissions", "une seule par étudiant·e et par évaluation, chiffrée pour l'enseignant·e de la séance");
 const soumettre = (p, changements, id = `r04__${p.uid}`) => setDoc(doc(db(p), "evalSoumissions", id), soumission(p, changements));
 await cas("A soumet pendant la séance", PERMIS, () => soumettre(etudiantA));
-await cas("A soumet dans l'autre séance sans l'avoir rejointe", REFUSE, () => soumettre(etudiantA, { session: SESSION_2, evaluation: "r05", par: profAutre.courriel }, `r05__${etudiantA.uid}`));
+await cas("A soumet dans l'autre séance sans l'avoir rejointe", REFUSE, () => soumettre(etudiantA, { session: SESSION_2, evaluation: "r05", par: profAutre.identifiant }, `r05__${etudiantA.uid}`));
 await cas("A soumet à la clôture", PERMIS, () => soumettre(etudiantA), { session: "cloture" });
 await cas("A soumet sans séance", REFUSE, () => soumettre(etudiantA), { session: null });
 await cas("B soumet sans avoir rejoint", REFUSE, () => soumettre(etudiantB));
 await cas("A soumet une deuxième fois", REFUSE, () => soumettre(etudiantA), { soumissionA: true });
 await cas("A soumet sous l'identifiant de B", REFUSE, () => soumettre(etudiantA, {}, `r04__${etudiantB.uid}`));
 await cas("A soumet en se déclarant d'un autre groupe", REFUSE, () => soumettre(etudiantA, { groupe: "2020" }));
-await cas("A chiffre pour une autre personne que l'enseignant·e de la séance", REFUSE, () => soumettre(etudiantA, { par: profAutre.courriel }));
+await cas("A chiffre pour une autre personne que l'enseignant·e de la séance", REFUSE, () => soumettre(etudiantA, { par: profAutre.identifiant }));
 await cas("A soumet pour une autre évaluation", REFUSE, () => soumettre(etudiantA, { evaluation: "r05" }, `r05__${etudiantA.uid}`));
 await cas("soumisLe fourni par le client", REFUSE, () => soumettre(etudiantA, { soumisLe: heureClient() }));
 await cas("A vérifie s'il a déjà soumis (document absent)", PERMIS, () => getDoc(refSoumission(db(etudiantA), etudiantA)));
@@ -301,7 +301,7 @@ await cas("A relit sa soumission", PERMIS, () => getDoc(refSoumission(db(etudian
 await cas("B lit la soumission de A", REFUSE, () => getDoc(refSoumission(db(etudiantB), etudiantA)), { soumissionA: true });
 await cas("A modifie sa soumission", REFUSE, () => updateDoc(refSoumission(db(etudiantA), etudiantA), { donnees: "autre" }), { soumissionA: true });
 await cas("l'enseignant·e de la séance liste ses soumissions", PERMIS,
-  () => getDocs(query(collection(db(profLanceur), "evalSoumissions"), where("par", "==", profLanceur.courriel))), { soumissionA: true });
+  () => getDocs(query(collection(db(profLanceur), "evalSoumissions"), where("par", "==", profLanceur.identifiant))), { soumissionA: true });
 await cas("un·e enseignant·e liste les soumissions de son groupe", PERMIS,
   () => getDocs(query(collection(db(profLanceur), "evalSoumissions"), where("groupe", "==", "1010"))), { soumissionA: true });
 await cas("un·e enseignant·e d'un autre groupe lit la soumission de A", REFUSE, () => getDoc(refSoumission(db(profAutre), etudiantA)), { soumissionA: true });

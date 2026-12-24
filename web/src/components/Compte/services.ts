@@ -100,7 +100,7 @@ function jourCourant(): string {
 
 function lireCacheJournalier<T>(cle: string): { v: T | null } | null {
   try {
-    const brut = window.localStorage.getItem(`sn1-cache-journalier-${cle}`);
+    const brut = window.localStorage.getItem(`sn1-cache-journalier-v2-${cle}`);
     if (brut === null) return null;
     const entree = JSON.parse(brut) as { j: string; v: T | null };
     return entree.j === jourCourant() ? { v: entree.v } : null;
@@ -111,7 +111,7 @@ function lireCacheJournalier<T>(cle: string): { v: T | null } | null {
 
 function ecrireCacheJournalier<T>(cle: string, v: T | null): void {
   try {
-    window.localStorage.setItem(`sn1-cache-journalier-${cle}`, JSON.stringify({ j: jourCourant(), v }));
+    window.localStorage.setItem(`sn1-cache-journalier-v2-${cle}`, JSON.stringify({ j: jourCourant(), v }));
   } catch {
     /* localStorage plein ou indisponible : on relira Firestore demain */
   }
@@ -119,7 +119,7 @@ function ecrireCacheJournalier<T>(cle: string, v: T | null): void {
 
 function effacerCacheJournalier(cle: string): void {
   try {
-    window.localStorage.removeItem(`sn1-cache-journalier-${cle}`);
+    window.localStorage.removeItem(`sn1-cache-journalier-v2-${cle}`);
   } catch {
     /* rien à faire */
   }
@@ -147,8 +147,8 @@ export function ecouterSession(rappel: (utilisateur: User | null) => void): () =
  */
 export async function lireCourrielSession(utilisateur: User): Promise<string | null> {
   const jeton = await utilisateur.getIdTokenResult();
-  const courriel = jeton.claims.courriel;
-  return typeof courriel === "string" ? courriel : null;
+  const identifiant = jeton.claims.identifiant;
+  return typeof identifiant === "string" ? identifiant : null;
 }
 
 // ── Connexion GitHub ───────────────────────────────────────────────────────────
@@ -220,14 +220,14 @@ export function messageErreur(erreur: unknown): string {
 
 // ── Autorisations (gérées par les enseignants dans la console Firebase) ───────
 
-export async function lireAutorisation(courriel: string): Promise<Autorisation | null> {
+export async function lireAutorisation(identifiant: string): Promise<Autorisation | null> {
   // Une fois par jour suffit; une autorisation accordée après le cache se verra demain (ou à la déconnexion).
   // `nullValide = false` : l'absence est transitoire (autorisation pas encore accordée) — mieux vaut ne pas la
   // mémoriser, sinon un étudiant ajouté en plein journée attendrait demain pour entrer.
   return avecCacheJournalier(
-    `autorisation-${courriel}`,
+    `autorisation-${identifiant}`,
     async () => {
-      const snap = await getDoc(doc(db, "autorisations", courriel));
+      const snap = await getDoc(doc(db, "autorisations", identifiant));
       return snap.exists() ? (snap.data() as Autorisation) : null;
     },
     false,
@@ -238,10 +238,10 @@ export async function lireAutorisation(courriel: string): Promise<Autorisation |
  * Autorisation relue sur le serveur (sans le cache journalier), puis remise dans le cache : appelée à l'ouverture de
  * l'espace enseignant, pour qu'un groupe assigné aujourd'hui (écran 18) soit vu sans se déconnecter.
  */
-export async function lireAutorisationFraiche(courriel: string): Promise<Autorisation | null> {
-  const snap = await getDoc(doc(db, "autorisations", courriel));
+export async function lireAutorisationFraiche(identifiant: string): Promise<Autorisation | null> {
+  const snap = await getDoc(doc(db, "autorisations", identifiant));
   const autorisation = snap.exists() ? (snap.data() as Autorisation) : null;
-  if (autorisation) ecrireCacheJournalier(`autorisation-${courriel}`, autorisation);
+  if (autorisation) ecrireCacheJournalier(`autorisation-${identifiant}`, autorisation);
   return autorisation;
 }
 
@@ -249,8 +249,8 @@ export async function lireAutorisationFraiche(courriel: string): Promise<Autoris
  * Oublie le cache journalier d'une autorisation (appelé à la déconnexion, voir CompteContext) :
  * sans cela, un rôle changé en plein journée resterait affiché sur cette machine jusqu'à demain.
  */
-export function oublierCacheAutorisation(courriel?: string | null): void {
-  if (courriel) effacerCacheJournalier(`autorisation-${courriel}`);
+export function oublierCacheAutorisation(identifiant?: string | null): void {
+  if (identifiant) effacerCacheJournalier(`autorisation-${identifiant}`);
 }
 
 // ── Profils ────────────────────────────────────────────────────────────────────
@@ -296,9 +296,9 @@ export function ecouterAideMemoire(
   );
 }
 
-export function enregistrerAideMemoire(uid: string, courriel: string, donnees: DonneesAideMemoire): Promise<void> {
+export function enregistrerAideMemoire(uid: string, identifiant: string, donnees: DonneesAideMemoire): Promise<void> {
   return setDoc(doc(db, "aideMemoires", uid), {
-    courriel,
+    identifiant,
     version: donnees.version,
     sections: donnees.sections,
     modifieLe: Math.round(donnees.modifieLe),
@@ -371,13 +371,13 @@ export function nettoyerFichesOrphelines(uidDeLaSession?: string | null): void {
 
 export async function enregistrerProgression(
   uid: string,
-  courriel: string,
+  identifiant: string,
   type: TypeProgression,
   id: string,
   donnees: string,
 ): Promise<void> {
   if (!ficheDejaEcrite(uid)) {
-    await setDoc(doc(db, "progression", uid), { courriel, majLe: serverTimestamp() });
+    await setDoc(doc(db, "progression", uid), { identifiant, majLe: serverTimestamp() });
     marquerFicheEcrite(uid);
   }
   await setDoc(doc(db, "progression", uid, type, id), {
@@ -408,11 +408,11 @@ export type Evenement =
       details: { rencontre: number; activite: string; numero: number };
     };
 
-export async function journaliser(uid: string, courriel: string, evenement: Evenement): Promise<void> {
+export async function journaliser(uid: string, identifiant: string, evenement: Evenement): Promise<void> {
   await addDoc(collection(db, "journalisation"), {
     type: evenement.type,
     uid,
-    courriel,
+    identifiant,
     date: serverTimestamp(),
     details: evenement.details,
   });
@@ -531,13 +531,13 @@ export async function lireExercicesEnCache(uid: string): Promise<LotExercices | 
  * uid d'un étudiant à partir de son courriel (fiche progression/{uid}, écrite à sa première sauvegarde).
  * null : l'étudiant n'a encore rien enregistré. Réservé aux enseignants de son groupe (firestore.rules).
  */
-export async function trouverUidEtudiant(courriel: string): Promise<string | null> {
-  const snap = await getDocs(query(collection(db, "progression"), where("courriel", "==", courriel)));
+export async function trouverUidEtudiant(identifiant: string): Promise<string | null> {
+  const snap = await getDocs(query(collection(db, "progression"), where("identifiant", "==", identifiant)));
   return snap.docs[0]?.id ?? null;
 }
 
 export interface EtudiantDuGroupe {
-  courriel: string;
+  identifiant: string;
   groupe: string;
   /** Absent tant que l'étudiant ne s'est jamais connecté et n'a pas créé son profil. */
   uid?: string;
@@ -578,11 +578,11 @@ export async function lireEtudiantsDesGroupes(groupes: string[], depuis: number 
   for (let i = 0; i < courriels.length; i += 30) {
     const lot = courriels.slice(i, i + 30);
     if (lot.length === 0) continue;
-    const snap = await getDocs(query(collection(db, "profils"), where("courriel", "in", lot)));
+    const snap = await getDocs(query(collection(db, "profils"), where("identifiant", "in", lot)));
     snap.forEach((p) => {
       const d = p.data();
-      if (typeof d.courriel === "string") {
-        profilsParCourriel.set(d.courriel, { uid: p.id, surnom: typeof d.surnom === "string" ? d.surnom : undefined });
+      if (typeof d.identifiant === "string") {
+        profilsParCourriel.set(d.identifiant, { uid: p.id, surnom: typeof d.surnom === "string" ? d.surnom : undefined });
       }
     });
   }
@@ -609,7 +609,7 @@ export async function lireEtudiantsDesGroupes(groupes: string[], depuis: number 
       if (groupe === undefined) return;
       const profil = profilsParCourriel.get(a.id);
       etudiants.push({
-        courriel: a.id,
+        identifiant: a.id,
         groupe,
         uid: profil?.uid,
         surnom: profil?.surnom,
@@ -670,7 +670,7 @@ export async function supprimerErreurs(ids: string[]): Promise<void> {
 // ── Administration (écrans 18 et 19, administrateurs seulement) ───────────────────
 
 export interface Enseignant {
-  courriel: string;
+  identifiant: string;
   nomComplet?: string;
   groupes: string[];
   admin: boolean;
@@ -682,7 +682,7 @@ export async function lireEnseignants(): Promise<Enseignant[]> {
   return snap.docs.map((d) => {
     const x = d.data();
     return {
-      courriel: d.id,
+      identifiant: d.id,
       ...(typeof x.nomComplet === "string" ? { nomComplet: x.nomComplet } : {}),
       groupes: Array.isArray(x.groupes) ? x.groupes.filter((g: unknown): g is string => typeof g === "string") : [],
       admin: x.admin === true,
@@ -691,8 +691,8 @@ export async function lireEnseignants(): Promise<Enseignant[]> {
 }
 
 /** Ajoute ou modifie un enseignant (firestore.rules : administrateurs seulement). */
-export function enregistrerEnseignant(courriel: string, e: { nomComplet: string; groupes: string[]; admin: boolean }): Promise<void> {
-  return setDoc(doc(db, "autorisations", courriel), {
+export function enregistrerEnseignant(identifiant: string, e: { nomComplet: string; groupes: string[]; admin: boolean }): Promise<void> {
+  return setDoc(doc(db, "autorisations", identifiant), {
     role: "enseignant",
     nomComplet: e.nomComplet,
     groupes: [...new Set(e.groupes)].sort(),
@@ -702,8 +702,8 @@ export function enregistrerEnseignant(courriel: string, e: { nomComplet: string;
 }
 
 /** Retire un enseignant : il perd l'accès. Ses groupes et leurs étudiants restent (ils peuvent être réassignés). */
-export function retirerEnseignant(courriel: string): Promise<void> {
-  return deleteDoc(doc(db, "autorisations", courriel));
+export function retirerEnseignant(identifiant: string): Promise<void> {
+  return deleteDoc(doc(db, "autorisations", identifiant));
 }
 
 export interface FicheGroupe {
@@ -748,8 +748,8 @@ export interface FicheEtudiant {
 }
 
 /** Autorisation d'une adresse, lue sur le serveur (pas de cache) : sert à refuser un doublon avant un ajout. */
-export async function lireAutorisationDirecte(courriel: string): Promise<Autorisation | null> {
-  const snap = await getDoc(doc(db, "autorisations", courriel));
+export async function lireAutorisationDirecte(identifiant: string): Promise<Autorisation | null> {
+  const snap = await getDoc(doc(db, "autorisations", identifiant));
   return snap.exists() ? (snap.data() as Autorisation) : null;
 }
 
@@ -788,9 +788,9 @@ function lireDestinataires(): Promise<Map<string, Destinataire[]>> {
     const publiques = new Map(cles.docs.map((d) => [d.id, d.data()]));
     const parGroupe = new Map<string, Destinataire[]>();
     for (const e of enseignants) {
-      const c = publiques.get(e.courriel);
+      const c = publiques.get(e.identifiant);
       if (!c) continue;
-      for (const g of e.groupes) parGroupe.set(g, [...(parGroupe.get(g) ?? []), { courriel: e.courriel, jwk: String(c.jwk), empreinte: String(c.empreinte) }]);
+      for (const g of e.groupes) parGroupe.set(g, [...(parGroupe.get(g) ?? []), { identifiant: e.identifiant, jwk: String(c.jwk), empreinte: String(c.empreinte) }]);
     }
     return parGroupe;
   });
@@ -801,8 +801,8 @@ function lireDestinataires(): Promise<Map<string, Destinataire[]>> {
 /** Chiffre l'identité pour les enseignant·es du groupe. La personne connectée doit pouvoir la relire. */
 async function chiffrerPourGroupe(identite: Identite, groupe: string): Promise<IdentiteChiffree> {
   const destinataires = (await lireDestinataires()).get(groupe) ?? [];
-  const moi = (await auth.currentUser?.getIdTokenResult())?.claims.courriel;
-  if (!destinataires.some((d) => d.courriel === moi)) {
+  const moi = (await auth.currentUser?.getIdTokenResult())?.claims.identifiant;
+  if (!destinataires.some((d) => d.identifiant === moi)) {
     throw new Error("Crée d'abord ta clé de chiffrement (Mon espace → Évaluations).");
   }
   return chiffrerIdentite(identite, destinataires);
@@ -838,9 +838,9 @@ export async function partagerIdentites(moi: string, groupes: string[], clePrive
  * Ajoute ou modifie un étudiant (autorisations/{courriel}). firestore.rules n'accepte que les groupes de l'enseignant·e
  * (avant comme après), et refuse d'écraser l'étudiant d'un autre groupe.
  */
-export async function enregistrerEtudiant(courriel: string, fiche: FicheEtudiant, modification: boolean): Promise<IdentiteChiffree> {
+export async function enregistrerEtudiant(identifiant: string, fiche: FicheEtudiant, modification: boolean): Promise<IdentiteChiffree> {
   const identite = await chiffrerPourGroupe({ nom: fiche.nom, prenom: fiche.prenom, matricule: fiche.matricule }, fiche.groupe);
-  const reference = doc(db, "autorisations", courriel);
+  const reference = doc(db, "autorisations", identifiant);
   // Modification : « github » (écrit par le serveur) reste en place.
   if (modification) await updateDoc(reference, { identite, ajouteLe: serverTimestamp() });
   else await setDoc(reference, { role: "etudiant", groupe: fiche.groupe, identite, ajouteLe: serverTimestamp() });
@@ -851,9 +851,9 @@ export async function enregistrerEtudiant(courriel: string, fiche: FicheEtudiant
  * Crée un compte de test (fonction creerCompteTest, functions/enseignants.js) : compte GitHub sans adresse du Cégep, qui
  * se connecte comme un étudiant du groupe. Retourne son alias (zz-test-…@cegepmontpetit.ca) et le login GitHub vérifié.
  */
-export async function creerCompteTest(fiche: { login: string; nom: string; prenom: string; groupe: string }): Promise<{ courriel: string; idGithub: number; github: IdentiteChiffree; identite: IdentiteChiffree }> {
+export async function creerCompteTest(fiche: { login: string; nom: string; prenom: string; groupe: string }): Promise<{ identifiant: string; idGithub: number; github: IdentiteChiffree; identite: IdentiteChiffree }> {
   const identite = await chiffrerPourGroupe({ nom: fiche.nom, prenom: fiche.prenom, matricule: "" }, fiche.groupe);
-  const appel = httpsCallable<{ login: string; groupe: string; identite: IdentiteChiffree }, { courriel: string; idGithub: number; github: IdentiteChiffree }>(fonctions, "creerCompteTest");
+  const appel = httpsCallable<{ login: string; groupe: string; identite: IdentiteChiffree }, { identifiant: string; idGithub: number; github: IdentiteChiffree }>(fonctions, "creerCompteTest");
   return { ...(await appel({ login: fiche.login, groupe: fiche.groupe, identite })).data, identite };
 }
 
@@ -861,8 +861,8 @@ export async function creerCompteTest(fiche: { login: string; nom: string; preno
  * Supprime DÉFINITIVEMENT un étudiant (fonction supprimerEtudiant, functions/enseignants.js) : avancement, remarques,
  * consentements et leur historique, évaluations en classe, compte de connexion, puis l'autorisation. Son dépôt GitHub n'est pas touché.
  */
-export async function supprimerEtudiant(courriel: string): Promise<void> {
-  await httpsCallable<{ courriel: string }, { supprime: boolean }>(fonctions, "supprimerEtudiant")({ courriel });
+export async function supprimerEtudiant(identifiant: string): Promise<void> {
+  await httpsCallable<{ identifiant: string }, { supprime: boolean }>(fonctions, "supprimerEtudiant")({ identifiant });
 }
 
 // ── Outils des enseignant·es : règles de correction et relance (functions/enseignants.js, écrans 14 à 16) ──────
@@ -946,11 +946,11 @@ export async function lireConsentement(uid: string): Promise<Consentement | null
 /** Version du texte du consentement (FenetreConsentement) : enregistrée avec chaque décision. */
 export const VERSION_CONSENTEMENT = 1;
 
-export async function enregistrerConsentement(uid: string, courriel: string, retroactionIag: boolean): Promise<void> {
+export async function enregistrerConsentement(uid: string, identifiant: string, retroactionIag: boolean): Promise<void> {
   // Décision et ligne d'historique (écran 12) dans le même lot : l'une ne va jamais sans l'autre.
   const lot = writeBatch(db);
   lot.set(doc(db, "consentements", uid), {
-    courriel,
+    identifiant,
     version: VERSION_CONSENTEMENT,
     retroactionIag,
     decideLe: serverTimestamp(),
@@ -960,25 +960,25 @@ export async function enregistrerConsentement(uid: string, courriel: string, ret
     decision: retroactionIag ? "accorde" : "refuse",
     version: VERSION_CONSENTEMENT,
     le: serverTimestamp(),
-    courriel,
+    identifiant,
   });
   await lot.commit();
   ecrireCacheJournalier<Consentement | null>(`consentement-${uid}`, { retroactionIag, decideLe: Date.now() });
 }
 
 /** Retirer sa décision (droit à l'effacement) : la personne sera de nouveau invitée à choisir. */
-export async function supprimerConsentement(uid: string, courriel?: string | null): Promise<void> {
+export async function supprimerConsentement(uid: string, identifiant?: string | null): Promise<void> {
   const lot = writeBatch(db);
   lot.delete(doc(db, "consentements", uid));
   // Le retrait est noté dans l'historique (écran 12); la décision elle-même disparaît (aucune décision).
-  if (courriel) {
-    lot.set(doc(collection(db, "consentements", uid, "historique")), { decision: "retire", version: VERSION_CONSENTEMENT, le: serverTimestamp(), courriel });
+  if (identifiant) {
+    lot.set(doc(collection(db, "consentements", uid, "historique")), { decision: "retire", version: VERSION_CONSENTEMENT, le: serverTimestamp(), identifiant });
   }
   try {
     await lot.commit();
   } catch (erreur) {
     // Personne retirée de la liste : l'historique lui est fermé, mais le droit à l'effacement reste (décision seule).
-    if (!courriel) throw erreur;
+    if (!identifiant) throw erreur;
     await deleteDoc(doc(db, "consentements", uid));
   }
   effacerCacheJournalier(`consentement-${uid}`);
@@ -998,11 +998,11 @@ export interface LigneHistoriqueConsentement {
  */
 export async function lireConsentementsEtudiant(
   uid: string,
-  courriel: string,
+  identifiant: string,
 ): Promise<{ actuel: (Consentement & { version: number }) | null; historique: LigneHistoriqueConsentement[] }> {
   const [actuel, historique] = await Promise.all([
     getDoc(doc(db, "consentements", uid)),
-    getDocs(query(collection(db, "consentements", uid, "historique"), where("courriel", "==", courriel))),
+    getDocs(query(collection(db, "consentements", uid, "historique"), where("identifiant", "==", identifiant))),
   ]);
   const a = actuel.exists() ? actuel.data() : null;
   const lignes = historique.docs
@@ -1049,11 +1049,11 @@ export interface ContenuRetroaction {
 export async function enregistrerRetroaction(
   id: string | null,
   uid: string,
-  courriel: string,
+  identifiant: string,
   contenu: ContenuRetroaction,
 ): Promise<string> {
   const ref = id ? doc(db, "retroactions", id) : doc(collection(db, "retroactions"));
-  const donnees = { uid, courriel, ...contenu, updatedAt: serverTimestamp(), submittedAt: serverTimestamp() };
+  const donnees = { uid, identifiant, ...contenu, updatedAt: serverTimestamp(), submittedAt: serverTimestamp() };
   if (id) await setDoc(ref, donnees, { merge: true });
   else await setDoc(ref, { ...donnees, createdAt: serverTimestamp() });
   const maj: MaRetroaction = {
@@ -1102,7 +1102,7 @@ interface CopieRetroactions {
 }
 
 function cleCopieRetroactions(uid: string): string {
-  return `sn1-mes-retroactions-${uid}`;
+  return `sn1-mes-retroactions-v2-${uid}`;
 }
 
 function lireCopieRetroactions(uid: string): CopieRetroactions | null {
@@ -1215,9 +1215,9 @@ export function ecouterRetroactions(
  * complète (« Actualiser ») : les commentaires restent alors dans le navigateur de l'enseignant·e
  * et sont effacés à la déconnexion.
  */
-const CLE_VUE_RETROACTIONS = "sn1-vue-retroactions-v2";
-// La copie précédente contient les courriels des étudiant·es, remplacés depuis par des pseudonymes : effacée.
-if (typeof window !== "undefined") window.localStorage.removeItem("sn1-vue-retroactions");
+const CLE_VUE_RETROACTIONS = "sn1-vue-retroactions-v3";
+// Les copies précédentes ont un ancien format (la première contenait les courriels des étudiant·es) : effacées.
+if (typeof window !== "undefined") for (const c of ["sn1-vue-retroactions", "sn1-vue-retroactions-v2"]) window.localStorage.removeItem(c);
 type DocumentVue = Record<string, unknown> & { id: string };
 
 function lireCopieVue(): { dernierSync: number; documents: DocumentVue[] } | null {

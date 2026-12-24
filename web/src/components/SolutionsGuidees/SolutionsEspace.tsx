@@ -14,7 +14,7 @@ import styles from "./styles.module.css";
  * L'ancre #solutions-rNN (voir ancre.ts, lien du message des rencontres) ouvre la liste de cette rencontre.
  */
 export default function SolutionsEspace(): JSX.Element {
-  const { uid, courriel, role } = useCompte();
+  const { uid, identifiant, role } = useCompte();
   const enseignant = role === "enseignant";
   // PDF du site (/pdf/…) : préfixe du site (baseUrl), comme les liens Markdown des pages.
   const { withBaseUrl } = useBaseUrlUtils();
@@ -36,11 +36,11 @@ export default function SolutionsEspace(): JSX.Element {
 
   const consulter = (rencontre: number, solution: Solution) => {
     setConsultees((avant) => new Set(avant).add(solution.id));
-    if (enseignant || !uid || !courriel) return;
+    if (enseignant || !uid || !identifiant) return;
     // Le lien s'ouvre sans attendre : Firestore envoie l'événement en arrière-plan (et réessaie au besoin).
     void chargerServices()
       .then((services) =>
-        services.journaliser(uid, courriel, {
+        services.journaliser(uid, identifiant, {
           type: "consultation-solution",
           details: { rencontre, solution: solution.id },
         }),

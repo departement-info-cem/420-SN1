@@ -30,34 +30,34 @@ function signaler(): void {
   abonnes.forEach((f) => f());
 }
 
-async function dechiffrer(courriel: string): Promise<boolean> {
-  const env = enveloppes.get(courriel);
+async function dechiffrer(identifiant: string): Promise<boolean> {
+  const env = enveloppes.get(identifiant);
   const k = cle;
   if (!env || !k) return false;
   const identite = await dechiffrerIdentite(env, moi, k.cle).catch(() => null);
   if (!identite || cle !== k) return false;
-  claires.set(courriel, identite);
-  matricules.set(courriel, identite.matricule);
+  claires.set(identifiant, identite);
+  matricules.set(identifiant, identite.matricule);
   return true;
 }
 
-async function dechiffrerGithub(courriel: string): Promise<boolean> {
-  const env = enveloppesGithub.get(courriel);
+async function dechiffrerGithub(identifiant: string): Promise<boolean> {
+  const env = enveloppesGithub.get(identifiant);
   const k = cle;
   if (!env || !k) return false;
   const contenu = (await dechiffrerIdentite(env, moi, k.cle).catch(() => null)) as unknown as { login?: string } | null;
   if (!contenu?.login || cle !== k) return false;
-  logins.set(courriel, contenu.login);
+  logins.set(identifiant, contenu.login);
   return true;
 }
 
 /** Retient le champ « github » d'une autorisation lue (sans effet s'il est absent). */
-export async function noterGithub(courriel: string, github: unknown): Promise<void> {
+export async function noterGithub(identifiant: string, github: unknown): Promise<void> {
   if (!estIdentiteChiffree(github)) return;
-  if (enveloppesGithub.get(courriel)?.d === github.d && (logins.has(courriel) || !cle)) return;
-  enveloppesGithub.set(courriel, github);
-  logins.delete(courriel);
-  if (await dechiffrerGithub(courriel)) signaler();
+  if (enveloppesGithub.get(identifiant)?.d === github.d && (logins.has(identifiant) || !cle)) return;
+  enveloppesGithub.set(identifiant, github);
+  logins.delete(identifiant);
+  if (await dechiffrerGithub(identifiant)) signaler();
 }
 
 export const depotConnu = (chiffre: string): boolean => depots.has(chiffre);
@@ -70,20 +70,20 @@ export function noterDepots(noms: Record<string, string>): void {
 }
 
 /** Retient le champ « identite » d'une autorisation lue (sans effet s'il est absent). */
-export async function noterIdentite(courriel: string, identite: unknown): Promise<void> {
+export async function noterIdentite(identifiant: string, identite: unknown): Promise<void> {
   if (!estIdentiteChiffree(identite)) return;
-  if (enveloppes.get(courriel)?.d === identite.d && (claires.has(courriel) || !cle)) return;
-  enveloppes.set(courriel, identite);
-  claires.delete(courriel);
-  matricules.delete(courriel);
-  if (await dechiffrer(courriel)) signaler();
+  if (enveloppes.get(identifiant)?.d === identite.d && (claires.has(identifiant) || !cle)) return;
+  enveloppes.set(identifiant, identite);
+  claires.delete(identifiant);
+  matricules.delete(identifiant);
+  if (await dechiffrer(identifiant)) signaler();
 }
 
 /** Lance une ErreurCle si le texte collé n'est pas une clé privée. */
-export async function deverrouiller(pem: string, courriel: string): Promise<CleDeverrouillee> {
+export async function deverrouiller(pem: string, identifiant: string): Promise<CleDeverrouillee> {
   const privee = await importerClePrivee(pem);
   cle = { cle: privee, empreinte: await empreinteClePrivee(privee) };
-  moi = courriel;
+  moi = identifiant;
   await Promise.all([...[...enveloppes.keys()].map(dechiffrer), ...[...enveloppesGithub.keys()].map(dechiffrerGithub)]);
   signaler();
   return cle;
@@ -112,20 +112,20 @@ export function useVersionIdentites(): number {
   return useSyncExternalStore(abonner, () => version, () => 0);
 }
 
-export const identiteDe = (courriel: string): Identite | undefined => claires.get(courriel);
+export const identiteDe = (identifiant: string): Identite | undefined => claires.get(identifiant);
 
 /**
  * La liste avec « nom », « prenom », « loginGithub » et « depot » remplis pour ce qui est déchiffré (retient aussi les
  * champs chiffrés).
  */
-export function avecIdentites<T extends { courriel: string; identite?: unknown; github?: unknown; depotChiffre?: string }>(
+export function avecIdentites<T extends { identifiant: string; identite?: unknown; github?: unknown; depotChiffre?: string }>(
   liste: readonly T[],
 ): (T & { nom?: string; prenom?: string; loginGithub?: string; depot?: string })[] {
   return liste.map((e) => {
-    if (enveloppes.get(e.courriel) !== e.identite) void noterIdentite(e.courriel, e.identite);
-    if (enveloppesGithub.get(e.courriel) !== e.github) void noterGithub(e.courriel, e.github);
-    const i = claires.get(e.courriel);
-    const login = logins.get(e.courriel);
+    if (enveloppes.get(e.identifiant) !== e.identite) void noterIdentite(e.identifiant, e.identite);
+    if (enveloppesGithub.get(e.identifiant) !== e.github) void noterGithub(e.identifiant, e.github);
+    const i = claires.get(e.identifiant);
+    const login = logins.get(e.identifiant);
     const depot = e.depotChiffre ? depots.get(e.depotChiffre) : undefined;
     return { ...e, ...(i ? { nom: i.nom, prenom: i.prenom } : {}), ...(login ? { loginGithub: login } : {}), ...(depot ? { depot } : {}) };
   });

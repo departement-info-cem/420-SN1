@@ -19,7 +19,7 @@ async function chiffrerPour(objet, destinataires) {
   for (const x of destinataires) {
     const j = JSON.parse(x.jwk);
     const publique = await subtle.importKey("jwk", { kty: "RSA", e: j.e, n: j.n, alg: "RSA-OAEP-256", ext: true }, RSA, false, ["encrypt"]);
-    cles[x.courriel] = { e: x.empreinte, k: b64(await subtle.encrypt({ name: "RSA-OAEP" }, publique, brute)) };
+    cles[x.identifiant] = { e: x.empreinte, k: b64(await subtle.encrypt({ name: "RSA-OAEP" }, publique, brute)) };
   }
   return { v: 1, iv: b64(iv), d: b64(d), cles };
 }
@@ -31,7 +31,7 @@ async function destinatairesDuGroupe(db, groupe) {
   for (const p of profs.docs) {
     if (p.data().role !== "enseignant") continue;
     const cle = (await db.doc(`evalCles/${p.id}`).get()).data();
-    if (cle) liste.push({ courriel: p.id, jwk: cle.jwk, empreinte: cle.empreinte });
+    if (cle) liste.push({ identifiant: p.id, jwk: cle.jwk, empreinte: cle.empreinte });
   }
   return liste;
 }

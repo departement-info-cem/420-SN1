@@ -57,7 +57,7 @@ export function ExercicesProvider({ children }: { children: ReactNode }): JSX.El
   const catalogue = useMemo(() => donnees.exercices ?? [], [donnees.exercices]);
 
   const actif = compte.statut === "connecte" && compte.role === "etudiant" && !!compte.uid;
-  const { uid, courriel } = compte;
+  const { uid, identifiant } = compte;
 
   const [exercices, setExercices] = useState<ReadonlyMap<string, ExerciceDoc>>(VIDE);
   const [chargement, setChargement] = useState(false);
@@ -106,30 +106,30 @@ export function ExercicesProvider({ children }: { children: ReactNode }): JSX.El
 
   const decider = useCallback(
     async (retroactionIag: boolean) => {
-      if (!uid || !courriel) return;
+      if (!uid || !identifiant) return;
       const services = await chargerServices();
-      await services.enregistrerConsentement(uid, courriel, retroactionIag);
+      await services.enregistrerConsentement(uid, identifiant, retroactionIag);
       setConsentement({ retroactionIag, decideLe: Date.now() });
     },
-    [uid, courriel],
+    [uid, identifiant],
   );
 
   const retirerDecision = useCallback(async () => {
     if (!uid) return;
     const services = await chargerServices();
-    await services.supprimerConsentement(uid, courriel);
+    await services.supprimerConsentement(uid, identifiant);
     setConsentement(null);
-  }, [uid, courriel]);
+  }, [uid, identifiant]);
 
   const journaliserComparaison = useCallback(
     (rencontre: number, exercice: string) => {
-      if (!uid || !courriel) return;
+      if (!uid || !identifiant) return;
       // Journalisation silencieuse : un échec ne doit jamais empêcher de consulter la comparaison.
       void chargerServices()
-        .then((s) => s.journaliser(uid, courriel, { type: "consultation-comparaison", details: { rencontre, exercice } }))
+        .then((s) => s.journaliser(uid, identifiant, { type: "consultation-comparaison", details: { rencontre, exercice } }))
         .catch(() => {});
     },
-    [uid, courriel],
+    [uid, identifiant],
   );
 
   const valeur = useMemo<EtatExercices>(
