@@ -136,7 +136,7 @@ export default function Visionneuse({
     const q = recherche.trim().toLowerCase();
     return retroactions.filter((r) => {
       if (notes.length && !notes.includes(r.rating)) return false;
-      if (q && ![r.comment, r.note, r.courriel].some((t) => t.toLowerCase().includes(q))) return false;
+      if (q && ![r.comment, r.note, r.courriel, r.auteur].some((t) => t.toLowerCase().includes(q))) return false;
       if (filtrePages && pagesExclues.includes(r.page)) return false;
       if (filtreSondages && sondagesExclus.includes(r.surveyId)) return false;
       return true;

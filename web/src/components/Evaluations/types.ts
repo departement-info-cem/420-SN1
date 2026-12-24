@@ -7,6 +7,8 @@
  *  - evalCorriges/{id} : réponses attendues, solution des traces, solution possible des codes à écrire.
  * Les dates sont des millisecondes (epoch) : services.ts convertit les horodatages Firestore.
  */
+import { numeroDe } from "../Identites/numeros";
+
 import type { LigneSaisie, PorteeSaisie } from "../TraceInteractive/correction";
 import type { EtapeTrace, Portee } from "../TraceInteractive/types";
 
@@ -194,9 +196,9 @@ export interface Soumission {
 /** Identifiant d'une évaluation (garder synchronisé avec idValide de firestore.rules). */
 export const ID_EVALUATION = /^[a-z0-9-]{1,40}$/;
 
-/** N° étudiant tiré du courriel du Cégep (matricule@cegepmontpetit.ca). */
+/** N° étudiant (identités déchiffrées avec la clé de l'enseignant·e), sinon le début du pseudonyme. */
 export function matriculeDe(courriel: string): string {
-  return courriel.split("@")[0];
+  return numeroDe(courriel);
 }
 
 /** Un élément a-t-il une réponse ? (progression, éléments sans réponse avant la soumission) */

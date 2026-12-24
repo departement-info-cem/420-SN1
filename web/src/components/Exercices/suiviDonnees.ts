@@ -24,6 +24,7 @@
  *  - attendu, donc pas une erreur : un étudiant connecté sans fiche de progression (rien remis) : lecture refusée par
  *    les règles tant que la fiche n'existe pas, il est affiché sans exercice.
  */
+import { numeroDe } from "../Identites/numeros";
 import { chargerServices } from "../Compte/CompteContext";
 import { codeDe, signalerErreur } from "../Erreurs/signalerErreur";
 import type { EntreeSuivi, EtudiantDuGroupe, LotExercices } from "../Compte/services";
@@ -99,7 +100,9 @@ class Suivi {
   private instantane: Record<string, EtatGroupe> = {};
 
   constructor(prof: string) {
-    this.cle = `sn1-suivi-v1-${prof}`;
+    this.cle = `sn1-suivi-v2-${prof}`;
+    // La première version gardait les noms en clair : sa copie est effacée.
+    if (typeof window !== "undefined") window.localStorage.removeItem(`sn1-suivi-v1-${prof}`);
     this.copie = this.lireCopie();
   }
 
@@ -268,7 +271,7 @@ class Suivi {
       resultats.forEach((r, j) => {
         if (r.status === "fulfilled") return;
         const e = lot[j];
-        echecs.push(e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : (e.surnom ?? e.courriel.split("@")[0]));
+        echecs.push(e.surnom ?? numeroDe(e.courriel));
         premiereErreur ??= r.reason;
       });
     }
@@ -280,8 +283,7 @@ class Suivi {
       groupe: g,
       ...(e.uid ? { uid: e.uid } : {}),
       ...(e.surnom ? { surnom: e.surnom } : {}),
-      ...(e.nom ? { nom: e.nom } : {}),
-      ...(e.prenom ? { prenom: e.prenom } : {}),
+      ...(e.identite ? { identite: e.identite } : {}),
       ...(e.loginGithub ? { loginGithub: e.loginGithub } : {}),
       ...(e.uid && index.get(e.uid)?.depot ? { depot: index.get(e.uid)?.depot } : {}),
       exercices: (e.uid && this.memoire.get(e.uid)) || new Map<string, ExerciceDoc>(),
@@ -444,7 +446,7 @@ let instance: Suivi | null = null;
 
 /** Le suivi de l'enseignant connecté : gardé en mémoire entre les pages (aucune relecture en naviguant). */
 export function suiviDe(prof: string): Suivi {
-  if (!instance || instance.cle !== `sn1-suivi-v1-${prof}`) instance = new Suivi(prof);
+  if (!instance || instance.cle !== `sn1-suivi-v2-${prof}`) instance = new Suivi(prof);
   return instance;
 }
 

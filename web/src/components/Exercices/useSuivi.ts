@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { suiviDe, type EtatGroupe, type Suivi } from "./suiviDonnees";
+import { avecIdentites, useVersionIdentites } from "../Identites/magasin";
 
 /**
  * Données du suivi des groupes de l'enseignant·e (suiviDonnees.ts : cache local, puis delta). Partagé par les écrans 8
@@ -13,10 +14,16 @@ export function useSuivi(
   const cle = groupes.join(",");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => suivi.suivre(groupes), [suivi, cle]);
-  const etats = useSyncExternalStore(
+  const chiffres = useSyncExternalStore(
     (r) => suivi.abonner(r),
     () => suivi.lire(),
     () => suivi.lire(),
+  );
+  // Noms déchiffrés ajoutés à l'affichage seulement : le suivi (et sa copie locale) ne garde que le champ chiffré.
+  const version = useVersionIdentites();
+  const etats = useMemo(
+    () => Object.fromEntries(Object.entries(chiffres).map(([g, e]) => [g, { ...e, etudiants: avecIdentites(e.etudiants) }])),
+    [chiffres, version],
   );
   return { etats, toutRecharger: () => suivi.toutRecharger(), reessayer: () => suivi.reessayer(), suivi };
 }

@@ -7,7 +7,7 @@ import styles from "./styles.module.css";
 
 /** Page /connexion : connexion avec GitHub (adresse du Cégep vérifiée dans le compte GitHub). */
 export default function Connexion(): JSX.Element {
-  const { statut, horsLigne, demarrer, deconnecter, courriel: courrielSession, erreurVerification } = useCompte();
+  const { statut, horsLigne, demarrer, deconnecter, erreurVerification } = useCompte();
   const urlEspace = useBaseUrl("/mon-espace");
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
@@ -48,7 +48,7 @@ export default function Connexion(): JSX.Element {
           </div>
           <h1>Impossible de vérifier ton inscription</h1>
           <p>
-            La vérification de <strong>{courrielSession}</strong> a échoué pour une raison technique : ce n'est pas un refus.
+            La vérification de ton compte a échoué pour une raison technique : ce n'est pas un refus.
           </p>
           <p role="alert">{erreurVerification}</p>
           <p>
@@ -88,13 +88,7 @@ export default function Connexion(): JSX.Element {
           </div>
           <h1>Accès refusé</h1>
           <p>
-            {courrielSession ? (
-              <>
-                L'adresse <strong>{courrielSession}</strong> n'est pas inscrite au cours 420-SN1.
-              </>
-            ) : (
-              "Ton compte n'est pas inscrit au cours 420-SN1."
-            )}{" "}
+            Ton compte n'est pas inscrit au cours 420-SN1.{" "}
             Si tu suis ce cours, demande à ton enseignant·e de t'ajouter.
           </p>
           <button className="button button--secondary" onClick={() => void deconnecter()}>

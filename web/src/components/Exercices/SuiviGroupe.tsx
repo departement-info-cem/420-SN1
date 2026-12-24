@@ -30,6 +30,7 @@ import {
 import type { EtatGroupe } from "./suiviDonnees";
 import { useSuivi } from "./useSuivi";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
+import BandeauIdentites from "../Identites/BandeauIdentites";
 import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
 
 /** Valeur du paramètre « groupe » pour la carte « Tous mes groupes ». */
@@ -701,6 +702,7 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
   return (
     <div className={clsx(styles.carte, styles.pageSuivi)}>
       <OngletsEnseignant actif="suivi" />
+      <BandeauIdentites />
       {entete}
 
       {rencontre === null ? (

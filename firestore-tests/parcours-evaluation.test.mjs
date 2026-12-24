@@ -34,8 +34,8 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   const db = ctx.firestore();
   const t = Timestamp.now();
   await setDoc(doc(db, "autorisations", prof.courriel), { role: "enseignant", groupes: ["1020"], ajouteLe: t });
-  await setDoc(doc(db, "autorisations", alice.courriel), { role: "etudiant", groupe: "1020", nom: "Fortin", prenom: "Alice", ajouteLe: t });
-  await setDoc(doc(db, "autorisations", nathan.courriel), { role: "etudiant", groupe: "1020", nom: "Bouchard", prenom: "Nathan", ajouteLe: t });
+  await setDoc(doc(db, "autorisations", alice.courriel), { role: "etudiant", groupe: "1020", ajouteLe: t });
+  await setDoc(doc(db, "autorisations", nathan.courriel), { role: "etudiant", groupe: "1020", ajouteLe: t });
 });
 const instances = new Map();
 /** Une seule instance Firestore par personne (un lot ne mélange pas les instances). */

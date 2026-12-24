@@ -22,8 +22,11 @@
  *   l'autorisation. Firestore.rules ne permet pas cette suppression à un
  *   client : elle passe par ici (SDK Admin). Toute NOUVELLE collection liée à un étudiant doit être ajoutée ici.
  *
+ * pseudonymes (écrans 10 et 11) : le pseudonyme d'adresses d'étudiant·es (pseudonyme.js), pour que le site les ajoute
+ *   sans jamais écrire leur courriel. Le secret reste ici.
+ *
  * creerCompteTest (écrans 10 et 11) : faux étudiant à partir d'un compte GitHub sans adresse du Cégep (ex. Gmail) :
- *   identifiant numérique trouvé sur GitHub, alias zz-test-prenom-nom@cegepmontpetit.ca (suffixe -2, -3… s'il est pris),
+ *   identifiant numérique trouvé sur GitHub, alias aléatoire zz-test-<8 hex>@cegepmontpetit.ca (sans nom),
  *   comptesTest/{idGitHub} (lu par la fonction de blocage, index.js) et autorisations/{alias} avec loginGithub.
  *   Seulement dans un groupe de l'enseignant·e. Le groupe ne se modifie pas ensuite, comme pour un vrai étudiant.
  */
@@ -31,6 +34,8 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const { publier } = require("./relais-github.js");
+const { SECRET_PSEUDONYMES, pseudonyme } = require("./pseudonyme.js");
+const { randomBytes } = require("node:crypto");
 
 const GITHUB_TOKEN_REGLES = defineSecret("GITHUB_TOKEN_REGLES");
 // Jeton du relais (lecture des métadonnées) : sert aussi à trouver l'identifiant numérique d'un login GitHub.
@@ -337,28 +342,29 @@ const supprimerEtudiant = onCall(OPTIONS, async (request) => {
 
 // ── Créer un compte de test (écrans 10 et 11) ────────────────────────────────
 
-const NOM_VALIDE = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u; // garder synchronisé avec nomValide (firestore.rules)
 const LOGIN_GITHUB = /^[A-Za-z\d](?:[A-Za-z\d-]{0,38})$/;
 
-/** « Marie-Ève », « D'Amours » → « zz-test-marie-eve-d-amours » (sans accents, minuscules, 50 caractères au plus). */
-function aliasDe(prenom, nom) {
-  const base = `${prenom}-${nom}`
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 50);
-  return `${PREFIXE_TEST}${base || "etudiant"}`;
+/** Forme du champ « identite » (garder synchronisé avec identiteValide, firestore.rules). */
+function identiteValide(i) {
+  return !!i && i.v === 1 && typeof i.iv === "string" && typeof i.d === "string" && i.d.length <= 2000 && !!i.cles && typeof i.cles === "object" && Object.keys(i.cles).length >= 1;
 }
+
+// ── Pseudonymes (écrans 10 et 11) ────────────────────────────────────────────
+
+const pseudonymes = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] }, async (request) => {
+  await enseignant(request);
+  const courriels = request.data?.courriels;
+  if (!Array.isArray(courriels) || courriels.length > 500 || !courriels.every((c) => typeof c === "string" && /^[a-z0-9._-]+@cegepmontpetit[.]ca$/.test(c))) {
+    throw new HttpsError("invalid-argument", "Au plus 500 adresses du Cégep.");
+  }
+  return { pseudonymes: Object.fromEntries(courriels.map((c) => [c, pseudonyme(c)])) };
+});
 
 const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN] }, async (request) => {
   const prof = await enseignant(request);
-  const { login, groupe } = request.data ?? {};
-  const nom = typeof request.data?.nom === "string" ? request.data.nom.trim().replace(/\s+/g, " ") : "";
-  const prenom = typeof request.data?.prenom === "string" ? request.data.prenom.trim().replace(/\s+/g, " ") : "";
+  const { login, groupe, identite } = request.data ?? {};
   if (typeof login !== "string" || !LOGIN_GITHUB.test(login)) throw new HttpsError("invalid-argument", "Login GitHub invalide.");
-  if (![nom, prenom].every((n) => n.length >= 1 && n.length <= 60 && NOM_VALIDE.test(n))) throw new HttpsError("invalid-argument", "Nom ou prénom invalide.");
+  if (!identiteValide(identite)) throw new HttpsError("invalid-argument", "Nom chiffré absent ou invalide.");
   if (typeof groupe !== "string" || !prof.groupes.includes(groupe)) throw new HttpsError("permission-denied", "Choisis un de tes groupes.");
 
   const reponse = await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`, {
@@ -376,19 +382,12 @@ const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN] }, async (r
   const existant = (await db.doc(`comptesTest/${id}`).get()).data();
   if (existant) throw new HttpsError("already-exists", `Ce compte GitHub est déjà un compte de test (${existant.courriel}).`);
 
-  // Alias libre : zz-test-prenom-nom, puis -2, -3…
-  const base = aliasDe(prenom, nom);
-  let courriel = null;
-  for (let n = 1; n <= 50 && !courriel; n += 1) {
-    const candidat = `${base}${n > 1 ? `-${n}` : ""}@cegepmontpetit.ca`;
-    const pris = (await db.doc(`autorisations/${candidat}`).get()).exists || !(await db.collection("comptesTest").where("courriel", "==", candidat).limit(1).get()).empty;
-    if (!pris) courriel = candidat;
-  }
-  if (!courriel) throw new HttpsError("resource-exhausted", "Trop de comptes de test portent ce nom.");
+  // Alias sans nom, pour que la base n'en contienne aucun en clair (32 bits aléatoires : pas de collision réaliste).
+  const courriel = `${PREFIXE_TEST}${randomBytes(4).toString("hex")}@cegepmontpetit.ca`;
 
   const lot = db.batch();
   lot.set(db.doc(`comptesTest/${id}`), { courriel, login: loginGithub, creePar: prof.courriel, majLe: FieldValue.serverTimestamp() });
-  lot.set(db.doc(`autorisations/${courriel}`), { role: "etudiant", groupe, nom, prenom, loginGithub, ajouteLe: FieldValue.serverTimestamp() });
+  lot.set(db.doc(`autorisations/${courriel}`), { role: "etudiant", groupe, identite, loginGithub, ajouteLe: FieldValue.serverTimestamp() });
   await lot.commit();
   logger.info("Compte de test créé", { par: prof.courriel, courriel, login: loginGithub, groupe });
   return { courriel, idGithub: id, login: loginGithub };
@@ -423,4 +422,4 @@ const supprimerGroupe = onCall({ ...OPTIONS, timeoutSeconds: 300 }, async (reque
   return { etudiants: etudiants.size, enseignants: enseignants.size };
 });
 
-module.exports = { reglesCorrection, relancerCorrection, supprimerEtudiant, creerCompteTest, supprimerGroupe, aliasDe, cheminParDefaut, verifierDemande };
+module.exports = { reglesCorrection, relancerCorrection, supprimerEtudiant, creerCompteTest, supprimerGroupe, pseudonymes, cheminParDefaut, verifierDemande };

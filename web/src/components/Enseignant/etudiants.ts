@@ -1,3 +1,5 @@
+import { numeroDe } from "../Identites/numeros";
+
 /**
  * Calculs purs de la gestion des étudiants (écrans 10 et 11) : testés par ../Exercices/calculs.test.mjs.
  * Garder NOM_REGEX synchronisé avec nomValide (firestore.rules).
@@ -13,24 +15,12 @@ export const LOGIN_GITHUB_REGEX = /^[A-Za-z\d](?:[A-Za-z\d-]{0,38})$/;
 /** Alias des comptes de test (garder synchronisé avec functions/enseignants.js et index.js). */
 export const PREFIXE_TEST = "zz-test-";
 
-/** Aperçu de l'alias d'un compte de test (le serveur, creerCompteTest, le calcule de la même façon et ajoute -2, -3… s'il est pris). */
-export function aliasDe(prenom: string, nom: string): string {
-  const base = `${prenom}-${nom}`
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 50);
-  return `${PREFIXE_TEST}${base || "etudiant"}`;
-}
-
 export function courrielDe(noEtudiant: string): string {
   return `${noEtudiant.trim()}${DOMAINE}`;
 }
 
 export function noEtudiantDe(courriel: string): string {
-  return courriel.split("@")[0] ?? courriel;
+  return numeroDe(courriel);
 }
 
 /** Nom ou prénom nettoyé (espaces en trop retirés); null s'il n'est pas valide. */
@@ -117,7 +107,13 @@ const COLONNES_OBLIGATOIRES = ["nom", "prenom", "noEtudiant", "groupe"];
  * pas changer (erreur). Le classeur exporté (versTableau) se réimporte donc tel quel. Un étudiant absent du fichier
  * n'est JAMAIS retiré. Un étudiant d'un autre groupe n'est pas connu ici : firestore.rules refusera la ligne.
  */
-export function analyserTableau(tableau: readonly (readonly string[])[], groupes: readonly string[], existants: ReadonlyMap<string, EtudiantExistant>): AnalyseImport {
+export function analyserTableau(
+  tableau: readonly (readonly string[])[],
+  groupes: readonly string[],
+  existants: ReadonlyMap<string, EtudiantExistant>,
+  /** Identifiant enregistré d'un N° étudiant (son pseudonyme, voir numerosDuTableau). */
+  identifiantDe: (noEtudiant: string) => string = courrielDe,
+): AnalyseImport {
   const titres = (tableau[0] ?? []).map((t) => colonne(String(t)));
   const position: Record<string, number> = {};
   for (const [cle, noms] of Object.entries(COLONNES)) position[cle] = titres.findIndex((t) => noms.includes(t));
@@ -163,7 +159,7 @@ export function analyserTableau(tableau: readonly (readonly string[])[], groupes
     if (ligne.erreur) ligne.action = "erreur";
     else {
       const trouve = test ? parLogin.get(ligne.loginGithub) : undefined;
-      if (!test) ligne.courriel = courrielDe(ligne.noEtudiant);
+      if (!test) ligne.courriel = identifiantDe(ligne.noEtudiant);
       else if (trouve) ligne.courriel = trouve[0];
       const avant = ligne.courriel ? existants.get(ligne.courriel) : undefined;
       // Étudiant réel : on garde le nom GitHub qu'il a déjà (les règles refusent de l'effacer ou de le changer).
@@ -182,6 +178,14 @@ export function analyserTableau(tableau: readonly (readonly string[])[], groupes
     lignes.push(ligne);
   });
   return { lignes };
+}
+
+/** N° étudiants valides du fichier (toutes colonnes reconnues), pour demander leurs pseudonymes avant l'analyse. */
+export function numerosDuTableau(tableau: readonly (readonly string[])[]): string[] {
+  const i = (tableau[0] ?? []).map((t) => colonne(String(t))).findIndex((t) => COLONNES.noEtudiant.includes(t));
+  if (i < 0) return [];
+  const numeros = tableau.slice(1).map((l) => String(l[i] ?? "").replace(/\s/g, ""));
+  return [...new Set(numeros.filter((n) => NO_ETUDIANT_REGEX.test(n)))];
 }
 
 /** Nom du fichier exporté : « etudiants-1110-2026-12-19.xlsx » ou « etudiants-tous-mes-groupes-2026-12-19.xlsx ». */

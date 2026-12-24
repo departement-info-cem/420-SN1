@@ -3,6 +3,8 @@
  * code, suivre les machines connectées et les soumissions, faire quitter une machine, clôturer, puis fermer la séance.
  * Visible seulement en classe (localhost ou adresse IP) : sur le site public, un message explique pourquoi.
  */
+import BandeauIdentites from "../Identites/BandeauIdentites";
+import { identiteDe, useVersionIdentites } from "../Identites/magasin";
 import React, { useEffect, useMemo, useRef, useState, type JSX } from "react";
 import clsx from "clsx";
 import useBaseUrl from "@docusaurus/useBaseUrl";
@@ -292,6 +294,8 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
     };
   }, [services, session.id, session.par, session.evaluation, courriel]);
 
+  // Rend de nouveau l'écran quand les noms sont déchiffrés.
+  useVersionIdentites();
   const nomsDemandes = useRef(new Set<string>());
   const courriels = useMemo(() => [...new Set(machines.map((m) => m.courriel))].sort().join(","), [machines]);
   useEffect(() => {
@@ -312,7 +316,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
     .filter((m) => filtre === "toutes" || etatDe(m) === filtre)
     .sort((a, b) => matriculeDe(a.courriel).localeCompare(matriculeDe(b.courriel)));
   const nomDe = (c: string) => {
-    const i = identites.get(c);
+    const i = identiteDe(c) ?? identites.get(c);
     return i?.nom ? `${i.nom}, ${i.prenom ?? ""}` : "—";
   };
   const enCours = compte("en-cours");
@@ -330,6 +334,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
 
   return (
     <div className={styles.pile}>
+      <BandeauIdentites />
       <div className={clsx(styles.bandeauSeance, enCloture && styles.bandeauCloture)} role="status">
         <span className={styles.pointActif} aria-hidden />
         {enCloture

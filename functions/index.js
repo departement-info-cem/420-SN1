@@ -6,7 +6,8 @@
  * Firestore « autorisations » : une personne absente de la liste n'obtient jamais de session.
  *
  * L'adresse retenue est copiée dans le jeton de la session (revendication « courriel ») : c'est elle que lisent
- * firestore.rules et le site, car l'adresse principale du compte Firebase peut être personnelle (GitHub).
+ * firestore.rules et le site, car l'adresse principale du compte Firebase peut être personnelle (GitHub). Pour un·e
+ * étudiant·e, c'est son PSEUDONYME (pseudonyme.js) : son adresse du Cégep n'est jamais écrite dans la base.
  *
  * Comptes de test (comptes GitHub des enseignants SANS adresse du Cégep, ex. Gmail) : comptesTest/{idGitHub}
  * = { courriel: "zz-test-NN@cegepmontpetit.ca", login }. L'identifiant NUMÉRIQUE GitHub ne change jamais et ne peut pas
@@ -22,7 +23,10 @@ const { beforeUserCreated, beforeUserSignedIn, HttpsError } = require("firebase-
 
 // Montréal, comme la base Firestore. Aucune instance minimale : rien n'est facturé au repos.
 // accessToken : Identity Platform transmet le jeton GitHub, pour lire les adresses vérifiées du compte.
+const { SECRET_PSEUDONYMES, pseudonyme } = require("./pseudonyme.js");
+
 const OPTIONS = {
+  secrets: [SECRET_PSEUDONYMES],
   region: "northamerica-northeast1",
   memory: "256MiB",
   maxInstances: 5,
@@ -112,9 +116,15 @@ async function trouverAutorisation(event) {
   if (adresses.length === 0) {
     throw refuser(`Utilise ton adresse du Cégep (matricule${DOMAINE}). L'espace du cours est réservé au Cégep Édouard-Montpetit.`);
   }
-  for (const courriel of adresses) {
+  for (const adresse of adresses) {
+    // Enseignant·e et compte de test : sous leur adresse. Étudiant·e : sous son pseudonyme seulement.
+    const directe = await firestore().doc(`autorisations/${adresse}`).get();
+    if (directe.exists && (directe.data().role === "enseignant" || adresse.startsWith(PREFIXE_TEST))) {
+      return { courriel: adresse, autorisation: directe.data() };
+    }
+    const courriel = pseudonyme(adresse);
     const snap = await firestore().doc(`autorisations/${courriel}`).get();
-    if (snap.exists) return { courriel, autorisation: snap.data() };
+    if (snap.exists && snap.data().role === "etudiant") return { courriel, autorisation: snap.data() };
   }
   throw refuser(
     `Le compte ${adresses.join(", ")} n'est pas inscrit au cours 420-SN1. ` +
@@ -171,3 +181,4 @@ exports.relancerCorrection = enseignants.relancerCorrection;
 exports.supprimerEtudiant = enseignants.supprimerEtudiant;
 exports.creerCompteTest = enseignants.creerCompteTest;
 exports.supprimerGroupe = enseignants.supprimerGroupe;
+exports.pseudonymes = enseignants.pseudonymes;

@@ -1,6 +1,7 @@
 /**
  * Calculs du suivi d'un groupe (écrans enseignant 8 et 9). Fonctions pures, testées par calculs.test.mjs.
  */
+import { numeroDe } from "../Identites/numeros";
 import {
   compter,
   comptesVides,
@@ -20,9 +21,11 @@ export interface EtudiantSuivi {
   groupe?: string;
   uid?: string;
   surnom?: string;
-  /** Saisis par l'enseignant·e (écrans 10 et 11). */
+  /** Saisis par l'enseignant·e (écrans 10 et 11) : remplis à l'affichage seulement, une fois la clé saisie. */
   nom?: string;
   prenom?: string;
+  /** Champ chiffré de l'autorisation (../Identites/chiffrement.ts). */
+  identite?: unknown;
   /** Compte de test : login GitHub du compte qui s'y connecte (voir estCompteTest). */
   loginGithub?: string;
   /** Dépôt GitHub (organisation/nom), connu dès le premier exercice corrigé (index suiviGroupes). */
@@ -42,9 +45,9 @@ export function estCompteTest(e: Pick<EtudiantSuivi, "courriel">): boolean {
   return e.courriel.startsWith("zz-test-");
 }
 
-/** Identifiant affiché à l'enseignant : la partie du courriel avant « @ » (les noms ne sont pas conservés). */
+/** Identifiant affiché à l'enseignant : le N° étudiant (clé saisie), sinon le début du pseudonyme. */
 export function identifiant(courriel: string): string {
-  return courriel.split("@")[0] ?? courriel;
+  return numeroDe(courriel);
 }
 
 /** « Nom, Prénom » s'ils sont connus (écrans 10 et 11); sinon « surnom · numéro », ou le numéro seul. */
@@ -72,7 +75,7 @@ function sansAccents(texte: string): string {
 export function correspond(e: EtudiantSuivi, recherche: string): boolean {
   const r = sansAccents(recherche.trim());
   if (!r) return true;
-  return [e.nom, e.prenom, e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : undefined, e.surnom, e.courriel, e.depot, e.loginGithub].some(
+  return [e.nom, e.prenom, e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : undefined, e.surnom, numeroDe(e.courriel), e.courriel, e.depot, e.loginGithub].some(
     (t) => t && sansAccents(t).includes(r),
   );
 }

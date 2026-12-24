@@ -10,9 +10,10 @@ import type { Suivi } from "../Exercices/suiviDonnees";
 import ImportEtudiants from "./ImportEtudiants";
 import OngletsEnseignant from "./OngletsEnseignant";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
+import BandeauIdentites from "../Identites/BandeauIdentites";
+import { useCleDeverrouillee } from "../Identites/magasin";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import {
-  aliasDe,
   courrielDe,
   LOGIN_GITHUB_REGEX,
   nomFichierExport,
@@ -75,6 +76,8 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
   const [panneau, setPanneau] = useState<Panneau>(null);
   const [importer, setImporter] = useState(false);
   const [annonce, setAnnonce] = useState<string | null>(null);
+  // Ajouter, modifier, importer et exporter demandent les noms : la clé doit être saisie.
+  const cle = useCleDeverrouillee();
 
   const pret = groupes.every((g) => etats[g]?.pret);
   // Consentement de tous les étudiants (cache journalier : au plus une lecture par étudiant par jour).
@@ -151,17 +154,19 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
           </p>
         </div>
         <div className={styles.actionsEntete}>
-          <button type="button" className="button button--secondary" onClick={exporter} disabled={!pret || aExporter.length === 0} title={libelleExport} aria-label={libelleExport}>
+          <button type="button" className="button button--secondary" onClick={exporter} disabled={!cle || !pret || aExporter.length === 0} title={libelleExport} aria-label={libelleExport}>
             Exporter (Excel)
           </button>
-          <button type="button" className="button button--secondary" onClick={() => setImporter(true)}>
+          <button type="button" className="button button--secondary" onClick={() => setImporter(true)} disabled={!cle}>
             Importer (Excel)
           </button>
-          <button type="button" className="button button--primary" onClick={() => setPanneau({ type: "ajout" })}>
+          <button type="button" className="button button--primary" onClick={() => setPanneau({ type: "ajout" })} disabled={!cle}>
             + Ajouter un étudiant
           </button>
         </div>
       </div>
+
+      <BandeauIdentites />
 
       <div className={styles.filtres}>
         <nav aria-label="Filtrer par groupe" className={styles.pastilles}>
@@ -390,12 +395,14 @@ function PanneauFiche({
       if (test && !modification) {
         // Nouveau compte de test : le serveur vérifie le compte GitHub et choisit l'alias.
         const r = await s.creerCompteTest({ login: fiche.loginGithub.trim(), ...propre });
-        suivi.appliquerEtudiant({ courriel: r.courriel, ...propre, loginGithub: r.login });
+        suivi.appliquerEtudiant({ courriel: r.courriel, groupe: propre.groupe, identite: r.identite, loginGithub: r.login });
         annoncer(`Compte de test ${propre.prenom} ${propre.nom} créé (${r.courriel}).`);
         fermer();
         return;
       }
-      const courriel = modification ? etudiant!.courriel : courrielDe(fiche.noEtudiant);
+      const adresse = courrielDe(fiche.noEtudiant);
+      // L'adresse du Cégep n'est jamais enregistrée : la base ne connaît que son pseudonyme.
+      const courriel = modification ? etudiant!.courriel : (await s.pseudonymes([adresse]))[adresse];
       if (!modification) {
         if (existants.has(courriel)) {
           setErreurs({ noEtudiant: "Cet étudiant est déjà dans la liste : utilise « Modifier »." });
@@ -415,8 +422,8 @@ function PanneauFiche({
       }
       // Le login GitHub d'un compte de test est gardé tel quel (sinon l'écriture l'effacerait).
       const avecLogin = { ...propre, ...(etudiant?.loginGithub ? { loginGithub: etudiant.loginGithub } : {}) };
-      await s.enregistrerEtudiant(courriel, avecLogin);
-      suivi.appliquerEtudiant({ courriel, ...avecLogin });
+      const identite = await s.enregistrerEtudiant(courriel, { ...avecLogin, matricule: compteTestExistant ? "" : fiche.noEtudiant.trim() });
+      suivi.appliquerEtudiant({ courriel, groupe: propre.groupe, identite, ...(etudiant?.loginGithub ? { loginGithub: etudiant.loginGithub } : {}) });
       annoncer(modification ? `${propre.prenom} ${propre.nom} : modifications enregistrées.` : `${propre.prenom} ${propre.nom} ajouté·e au groupe ${propre.groupe}.`);
       fermer();
     } catch (erreur) {
@@ -556,7 +563,7 @@ function PanneauFiche({
         <label>
           <span>{test ? "Identifiant sur le site (adresse fictive)" : "Courriel du Cégep"} · non modifiable</span>
           <input
-            value={modification ? etudiant!.courriel : test ? (fiche.nom && fiche.prenom ? `${aliasDe(fiche.prenom, fiche.nom)}@cegepmontpetit.ca` : "(calculée à partir du prénom et du nom)") : NO_COURRIEL(fiche.noEtudiant)}
+            value={test ? (modification ? etudiant!.courriel : "(attribuée à la création)") : NO_COURRIEL(fiche.noEtudiant)}
             readOnly
             className={styles.verrouille}
           />

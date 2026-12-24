@@ -135,7 +135,7 @@ export default function PageEtudiant(): JSX.Element {
       </Cadre>
     );
   }
-  if (compte.statut !== "connecte") return <Connexion refuse={compte.statut === "refuse"} courriel={compte.courriel} />;
+  if (compte.statut !== "connecte") return <Connexion refuse={compte.statut === "refuse"} />;
   if (compte.role === "enseignant") {
     return (
       <Cadre titre="SN1 · Mode évaluation">
@@ -190,7 +190,7 @@ function EtapeRejoindre({ numero, etat, children }: { numero: number; etat: "fai
   );
 }
 
-function Connexion({ refuse, courriel }: { refuse: boolean; courriel?: string }): JSX.Element {
+function Connexion({ refuse }: { refuse: boolean }): JSX.Element {
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const connecter = async () => {
@@ -213,7 +213,7 @@ function Connexion({ refuse, courriel }: { refuse: boolean; courriel?: string })
           <h1>Rejoins l'évaluation</h1>
           {refuse ? (
             <Alerte>
-              Le compte <strong>{courriel ?? ""}</strong> n'est pas inscrit au cours. Vérifie que tu es connecté·e avec ton propre compte GitHub, ou
+              Ce compte n'est pas inscrit au cours. Vérifie que tu es connecté·e avec ton propre compte GitHub, ou
               parle à ton enseignant·e.
             </Alerte>
           ) : null}
@@ -438,19 +438,18 @@ function Parcours({
     else if (session.statut === "cloture" && etapeRef.current.type === "code") setEtape({ type: "terminee" });
   }, [session.statut, soumettre]);
 
-  const sousTitre = `${courriel.split("@")[0]}`;
   const titre = contenu?.titre ?? "SN1 · Mode évaluation";
 
   if (etape.type === "chargement") {
     return (
-      <Cadre titre={titre} sousTitre={sousTitre}>
+      <Cadre titre={titre}>
         <p className={styles.chargement}>Chargement…</p>
       </Cadre>
     );
   }
   if (etape.type === "erreur") {
     return (
-      <Cadre titre={titre} sousTitre={sousTitre}>
+      <Cadre titre={titre}>
         <Carte ton="attention" titre="Problème de chargement">
           <p>{etape.message}</p>
           <button type="button" className="button button--primary" onClick={() => window.location.reload()}>
@@ -476,7 +475,7 @@ function Parcours({
   }
   if (etape.type === "exclue") {
     return (
-      <Cadre titre="SN1 · Évaluation" sousTitre={sousTitre}>
+      <Cadre titre="SN1 · Évaluation">
         <Carte ton="attention" icone={<IconeSortie />} titre="Cette machine ne participe pas à l'évaluation">
           <p>Ton enseignant·e l'a retirée du mode évaluation. Tu peux utiliser le site normalement.</p>
           <p className={styles.discret}>Tu devais passer l'évaluation ? Parle à ton enseignant·e : il ou elle peut réintégrer cette machine.</p>
@@ -489,7 +488,7 @@ function Parcours({
   }
   if (etape.type === "deja") {
     return (
-      <Cadre titre="SN1 · Évaluation" sousTitre={sousTitre}>
+      <Cadre titre="SN1 · Évaluation">
         <Carte ton="succes" icone={<IconeSoumise />} titre="Tu as déjà soumis cette évaluation">
           <p>Une évaluation ne se fait qu'une fois.</p>
           <Revelation services={services} evaluation={session.evaluation} contenu={null} reponses={null} />
@@ -502,7 +501,7 @@ function Parcours({
   }
   if (etape.type === "terminee") {
     return (
-      <Cadre titre="SN1 · Évaluation" sousTitre={sousTitre}>
+      <Cadre titre="SN1 · Évaluation">
         <Carte ton="info" icone={<IconeCloturee />} titre="L'évaluation est clôturée">
           <p>Ton enseignant·e a mis fin à la séance.</p>
           <Link className="button button--primary" to={accueil}>
@@ -515,7 +514,7 @@ function Parcours({
   if (etape.type === "soumis") {
     const c = etape.contenu;
     return (
-      <Cadre titre={c?.titre ?? "SN1 · Évaluation"} sousTitre={sousTitre}>
+      <Cadre titre={c?.titre ?? "SN1 · Évaluation"}>
         <div className={styles.colonneLecture}>
           <Carte
             ton="succes"
@@ -550,7 +549,7 @@ function Parcours({
   return (
     <Cadre
       titre={c.titre}
-      sousTitre={sousTitre}
+     
       droite={
         <div className={styles.barreDroite}>
           <span className={styles.discret} aria-live="polite">
@@ -733,7 +732,7 @@ function SaisieCodeConnexion({
     }
   };
   return (
-    <Cadre titre="SN1 · Mode évaluation" sousTitre={courriel.split("@")[0]}>
+    <Cadre titre="SN1 · Mode évaluation">
       <div className={styles.rejoindre}>
         <form className={styles.carteRejoindre} onSubmit={(e) => void valider(e)}>
           <div className={styles.surtitre}>Évaluation en classe</div>
@@ -747,7 +746,6 @@ function SaisieCodeConnexion({
           <EtapeRejoindre numero={1} etat="faite">
             <strong>Connecté·e avec GitHub</strong>
             <span className={styles.etapeAide}>
-              {courriel.split("@")[0]} ·{" "}
               <button type="button" className={styles.lienBouton} onClick={() => void deconnecter()}>
                 Ce n'est pas toi ?
               </button>

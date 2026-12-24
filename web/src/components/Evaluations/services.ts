@@ -3,6 +3,7 @@
  * (chargerEvaluations) comme Compte/services.ts, dont il réutilise l'instance Firebase : les composants ne voient
  * jamais de types Firebase (les dates sont en millisecondes).
  */
+import { identiteDe, noterIdentite } from "../Identites/magasin";
 import { getApps } from "firebase/app";
 import {
   collection,
@@ -312,14 +313,20 @@ export function majSoumission(id: string, donnees: string): Promise<void> {
   return updateDoc(doc(db, "evalSoumissions", id), { donnees, majLe: serverTimestamp() });
 }
 
-/** Noms des étudiant·es (autorisations, lisibles par les enseignant·es). Une lecture qui échoue est omise. */
+/**
+ * Noms et groupe des étudiant·es (autorisations, lisibles par les enseignant·es). Les noms sont chiffrés : ils ne sont
+ * remplis que si la clé a été saisie (../Identites/magasin.ts). Une lecture qui échoue est omise.
+ */
 export async function lireIdentites(courriels: string[]): Promise<Map<string, { nom?: string; prenom?: string; groupe?: string }>> {
   const uniques = [...new Set(courriels)];
   const fiches = await Promise.all(
     uniques.map(async (c) => {
       try {
         const snap = await getDoc(doc(db, "autorisations", c));
-        return [c, snap.exists() ? (snap.data() as { nom?: string; prenom?: string; groupe?: string }) : {}] as const;
+        const d = (snap.data() ?? {}) as { identite?: unknown; groupe?: string };
+        await noterIdentite(c, d.identite);
+        const i = identiteDe(c);
+        return [c, { groupe: d.groupe, ...(i ? { nom: i.nom, prenom: i.prenom } : {}) }] as const;
       } catch {
         return null;
       }

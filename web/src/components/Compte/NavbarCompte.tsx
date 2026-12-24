@@ -16,7 +16,7 @@ export default function NavbarCompte({ mobile, className }: Props): JSX.Element 
   if (horsLigne) return null;
 
   const connecte = statut === "connecte" && uid && courriel;
-  const nom = profil?.surnom || courriel?.split("@")[0] || "";
+  const nom = profil?.surnom || "Mon espace";
   const libelle = connecte ? (role === "enseignant" ? "Mon espace" : nom) : "Se connecter";
   const contenu = (
     <span className={styles.navbarCompte}>

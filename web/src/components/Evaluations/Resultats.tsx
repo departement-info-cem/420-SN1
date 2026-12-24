@@ -7,7 +7,9 @@
 import React, { useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import clsx from "clsx";
 import { telechargerXlsx } from "../Enseignant/xlsx";
-import { chiffrer, dechiffrer, empreinteClePrivee, ErreurCle, importerClePrivee } from "./chiffrement";
+import { chiffrer, dechiffrer, ErreurCle } from "./chiffrement";
+import { ouvrirAvecCle } from "../Identites/deverrouillage";
+import { useCleDeverrouillee, verrouiller } from "../Identites/magasin";
 import { bilan, detailNotes, formaterNote, lireNote, type Bilan } from "./correction";
 import { LectureElement } from "./Lecture";
 import type { PropsOnglet } from "./PageEnseignant";
@@ -15,9 +17,6 @@ import { libelleGenre, texteMd } from "./Saisie";
 import { EtiquetteNature } from "./Seance";
 import { elementVu, matriculeDe, nombreVersions, type ContenuEvaluation, type CorrectionElement, type Corrige, type DonneesSoumission, type Soumission } from "./types";
 import styles from "./Evaluations.module.css";
-
-/** Clé privée en mémoire pour la durée de la page (jamais enregistrée). */
-let cleEnMemoire: { cle: CryptoKey; empreinte: string } | null = null;
 
 const dateHeure = (ms: number) => new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
 
@@ -30,21 +29,13 @@ interface Copie {
 }
 
 export default function OngletResultats(props: PropsOnglet): JSX.Element {
-  const [cle, setCle] = useState(cleEnMemoire);
-  if (!cle) return <Deverrouiller {...props} onCle={(c) => setCle((cleEnMemoire = c))} />;
-  return (
-    <ListeResultats
-      {...props}
-      clePrivee={cle}
-      verrouiller={() => {
-        cleEnMemoire = null;
-        setCle(null);
-      }}
-    />
-  );
+  // Clé partagée avec les noms chiffrés (../Identites/magasin.ts) : saisie une seule fois par page.
+  const cle = useCleDeverrouillee();
+  if (!cle) return <Deverrouiller {...props} />;
+  return <ListeResultats {...props} clePrivee={cle} verrouiller={verrouiller} />;
 }
 
-function Deverrouiller({ cle, onCle }: PropsOnglet & { onCle: (c: { cle: CryptoKey; empreinte: string }) => void }): JSX.Element {
+function Deverrouiller({ cle, courriel, groupes }: PropsOnglet): JSX.Element {
   const [pem, setPem] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
@@ -52,10 +43,8 @@ function Deverrouiller({ cle, onCle }: PropsOnglet & { onCle: (c: { cle: CryptoK
     setEnCours(true);
     setErreur(null);
     try {
-      const privee = await importerClePrivee(pem);
-      const empreinte = await empreinteClePrivee(privee);
+      await ouvrirAvecCle(pem, courriel, groupes);
       setPem("");
-      onCle({ cle: privee, empreinte });
     } catch (e) {
       setErreur(e instanceof ErreurCle ? e.message : String(e));
     } finally {

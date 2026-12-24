@@ -9,7 +9,6 @@ import styles from "./styles.module.css";
 /** Carte de profil de l'étudiant·e connecté·e : avatar (image téléversée ou générée) et surnom modifiables. */
 export default function CarteProfil(): JSX.Element {
   const { uid, courriel, groupe, profil, majProfil } = useCompte();
-  const matricule = courriel!.split("@")[0];
   const [edition, setEdition] = useState(!profil);
   const [surnom, setSurnom] = useState(profil?.surnom ?? "");
   const [avatar, setAvatar] = useState<string | null>(profil?.avatar ?? null);
@@ -62,7 +61,7 @@ export default function CarteProfil(): JSX.Element {
     }
   }
 
-  const nomAffiche = (edition ? surnom.trim() : profil?.surnom) || matricule;
+  const nomAffiche = (edition ? surnom.trim() : profil?.surnom) || "Étudiant·e";
   const imageAffichee = edition ? avatar : profil?.avatar;
 
   return (
@@ -84,8 +83,7 @@ export default function CarteProfil(): JSX.Element {
         <div className={styles.enteteTexte}>
           <h1>{nomAffiche}</h1>
           <div className={styles.sousTexte}>
-            <span className={styles.badge}>Étudiant·e</span> {groupe ? `· Groupe ${groupe} ` : ""}·{" "}
-            <span className={styles.mono}>{courriel}</span>
+            <span className={styles.badge}>Étudiant·e</span> {groupe ? `· Groupe ${groupe}` : ""}
           </div>
         </div>
         {!edition && (

@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chargerServices } from "../Compte/CompteContext";
 import { normaliser, type Retroaction } from "./donnees";
+import { identiteDe, useCleDeverrouillee, useVersionIdentites } from "../Identites/magasin";
+import { estPseudonyme, numeroDe } from "../Identites/numeros";
 
 export interface EtatRetroactions {
   retroactions: Retroaction[];
@@ -73,5 +75,23 @@ export function useRetroactions(): EtatRetroactions {
     };
   }, [rechargement, actualiser]);
 
-  return etat;
+  // Auteur affiché : « Nom, Prénom (N°) » une fois la clé saisie, sinon le début du pseudonyme. Les identités ne sont
+  // lues qu'à ce moment (une lecture par auteur).
+  const cle = useCleDeverrouillee();
+  const version = useVersionIdentites();
+  const pseudos = [...new Set(etat.retroactions.map((r) => r.courriel).filter(estPseudonyme))].sort().join(",");
+  useEffect(() => {
+    if (cle && pseudos) void chargerServices().then((s) => s.lireIdentitesEtudiants(pseudos.split(",")));
+  }, [cle, pseudos]);
+  const retroactions = useMemo(
+    () =>
+      etat.retroactions.map((r) => {
+        if (!estPseudonyme(r.courriel)) return r;
+        const i = identiteDe(r.courriel);
+        return { ...r, auteur: i ? `${i.nom}, ${i.prenom} (${numeroDe(r.courriel)})` : numeroDe(r.courriel) };
+      }),
+    [etat.retroactions, version],
+  );
+
+  return { ...etat, retroactions };
 }

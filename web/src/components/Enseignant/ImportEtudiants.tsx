@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState, type JSX } from "react";
 import clsx from "clsx";
 import { chargerServices } from "../Compte/CompteContext";
 import type { Suivi } from "../Exercices/suiviDonnees";
-import { analyserTableau, courrielDe, versTableau, type AnalyseImport, type EtudiantExistant, type LigneImport } from "./etudiants";
+import { analyserTableau,
+  numerosDuTableau, courrielDe, versTableau, type AnalyseImport, type EtudiantExistant, type LigneImport } from "./etudiants";
 import { lireXlsx, telechargerXlsx } from "./xlsx";
 import styles from "./Enseignant.module.css";
 import { signalerErreur } from "../Erreurs/signalerErreur";
@@ -82,7 +83,10 @@ export default function ImportEtudiants({
     try {
       const octets = await f.arrayBuffer();
       if (/\.xlsx$/i.test(f.name)) {
-        const a = analyserTableau(await lireXlsx(octets), groupes, existants);
+        const tableau = await lireXlsx(octets);
+        const adresses = numerosDuTableau(tableau).map(courrielDe);
+        const connus = adresses.length ? await (await chargerServices()).pseudonymes(adresses) : {};
+        const a = analyserTableau(tableau, groupes, existants, (no) => connus[courrielDe(no)] ?? courrielDe(no));
         setFichier({ nom: f.name, detail: `${a.lignes.length} lignes lues · classeur Excel (première feuille)` });
         setAnalyse(a);
       } else if (/\.xls$/i.test(f.name)) {
@@ -117,17 +121,17 @@ export default function ImportEtudiants({
     for (let i = 0; i < aAppliquer.length; i += PARALLELE) {
       await Promise.all(
         aAppliquer.slice(i, i + PARALLELE).map(async (l) => {
-          const fiche = { nom: l.nom, prenom: l.prenom, groupe: l.groupe };
+          const fiche = { nom: l.nom, prenom: l.prenom, groupe: l.groupe, matricule: l.noEtudiant };
           try {
             if (l.loginGithub && !l.courriel) {
               // Nouveau compte de test : le serveur vérifie le compte GitHub et choisit l'alias (creerCompteTest).
               const r = await s.creerCompteTest({ login: l.loginGithub, ...fiche });
-              suivi.appliquerEtudiant({ courriel: r.courriel, ...fiche, loginGithub: r.login });
+              suivi.appliquerEtudiant({ courriel: r.courriel, groupe: l.groupe, identite: r.identite, loginGithub: r.login });
             } else {
-              const courriel = l.courriel ?? courrielDe(l.noEtudiant);
+              const courriel = l.courriel!;
               const avecLogin = { ...fiche, ...(l.loginGithub ? { loginGithub: l.loginGithub } : {}) };
-              await s.enregistrerEtudiant(courriel, avecLogin);
-              suivi.appliquerEtudiant({ courriel, ...avecLogin });
+              const identite = await s.enregistrerEtudiant(courriel, avecLogin);
+              suivi.appliquerEtudiant({ courriel, groupe: l.groupe, identite, ...(l.loginGithub ? { loginGithub: l.loginGithub } : {}) });
             }
             appliquees += 1;
           } catch (erreur) {

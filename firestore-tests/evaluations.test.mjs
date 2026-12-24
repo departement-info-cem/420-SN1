@@ -42,10 +42,10 @@ const env = await initializeTestEnvironment({
   firestore: { rules: readFileSync(process.env.REGLES ?? join(ici, "..", "firestore.rules"), "utf8"), host: "127.0.0.1", port: Number(process.env.PORT_FIRESTORE ?? 8080) },
 });
 
-const etudiantA = { uid: "uid-etudiant-a", courriel: "etudiant.a@cegepmontpetit.ca" }; // groupe 1010
-const etudiantB = { uid: "uid-etudiant-b", courriel: "etudiant.b@cegepmontpetit.ca" }; // groupe 1010
-const etudiantC = { uid: "uid-etudiant-c", courriel: "etudiant.c@cegepmontpetit.ca" }; // groupe 2020
-const etudiantRetire = { uid: "uid-etudiant-x", courriel: "etudiant.x@cegepmontpetit.ca" }; // absent de la liste
+const etudiantA = { uid: "uid-etudiant-a", courriel: "e-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@cegepmontpetit.ca" }; // groupe 1010
+const etudiantB = { uid: "uid-etudiant-b", courriel: "e-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb@cegepmontpetit.ca" }; // groupe 1010
+const etudiantC = { uid: "uid-etudiant-c", courriel: "e-cccccccccccccccccccccccccccccccc@cegepmontpetit.ca" }; // groupe 2020
+const etudiantRetire = { uid: "uid-etudiant-x", courriel: "e-ffffffffffffffffffffffffffffffff@cegepmontpetit.ca" }; // absent de la liste
 const profLanceur = { uid: "uid-prof-1010", courriel: "prof.1010@cegepmontpetit.ca" }; // groupes [1010], lance la séance
 const profAutre = { uid: "uid-prof-2020", courriel: "prof.2020@cegepmontpetit.ca" }; // groupes [2020]
 const profSansCle = { uid: "uid-prof-3030", courriel: "prof.3030@cegepmontpetit.ca" }; // groupes [3030], pas de clé
