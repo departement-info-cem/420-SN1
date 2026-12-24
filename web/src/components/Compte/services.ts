@@ -778,7 +778,7 @@ export async function creerCompteTest(fiche: { login: string; nom: string; preno
 
 /**
  * Supprime DÉFINITIVEMENT un étudiant (fonction supprimerEtudiant, functions/enseignants.js) : avancement, remarques,
- * consentements et leur historique, compte de connexion, puis l'autorisation. Son dépôt GitHub n'est pas touché.
+ * consentements et leur historique, évaluations en classe, compte de connexion, puis l'autorisation. Son dépôt GitHub n'est pas touché.
  */
 export async function supprimerEtudiant(courriel: string): Promise<void> {
   await httpsCallable<{ courriel: string }, { supprime: boolean }>(fonctions, "supprimerEtudiant")({ courriel });

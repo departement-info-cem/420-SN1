@@ -17,8 +17,9 @@
  * supprimerEtudiant (écran 10) : suppression DÉFINITIVE de TOUTES les données Firebase d'un·e étudiant·e d'un des groupes
  *   de l'enseignant·e (seul son dépôt GitHub reste) : avancement (progression/{uid} et ses sous-collections : exercices,
  *   brouillons, questionnaires, traces, tentatives), consentement et son historique, profil, aide-mémoire, journal,
- *   rétroactions sur les pages du cours, comptesGithub, comptesTest (alias de test), entrées du suivi (suiviGroupes) et
- *   du cache des dépôts, compte Firebase Auth, puis l'autorisation. Firestore.rules ne permet pas cette suppression à un
+ *   rétroactions sur les pages du cours, évaluations en classe (soumissions, participation, machines), comptesGithub,
+ *   comptesTest (alias de test), entrées du suivi (suiviGroupes) et du cache des dépôts, compte Firebase Auth, puis
+ *   l'autorisation. Firestore.rules ne permet pas cette suppression à un
  *   client : elle passe par ici (SDK Admin). Toute NOUVELLE collection liée à un étudiant doit être ajoutée ici.
  *
  * creerCompteTest (écrans 10 et 11) : faux étudiant à partir d'un compte GitHub sans adresse du Cégep (ex. Gmail) :
@@ -271,16 +272,17 @@ const relancerCorrection = onCall(OPTIONS, async (request) => {
 
 /**
  * Toutes les données Firebase d'un étudiant, SAUF son autorisation (l'appelant la supprime en dernier) : avancement,
- * consentements, profil, aide-mémoire, journal, rétroactions, comptesGithub, comptesTest, index du suivi, cache des dépôts,
- * compte Firebase Auth. Retourne le nombre de comptes (uid) trouvés. Toute NOUVELLE collection liée à un étudiant va ici.
+ * consentements, profil, aide-mémoire, journal, rétroactions, évaluations en classe, comptesGithub, comptesTest, index du
+ * suivi, cache des dépôts, compte Firebase Auth. Retourne le nombre de comptes (uid) trouvés. Toute NOUVELLE collection liée à un étudiant va ici.
  */
 async function effacerEtudiant(courriel) {
   const { db, FieldValue, FieldPath } = charger();
-  // uid : fiche de progression, profil, ou compte GitHub (selon ce que l'étudiant a déjà fait sur le site).
+  // uid : fiche de progression, profil, compte GitHub ou évaluation (selon ce que l'étudiant a déjà fait sur le site).
+  // La valeur est soit l'identifiant du document, soit son champ « uid ».
   const uids = new Set();
-  for (const collection of ["progression", "profils", "comptesGithub"]) {
+  for (const collection of ["progression", "profils", "comptesGithub", "evalParticipants", "evalSoumissions"]) {
     const snap = await db.collection(collection).where("courriel", "==", courriel).get();
-    snap.forEach((d) => uids.add(collection === "comptesGithub" ? d.data().uid : d.id));
+    snap.forEach((d) => uids.add(["comptesGithub", "evalSoumissions"].includes(collection) ? d.data().uid : d.id));
   }
   for (const uid of [...uids].filter((u) => typeof u === "string" && u)) {
     await db.recursiveDelete(db.doc(`progression/${uid}`));
@@ -296,7 +298,7 @@ async function effacerEtudiant(courriel) {
     }
   }
   // Documents retrouvés par le courriel de la session, ou par l'uid (rétroactions).
-  const parCourriel = ["journalisation", "retroactions", "comptesTest"];
+  const parCourriel = ["journalisation", "retroactions", "comptesTest", "evalSoumissions", "evalParticipants", "evalMachines"];
   for (const collection of parCourriel) {
     const snap = await db.collection(collection).where("courriel", "==", courriel).get();
     for (const d of snap.docs) await d.ref.delete();

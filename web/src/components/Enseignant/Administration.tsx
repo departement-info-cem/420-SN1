@@ -810,6 +810,7 @@ function FenetreSuppressionGroupes({
             les <strong>{total} étudiant·e{total > 1 ? "s" : ""}</strong> {un ? "du groupe" : "de ces groupes"}, avec leur compte de connexion au suivi;
           </li>
           <li>leur avancement et leurs remarques d'IAG;</li>
+          <li>leurs copies d'évaluations en classe;</li>
           <li>leurs consentements et l'historique de ces consentements.</li>
         </ul>
         <p className={styles.note}>Le site du cours reste public et les dépôts GitHub ne sont pas touchés. Cette action est irréversible.</p>

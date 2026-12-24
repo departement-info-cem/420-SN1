@@ -585,7 +585,7 @@ function PanneauFiche({
                 </div>
               ) : (
                 <div>
-                  Action définitive, avec confirmation. Son avancement, ses remarques, ses consentements (et leur historique) ainsi que son compte
+                  Action définitive, avec confirmation. Son avancement, ses remarques, ses consentements (et leur historique), ses copies d'évaluations en classe ainsi que son compte
                   de connexion au suivi sont supprimés. Le site du cours reste public et son dépôt GitHub n'est pas touché.
                 </div>
               )}
