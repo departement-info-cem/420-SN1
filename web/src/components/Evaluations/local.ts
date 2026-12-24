@@ -3,7 +3,8 @@
  *  - l'identifiant de la machine (une valeur aléatoire par navigateur);
  *  - la sauvegarde automatique des réponses, par évaluation et par compte : si la page se ferme par accident,
  *    l'étudiant·e retape le code et retrouve ses réponses. Effacée dès la soumission (postes partagés du local);
- *  - (sessionStorage) la sortie du mode évaluation pour une séance : soumis ou machine exclue.
+ *  - (sessionStorage) la sortie du mode évaluation pour une séance (soumis ou machine exclue) et la séance rejointe avec
+ *    son code.
  */
 import type { Reponses } from "./types";
 
@@ -73,6 +74,27 @@ export function lireSortie(session: string): Sortie | null {
     return (window.sessionStorage.getItem(cleSortie(session)) as Sortie | null) ?? null;
   } catch {
     return null;
+  }
+}
+
+// ── Séance rejointe avec son code (onglet courant), par compte ─────────────────
+// Elle prime sur celle du groupe : une autre séance lancée ensuite ne fait pas quitter celle en cours.
+const cleSeance = (uid: string) => `sn1-eval-seance:${uid}`;
+
+export function lireSeanceChoisie(uid: string | undefined): string | null {
+  if (!uid) return null;
+  try {
+    return window.sessionStorage.getItem(cleSeance(uid));
+  } catch {
+    return null;
+  }
+}
+
+export function noterSeanceChoisie(uid: string, session: string): void {
+  try {
+    window.sessionStorage.setItem(cleSeance(uid), session);
+  } catch {
+    // ignoré
   }
 }
 

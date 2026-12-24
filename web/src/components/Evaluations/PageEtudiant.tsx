@@ -13,11 +13,12 @@ import BoutonTheme from "../BoutonTheme";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
 import { chiffrer, chiffrementDisponible } from "./chiffrement";
 import { contexteCourant } from "./contexte";
-import { chargerEvaluations, ecrireReponses, effacerReponses, idMachine, lireReponses, noterSortie } from "./local";
+import { chargerEvaluations, ecrireReponses, effacerReponses, idMachine, lireReponses, lireSeanceChoisie, noterSeanceChoisie, noterSortie } from "./local";
 import { IconeAlerte, IconeCadenas, IconeCloturee, IconeCoche, IconeGitHub, IconeHorloge, IconeInfo, IconeSauvegarde, IconeSortie, IconeSoumise, LogoEval } from "./Icones";
 import { bilan } from "./correction";
 import { LectureElement, NoteObtenue, Pointage } from "./Lecture";
 import { colonnesANommer } from "../TraceInteractive/correction";
+import { seancePourEtudiant, seancesAEssayer } from "./seances";
 import { SaisieElement, libelleGenre, texteMd } from "./Saisie";
 import { elementVu, estRepondu, nombreVersions, totalPoints, versionPour, type ContenuEvaluation, type Corrige, type DonneesSoumission, type Reponse, type Reponses, type Session } from "./types";
 import styles from "./Evaluations.module.css";
@@ -75,14 +76,15 @@ export default function PageEtudiant(): JSX.Element {
   const espaceEval = useBaseUrl("/mon-espace/evaluations");
   const [{ enClasse, hote }] = useState(contexteCourant);
   const [services, setServices] = useState<Services | null>(null);
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [sessions, setSessions] = useState<Session[] | undefined>(undefined);
+  const [, setChoix] = useState(0); // relit la séance rejointe (local.ts)
 
   useEffect(() => {
     compte.demarrer();
     let arreter: (() => void) | undefined;
     void chargerEvaluations().then((s) => {
       setServices(s);
-      arreter = s.ecouterSession(setSession, () => setSession(null));
+      arreter = s.ecouterSessions(setSessions, () => setSessions([]));
     });
     return () => arreter?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,14 +114,15 @@ export default function PageEtudiant(): JSX.Element {
       </Cadre>
     );
   }
-  if (session === undefined || !services || compte.statut === "inactif" || compte.statut === "chargement") {
+  if (sessions === undefined || !services || compte.statut === "inactif" || compte.statut === "chargement") {
     return (
       <Cadre titre="SN1 · Mode évaluation">
         <p className={styles.chargement}>Chargement…</p>
       </Cadre>
     );
   }
-  if (!session) {
+  // Rien à rejoindre : aucune séance active, ni séance de l'étudiant·e en cours de clôture.
+  if (!sessions.some((s) => s.statut === "active") && !seancePourEtudiant(sessions, compte.groupe, lireSeanceChoisie(compte.uid))) {
     return (
       <Cadre titre="SN1 · Évaluation">
         <Carte ton="neutre" titre="Aucune évaluation en cours">
@@ -144,7 +147,26 @@ export default function PageEtudiant(): JSX.Element {
       </Cadre>
     );
   }
-  return <Parcours key={session.id} services={services} session={session} uid={compte.uid!} courriel={compte.courriel!} groupe={compte.groupe ?? ""} accueil={accueil} />;
+  const session = seancePourEtudiant(sessions, compte.groupe, lireSeanceChoisie(compte.uid));
+  const choisir = (s: Session) => {
+    noterSeanceChoisie(compte.uid!, s.id);
+    setChoix((n) => n + 1);
+  };
+  const aEssayer = seancesAEssayer(sessions, session);
+  if (!session) return <SaisieCodeConnexion services={services} sessions={aEssayer} horsGroupe={accueil} uid={compte.uid!} courriel={compte.courriel!} onRejoint={choisir} />;
+  return (
+    <Parcours
+      key={session.id}
+      services={services}
+      session={session}
+      aEssayer={aEssayer}
+      choisir={choisir}
+      uid={compte.uid!}
+      courriel={compte.courriel!}
+      groupe={compte.groupe ?? ""}
+      accueil={accueil}
+    />
+  );
 }
 
 /** Message d'erreur avec son icône. */
@@ -260,6 +282,8 @@ type Etape =
 function Parcours({
   services,
   session,
+  aEssayer,
+  choisir,
   uid,
   courriel,
   groupe,
@@ -267,6 +291,8 @@ function Parcours({
 }: {
   services: Services;
   session: Session;
+  aEssayer: Session[];
+  choisir: (s: Session) => void;
   uid: string;
   courriel: string;
   groupe: string;
@@ -293,8 +319,8 @@ function Parcours({
 
   const signaler = useCallback(
     (etat: "attente-code" | "en-cours" | "soumis", r = 0, t = 0) =>
-      services.signalerMachine(machine, { session: session.id, courriel, etat, repondus: r, total: t }).catch(() => undefined),
-    [services, machine, session.id, courriel],
+      services.signalerMachine(machine, { session: session.id, par: session.par, courriel, etat, repondus: r, total: t }).catch(() => undefined),
+    [services, machine, session.id, session.par, courriel],
   );
 
   const ouvrir = useCallback(async () => {
@@ -442,7 +468,20 @@ function Parcours({
       </Cadre>
     );
   }
-  if (etape.type === "code") return <SaisieCodeConnexion services={services} session={session} uid={uid} courriel={courriel} machine={machine} onRejoint={ouvrir} />;
+  if (etape.type === "code") {
+    return (
+      <SaisieCodeConnexion
+        services={services}
+        sessions={aEssayer}
+        uid={uid}
+        courriel={courriel}
+        onRejoint={(s) => {
+          choisir(s); // une autre séance : la page repart sur celle-là
+          return s.id === session.id ? ouvrir() : undefined;
+        }}
+      />
+    );
+  }
   if (etape.type === "exclue") {
     return (
       <Cadre titre="SN1 · Évaluation" sousTitre={sousTitre}>
@@ -664,18 +703,20 @@ function Parcours({
 
 function SaisieCodeConnexion({
   services,
-  session,
+  sessions,
+  horsGroupe,
   uid,
   courriel,
-  machine,
   onRejoint,
 }: {
   services: Services;
-  session: Session;
+  /** Séances où essayer le code, dans l'ordre. */
+  sessions: Session[];
+  /** Adresse de l'accueil, si aucune séance ne vise le groupe de l'étudiant·e (rattrapage possible avec le code). */
+  horsGroupe?: string;
   uid: string;
   courriel: string;
-  machine: string;
-  onRejoint: () => Promise<void>;
+  onRejoint: (s: Session) => void | Promise<void>;
 }): JSX.Element {
   const [code, setCode] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
@@ -687,11 +728,12 @@ function SaisieCodeConnexion({
     setEnCours(true);
     setErreur(null);
     try {
-      if (!(await services.rejoindre(uid, courriel, session, code, machine))) {
+      const rejointe = await services.rejoindreAvecCode(uid, courriel, sessions, code, idMachine());
+      if (!rejointe) {
         setErreur("Ce code ne correspond à aucune évaluation en cours. Vérifie-le au tableau.");
         return;
       }
-      await onRejoint();
+      await onRejoint(rejointe);
     } catch (e) {
       setErreur(e instanceof Error ? e.message : String(e));
     } finally {
@@ -703,7 +745,13 @@ function SaisieCodeConnexion({
       <div className={styles.rejoindre}>
         <form className={styles.carteRejoindre} onSubmit={(e) => void valider(e)}>
           <div className={styles.surtitre}>Évaluation en classe</div>
-          <h1>Rejoins l'évaluation</h1>
+          <h1>{horsGroupe ? "Aucune évaluation pour ton groupe" : "Rejoins l'évaluation"}</h1>
+          {horsGroupe && (
+            <p>
+              Une évaluation est en cours, mais pas pour ton groupe. Si tu dois la passer (rattrapage), tape le code donné par l'enseignant·e. Sinon,{" "}
+              <Link to={horsGroupe}>retourne au cours</Link>.
+            </p>
+          )}
           <EtapeRejoindre numero={1} etat="faite">
             <strong>Connecté·e avec GitHub</strong>
             <span className={styles.etapeAide}>

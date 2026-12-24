@@ -9,7 +9,7 @@ Contrôles notés, intra et final (partie sans PyCharm), passés **en classe** s
 |---|---|---|
 | Enseignant·e | `/mon-espace/evaluations` (onglet « Évaluations ») | **Séance en classe** : lancer une évaluation (code de 5 caractères généré), projeter le code, machines connectées, « faire quitter », clôturer puis terminer la séance. **Éditeur** : import/export JSON, modification, versions des questions, **aperçu étudiant·e** (version par version, avec ou sans les réponses attendues). **Résultats** : coller la clé privée, déchiffrer, corriger, exporter pour LÉA. |
 | Étudiant·e | `/evaluation` (plein écran, sans navigation) | Connexion GitHub → code → réponses (sauvegardées sur la machine) → soumission chiffrée → réponses attendues (contrôles) ou accusé de réception. |
-| Toute machine du local | toutes les pages | `PorteEvaluation` (monté dans `src/theme/Root.tsx`) redirige vers `/evaluation` pendant une séance active. |
+| Toute machine du local | toutes les pages | `PorteEvaluation` (monté dans `src/theme/Root.tsx`) redirige vers `/evaluation` pendant une séance active qui concerne la machine (voir « Séances simultanées »). |
 
 Le mode évaluation n'existe **qu'en classe** : site ouvert sur `localhost` ou une adresse IP (`contexte.ts`). Sur le site
 public (nom de domaine), la porte ne fait rien et l'onglet « Séance en classe » explique pourquoi.
@@ -26,6 +26,7 @@ public (nom de domaine), la porte ne fait rien et l'onglet « Séance en classe 
 | `contexte.ts` | En classe (localhost, IP) ou site public. |
 | `local.ts` | Identifiant de machine, sauvegarde automatique des réponses (localStorage, effacée à la soumission), sortie du mode. |
 | `services.ts` | Accès Firestore (chargé à la demande). |
+| `seances.ts` | Choix de la séance d'une machine ou d'un·e étudiant·e parmi celles en cours. |
 | `PorteEvaluation.tsx` | Redirection des machines du local pendant une séance. |
 | `PageEtudiant.tsx`, `Saisie.tsx`, `Lecture.tsx` | Parcours étudiant·e ; saisie et lecture des trois genres d'éléments. |
 | `LienEvaluations.tsx` | Carte « Évaluations » de l'accueil de Mon espace (enseignant·es). |
@@ -44,6 +45,19 @@ Voir l'en-tête de la section « Évaluations » de `firestore.rules`. Points cl
   l'enseignant·e (notes ajustées, re-chiffrées).
 - **Machines** (`evalMachines`) : identifiées pour l'enseignant·e par l'étudiant·e connecté·e (N° étudiant, nom,
   prénom). Une machine n'apparaît qu'après la connexion GitHub. « Faire quitter » l'exclut pour la séance.
+
+## Séances simultanées
+
+Une séance par enseignant·e (`evalSession/{courriel}`, `evalCodes/{courriel}`), lancée pour un ou plusieurs de ses groupes :
+
+- **avant la connexion**, une machine suit la séance lancée depuis la même adresse (`hote`); si elle a été lancée depuis
+  `localhost`, l'adresse du local est inconnue et toutes les machines la suivent;
+- **après la connexion**, l'étudiant·e suit la séance de son groupe; celle d'un autre groupe ne la ou le dérange pas;
+- **le code** est essayé dans sa séance, puis dans les autres : un rattrapage avec un autre groupe est possible. La séance
+  rejointe prime ensuite sur celle du groupe (sessionStorage, par compte);
+- **rattrapage sans groupe** : personne n'est redirigé après la connexion, l'adresse projetée mène à `/evaluation`;
+- clôturer, faire quitter et terminer n'agissent que sur sa propre séance. Un·e administrateur·rice peut fermer une
+  séance oubliée.
 
 ## Après la soumission
 
@@ -113,7 +127,8 @@ Voir l'en-tête de `importation.ts`. Les éléments sont de type `question` (ré
 
 - Une machine fermée avant la clôture ne soumet rien : ses réponses restent dans le localStorage de ce poste, et
   l'étudiant·e peut les retrouver en retapant le code tant que la séance dure.
-- La séance (`evalSession/active`) est lisible sans connexion (pour rediriger les machines avant la connexion GitHub) :
-  elle ne contient ni code ni réponse, mais elle contient le courriel de l'enseignant·e.
+- Les séances (`evalSession`) sont lisibles sans connexion (pour rediriger les machines avant la connexion GitHub) :
+  elles ne contiennent ni code ni réponse, mais elles contiennent le courriel de l'enseignant·e, ses groupes et
+  l'adresse du local.
 - La connexion GitHub depuis une adresse IP exige que cette adresse figure dans les domaines autorisés de Firebase
   Authentication (vérifié : les adresses IP y sont acceptées; `192.168.2.90` et `192.168.2.10` y sont déjà).

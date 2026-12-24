@@ -1,8 +1,9 @@
 /**
  * Porte d'évaluation (PLAN-EVALUATIONS.md § 5), montée sur toutes les pages (src/theme/Root.tsx).
  *
- * En classe seulement (localhost ou adresse IP : contexte.ts) : pendant une séance active, toute machine qui ouvre
- * le site est envoyée vers la page d'évaluation (/evaluation), sauf :
+ * En classe seulement (localhost ou adresse IP : contexte.ts) : pendant une séance active, une machine qui ouvre le
+ * site est envoyée vers la page d'évaluation (/evaluation). Plusieurs séances peuvent être en cours (seances.ts) :
+ * avant la connexion, compte celle lancée depuis le même site; ensuite, celle du groupe de l'étudiant·e. Exceptions :
  *  - un·e enseignant·e;
  *  - une machine exclue par l'enseignant·e (« faire quitter »);
  *  - un·e étudiant·e qui a déjà soumis cette évaluation.
@@ -13,7 +14,8 @@ import useBaseUrl from "@docusaurus/useBaseUrl";
 import { useHistory, useLocation } from "@docusaurus/router";
 import { useCompte } from "../Compte/CompteContext";
 import { contexteCourant } from "./contexte";
-import { chargerEvaluations, idMachine, lireSortie } from "./local";
+import { chargerEvaluations, idMachine, lireSeanceChoisie, lireSortie } from "./local";
+import { seanceDuLocal, seancePourEtudiant } from "./seances";
 import type { Session } from "./types";
 
 export default function PorteEvaluation(): null {
@@ -21,8 +23,8 @@ export default function PorteEvaluation(): null {
   const { pathname } = useLocation();
   const history = useHistory();
   const page = useBaseUrl("/evaluation");
-  const [enClasse] = useState(() => typeof window !== "undefined" && contexteCourant().enClasse);
-  const [session, setSession] = useState<Session | null>(null);
+  const [{ enClasse, hote }] = useState(contexteCourant);
+  const [sessions, setSessions] = useState<Session[]>([]);
   const [exclue, setExclue] = useState(false);
   const [soumis, setSoumis] = useState(false);
   const [sortie, setSortie] = useState(0);
@@ -34,7 +36,7 @@ export default function PorteEvaluation(): null {
     let arreter: (() => void) | undefined;
     let annule = false;
     void chargerEvaluations().then((s) => {
-      if (!annule) arreter = s.ecouterSession(setSession, () => setSession(null));
+      if (!annule) arreter = s.ecouterSessions(setSessions, () => setSessions([]));
     });
     const relire = () => setSortie((n) => n + 1);
     window.addEventListener("sn1-eval-sortie", relire);
@@ -48,15 +50,19 @@ export default function PorteEvaluation(): null {
 
   const etudiant = compte.statut === "connecte" && compte.role === "etudiant";
 
+  const session = etudiant ? seancePourEtudiant(sessions, compte.groupe, lireSeanceChoisie(compte.uid)) : seanceDuLocal(sessions, hote);
+
   // Machine exclue ?
   useEffect(() => {
+    setExclue(false);
     if (!session || !etudiant) return undefined;
     let arreter: (() => void) | undefined;
     void chargerEvaluations().then((s) => {
       arreter = s.ecouterMachine(idMachine(), (m) => setExclue(!!m && m.session === session.id && m.exclue));
     });
     return () => arreter?.();
-  }, [session, etudiant]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.id, etudiant]);
 
   // Déjà soumis ?
   useEffect(() => {
@@ -66,7 +72,8 @@ export default function PorteEvaluation(): null {
       .then((s) => s.dejaSoumis(session.evaluation, compte.uid!))
       .then(setSoumis)
       .catch(() => undefined);
-  }, [session, etudiant, compte.uid, sortie]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.id, etudiant, compte.uid, sortie]);
 
   useEffect(() => {
     if (!session || session.statut !== "active") return;

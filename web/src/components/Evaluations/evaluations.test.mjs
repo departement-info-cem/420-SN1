@@ -8,6 +8,7 @@ import { ecrireEvaluation, lireEvaluation } from "./importation.ts";
 import { bilan, detailNotes, formaterNote, lireNote } from "./correction.ts";
 import { colonnesANommer } from "../TraceInteractive/correction.ts";
 import { estEnClasse } from "./contexte.ts";
+import { seanceDuLocal, seancePourEtudiant, seancesAEssayer } from "./seances.ts";
 import { elementVu, estRepondu, matriculeDe, nombreVersions, totalPoints, versionPour } from "./types.ts";
 
 const fichier = {
@@ -35,6 +36,33 @@ const fichier = {
     { type: "code", id: "c1", points: 5, enonce: "Écris le programme.", solution: "print(1)" },
   ],
 };
+
+test("séances simultanées : chacun·e va vers la sienne", () => {
+  const s = (id, par, groupes, hote, lanceLe, statut = "active") => ({ id, evaluation: "r02", par, groupes, hote, statut, lanceLe });
+  const a = s("a", "prof.a", ["1010", "1020"], "10.0.12.5", 1);
+  const b = s("b", "prof.b", ["1030"], "10.0.12.6", 2);
+  const toutes = [a, b];
+  const id = (x) => x?.id ?? null;
+  // Connecté·e : par groupe, quelle que soit la dernière séance lancée.
+  assert.equal(id(seancePourEtudiant(toutes, "1020", null)), "a");
+  assert.equal(id(seancePourEtudiant(toutes, "1030", null)), "b");
+  assert.equal(id(seancePourEtudiant(toutes, "1040", null)), null, "autre groupe : pas dérangé");
+  assert.equal(id(seancePourEtudiant(toutes, undefined, null)), null);
+  // Rattrapage : la séance rejointe avec le code prime; une séance terminée est oubliée.
+  assert.equal(id(seancePourEtudiant(toutes, "1010", "b")), "b");
+  assert.equal(id(seancePourEtudiant(toutes, "1010", "ancienne")), "a");
+  // Une séance clôturée ne masque pas une séance active du même groupe.
+  assert.equal(id(seancePourEtudiant([s("c", "prof.c", ["1010"], "", 9, "cloture"), a], "1010", null)), "a");
+  // Avant la connexion : par adresse du local.
+  assert.equal(id(seanceDuLocal(toutes, "10.0.12.5")), "a");
+  assert.equal(id(seanceDuLocal(toutes, "10.0.12.6")), "b");
+  assert.equal(id(seanceDuLocal(toutes, "10.0.12.7")), null);
+  assert.equal(id(seanceDuLocal([s("l", "p", [], "localhost", 1)], "10.0.12.7")), "l", "lancée sur le serveur même : adresse inconnue");
+  assert.equal(id(seanceDuLocal([s("f", "p", [], "10.0.12.5", 1, "cloture")], "10.0.12.5")), null);
+  // Code tapé : sa séance d'abord, puis les autres, jamais une séance clôturée.
+  assert.deepEqual(seancesAEssayer(toutes, a).map(id), ["a", "b"]);
+  assert.deepEqual(seancesAEssayer([...toutes, s("f", "p", [], "", 3, "cloture")], null).map(id), ["b", "a"]);
+});
 
 test("import : le contenu ne contient aucune réponse, le corrigé les contient toutes", () => {
   const e = lireEvaluation(JSON.stringify(fichier));

@@ -5,8 +5,10 @@
  */
 import React, { useEffect, useMemo, useState, type JSX } from "react";
 import clsx from "clsx";
+import useBaseUrl from "@docusaurus/useBaseUrl";
 import { chiffrementDisponible } from "./chiffrement";
 import type { PropsOnglet } from "./PageEnseignant";
+import { adresseInconnue } from "./seances";
 import { CATEGORIES, NATURES, matriculeDe, totalPoints, type ContenuEvaluation, type Machine, type Session, type Soumission } from "./types";
 import styles from "./Evaluations.module.css";
 
@@ -20,9 +22,9 @@ export function EtiquetteNature({ nature }: { nature: ContenuEvaluation["nature"
 }
 
 export default function OngletSeance(props: PropsOnglet & { enClasse: boolean; hote: string }): JSX.Element {
-  const { services, courriel, enClasse, hote, admin } = props;
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
-  useEffect(() => (enClasse ? services.ecouterSession(setSession, () => setSession(null)) : undefined), [services, enClasse]);
+  const { services, courriel, enClasse, hote } = props;
+  const [sessions, setSessions] = useState<Session[] | undefined>(undefined);
+  useEffect(() => (enClasse ? services.ecouterSessions(setSessions, () => setSessions([])) : undefined), [services, enClasse]);
 
   if (!enClasse) {
     return (
@@ -39,27 +41,21 @@ export default function OngletSeance(props: PropsOnglet & { enClasse: boolean; h
       </section>
     );
   }
-  if (session === undefined) return <p>Chargement…</p>;
-  if (session && session.par !== courriel) {
-    return (
-      <section className={styles.carte}>
-        <h2>Une séance est déjà en cours</h2>
-        <p>
-          Elle a été lancée par {session.par} à {heure(session.lanceLe)}. Une seule séance à la fois : attends qu'elle soit fermée.
-        </p>
-        {admin && (
-          <button type="button" className="button button--danger" onClick={() => void services.terminerSeance(session.id)}>
-            Fermer cette séance (administration)
-          </button>
-        )}
-      </section>
-    );
-  }
+  if (sessions === undefined) return <p>Chargement…</p>;
+  const session = sessions.find((s) => s.par === courriel);
   if (session) return <SeanceEnCours {...props} session={session} />;
-  return <Lancement {...props} />;
+  return <Lancement {...props} autres={sessions} />;
 }
 
-function Lancement({ services, courriel, cle, regenererCle }: PropsOnglet): JSX.Element {
+/** « groupe 1010 », « groupes 1010 et 1020 » ou « rattrapage ». */
+const libelleGroupes = (g: string[]) => (g.length ? `groupe${g.length > 1 ? "s" : ""} ${new Intl.ListFormat("fr-CA").format(g)}` : "rattrapage");
+
+function Lancement({ services, courriel, groupes: mesGroupes, admin, hote, cle, regenererCle, autres }: PropsOnglet & { hote: string; autres: Session[] }): JSX.Element {
+  // Un seul groupe : déjà choisi. Sinon, un choix est demandé (jamais tous les groupes par oubli).
+  const [groupesVises, setGroupesVises] = useState<string[]>(mesGroupes.length === 1 ? mesGroupes : []);
+  const [rattrapage, setRattrapage] = useState(false);
+  const [aFermer, setAFermer] = useState<Session | null>(null);
+  const visee = rattrapage || groupesVises.length > 0;
   const [liste, setListe] = useState<{ id: string; contenu: ContenuEvaluation }[] | null>(null);
   const [comptes, setComptes] = useState<Map<string, number>>(new Map());
   const [choix, setChoix] = useState<string | null>(null);
@@ -80,13 +76,13 @@ function Lancement({ services, courriel, cle, regenererCle }: PropsOnglet): JSX.
 
   const choisie = liste?.find((x) => x.id === choix);
   const lancer = async () => {
-    if (!choix) return;
+    if (!choix || !visee) return;
     setEnCours(true);
     setErreur(null);
     try {
-      await services.lancerSeance(courriel, choix);
+      await services.lancerSeance(courriel, choix, rattrapage ? [] : groupesVises, hote);
     } catch (e) {
-      setErreur(services.estRefus(e) ? "Lancement refusé : une autre séance est peut-être déjà en cours." : e instanceof Error ? e.message : String(e));
+      setErreur(services.estRefus(e) ? "Lancement refusé : tu as peut-être déjà une séance en cours, ou un groupe choisi n'est plus dans ta liste." : e instanceof Error ? e.message : String(e));
       setEnCours(false);
     }
   };
@@ -100,7 +96,7 @@ function Lancement({ services, courriel, cle, regenererCle }: PropsOnglet): JSX.
     <div className={styles.deuxColonnesLarge}>
       <section className={styles.carte} aria-labelledby="choix-titre">
         <h2 id="choix-titre">Choisis l'évaluation à lancer</h2>
-        <p className={styles.discret}>Un code de connexion sera généré. Toutes les machines qui ouvrent le site passeront en mode évaluation.</p>
+        <p className={styles.discret}>Un code de connexion sera généré. Les machines des groupes choisis passeront en mode évaluation.</p>
         {liste === null && !erreur && <p>Chargement…</p>}
         {liste?.length === 0 && <p>Aucune évaluation pour l'instant : importe-les dans l'onglet Éditeur.</p>}
         {liste &&
@@ -131,6 +127,44 @@ function Lancement({ services, courriel, cle, regenererCle }: PropsOnglet): JSX.
               </fieldset>
             );
           })}
+        <fieldset className={styles.groupeChoix}>
+          <legend className={styles.surtitre}>Pour qui ?</legend>
+          <div className={styles.pastilles}>
+            {[...mesGroupes].sort().map((g) => {
+              const actif = !rattrapage && groupesVises.includes(g);
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  aria-pressed={actif}
+                  className={clsx(styles.pastille, actif && styles.pastilleActive)}
+                  onClick={() => {
+                    setRattrapage(false);
+                    setGroupesVises((v) => (actif ? v.filter((x) => x !== g) : [...(rattrapage ? [] : v), g].sort()));
+                  }}
+                >
+                  Groupe {g}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-pressed={rattrapage}
+              className={clsx(styles.pastille, rattrapage && styles.pastilleActive)}
+              onClick={() => {
+                setRattrapage(!rattrapage);
+                setGroupesVises([]);
+              }}
+            >
+              Rattrapage
+            </button>
+          </div>
+          <p className={styles.discret}>
+            {rattrapage
+              ? "Aucun groupe n'est dérangé : l'étudiant·e ouvre l'adresse affichée au lancement et tape le code."
+              : "Les étudiant·es des autres groupes ne sont pas dérangé·es. Une personne d'un autre groupe peut quand même entrer avec le code."}
+          </p>
+        </fieldset>
         {erreur && (
           <p className={styles.erreurBloc} role="alert">
             {erreur}
@@ -138,8 +172,8 @@ function Lancement({ services, courriel, cle, regenererCle }: PropsOnglet): JSX.
         )}
         <div className={styles.piedCarte}>
           <span className={styles.discret}>Pas de minuterie : c'est toi qui clôtures, une fois la durée prévue écoulée.</span>
-          <button type="button" className="button button--primary" disabled={!choix || enCours} onClick={() => void lancer()}>
-            {enCours ? "Lancement…" : choisie ? `Lancer « ${choisie.contenu.titre} » et générer le code` : "Lancer et générer le code"}
+          <button type="button" className="button button--primary" disabled={!choix || !visee || enCours} onClick={() => void lancer()}>
+            {enCours ? "Lancement…" : !choisie ? "Choisis une évaluation" : !visee ? "Choisis un groupe" : `Lancer « ${choisie.contenu.titre} » · ${libelleGroupes(rattrapage ? [] : groupesVises)}`}
           </button>
         </div>
       </section>
@@ -148,7 +182,7 @@ function Lancement({ services, courriel, cle, regenererCle }: PropsOnglet): JSX.
           <h2>Comment se déroule la séance</h2>
           <ol className={styles.listeEtapes}>
             <li>Tu lances : un code à 5 caractères s'affiche, à projeter au tableau.</li>
-            <li>Chaque machine qui ouvre le site tombe sur l'évaluation. L'étudiant·e se connecte avec GitHub et tape le code.</li>
+            <li>Les machines du local tombent sur l'évaluation. L'étudiant·e se connecte avec GitHub et tape le code.</li>
             <li>Tu suis les machines connectées et les soumissions en direct.</li>
             <li>Tu clôtures : ce qui a été saisi est soumis et tout le monde revient au cours.</li>
           </ol>
@@ -167,10 +201,62 @@ function Lancement({ services, courriel, cle, regenererCle }: PropsOnglet): JSX.
         <section className={styles.carte}>
           <h2>Vérifications</h2>
           <p>{chiffrementDisponible() ? "✓ Connexion sécurisée : chiffrement disponible" : "✗ Chiffrement indisponible : ouvre le site en HTTPS"}</p>
-          <p>✓ Adresse du local détectée ({window.location.hostname})</p>
-          <p>✓ Aucune autre séance en cours</p>
+          {adresseInconnue(hote) ? (
+            <p className={styles.texteAttention}>
+              ⚠ Tu es sur <code>{hote}</code> : ouvre plutôt le site par son adresse IP avant de lancer, sinon les postes n'auront pas la bonne adresse et
+              les machines d'un autre local pourraient être redirigées.
+            </p>
+          ) : (
+            <p>✓ Adresse du local détectée ({hote})</p>
+          )}
+          <p>✓ Tu n'as aucune séance en cours</p>
         </section>
+        {autres.length > 0 && (
+          <section className={styles.carte}>
+            <h2>Séances de tes collègues</h2>
+            <p className={styles.discret}>Elles ne t'empêchent pas de lancer la tienne.</p>
+            {autres.map((s) => (
+              <div key={s.par} className={styles.entete}>
+                <span>
+                  <strong>{s.par.split("@")[0]}</strong> · {libelleGroupes(s.groupes)} · {s.statut === "cloture" ? "clôture en cours" : `depuis ${heure(s.lanceLe)}`}
+                </span>
+                {admin && (
+                  <button type="button" className="button button--sm button--outline button--danger" onClick={() => setAFermer(s)}>
+                    Fermer…
+                  </button>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
       </div>
+      {aFermer && (
+        <div className={styles.fondModal} role="presentation">
+          <div role="dialog" aria-modal="true" aria-labelledby="fermer-titre" className={clsx(styles.modal, styles.modalEtroit)}>
+            <h2 id="fermer-titre" className={styles.titreModalEtroit}>Fermer la séance de {aFermer.par.split("@")[0]} ?</h2>
+            <p>
+              À utiliser seulement pour une séance oubliée ({libelleGroupes(aFermer.groupes)}, lancée à {heure(aFermer.lanceLe)}). Les réponses qui n'ont
+              pas été soumises <strong>ne le seront pas</strong>.
+            </p>
+            <div className={styles.actionsModal}>
+              <button type="button" className={clsx("button", styles.boutonContour)} onClick={() => setAFermer(null)}>
+                Annuler
+              </button>
+              <button
+                type="button"
+                className={clsx("button", styles.boutonDanger)}
+                onClick={() => {
+                  const s = aFermer;
+                  setAFermer(null);
+                  services.terminerSeance(s).catch((e) => setErreur(e instanceof Error ? e.message : String(e)));
+                }}
+              >
+                Fermer cette séance
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -179,6 +265,9 @@ type Filtre = "toutes" | "en-cours" | "attente-code" | "soumis" | "exclues";
 
 function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session: Session }): JSX.Element {
   const [code, setCode] = useState<string | null>(null);
+  // Rattrapage : aucun groupe n'est redirigé, l'adresse mène donc directement à la page d'évaluation.
+  const pageEval = useBaseUrl("/evaluation");
+  const adresse = window.location.origin + (session.groupes.length ? "" : pageEval);
   const [contenu, setContenu] = useState<ContenuEvaluation | null>(null);
   const [machines, setMachines] = useState<Machine[]>([]);
   const [soumissions, setSoumissions] = useState<Soumission[]>([]);
@@ -191,7 +280,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
   const [maintenant, setMaintenant] = useState(Date.now());
 
   useEffect(() => {
-    void services.lireCode().then(setCode);
+    void services.lireCode(session.par).then(setCode);
     void services.lireContenu(session.evaluation).then(setContenu);
     const a = services.ecouterMachines(session.id, setMachines, (e) => setErreur(String(e)));
     const b = services.ecouterSoumissionsSeance(courriel, session.id, setSoumissions);
@@ -201,7 +290,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
       b();
       window.clearInterval(t);
     };
-  }, [services, session.id, session.evaluation, courriel]);
+  }, [services, session.id, session.par, session.evaluation, courriel]);
 
   const courriels = useMemo(() => [...new Set(machines.map((m) => m.courriel))].sort().join(","), [machines]);
   useEffect(() => {
@@ -238,12 +327,12 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
         <span className={styles.pointActif} aria-hidden />
         {enCloture
           ? `Clôture en cours · ${contenu?.titre ?? session.evaluation} · ${enCours ? `${enCours} machine${enCours > 1 ? "s" : ""} encore en train de soumettre` : "toutes les saisies sont reçues"}`
-          : `Mode évaluation actif · ${contenu?.titre ?? session.evaluation} · lancé à ${heure(session.lanceLe)}`}
+          : `Mode évaluation actif · ${contenu?.titre ?? session.evaluation} · ${libelleGroupes(session.groupes)} · lancé à ${heure(session.lanceLe)}`}
       </div>
       <div className={styles.entete}>
         <h2 className={styles.titreSection}>{enCloture ? "Clôture de la séance" : "Séance en cours"}</h2>
         {enCloture ? (
-          <button type="button" className="button button--primary" onClick={() => void action(() => services.terminerSeance(session.id))}>
+          <button type="button" className="button button--primary" onClick={() => void action(() => services.terminerSeance(session))}>
             Terminer la séance{enCours ? ` (${enCours} sans réponse reçue)` : ""}
           </button>
         ) : (
@@ -264,7 +353,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
           </h3>
           <div className={styles.codeGeant}>{code ?? "·····"}</div>
           <div>
-            À taper sur <strong>{window.location.origin}</strong>
+            À taper sur <strong>{adresse}</strong>
           </div>
           <div className={styles.actionsLigne}>
             <button type="button" className="button button--primary" onClick={() => setProjection(true)}>
@@ -364,7 +453,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
         <div className={styles.projection} role="dialog" aria-modal="true" aria-label="Code de connexion" onClick={() => setProjection(false)}>
           <div className={styles.surtitre}>Code de connexion</div>
           <div className={styles.codeProjete}>{code}</div>
-          <div className={styles.adresseProjetee}>{window.location.origin}</div>
+          <div className={styles.adresseProjetee}>{adresse}</div>
           <button type="button" className="button button--secondary" onClick={() => setProjection(false)}>
             Fermer
           </button>
@@ -402,7 +491,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
         <div className={styles.fondModal} role="presentation">
           <div role="dialog" aria-modal="true" aria-labelledby="cloture-titre" className={styles.modal}>
             <h2 id="cloture-titre">Clôturer « {contenu?.titre ?? session.evaluation} » ?</h2>
-            <p>La séance se termine pour tout le monde, tout de suite.</p>
+            <p>Ta séance ({libelleGroupes(session.groupes)}) se termine pour tout le monde, tout de suite. Les séances de tes collègues continuent.</p>
             <ul className={styles.listeCloture}>
               <LigneCloture valeur={enCours} ton="bleu">
                 {enCours >= 2 ? (
@@ -432,7 +521,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
                 className={clsx("button", styles.boutonDanger)}
                 onClick={() => {
                   setCloture(false);
-                  void action(() => services.cloturerSeance());
+                  void action(() => services.cloturerSeance(session.par));
                 }}
               >
                 {enCours ? `Clôturer et soumettre ${nombre(enCours, "saisie")}` : "Clôturer l'évaluation"}

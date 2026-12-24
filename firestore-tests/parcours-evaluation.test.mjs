@@ -59,21 +59,21 @@ etape(`« ${ev.contenu.titre} » importée (${ev.contenu.elements.length} élém
 const SESSION = "Seance0000001";
 const CODE = "K7P4Q";
 const lot = writeBatch(db(prof));
-lot.set(doc(db(prof), "evalSession", "active"), { id: SESSION, evaluation: ev.id, par: prof.courriel, statut: "active", lanceLe: serverTimestamp() });
-lot.set(doc(db(prof), "evalCodes", "active"), { code: CODE, session: SESSION });
+lot.set(doc(db(prof), "evalSession", prof.courriel), { id: SESSION, evaluation: ev.id, par: prof.courriel, groupes: ["1020"], hote: "10.0.12.5", statut: "active", lanceLe: serverTimestamp() });
+lot.set(doc(db(prof), "evalCodes", prof.courriel), { code: CODE, session: SESSION });
 await lot.commit();
 etape(`séance lancée, code ${CODE}`);
 
 // 4. Une machine non connectée voit la séance; les étudiant·es rejoignent
-const vue = await getDoc(doc(env.unauthenticatedContext().firestore(), "evalSession", "active"));
+const vue = await getDoc(doc(env.unauthenticatedContext().firestore(), "evalSession", prof.courriel));
 assert.equal(vue.data().evaluation, ev.id);
-const participant = (p, code) => ({ session: SESSION, evaluation: ev.id, courriel: p.courriel, code, machine: `Machine${p.uid.slice(4)}x`, rejointLe: serverTimestamp() });
+const participant = (p, code) => ({ session: SESSION, evaluation: ev.id, par: prof.courriel, courriel: p.courriel, code, machine: `Machine${p.uid.slice(4)}x`, rejointLe: serverTimestamp() });
 await assertFails(setDoc(doc(db(alice), "evalParticipants", alice.uid), participant(alice, "AAAAA")));
 await assertFails(getDoc(doc(db(alice), "evalContenus", ev.id)));
 for (const p of [alice, nathan]) {
   await setDoc(doc(db(p), "evalParticipants", p.uid), participant(p, CODE));
   await setDoc(doc(db(p), "evalMachines", `Machine${p.uid.slice(4)}x`), {
-    session: SESSION, courriel: p.courriel, etat: "en-cours", repondus: 0, total: 4, vuLe: serverTimestamp(), exclue: false,
+    session: SESSION, par: prof.courriel, courriel: p.courriel, etat: "en-cours", repondus: 0, total: 4, vuLe: serverTimestamp(), exclue: false,
   });
 }
 etape("mauvais code refusé; Alice et Nathan ont rejoint");
@@ -121,7 +121,7 @@ assert.equal((await getDoc(doc(db(alice), "evalCorriges", ev.id))).data().elemen
 await assertFails(getDoc(doc(db(nathan), "evalCorriges", ev.id)));
 etape("réponses attendues révélées à Alice seulement");
 
-await updateDoc(doc(db(prof), "evalSession", "active"), { statut: "cloture", clotureLe: serverTimestamp() });
+await updateDoc(doc(db(prof), "evalSession", prof.courriel), { statut: "cloture", clotureLe: serverTimestamp() });
 await soumettre(nathan, reponsesNathan, "cloture");
 etape("clôture : la saisie de Nathan est soumise");
 
@@ -130,8 +130,8 @@ const fin = writeBatch(db(prof));
 for (const c of ["evalParticipants", "evalMachines"]) {
   (await getDocs(query(collection(db(prof), c), where("session", "==", SESSION)))).docs.forEach((d) => fin.delete(d.ref));
 }
-fin.delete(doc(db(prof), "evalCodes", "active"));
-fin.delete(doc(db(prof), "evalSession", "active"));
+fin.delete(doc(db(prof), "evalCodes", prof.courriel));
+fin.delete(doc(db(prof), "evalSession", prof.courriel));
 await fin.commit();
 await assertFails(getDoc(doc(db(alice), "evalContenus", ev.id)));
 etape("séance terminée : le contenu n'est plus lisible par les étudiant·es");

@@ -45,41 +45,42 @@ export function estRefus(e: unknown): boolean {
 
 // ── Séance ─────────────────────────────────────────────────────────────────────
 function versSession(d: DocumentData): Session {
-  return { id: d.id, evaluation: d.evaluation, par: d.par, statut: d.statut, lanceLe: ms(d.lanceLe), clotureLe: d.clotureLe ? ms(d.clotureLe) : undefined };
+  return { id: d.id, evaluation: d.evaluation, par: d.par, groupes: d.groupes, hote: d.hote ?? "", statut: d.statut, lanceLe: ms(d.lanceLe), clotureLe: d.clotureLe ? ms(d.clotureLe) : undefined };
 }
 
-/** Écoute la séance active (lisible sans connexion). */
-export function ecouterSession(rappel: (s: Session | null) => void, erreur?: (e: unknown) => void): () => void {
+/** Écoute les séances en cours, une par enseignant·e (lisibles sans connexion). */
+export function ecouterSessions(rappel: (s: Session[]) => void, erreur?: (e: unknown) => void): () => void {
   return onSnapshot(
-    doc(db, "evalSession", "active"),
-    (snap) => rappel(snap.exists() ? versSession(snap.data()) : null),
+    collection(db, "evalSession"),
+    // Une séance d'avant les séances par enseignant·e (document « active », sans groupes) est ignorée.
+    (snap) => rappel(snap.docs.filter((d) => Array.isArray(d.data().groupes)).map((d) => versSession(d.data()))),
     (e) => erreur?.(e),
   );
 }
 
 /** Lance une séance : séance et code écrits dans un même lot (firestore.rules : getAfter). */
-export async function lancerSeance(par: string, evaluation: string): Promise<{ session: string; code: string }> {
+export async function lancerSeance(par: string, evaluation: string, groupes: string[], hote: string): Promise<{ session: string; code: string }> {
   const session = aleatoire(16, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789");
   const code = genererCode();
   const lot = writeBatch(db);
-  lot.set(doc(db, "evalSession", "active"), { id: session, evaluation, par, statut: "active", lanceLe: serverTimestamp() });
-  lot.set(doc(db, "evalCodes", "active"), { code, session });
+  lot.set(doc(db, "evalSession", par), { id: session, evaluation, par, groupes, hote, statut: "active", lanceLe: serverTimestamp() });
+  lot.set(doc(db, "evalCodes", par), { code, session });
   await lot.commit();
   return { session, code };
 }
 
-export async function lireCode(): Promise<string | null> {
-  const snap = await getDoc(doc(db, "evalCodes", "active"));
+export async function lireCode(par: string): Promise<string | null> {
+  const snap = await getDoc(doc(db, "evalCodes", par));
   return snap.exists() ? (snap.data().code as string) : null;
 }
 
 /** Clôture : les machines encore en cours soumettent ce qui a été saisi. */
-export function cloturerSeance(): Promise<void> {
-  return updateDoc(doc(db, "evalSession", "active"), { statut: "cloture", clotureLe: serverTimestamp() });
+export function cloturerSeance(par: string): Promise<void> {
+  return updateDoc(doc(db, "evalSession", par), { statut: "cloture", clotureLe: serverTimestamp() });
 }
 
 /** Ferme la séance : supprime séance, code, participants et machines (les soumissions restent). */
-export async function terminerSeance(session: string): Promise<void> {
+export async function terminerSeance({ id: session, par }: Session): Promise<void> {
   const [participants, machines] = await Promise.all([
     getDocs(query(collection(db, "evalParticipants"), where("session", "==", session))),
     getDocs(query(collection(db, "evalMachines"), where("session", "==", session))),
@@ -91,8 +92,8 @@ export async function terminerSeance(session: string): Promise<void> {
     await lot.commit();
   }
   const lot = writeBatch(db);
-  lot.delete(doc(db, "evalCodes", "active"));
-  lot.delete(doc(db, "evalSession", "active"));
+  lot.delete(doc(db, "evalCodes", par));
+  lot.delete(doc(db, "evalSession", par));
   await lot.commit();
 }
 
@@ -169,6 +170,7 @@ export async function rejoindre(uid: string, courriel: string, session: Session,
     await setDoc(doc(db, "evalParticipants", uid), {
       session: session.id,
       evaluation: session.evaluation,
+      par: session.par,
       courriel,
       code: code.toUpperCase(),
       machine,
@@ -179,6 +181,12 @@ export async function rejoindre(uid: string, courriel: string, session: Session,
     if (estRefus(e)) return false;
     throw e;
   }
+}
+
+/** Essaie le code dans chaque séance, dans l'ordre; null si aucune ne l'accepte. */
+export async function rejoindreAvecCode(uid: string, courriel: string, sessions: Session[], code: string, machine: string): Promise<Session | null> {
+  for (const s of sessions) if (await rejoindre(uid, courriel, s, code, machine)) return s;
+  return null;
 }
 
 /** A-t-on déjà rejoint CETTE séance (retour après un rafraîchissement) ? */
@@ -201,11 +209,11 @@ export function ecouterMachine(id: string, rappel: (m: Machine | null) => void):
 }
 
 /** Déclare ou met à jour la machine (l'exclusion n'est jamais changée ici : seul·e l'enseignant·e le fait). */
-export async function signalerMachine(id: string, m: { session: string; courriel: string; etat: Machine["etat"]; repondus: number; total: number }): Promise<void> {
+export async function signalerMachine(id: string, m: { session: string; par: string; courriel: string; etat: Machine["etat"]; repondus: number; total: number }): Promise<void> {
   const ref = doc(db, "evalMachines", id);
-  // Les machines sont supprimées à la fin de chaque séance : une exclusion ne survit pas à la séance.
+  // Une exclusion vaut pour la séance en cours seulement (firestore.rules).
   const actuelle = await getDocFromServer(ref).catch(() => null);
-  const exclue = actuelle?.exists() ? actuelle.data().exclue === true : false;
+  const exclue = actuelle?.exists() ? actuelle.data().session === m.session && actuelle.data().exclue === true : false;
   await setDoc(ref, { ...m, vuLe: serverTimestamp(), exclue });
 }
 

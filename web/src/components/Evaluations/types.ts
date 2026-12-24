@@ -114,6 +114,10 @@ export interface Session {
   evaluation: string;
   /** Courriel de l'enseignant·e qui a lancé la séance (sa clé chiffre les soumissions). */
   par: string;
+  /** Groupes visés; vide : rattrapage, avec le code seulement. */
+  groupes: string[];
+  /** Adresse du site du local (nom d'hôte) d'où la séance a été lancée. */
+  hote: string;
   statut: "active" | "cloture";
   lanceLe: number;
   clotureLe?: number;
