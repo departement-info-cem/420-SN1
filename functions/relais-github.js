@@ -16,22 +16,25 @@
  * une marque de plus de 7 jours (durée de conservation des messages Pub/Sub). Un échec ici ne bloque pas la correction.
  *
  * Message publié (JSON) :
- *   { depot, sha, commitLe, etudiants: [{ githubId, login, uid, courriel }], fichiers: ["r05_cible.py", …] }
+ *   { depot, depotChiffre, sha, commitLe, etudiants: [{ uid, courriel, login? }], fichiers: ["r05_cible.py", …] }
+ * depotChiffre : la seule forme du nom du dépôt que la base enregistre (pseudonyme.js).
  *   attributs : delivery_id (identifiant de livraison GitHub, pour éliminer les doublons), depot
  * uid et courriel sont null si l'étudiant ne s'est jamais connecté au site (comptesGithub absent).
  *
  * Collections réservées au serveur (aucune règle Firestore : tout client est refusé) :
- *   comptesGithub/{githubId} : { uid, courriel, login, majLe }, écrit à chaque connexion (index.js, avantConnexion)
- *   depots/{repositoryId}    : { full_name, etudiants: [{ githubId, login, uid, courriel }], majLe }, cache de ce relais
+ *   comptesGithub/{gh-…}  : { uid, courriel, majLe }, écrit à chaque connexion (index.js, avantConnexion)
+ *   depots/{d-…}          : { etudiants: [{ githubId: "gh-…", uid, courriel }], majLe }, cache de ce relais
  *
  * Secrets (firebase functions:secrets:set …) :
  *   GITHUB_WEBHOOK_SECRET : secret partagé avec le webhook (signature X-Hub-Signature-256)
  *   GITHUB_TOKEN          : fine-grained token, organisation du cours, tous les dépôts, Metadata en lecture seule
+ *   SECRET_PSEUDONYMES    : pseudonymes et chiffrement du nom des dépôts (pseudonyme.js)
  */
 const crypto = require("node:crypto");
 const { onRequest } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
+const { SECRET_PSEUDONYMES, pseudonymeGithub, pseudonymeDepot, chiffrerDepot } = require("./pseudonyme.js");
 
 const GITHUB_WEBHOOK_SECRET = defineSecret("GITHUB_WEBHOOK_SECRET");
 const GITHUB_TOKEN = defineSecret("GITHUB_TOKEN");
@@ -91,15 +94,16 @@ async function collaborateurs(fullName) {
 /** Étudiants du dépôt, avec leur uid et leur courriel du Cégep (cache depots/{id} une fois tous connus). */
 async function etudiantsDuDepot(depot) {
   const { db, FieldValue } = charger();
-  const ref = db.doc(`depots/${depot.id}`);
+  const ref = db.doc(`depots/${pseudonymeDepot(depot.id)}`);
   const cache = await ref.get();
   if (cache.exists) return cache.data().etudiants;
 
   const etudiants = [];
   for (const c of await collaborateurs(depot.full_name)) {
-    const compte = await db.doc(`comptesGithub/${c.id}`).get();
+    const githubId = pseudonymeGithub(c.id);
+    const compte = await db.doc(`comptesGithub/${githubId}`).get();
     etudiants.push({
-      githubId: c.id,
+      githubId,
       login: c.login,
       uid: compte.exists ? compte.data().uid : null,
       courriel: compte.exists ? compte.data().courriel : null,
@@ -107,7 +111,9 @@ async function etudiantsDuDepot(depot) {
   }
   // Pas de cache tant qu'un étudiant ne s'est jamais connecté : on réessaiera au prochain push.
   if (etudiants.length > 0 && etudiants.every((e) => e.uid)) {
-    await ref.set({ full_name: depot.full_name, etudiants, majLe: FieldValue.serverTimestamp() });
+    // Le nom d'utilisateur ne sert qu'au message (journal du correcteur) : il n'est pas enregistré.
+    const sansLogin = etudiants.map(({ githubId, uid, courriel }) => ({ githubId, uid, courriel }));
+    await ref.set({ etudiants: sansLogin, majLe: FieldValue.serverTimestamp() });
   }
   return etudiants;
 }
@@ -148,7 +154,7 @@ async function marquerRecus(message) {
     }
     await lot.commit();
     await db.doc(`suiviGroupes/${groupe}`).set(
-      { etudiants: { [e.uid]: { majLe: FieldValue.serverTimestamp(), depot: message.depot } }, majLe: FieldValue.serverTimestamp() },
+      { etudiants: { [e.uid]: { majLe: FieldValue.serverTimestamp(), depotChiffre: message.depotChiffre } }, majLe: FieldValue.serverTimestamp() },
       { merge: true },
     );
     marques += exercices.length;
@@ -177,7 +183,7 @@ const relaisGithub = onRequest(
     maxInstances: 5,
     timeoutSeconds: 30,
     invoker: "public", // GitHub ne s'authentifie pas auprès de Google : la signature HMAC protège l'entrée.
-    secrets: [GITHUB_WEBHOOK_SECRET, GITHUB_TOKEN],
+    secrets: [GITHUB_WEBHOOK_SECRET, GITHUB_TOKEN, SECRET_PSEUDONYMES],
   },
   async (req, res) => {
     if (req.method !== "POST") return void res.status(405).send("POST seulement");
@@ -202,6 +208,7 @@ const relaisGithub = onRequest(
     try {
       const message = {
         depot: depot.full_name,
+        depotChiffre: chiffrerDepot(depot.full_name),
         sha: p.after,
         commitLe: p.head_commit?.timestamp ?? null,
         etudiants: await etudiantsDuDepot(depot),

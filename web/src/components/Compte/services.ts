@@ -462,7 +462,8 @@ function millisDe(valeur: unknown): number {
 /** Entrée de l'index suiviGroupes/{groupe} : date du dernier exercice écrit (ms) et dépôt GitHub de l'étudiant. */
 export interface EntreeSuivi {
   majLe: number;
-  depot?: string;
+  /** Nom du dépôt, chiffré par le serveur (nomsDepots). */
+  depotChiffre?: string;
 }
 
 /**
@@ -483,7 +484,7 @@ export function ecouterSuiviGroupe(
       if (etudiants && typeof etudiants === "object") {
         for (const [uid, e] of Object.entries(etudiants)) {
           if (!e || typeof e !== "object") continue;
-          index.set(uid, { majLe: millisDe(e.majLe), ...(typeof e.depot === "string" ? { depot: e.depot } : {}) });
+          index.set(uid, { majLe: millisDe(e.majLe), ...(typeof e.depotChiffre === "string" ? { depotChiffre: e.depotChiffre } : {}) });
         }
       }
       rappel(index);
@@ -546,8 +547,8 @@ export interface EtudiantDuGroupe {
   prenom?: string;
   /** Champ chiffré de l'autorisation (../Identites/chiffrement.ts). */
   identite?: unknown;
-  /** Compte de test (alias zz-test-…) : login du compte GitHub qui s'y connecte. */
-  loginGithub?: string;
+  /** Nom GitHub, chiffré pour les enseignant·es du groupe (écrit par le serveur). */
+  github?: unknown;
 }
 
 /**
@@ -607,14 +608,13 @@ export async function lireEtudiantsDesGroupes(groupes: string[], depuis: number 
       const groupe = typeof donnees.groupe === "string" ? donnees.groupe : undefined;
       if (groupe === undefined) return;
       const profil = profilsParCourriel.get(a.id);
-      const loginGithub = typeof donnees.loginGithub === "string" ? donnees.loginGithub : undefined;
       etudiants.push({
         courriel: a.id,
         groupe,
         uid: profil?.uid,
         surnom: profil?.surnom,
         ...(donnees.identite ? { identite: donnees.identite as unknown } : {}),
-        ...(loginGithub ? { loginGithub } : {}),
+        ...(donnees.github ? { github: donnees.github as unknown } : {}),
       });
     });
   });
@@ -745,8 +745,6 @@ export interface FicheEtudiant {
   /** N° étudiant; vide pour un compte de test. */
   matricule: string;
   groupe: string;
-  /** Compte de test : gardé tel quel à chaque modification (sinon il serait effacé). */
-  loginGithub?: string;
 }
 
 /** Autorisation d'une adresse, lue sur le serveur (pas de cache) : sert à refuser un doublon avant un ajout. */
@@ -760,6 +758,14 @@ export async function pseudonymes(courriels: string[]): Promise<Record<string, s
   const appel = httpsCallable<{ courriels: string[] }, { pseudonymes: Record<string, string> }>(fonctions, "pseudonymes");
   const resultat: Record<string, string> = {};
   for (let i = 0; i < courriels.length; i += 500) Object.assign(resultat, (await appel({ courriels: courriels.slice(i, i + 500) })).data.pseudonymes);
+  return resultat;
+}
+
+/** Noms de dépôts en clair pour des valeurs chiffrées (fonction nomsDepots) : le secret reste sur le serveur. */
+export async function nomsDepots(chiffres: string[]): Promise<Record<string, string>> {
+  const appel = httpsCallable<{ chiffres: string[] }, { noms: Record<string, string> }>(fonctions, "nomsDepots");
+  const resultat: Record<string, string> = {};
+  for (let i = 0; i < chiffres.length; i += 500) Object.assign(resultat, (await appel({ chiffres: chiffres.slice(i, i + 500) })).data.noms);
   return resultat;
 }
 
@@ -813,11 +819,15 @@ export async function partagerIdentites(moi: string, groupes: string[], clePrive
   for (const g of groupes) {
     const snap = await getDocs(query(collection(db, "autorisations"), where("role", "==", "etudiant"), where("groupe", "==", g)));
     for (const d of snap.docs) {
-      const actuelle = d.data().identite as unknown;
-      if (!estIdentiteChiffree(actuelle)) continue;
-      const nouvelle = await partagerIdentite(actuelle, moi, clePrivee, destinataires.get(g) ?? []);
-      if (!nouvelle) continue;
-      await updateDoc(d.ref, { identite: nouvelle, ajouteLe: serverTimestamp() });
+      const changements: Record<string, IdentiteChiffree> = {};
+      for (const champ of ["identite", "github"] as const) {
+        const actuelle = d.data()[champ] as unknown;
+        if (!estIdentiteChiffree(actuelle)) continue;
+        const nouvelle = await partagerIdentite(actuelle, moi, clePrivee, destinataires.get(g) ?? []);
+        if (nouvelle) changements[champ] = nouvelle;
+      }
+      if (!Object.keys(changements).length) continue;
+      await updateDoc(d.ref, { ...changements, ajouteLe: serverTimestamp() });
       n += 1;
     }
   }
@@ -828,15 +838,12 @@ export async function partagerIdentites(moi: string, groupes: string[], clePrive
  * Ajoute ou modifie un étudiant (autorisations/{courriel}). firestore.rules n'accepte que les groupes de l'enseignant·e
  * (avant comme après), et refuse d'écraser l'étudiant d'un autre groupe.
  */
-export async function enregistrerEtudiant(courriel: string, fiche: FicheEtudiant): Promise<IdentiteChiffree> {
+export async function enregistrerEtudiant(courriel: string, fiche: FicheEtudiant, modification: boolean): Promise<IdentiteChiffree> {
   const identite = await chiffrerPourGroupe({ nom: fiche.nom, prenom: fiche.prenom, matricule: fiche.matricule }, fiche.groupe);
-  await setDoc(doc(db, "autorisations", courriel), {
-    role: "etudiant",
-    groupe: fiche.groupe,
-    identite,
-    ...(fiche.loginGithub ? { loginGithub: fiche.loginGithub } : {}),
-    ajouteLe: serverTimestamp(),
-  });
+  const reference = doc(db, "autorisations", courriel);
+  // Modification : « github » (écrit par le serveur) reste en place.
+  if (modification) await updateDoc(reference, { identite, ajouteLe: serverTimestamp() });
+  else await setDoc(reference, { role: "etudiant", groupe: fiche.groupe, identite, ajouteLe: serverTimestamp() });
   return identite;
 }
 
@@ -844,9 +851,9 @@ export async function enregistrerEtudiant(courriel: string, fiche: FicheEtudiant
  * Crée un compte de test (fonction creerCompteTest, functions/enseignants.js) : compte GitHub sans adresse du Cégep, qui
  * se connecte comme un étudiant du groupe. Retourne son alias (zz-test-…@cegepmontpetit.ca) et le login GitHub vérifié.
  */
-export async function creerCompteTest(fiche: { login: string; nom: string; prenom: string; groupe: string }): Promise<{ courriel: string; login: string; idGithub: number; identite: IdentiteChiffree }> {
+export async function creerCompteTest(fiche: { login: string; nom: string; prenom: string; groupe: string }): Promise<{ courriel: string; idGithub: number; github: IdentiteChiffree; identite: IdentiteChiffree }> {
   const identite = await chiffrerPourGroupe({ nom: fiche.nom, prenom: fiche.prenom, matricule: "" }, fiche.groupe);
-  const appel = httpsCallable<{ login: string; groupe: string; identite: IdentiteChiffree }, { courriel: string; login: string; idGithub: number }>(fonctions, "creerCompteTest");
+  const appel = httpsCallable<{ login: string; groupe: string; identite: IdentiteChiffree }, { courriel: string; idGithub: number; github: IdentiteChiffree }>(fonctions, "creerCompteTest");
   return { ...(await appel({ login: fiche.login, groupe: fiche.groupe, identite })).data, identite };
 }
 

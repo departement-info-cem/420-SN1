@@ -974,30 +974,32 @@ await cas("prof 1010 retire un étudiant du groupe 2020", REFUSE, async () => {
 await cas("prof à l'ancien format (sans « groupes ») ajoute un étudiant", REFUSE, () =>
   setDoc(doc(db(profAncienFormat), "autorisations", PSEUDO), etudiantNomme("1010")));
 await cas("A ajoute un étudiant", REFUSE, () => setDoc(doc(db(etudiantA), "autorisations", PSEUDO), etudiantNomme("1010")));
-await cas("prof 1010 garde le login GitHub d'un compte de test en modifiant son nom", PERMIS, async () => {
-  await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), "autorisations", "zz-test-nikola-tesla@cegepmontpetit.ca"), { role: "etudiant", groupe: "1010", identite: identiteChiffree(), loginGithub: "nikolateslasn1", ajouteLe: Timestamp.now() }));
-  return setDoc(autorisation("zz-test-nikola-tesla@cegepmontpetit.ca"), etudiantNomme("1010", { identite: identiteChiffree({ d: "REVG" }), loginGithub: "nikolateslasn1" }));
-});
-await cas("prof 1010 pose un nom GitHub à l'ajout d'un vrai étudiant", REFUSE, () =>
-  setDoc(autorisation(PSEUDO), etudiantNomme("1010", { loginGithub: "quelquun" })));
-async function etudiantAvecLogin() {
+const githubChiffre = (changements = {}) => ({ ...identiteChiffree(), h: "empreinte", ...changements });
+async function avecGithub() {
   await env.withSecurityRulesDisabled((ctx) =>
-    setDoc(doc(ctx.firestore(), "autorisations", PSEUDO), { role: "etudiant", groupe: "1010", identite: identiteChiffree(), loginGithub: "cambeland", ajouteLe: Timestamp.now() }));
+    setDoc(doc(ctx.firestore(), "autorisations", PSEUDO), { role: "etudiant", groupe: "1010", identite: identiteChiffree(), github: githubChiffre(), ajouteLe: Timestamp.now() }));
 }
-await cas("prof 1010 modifie le nom d'un vrai étudiant en gardant son nom GitHub (copié à la connexion)", PERMIS, async () => {
-  await etudiantAvecLogin();
-  return setDoc(autorisation(PSEUDO), etudiantNomme("1010", { identite: identiteChiffree({ d: "REVG" }), loginGithub: "cambeland" }));
+await cas("prof 1010 modifie le nom en gardant le nom GitHub chiffré", PERMIS, async () => {
+  await avecGithub();
+  return updateDoc(autorisation(PSEUDO), { identite: identiteChiffree({ d: "REVG" }), ajouteLe: serverTimestamp() });
 });
-await cas("prof 1010 change le nom GitHub d'un vrai étudiant", REFUSE, async () => {
-  await etudiantAvecLogin();
-  return setDoc(autorisation(PSEUDO), etudiantNomme("1010", { loginGithub: "autrecompte" }));
+await cas("prof 1010 redonne une copie de la clé du nom GitHub à un collègue", PERMIS, async () => {
+  await avecGithub();
+  const cles = { ...identiteChiffree().cles, "collegue@cegepmontpetit.ca": { e: "1111 · 1111 · 1111", k: "REVG" } };
+  return updateDoc(autorisation(PSEUDO), { github: githubChiffre({ cles }), ajouteLe: serverTimestamp() });
 });
-await cas("prof 1010 efface le nom GitHub d'un vrai étudiant", REFUSE, async () => {
-  await etudiantAvecLogin();
+await cas("prof 1010 remplace le contenu du nom GitHub", REFUSE, async () => {
+  await avecGithub();
+  return updateDoc(autorisation(PSEUDO), { github: githubChiffre({ d: "REVG" }), ajouteLe: serverTimestamp() });
+});
+await cas("prof 1010 efface le nom GitHub", REFUSE, async () => {
+  await avecGithub();
   return setDoc(autorisation(PSEUDO), etudiantNomme("1010"));
 });
-await cas("login GitHub invalide", REFUSE, () =>
-  setDoc(autorisation("zz-test-x@cegepmontpetit.ca"), etudiantNomme("1010", { loginGithub: "Pas Valide!" })));
+await cas("prof 1010 pose un nom GitHub à l'ajout", REFUSE, () => setDoc(autorisation(PSEUDO), etudiantNomme("1010", { github: githubChiffre() })));
+await cas("prof 1010 ajoute un nom GitHub à un étudiant qui n'en a pas", REFUSE, () =>
+  updateDoc(autorisation(etudiantA.courriel), { github: githubChiffre(), ajouteLe: serverTimestamp() }));
+await cas("nom GitHub en clair", REFUSE, () => setDoc(autorisation(PSEUDO), etudiantNomme("1010", { loginGithub: "quelquun" })));
 
 // ── historique des consentements (écran 12) ───────────────────────────────────
 

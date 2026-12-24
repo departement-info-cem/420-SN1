@@ -5,13 +5,12 @@ rules_version = '2';
 // Déploiement : firebase deploy --only firestore:rules
 //
 // autorisations/{courriel} : liste d'autorisation gérée par les enseignants
-//   étudiant :   { role: "etudiant", groupe: string, identite?: map, loginGithub?: string, ajouteLe: timestamp }
+//   étudiant :   { role: "etudiant", groupe: string, identite?: map, github?: map, ajouteLe: timestamp }
 //     Pour un étudiant, {courriel} est son PSEUDONYME « e-<32 hex>@cegepmontpetit.ca » (functions/pseudonyme.js), ici
 //     comme dans tous les champs « courriel » et dans la revendication de session : l'adresse réelle n'est jamais écrite.
 //     identite : nom, prénom et N° chiffrés pour les enseignants du groupe (web/src/components/Identites).
-//     loginGithub : nom GitHub, copié à chaque connexion par la fonction de blocage (functions/index.js); pour un compte
-//     de test (alias zz-test-…), écrit aussi par la fonction creerCompteTest. Un·e enseignant·e ne le pose ni ne le
-//     change pour un étudiant réel (il vient de sa connexion).
+//     github : nom GitHub chiffré pour les enseignants du groupe, écrit par le serveur seulement (à la connexion, ou par
+//     creerCompteTest). Un·e enseignant·e ne peut que redonner une copie de sa clé à ses collègues (« cles »).
 //     (ajouteLe = date de la dernière écriture)
 //     Un·e enseignant·e n'ajoute, ne modifie et ne retire que les étudiant·es de SES groupes (liste « groupes »).
 //     Le groupe d'un étudiant ne se modifie pas : pour le changer, retirer l'étudiant puis l'ajouter de nouveau.
@@ -59,7 +58,8 @@ rules_version = '2';
 //   Lu (lecture seule) par les enseignants dont la liste « groupes » contient le groupe de l'étudiant;
 //   JAMAIS par l'étudiant (texte non validé). L'étudiant peut le supprimer (loi 25).
 // suiviGroupes/{groupe} : index du suivi des exercices (écrans enseignant 8 et 9, web/src/components/Exercices)
-//   { etudiants: { [uid]: { majLe: timestamp, depot: string } }, majLe: timestamp }
+//   { etudiants: { [uid]: { majLe: timestamp, depotChiffre?: string } }, majLe: timestamp }
+//   depotChiffre : nom du dépôt chiffré par le serveur (fonction nomsDepots pour le relire).
 //   ÉCRIT PAR LE SERVEUR SEULEMENT (correcteur.py, après chaque exercice écrit). Le site lit ce seul document pour savoir
 //   quels étudiants ont changé, puis ne télécharge que leurs exercices modifiés. Lu par les enseignants du groupe.
 // consentements/{uid} : consentement à l'utilisation de l'IAG (web/src/components/Consentement)
@@ -89,7 +89,7 @@ rules_version = '2';
 //   administrateurs (Administration → « Erreurs récentes »). { contexte, code, message, page, role, quand: timestamp }
 //   Créé par toute personne autorisée (une entrée par sorte d'erreur et par visite), sans uid ni courriel; lu et
 //   supprimé par les administrateurs seulement; jamais modifié.
-// comptesGithub/{githubId} et depots/{repositoryId} : réservés au serveur (functions/relais-github.js), AUCUNE règle :
+// comptesGithub/{gh-…} et depots/{d-…} : réservés au serveur (functions/relais-github.js), AUCUNE règle :
 //   tout client est refusé (contiennent uid et courriel). Voir l'en-tête de functions/relais-github.js.
 // comptesTest/{githubId} : alias de test « zz-test-NN@cegepmontpetit.ca » d'un compte GitHub sans adresse du Cégep,
 //   lu par la fonction de blocage (functions/index.js), géré par outils/comptes-test.mjs. AUCUNE règle : tout client
@@ -142,6 +142,19 @@ service cloud.firestore {
         && i.cles is map && i.cles.size() >= 1 && i.cles.size() <= 20;
     }
 
+    // Nom GitHub chiffré : même enveloppe, plus « h » (empreinte posée par le serveur pour voir s'il a changé).
+    function githubValide(g) {
+      return g is map && g.keys().hasOnly(['v', 'iv', 'd', 'cles', 'h']) && g.keys().hasAll(['v', 'iv', 'd', 'cles', 'h'])
+        && g.h is string && g.h.size() <= 32 && identiteValide({ 'v': g.v, 'iv': g.iv, 'd': g.d, 'cles': g.cles });
+    }
+
+    // Une modification par un enseignant ne change que les copies de la clé (« cles »), jamais le contenu.
+    function memeGithub(nouveau, ancien) {
+      return (!('github' in nouveau) && !('github' in ancien))
+        || ('github' in nouveau && 'github' in ancien
+            && nouveau.github.d == ancien.github.d && nouveau.github.iv == ancien.github.iv && nouveau.github.h == ancien.github.h);
+    }
+
     // Administrateur (écrans 18 et 19) : un enseignant dont l'autorisation porte admin: true.
     function admin() {
       return enseignant() && get(cheminAutorisation()).data.get('admin', false) == true;
@@ -176,13 +189,13 @@ service cloud.firestore {
     // « groupe » reste accepté pour un enseignant (anciens documents), mais ne donne accès à rien.
     function autorisationValide(c, d) {
       return c.matches('^[a-z0-9._-]+@cegepmontpetit[.]ca$')
-        && d.keys().hasOnly(['role', 'groupe', 'groupes', 'identite', 'loginGithub', 'nomComplet', 'admin', 'ajouteLe'])
+        && d.keys().hasOnly(['role', 'groupe', 'groupes', 'identite', 'github', 'nomComplet', 'admin', 'ajouteLe'])
         // Étudiant·e : jamais sous son adresse, seulement sous un pseudonyme (ou un alias de test).
         && (d.role != 'etudiant' || c.matches('^(e-[0-9a-f]{32}|zz-test-[a-z0-9-]{1,60})@cegepmontpetit[.]ca$'))
         && (!('identite' in d) || (d.role == 'etudiant' && identiteValide(d.identite)))
         && (!('nomComplet' in d) || (d.role == 'enseignant' && nomValide(d.nomComplet)))
         && (!('admin' in d) || (d.role == 'enseignant' && d.admin is bool))
-        && (!('loginGithub' in d) || (d.loginGithub is string && d.loginGithub.matches('^[a-z0-9][a-z0-9-]{0,38}$')))
+        && (!('github' in d) || githubValide(d.github))
         && d.role in ['etudiant', 'enseignant']
         && (!('groupe' in d) || (d.groupe is string && d.groupe.size() <= 10))
         && (!('groupes' in d) || (d.role == 'enseignant' && d.groupes is list && d.groupes.size() <= 30))
@@ -209,7 +222,7 @@ service cloud.firestore {
       allow create: if enseignant()
         && autorisationValide(c, request.resource.data)
         // Nom GitHub d'un étudiant réel : seulement par la connexion (fonction de blocage), jamais à l'ajout.
-        && (c.matches('^zz-test-.*') || !('loginGithub' in request.resource.data))
+        && !('github' in request.resource.data)
         && etudiantDeMesGroupes(request.resource.data)
         && (touchePasUnEnseignant(request.resource.data) || admin())
         // Un enseignant ne peut pas se retirer son propre rôle par erreur.
@@ -217,7 +230,7 @@ service cloud.firestore {
       allow update: if enseignant()
         && autorisationValide(c, request.resource.data)
         // … ni par une modification (il doit rester celui que la connexion a copié).
-        && (c.matches('^zz-test-.*') || request.resource.data.get('loginGithub', null) == resource.data.get('loginGithub', null))
+        && memeGithub(request.resource.data, resource.data)
         && etudiantDeMesGroupes(resource.data)
         && etudiantDeMesGroupes(request.resource.data)
         // Le groupe d'un étudiant est fixé à l'ajout (ni l'écran 10 ni l'import ne le changent).

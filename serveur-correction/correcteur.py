@@ -302,10 +302,10 @@ def groupe_etudiant(db: firestore.Client, courriel: str) -> str | None:
     return groupe if donnees.get("role") == "etudiant" and isinstance(groupe, str) and groupe else None
 
 
-def signaler_suivi(db: firestore.Client, groupe: str, uid: str, depot: str) -> None:
+def signaler_suivi(db: firestore.Client, groupe: str, uid: str, depot_chiffre: str | None) -> None:
     """
     Index du suivi des enseignants (écrans 8 et 9) : suiviGroupes/{groupe}.etudiants.{uid} = date du dernier changement
-    et dépôt GitHub. Le site lit ce SEUL petit document pour savoir quels étudiants ont changé, puis ne télécharge que
+    et dépôt GitHub (chiffré par les fonctions : jamais écrit en clair ici). Le site lit ce SEUL petit document pour savoir quels étudiants ont changé, puis ne télécharge que
     leurs exercices modifiés (requête majLe > dernière date vue) : sans changement, rien n'est retéléchargé.
     Écrit APRÈS l'exercice (sa date est donc toujours ≥ celle de l'exercice) et hors transaction : beaucoup de remises
     simultanées d'un même groupe ne se bloquent pas entre elles. Un échec est journalisé sans bloquer la correction
@@ -313,7 +313,8 @@ def signaler_suivi(db: firestore.Client, groupe: str, uid: str, depot: str) -> N
     """
     try:
         db.document(f"suiviGroupes/{groupe}").set(
-            {"etudiants": {uid: {"majLe": firestore.SERVER_TIMESTAMP, "depot": depot}}, "majLe": firestore.SERVER_TIMESTAMP},
+            {"etudiants": {uid: {"majLe": firestore.SERVER_TIMESTAMP, **({"depotChiffre": depot_chiffre} if depot_chiffre else {})}},
+             "majLe": firestore.SERVER_TIMESTAMP},
             merge=True,
         )
     except gexc.GoogleAPICallError as erreur:
@@ -339,7 +340,7 @@ def marque_plus_recente(ancien: dict, sha: str, commit_le: datetime | None) -> b
     return bool(marque_le and commit_le and marque_le > commit_le)
 
 
-def retirer_marque(db: firestore.Client, uid: str, exercice_id: str, sha: str, groupe: str | None, depot: str) -> None:
+def retirer_marque(db: firestore.Client, uid: str, exercice_id: str, sha: str, groupe: str | None, depot_chiffre: str | None) -> None:
     """
     Fichier du push ignoré (fichier de départ, hors catalogue, absent) : la marque « reçu » de CE push est retirée, pour
     que rien ne reste « En correction ». Le document n'est pas supprimé : majLe change, le suivi des enseignants (delta)
@@ -358,7 +359,7 @@ def retirer_marque(db: firestore.Client, uid: str, exercice_id: str, sha: str, g
 
     try:
         if retirer(db.transaction()) and groupe:
-            signaler_suivi(db, groupe, uid, depot)
+            signaler_suivi(db, groupe, uid, depot_chiffre)
     except gexc.GoogleAPICallError as erreur:
         journal.warning("Marque « reçu » de %s non retirée pour %s : %s", exercice_id, uid, erreur)
 
@@ -522,12 +523,13 @@ class Correcteur:
             self._fichiers_depart[cle] = lire_fichier_github(self.cfg, gabarit, chemin, None)
         return self._fichiers_depart[cle]
 
-    def retirer_marques(self, etudiants: list[dict], exercice_id: str, sha: str, depot: str) -> None:
+    def retirer_marques(self, etudiants: list[dict], exercice_id: str, sha: str, depot_chiffre: str | None) -> None:
         for e in etudiants:
-            retirer_marque(self.db, e["uid"], exercice_id, sha, e.get("groupe"), depot)
+            retirer_marque(self.db, e["uid"], exercice_id, sha, e.get("groupe"), depot_chiffre)
 
     def traiter(self, donnees: dict, livraison: str) -> None:
         depot, sha = donnees["depot"], donnees["sha"]
+        depot_chiffre = donnees.get("depotChiffre")  # seule forme enregistrée dans Firestore (suiviGroupes)
         commit_le = date_commit(donnees.get("commitLe"))
         # Relance demandée par un·e enseignant·e (functions/enseignants.js) : le même commit est corrigé de nouveau.
         relance = donnees.get("relance") is True
@@ -552,12 +554,12 @@ class Correcteur:
             exercice = self.catalogue.get(exercice_id)
             if not exercice:
                 journal.info("%s : %s ne correspond à aucun exercice du catalogue", depot, chemin)
-                self.retirer_marques(etudiants, exercice_id, sha, depot)
+                self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
                 continue
             code = lire_fichier_github(self.cfg, depot, chemin, sha)
             if code is None:
                 journal.info("%s : %s absent au commit %s", depot, chemin, sha[:7])
-                self.retirer_marques(etudiants, exercice_id, sha, depot)
+                self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
                 continue
             # Non commencé : fichier vide, ou identique au fichier de départ du gabarit. GitHub Classroom crée le dépôt
             # par un commit au nom de l'étudiant qui contient TOUS les fichiers de départ : sans ce filtre, chaque
@@ -565,7 +567,7 @@ class Correcteur:
             depart = self.fichier_depart(depot, chemin)
             if ev.normaliser_code(code) == "" or (depart is not None and ev.normaliser_code(code) == ev.normaliser_code(depart)):
                 journal.info("%s %s : non commencé (fichier vide ou identique au fichier de départ), ignoré", depot, exercice_id)
-                self.retirer_marques(etudiants, exercice_id, sha, depot)
+                self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
                 continue
 
             # Avec consentement : exécution (preuve pour Qwen), puis statut par Qwen; une seule fois par fichier, même
@@ -612,7 +614,7 @@ class Correcteur:
                 champs["chemin"] = chemin  # chemin du fichier dans le dépôt : utile pour une relance
                 ecrit = ecrire_resultat(self.db, e["uid"], e["courriel"], exercice_id, champs, brouillon, commit_le, relance)
                 if ecrit:  # True ou « marque » : le document a changé
-                    signaler_suivi(self.db, e["groupe"], e["uid"], depot)
+                    signaler_suivi(self.db, e["groupe"], e["uid"], depot_chiffre)
                 etat = (f"statut {retro['statut']} (IAG)" if retro else
                         "en correction (Qwen injoignable)" if en_attente else
                         "remis (réponse de Qwen inutilisable)" if consenti else "remis, sans vérification (pas de consentement)")

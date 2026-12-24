@@ -2,7 +2,9 @@
 /**
  * Migration (une seule fois) vers les pseudonymes et les noms chiffrés (PLAN-PSEUDONYMES.md) : remplace le courriel de
  * chaque étudiant·e par son pseudonyme dans toute la base, et chiffre nom, prénom et N° étudiant pour les
- * enseignant·es de son groupe. Les enseignant·es ne changent pas. Sans --appliquer : simulation, rien n'est écrit.
+ * enseignant·es de son groupe. Les noms GitHub sont chiffrés de même, les identifiants GitHub pseudonymisés, les noms
+ * de dépôts chiffrés par le secret, et le cache des dépôts vidé (le relais le refait). L'identifiant des enseignant·es
+ * ne change pas. Sans --appliquer : simulation, rien n'est écrit.
  *
  *   node outils/migrer-pseudonymes.mjs              (simulation)
  *   node outils/migrer-pseudonymes.mjs --appliquer
@@ -22,7 +24,8 @@ const require = createRequire(join(racine, "functions/package.json"));
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
-const { pseudonyme, EST_PSEUDONYME } = require("./pseudonyme.js");
+const { pseudonyme, EST_PSEUDONYME, pseudonymeGithub, hacheLogin, chiffrerDepot } = require("./pseudonyme.js");
+const { chiffrerPour } = require("./enveloppe.js");
 
 const appliquer = process.argv.includes("--appliquer");
 const secret = process.env.SECRET_PSEUDONYMES;
@@ -57,15 +60,19 @@ for (const d of autorisations.docs) {
   const x = d.data();
   if (x.role !== "etudiant") continue;
   const id = nouveau(d.id) ?? d.id;
-  const { nom, prenom, ...reste } = x;
-  if (nom || prenom) {
+  const { nom, prenom, loginGithub, ...reste } = x;
+  if (nom || prenom || loginGithub) {
     const dest = destinataires(x.groupe);
     if (!dest.length) {
       sansCle.add(x.groupe);
       continue;
     }
     const matricule = d.id.startsWith("zz-test-") ? "" : d.id.split("@")[0];
-    reste.identite = await chiffrerIdentite({ nom: nom ?? "", prenom: prenom ?? "", matricule }, dest);
+    if (nom || prenom) reste.identite = await chiffrerIdentite({ nom: nom ?? "", prenom: prenom ?? "", matricule }, dest);
+    if (loginGithub) {
+      const login = String(loginGithub).toLowerCase();
+      reste.github = { ...(await chiffrerPour({ login }, dest)), h: hacheLogin(login, secret) };
+    }
   } else if (id === d.id) continue;
   etudiants.push({ ancien: d.id, id, donnees: { ...reste, ajouteLe: FieldValue.serverTimestamp() } });
 }
@@ -87,14 +94,35 @@ const examiner = (nom, docs) => {
     if (courriel) noter(nom, d.ref, { courriel });
   }
 };
-for (const c of ["profils", "aideMemoires", "progression", "consentements", "journalisation", "retroactions", "evalSoumissions", "evalParticipants", "evalMachines", "comptesGithub", "comptesTest"]) {
+for (const c of ["profils", "aideMemoires", "progression", "consentements", "journalisation", "retroactions", "evalSoumissions", "evalParticipants", "evalMachines"]) {
   examiner(c, (await db.collection(c).get()).docs);
 }
 for (const ref of await db.collection("consentements").listDocuments()) examiner("consentements/historique", (await ref.collection("historique").get()).docs);
-for (const d of (await db.collection("depots").get()).docs) {
-  const liste = d.data().etudiants ?? [];
-  if (!liste.some((e) => nouveau(e.courriel))) continue;
-  noter("depots", d.ref, { etudiants: liste.map((e) => ({ ...e, courriel: nouveau(e.courriel) ?? e.courriel })) });
+// comptesGithub et comptesTest : l'identifiant du document (numéro GitHub) devient son pseudonyme, sans le nom d'utilisateur.
+const deplacements = [];
+for (const c of ["comptesGithub", "comptesTest"]) {
+  for (const d of (await db.collection(c).get()).docs) {
+    if (!/^\d+$/.test(d.id)) {
+      const courriel = nouveau(d.data().courriel);
+      if (courriel) noter(c, d.ref, { courriel });
+      continue;
+    }
+    const { login, ...reste } = d.data();
+    deplacements.push({ ancien: d.ref, nouveau: db.doc(`${c}/${pseudonymeGithub(Number(d.id), secret)}`), donnees: { ...reste, courriel: nouveau(reste.courriel) ?? reste.courriel } });
+    compte[c] = (compte[c] ?? 0) + 1;
+  }
+}
+// Cache du relais, rangé par numéro de dépôt : effacé, il sera refait au prochain push sous la nouvelle forme.
+const caches = (await db.collection("depots").get()).docs.filter((d) => /^\d+$/.test(d.id));
+if (caches.length) compte.depots = caches.length;
+for (const d of (await db.collection("suiviGroupes").get()).docs) {
+  const donnees = {};
+  for (const [uid, e] of Object.entries(d.data().etudiants ?? {})) {
+    if (typeof e?.depot !== "string") continue;
+    donnees[`etudiants.${uid}.depotChiffre`] = chiffrerDepot(e.depot, secret);
+    donnees[`etudiants.${uid}.depot`] = FieldValue.delete();
+  }
+  if (Object.keys(donnees).length) noter("suiviGroupes", d.ref, donnees);
 }
 
 console.table(compte);
@@ -111,6 +139,8 @@ async function ecrire(operations) {
 }
 await ecrire(etudiants.map((e) => (w) => w.set(db.doc(`autorisations/${e.id}`), e.donnees)));
 await ecrire(changements.map((c) => (w) => w.update(c.ref, c.donnees)));
+await ecrire(deplacements.map((x) => (w) => w.set(x.nouveau, x.donnees)));
+await ecrire([...deplacements.map((x) => x.ancien), ...caches.map((d) => d.ref)].map((ref) => (w) => w.delete(ref)));
 await ecrire(etudiants.filter((e) => e.id !== e.ancien).map((e) => (w) => w.delete(db.doc(`autorisations/${e.ancien}`))));
 
 // 4. Les sessions ouvertes portent encore l'ancien courriel : les étudiant·es devront se reconnecter.

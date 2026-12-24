@@ -23,7 +23,8 @@ const { beforeUserCreated, beforeUserSignedIn, HttpsError } = require("firebase-
 
 // Montréal, comme la base Firestore. Aucune instance minimale : rien n'est facturé au repos.
 // accessToken : Identity Platform transmet le jeton GitHub, pour lire les adresses vérifiées du compte.
-const { SECRET_PSEUDONYMES, pseudonyme } = require("./pseudonyme.js");
+const { SECRET_PSEUDONYMES, pseudonyme, pseudonymeGithub, hacheLogin } = require("./pseudonyme.js");
+const { chiffrerPour, destinatairesDuGroupe } = require("./enveloppe.js");
 
 const OPTIONS = {
   secrets: [SECRET_PSEUDONYMES],
@@ -87,7 +88,7 @@ async function adressesGitHub(accessToken) {
 async function aliasDeTest(event) {
   const id = event.additionalUserInfo?.profile?.id;
   if (typeof id !== "number") return null;
-  const snap = await firestore().doc(`comptesTest/${id}`).get();
+  const snap = await firestore().doc(`comptesTest/${pseudonymeGithub(id)}`).get();
   const courriel = snap.exists ? snap.data().courriel : null;
   return typeof courriel === "string" && courriel.startsWith(PREFIXE_TEST) && estAdresseDuCegep(courriel)
     ? courriel.toLowerCase()
@@ -137,27 +138,26 @@ exports.avantCreationCompte = beforeUserCreated(OPTIONS, async (event) => {
 });
 
 /**
- * Pont githubId → uid et courriel du Cégep, pour le relais GitHub (relais-github.js) : le webhook ne connaît que
- * l'identifiant numérique GitHub. Réservé au serveur (aucune règle Firestore). Un échec ne bloque pas la connexion.
- * Copie aussi le nom GitHub dans l'autorisation de l'étudiant (loginGithub), lisible par les enseignant·es du groupe.
+ * Pont compte GitHub → uid et pseudonyme, pour le relais GitHub (relais-github.js) : le webhook ne connaît que
+ * l'identifiant numérique GitHub, rangé sous son pseudonyme. Réservé au serveur. Un échec ne bloque pas la connexion.
+ * Écrit aussi le nom GitHub de l'étudiant dans son autorisation (champ « github »), CHIFFRÉ pour les enseignant·es du
+ * groupe qui ont une clé; réécrit seulement s'il a changé.
  */
 async function noterCompteGithub(event, courriel, autorisation) {
   const profil = event.additionalUserInfo?.profile;
   if (typeof profil?.id !== "number" || !event.data?.uid) return;
   try {
     const { FieldValue } = require("firebase-admin/firestore");
-    await firestore().doc(`comptesGithub/${profil.id}`).set({
-      uid: event.data.uid,
-      courriel,
-      login: typeof profil.login === "string" ? profil.login : null,
-      majLe: FieldValue.serverTimestamp(),
-    });
-    // Nom GitHub visible par les enseignant·es du groupe (écran 10, colonne « Nom GitHub »), écrit seulement s'il a
-    // changé : ajouteLe aussi, pour que la liste en cache des enseignant·es (delta) le reçoive.
+    await firestore().doc(`comptesGithub/${pseudonymeGithub(profil.id)}`).set({ uid: event.data.uid, courriel, majLe: FieldValue.serverTimestamp() });
+    // ajouteLe change aussi, pour que la liste en cache des enseignant·es (delta) le reçoive.
     const login = typeof profil.login === "string" ? profil.login.toLowerCase() : null;
-    if (login && autorisation?.role === "etudiant" && autorisation.loginGithub !== login) {
-      await firestore().doc(`autorisations/${courriel}`).update({ loginGithub: login, ajouteLe: FieldValue.serverTimestamp() });
-    }
+    if (!login || autorisation?.role !== "etudiant") return;
+    const h = hacheLogin(login);
+    if (autorisation.github?.h === h) return;
+    const destinataires = await destinatairesDuGroupe(firestore(), autorisation.groupe);
+    if (!destinataires.length) return;
+    const github = { ...(await chiffrerPour({ login }, destinataires)), h };
+    await firestore().doc(`autorisations/${courriel}`).update({ github, loginGithub: FieldValue.delete(), ajouteLe: FieldValue.serverTimestamp() });
   } catch (erreur) {
     console.error("comptesGithub non mis à jour :", erreur);
   }
@@ -182,3 +182,4 @@ exports.supprimerEtudiant = enseignants.supprimerEtudiant;
 exports.creerCompteTest = enseignants.creerCompteTest;
 exports.supprimerGroupe = enseignants.supprimerGroupe;
 exports.pseudonymes = enseignants.pseudonymes;
+exports.nomsDepots = enseignants.nomsDepots;

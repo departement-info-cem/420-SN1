@@ -33,7 +33,7 @@ test("partage : nouveau collègue, clé régénérée, collègue retiré", async
 
 test("N° affiché : pseudonyme abrégé sans la clé", () => {
   const p = `e-${"ab12cd".padEnd(32, "0")}@cegepmontpetit.ca`;
-  assert.equal(numeroDe(p), "e-ab12cd");
+  assert.equal(numeroDe(p), "🔒 chiffré");
   matricules.set(p, "2493743");
   assert.equal(numeroDe(p), "2493743");
   assert.equal(numeroDe("prof.nom@cegepmontpetit.ca"), "prof.nom");

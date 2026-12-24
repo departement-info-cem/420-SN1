@@ -26,9 +26,11 @@ export interface EtudiantSuivi {
   prenom?: string;
   /** Champ chiffré de l'autorisation (../Identites/chiffrement.ts). */
   identite?: unknown;
-  /** Compte de test : login GitHub du compte qui s'y connecte (voir estCompteTest). */
+  /** Nom GitHub : chiffré (« github »), et en clair à l'affichage seulement, une fois la clé saisie. */
+  github?: unknown;
   loginGithub?: string;
-  /** Dépôt GitHub (organisation/nom), connu dès le premier exercice corrigé (index suiviGroupes). */
+  /** Dépôt GitHub (index suiviGroupes, dès le premier exercice corrigé) : chiffré, puis organisation/nom à l'affichage. */
+  depotChiffre?: string;
   depot?: string;
   exercices: Exercices;
   /** undefined : non lu (pas de compte, aucun statut IAG, ou lecture refusée); null : aucune décision; sinon le choix. */

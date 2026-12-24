@@ -100,9 +100,9 @@ class Suivi {
   private instantane: Record<string, EtatGroupe> = {};
 
   constructor(prof: string) {
-    this.cle = `sn1-suivi-v2-${prof}`;
-    // La première version gardait les noms en clair : sa copie est effacée.
-    if (typeof window !== "undefined") window.localStorage.removeItem(`sn1-suivi-v1-${prof}`);
+    this.cle = `sn1-suivi-v3-${prof}`;
+    // Les anciennes versions gardaient des noms, puis les noms GitHub et des dépôts, en clair : leur copie est effacée.
+    if (typeof window !== "undefined") for (const v of [1, 2]) window.localStorage.removeItem(`sn1-suivi-v${v}-${prof}`);
     this.copie = this.lireCopie();
   }
 
@@ -284,8 +284,8 @@ class Suivi {
       ...(e.uid ? { uid: e.uid } : {}),
       ...(e.surnom ? { surnom: e.surnom } : {}),
       ...(e.identite ? { identite: e.identite } : {}),
-      ...(e.loginGithub ? { loginGithub: e.loginGithub } : {}),
-      ...(e.uid && index.get(e.uid)?.depot ? { depot: index.get(e.uid)?.depot } : {}),
+      ...(e.github ? { github: e.github } : {}),
+      ...(e.uid && index.get(e.uid)?.depotChiffre ? { depotChiffre: index.get(e.uid)?.depotChiffre } : {}),
       exercices: (e.uid && this.memoire.get(e.uid)) || new Map<string, ExerciceDoc>(),
       iag: e.uid ? this.consentements.get(e.uid) : undefined,
     }));
@@ -446,7 +446,7 @@ let instance: Suivi | null = null;
 
 /** Le suivi de l'enseignant connecté : gardé en mémoire entre les pages (aucune relecture en naviguant). */
 export function suiviDe(prof: string): Suivi {
-  if (!instance || instance.cle !== `sn1-suivi-v2-${prof}`) instance = new Suivi(prof);
+  if (!instance || instance.cle !== `sn1-suivi-v3-${prof}`) instance = new Suivi(prof);
   return instance;
 }
 

@@ -126,12 +126,11 @@ export default function ImportEtudiants({
             if (l.loginGithub && !l.courriel) {
               // Nouveau compte de test : le serveur vérifie le compte GitHub et choisit l'alias (creerCompteTest).
               const r = await s.creerCompteTest({ login: l.loginGithub, ...fiche });
-              suivi.appliquerEtudiant({ courriel: r.courriel, groupe: l.groupe, identite: r.identite, loginGithub: r.login });
+              suivi.appliquerEtudiant({ courriel: r.courriel, groupe: l.groupe, identite: r.identite, github: r.github });
             } else {
               const courriel = l.courriel!;
-              const avecLogin = { ...fiche, ...(l.loginGithub ? { loginGithub: l.loginGithub } : {}) };
-              const identite = await s.enregistrerEtudiant(courriel, avecLogin);
-              suivi.appliquerEtudiant({ courriel, groupe: l.groupe, identite, ...(l.loginGithub ? { loginGithub: l.loginGithub } : {}) });
+              const identite = await s.enregistrerEtudiant(courriel, fiche, l.action === "modification");
+              suivi.appliquerEtudiant({ courriel, groupe: l.groupe, identite });
             }
             appliquees += 1;
           } catch (erreur) {

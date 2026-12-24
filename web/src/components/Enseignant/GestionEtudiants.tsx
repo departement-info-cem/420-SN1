@@ -12,6 +12,7 @@ import OngletsEnseignant from "./OngletsEnseignant";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import BandeauIdentites from "../Identites/BandeauIdentites";
 import { useCleDeverrouillee } from "../Identites/magasin";
+import { CHIFFRE } from "../Identites/numeros";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import {
   courrielDe,
@@ -218,14 +219,16 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
               {affiches.map((e) => (
                 <tr key={e.courriel} className={clsx(panneau && "etudiant" in panneau && panneau.etudiant.courriel === e.courriel && styles.ligneChoisie)}>
                   <th scope="row">
-                    {e.nom ?? <span className={styles.aCompleter}>à compléter</span>}
+                    {e.nom ?? (e.identite ? <Chiffre /> : <span className={styles.aCompleter}>à compléter</span>)}
                     {estCompteTest(e) && <span className={styles.badgeTest}>Test</span>}
                   </th>
-                  <td>{e.prenom ?? ""}</td>
+                  <td>{e.prenom ?? (e.identite ? <Chiffre /> : "")}</td>
                   <td className={styles.numero}>{estCompteTest(e) ? <span className={styles.vide} title="Un compte de test n'a pas de N° étudiant">—</span> : noEtudiantDe(e.courriel)}</td>
                   <td>
                     {e.loginGithub ? (
                       <span className={styles.loginGithub}>{e.loginGithub}</span>
+                    ) : e.github ? (
+                      <Chiffre />
                     ) : (
                       <span className={styles.vide} title="Connu à sa première connexion au site">—</span>
                     )}
@@ -238,7 +241,7 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
                     <button type="button" className="button button--sm button--secondary" onClick={() => setPanneau({ type: "consentements", etudiant: e })}>
                       Consentements
                     </button>
-                    <button type="button" className="button button--sm button--secondary" onClick={() => setPanneau({ type: "modifier", etudiant: e })}>
+                    <button type="button" className="button button--sm button--secondary" disabled={!cle} title={cle ? undefined : "Colle ta clé pour modifier"} onClick={() => setPanneau({ type: "modifier", etudiant: e })}>
                       Modifier
                     </button>
                   </td>
@@ -266,6 +269,15 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
         {annonce}
       </div>
     </div>
+  );
+}
+
+/** Valeur chiffrée, tant que la clé n'est pas saisie. */
+function Chiffre(): JSX.Element {
+  return (
+    <span className={styles.vide} title="Colle ta clé privée en haut de la page pour l'afficher">
+      {CHIFFRE}
+    </span>
   );
 }
 
@@ -395,7 +407,7 @@ function PanneauFiche({
       if (test && !modification) {
         // Nouveau compte de test : le serveur vérifie le compte GitHub et choisit l'alias.
         const r = await s.creerCompteTest({ login: fiche.loginGithub.trim(), ...propre });
-        suivi.appliquerEtudiant({ courriel: r.courriel, groupe: propre.groupe, identite: r.identite, loginGithub: r.login });
+        suivi.appliquerEtudiant({ courriel: r.courriel, groupe: propre.groupe, identite: r.identite, github: r.github });
         annoncer(`Compte de test ${propre.prenom} ${propre.nom} créé (${r.courriel}).`);
         fermer();
         return;
@@ -420,10 +432,8 @@ function PanneauFiche({
           return;
         }
       }
-      // Le login GitHub d'un compte de test est gardé tel quel (sinon l'écriture l'effacerait).
-      const avecLogin = { ...propre, ...(etudiant?.loginGithub ? { loginGithub: etudiant.loginGithub } : {}) };
-      const identite = await s.enregistrerEtudiant(courriel, { ...avecLogin, matricule: compteTestExistant ? "" : fiche.noEtudiant.trim() });
-      suivi.appliquerEtudiant({ courriel, groupe: propre.groupe, identite, ...(etudiant?.loginGithub ? { loginGithub: etudiant.loginGithub } : {}) });
+      const identite = await s.enregistrerEtudiant(courriel, { ...propre, matricule: compteTestExistant ? "" : fiche.noEtudiant.trim() }, modification);
+      suivi.appliquerEtudiant({ courriel, groupe: propre.groupe, identite, ...(etudiant?.github ? { github: etudiant.github } : {}) });
       annoncer(modification ? `${propre.prenom} ${propre.nom} : modifications enregistrées.` : `${propre.prenom} ${propre.nom} ajouté·e au groupe ${propre.groupe}.`);
       fermer();
     } catch (erreur) {

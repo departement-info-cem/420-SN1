@@ -25,16 +25,19 @@
  * pseudonymes (écrans 10 et 11) : le pseudonyme d'adresses d'étudiant·es (pseudonyme.js), pour que le site les ajoute
  *   sans jamais écrire leur courriel. Le secret reste ici.
  *
+ * nomsDepots (écrans 8 et 9) : déchiffre des noms de dépôts (pseudonyme.js) pour l'affichage du suivi.
+ *
  * creerCompteTest (écrans 10 et 11) : faux étudiant à partir d'un compte GitHub sans adresse du Cégep (ex. Gmail) :
  *   identifiant numérique trouvé sur GitHub, alias aléatoire zz-test-<8 hex>@cegepmontpetit.ca (sans nom),
- *   comptesTest/{idGitHub} (lu par la fonction de blocage, index.js) et autorisations/{alias} avec loginGithub.
+ *   comptesTest/{gh-…} (lu par la fonction de blocage, index.js) et autorisations/{alias} avec le nom GitHub chiffré.
  *   Seulement dans un groupe de l'enseignant·e. Le groupe ne se modifie pas ensuite, comme pour un vrai étudiant.
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const { publier } = require("./relais-github.js");
-const { SECRET_PSEUDONYMES, pseudonyme } = require("./pseudonyme.js");
+const { SECRET_PSEUDONYMES, pseudonyme, pseudonymeGithub, hacheLogin, chiffrerDepot, dechiffrerDepot } = require("./pseudonyme.js");
+const { chiffrerPour, destinatairesDuGroupe } = require("./enveloppe.js");
 const { randomBytes } = require("node:crypto");
 
 const GITHUB_TOKEN_REGLES = defineSecret("GITHUB_TOKEN_REGLES");
@@ -191,7 +194,7 @@ function verifierDemande(d, groupes) {
   return { groupes: demandes, rencontre, exercice, uid, simuler: d.simuler === true };
 }
 
-const relancerCorrection = onCall(OPTIONS, async (request) => {
+const relancerCorrection = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] }, async (request) => {
   const prof = await enseignant(request);
   const demande = verifierDemande(request.data, prof.groupes);
   const { db, FieldValue, FieldPath } = charger();
@@ -203,8 +206,10 @@ const relancerCorrection = onCall(OPTIONS, async (request) => {
     const index = (await db.doc(`suiviGroupes/${g}`).get()).data()?.etudiants ?? {};
     for (const [uid, entree] of Object.entries(index)) {
       if (demande.uid && uid !== demande.uid) continue;
-      if (typeof entree?.depot !== "string") continue;
-      cibles.push({ uid, depot: entree.depot, groupe: g });
+      // « depot » en clair : entrée d'avant la migration.
+      const depot = entree?.depotChiffre ? dechiffrerDepot(entree.depotChiffre) : entree?.depot;
+      if (typeof depot !== "string") continue;
+      cibles.push({ uid, depot, groupe: g });
     }
   }
   if (demande.uid && cibles.length === 0) throw new HttpsError("not-found", "Cet·te étudiant·e n'a encore rien remis dans tes groupes.");
@@ -244,6 +249,7 @@ const relancerCorrection = onCall(OPTIONS, async (request) => {
       await publier(
         {
           depot: p.depot,
+          depotChiffre: chiffrerDepot(p.depot),
           sha: lot.sha,
           commitLe,
           etudiants: [{ githubId: null, login: null, uid: p.uid, courriel: p.courriel }],
@@ -265,7 +271,7 @@ const relancerCorrection = onCall(OPTIONS, async (request) => {
       await marque.commit();
     }
     await db.doc(`suiviGroupes/${p.groupe}`).set(
-      { etudiants: { [p.uid]: { majLe: FieldValue.serverTimestamp(), depot: p.depot } }, majLe: FieldValue.serverTimestamp() },
+      { etudiants: { [p.uid]: { majLe: FieldValue.serverTimestamp(), depotChiffre: chiffrerDepot(p.depot) } }, majLe: FieldValue.serverTimestamp() },
       { merge: true },
     );
   }
@@ -360,7 +366,7 @@ const pseudonymes = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] }, async 
   return { pseudonymes: Object.fromEntries(courriels.map((c) => [c, pseudonyme(c)])) };
 });
 
-const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN] }, async (request) => {
+const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN, SECRET_PSEUDONYMES] }, async (request) => {
   const prof = await enseignant(request);
   const { login, groupe, identite } = request.data ?? {};
   if (typeof login !== "string" || !LOGIN_GITHUB.test(login)) throw new HttpsError("invalid-argument", "Login GitHub invalide.");
@@ -379,18 +385,34 @@ const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN] }, async (r
   const loginGithub = String(profil.login ?? login).toLowerCase();
 
   const { db, FieldValue } = charger();
-  const existant = (await db.doc(`comptesTest/${id}`).get()).data();
+  const githubId = pseudonymeGithub(id);
+  const existant = (await db.doc(`comptesTest/${githubId}`).get()).data();
   if (existant) throw new HttpsError("already-exists", `Ce compte GitHub est déjà un compte de test (${existant.courriel}).`);
 
   // Alias sans nom, pour que la base n'en contienne aucun en clair (32 bits aléatoires : pas de collision réaliste).
   const courriel = `${PREFIXE_TEST}${randomBytes(4).toString("hex")}@cegepmontpetit.ca`;
 
+  const destinataires = await destinatairesDuGroupe(db, groupe);
+  if (!destinataires.length) throw new HttpsError("failed-precondition", "Aucun·e enseignant·e du groupe n'a de clé de chiffrement.");
+  const github = { ...(await chiffrerPour({ login: loginGithub }, destinataires)), h: hacheLogin(loginGithub) };
+
   const lot = db.batch();
-  lot.set(db.doc(`comptesTest/${id}`), { courriel, login: loginGithub, creePar: prof.courriel, majLe: FieldValue.serverTimestamp() });
-  lot.set(db.doc(`autorisations/${courriel}`), { role: "etudiant", groupe, identite, loginGithub, ajouteLe: FieldValue.serverTimestamp() });
+  lot.set(db.doc(`comptesTest/${githubId}`), { courriel, creePar: prof.courriel, majLe: FieldValue.serverTimestamp() });
+  lot.set(db.doc(`autorisations/${courriel}`), { role: "etudiant", groupe, identite, github, ajouteLe: FieldValue.serverTimestamp() });
   await lot.commit();
-  logger.info("Compte de test créé", { par: prof.courriel, courriel, login: loginGithub, groupe });
-  return { courriel, idGithub: id, login: loginGithub };
+  logger.info("Compte de test créé", { par: prof.courriel, courriel, groupe });
+  return { courriel, idGithub: id, github };
+});
+
+// ── Noms des dépôts (écrans 8 et 9) ──────────────────────────────────────────
+
+const nomsDepots = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] }, async (request) => {
+  await enseignant(request);
+  const chiffres = request.data?.chiffres;
+  if (!Array.isArray(chiffres) || chiffres.length > 500 || !chiffres.every((c) => typeof c === "string" && c.length <= 500)) {
+    throw new HttpsError("invalid-argument", "Au plus 500 dépôts.");
+  }
+  return { noms: Object.fromEntries(chiffres.map((c) => [c, dechiffrerDepot(c)]).filter(([, nom]) => nom !== null)) };
 });
 
 // ── Supprimer un groupe (écran 19, loi 25) ───────────────────────────────────
@@ -422,4 +444,4 @@ const supprimerGroupe = onCall({ ...OPTIONS, timeoutSeconds: 300 }, async (reque
   return { etudiants: etudiants.size, enseignants: enseignants.size };
 });
 
-module.exports = { reglesCorrection, relancerCorrection, supprimerEtudiant, creerCompteTest, supprimerGroupe, pseudonymes, cheminParDefaut, verifierDemande };
+module.exports = { reglesCorrection, relancerCorrection, supprimerEtudiant, creerCompteTest, supprimerGroupe, pseudonymes, nomsDepots, cheminParDefaut, verifierDemande };

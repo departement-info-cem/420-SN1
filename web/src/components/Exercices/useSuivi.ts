@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { suiviDe, type EtatGroupe, type Suivi } from "./suiviDonnees";
-import { avecIdentites, useVersionIdentites } from "../Identites/magasin";
+import { avecIdentites, depotConnu, noterDepots, useCleDeverrouillee, useVersionIdentites } from "../Identites/magasin";
+import { chargerServices } from "../Compte/CompteContext";
+import { signalerErreur } from "../Erreurs/signalerErreur";
 
 /**
  * Données du suivi des groupes de l'enseignant·e (suiviDonnees.ts : cache local, puis delta). Partagé par les écrans 8
@@ -19,7 +21,20 @@ export function useSuivi(
     () => suivi.lire(),
     () => suivi.lire(),
   );
-  // Noms déchiffrés ajoutés à l'affichage seulement : le suivi (et sa copie locale) ne garde que le champ chiffré.
+  // Une fois la clé saisie : noms des dépôts demandés au serveur (nomsDepots), pour ceux pas encore connus.
+  const cleSaisie = useCleDeverrouillee();
+  useEffect(() => {
+    if (!cleSaisie) return;
+    const manquants = Object.values(chiffres)
+      .flatMap((e) => e.etudiants)
+      .flatMap((e) => (e.depotChiffre && !depotConnu(e.depotChiffre) ? [e.depotChiffre] : []));
+    if (!manquants.length) return;
+    void chargerServices()
+      .then((s) => s.nomsDepots([...new Set(manquants)]))
+      .then(noterDepots)
+      .catch((erreur) => signalerErreur("identites.depots", erreur, { annonce: false }));
+  }, [chiffres, cleSaisie]);
+  // Valeurs déchiffrées ajoutées à l'affichage seulement : le suivi (et sa copie locale) ne garde que le chiffré.
   const version = useVersionIdentites();
   const etats = useMemo(
     () => Object.fromEntries(Object.entries(chiffres).map(([g, e]) => [g, { ...e, etudiants: avecIdentites(e.etudiants) }])),

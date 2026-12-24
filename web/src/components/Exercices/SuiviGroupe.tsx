@@ -31,6 +31,7 @@ import type { EtatGroupe } from "./suiviDonnees";
 import { useSuivi } from "./useSuivi";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import BandeauIdentites from "../Identites/BandeauIdentites";
+import { CHIFFRE } from "../Identites/numeros";
 import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
 
 /** Valeur du paramètre « groupe » pour la carte « Tous mes groupes ». */
@@ -299,7 +300,7 @@ function Sommaire({
                       )}
                     </span>
                     <span className={styles.depotEtudiant}>
-                      {!etudiant.uid ? "jamais connecté·e" : depotCourt(etudiant.depot) ?? (etudiant.exercices.size ? "" : "aucun exercice remis")}
+                      {!etudiant.uid ? "jamais connecté·e" : depotCourt(etudiant.depot) ?? (etudiant.depotChiffre ? CHIFFRE : etudiant.exercices.size ? "" : "aucun exercice remis")}
                     </span>
                   </th>
                   {rencontres.map((r) => {
@@ -384,7 +385,7 @@ function FenetreCellule({
     >
       <div className={styles.fenetreCelluleNom}>{libelleEtudiant(etudiant)}</div>
       <div className={styles.fenetreCelluleSous}>
-        {[depotCourt(etudiant.depot), exo.id].filter(Boolean).join(" · ")}
+        {[depotCourt(etudiant.depot) ?? (etudiant.depotChiffre ? CHIFFRE : ""), exo.id].filter(Boolean).join(" · ")}
       </div>
       <div className={styles.fenetreCelluleMeta}>
         <span className={clsx(styles.badge, CLASSE_BADGE[cellule.statut])}>

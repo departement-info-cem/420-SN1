@@ -20,7 +20,7 @@ export default function BandeauIdentites(): JSX.Element | null {
   if (cle) {
     return (
       <p className={styles.ouvert}>
-        🔓 Noms et N° étudiants affichés avec ta clé ({cle.empreinte}).{" "}
+        🔓 Noms, N° étudiants, noms GitHub et dépôts affichés avec ta clé ({cle.empreinte}).{" "}
         <button type="button" className="button button--sm button--secondary" onClick={verrouiller}>
           Masquer
         </button>
@@ -50,7 +50,7 @@ export default function BandeauIdentites(): JSX.Element | null {
       }}
     >
       <label>
-        <strong>🔒 Noms et N° étudiants chiffrés.</strong> Colle ta clé privée (depuis ton gestionnaire de mots de passe) pour les afficher.
+        <strong>🔒 Noms, N° étudiants, noms GitHub et dépôts chiffrés.</strong> Colle ta clé privée (depuis ton gestionnaire de mots de passe) pour les afficher.
         <textarea rows={2} value={pem} onChange={(e) => setPem(e.target.value)} placeholder="-----BEGIN PRIVATE KEY-----" spellCheck={false} autoComplete="off" />
       </label>
       <button type="submit" className="button button--sm button--primary" disabled={!pem.trim() || enCours}>
