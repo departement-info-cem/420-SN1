@@ -5,9 +5,11 @@ import clsx from "clsx";
 import type { TraceExercice } from "./types";
 import {
   analyserPile,
+  colonnesANommer,
   colonnesDe,
   colonnesSaisies,
   corriger,
+  estNomVariable,
   fonctionsDuCode,
   formaterPoints,
   ligneAttendue,
@@ -54,26 +56,13 @@ import styles from "./styles.module.css";
  */
 export default function TraceInteractive({ trace }: { trace: TraceExercice }): JSX.Element {
   const code = useMemo(() => nettoyerCode(trace.code), [trace]);
-  const [pleinEcran, setPleinEcran] = useState(false);
+  const [pleinEcran, setPleinEcran] = usePleinEcran();
   // Enregistrée dans le compte de l'étudiant (Firebase, voir src/components/Progression).
   const { sauvegarde, mettreAJour, etat, erreur, enregistrement } = useProgression<Sauvegarde>({
     type: "traces",
     id: trace.id,
     analyser: lireSauvegarde,
   });
-
-  // Plein écran : Échap pour quitter, la page derrière ne défile plus.
-  useEffect(() => {
-    if (!pleinEcran) return;
-    const avant = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const touche = (e: KeyboardEvent) => e.key === "Escape" && setPleinEcran(false);
-    window.addEventListener("keydown", touche);
-    return () => {
-      document.body.style.overflow = avant;
-      window.removeEventListener("keydown", touche);
-    };
-  }, [pleinEcran]);
 
   const correction = useMemo(
     () => (sauvegarde?.corrigee ? corriger(trace, sauvegarde.portees, lignesUtiles(sauvegarde.lignes)) : null),
@@ -139,6 +128,28 @@ export default function TraceInteractive({ trace }: { trace: TraceExercice }): J
 }
 
 /* ═══════════════════════════════════ Utilitaires ═══════════════════════════════════ */
+
+/** Plein écran : Échap pour quitter, la page derrière ne défile plus. */
+export function usePleinEcran(): [boolean, React.Dispatch<React.SetStateAction<boolean>>] {
+  const [pleinEcran, setPleinEcran] = useState(false);
+  useEffect(() => {
+    if (!pleinEcran) return;
+    const avant = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    // Sur « document » : Échap ne ferme pas en plus la fenêtre qui contient la trace (écoutée sur « window »).
+    const touche = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setPleinEcran(false);
+    };
+    document.addEventListener("keydown", touche);
+    return () => {
+      document.body.style.overflow = avant;
+      document.removeEventListener("keydown", touche);
+    };
+  }, [pleinEcran]);
+  return [pleinEcran, setPleinEcran];
+}
 
 /** Fait monter un nombre de 0 jusqu'à `cible` (animation de score). */
 function useCompteur(cible: number, duree = 1100): number {
@@ -222,18 +233,24 @@ function Entete({
         ) : null}
       </div>
       {avecPleinEcran && (
-        <button
-          type="button"
-          className={styles.boutonPleinEcran}
-          onClick={onPleinEcran}
-          title={pleinEcran ? "Quitter le plein écran (Échap)" : "Plein écran : le code et le tableau côte à côte"}
-          aria-pressed={pleinEcran}
-        >
-          {pleinEcran ? "✕" : "⛶"}
-          <span className={styles.srOnly}>{pleinEcran ? "Quitter le plein écran" : "Plein écran"}</span>
-        </button>
+        <BoutonPleinEcran actif={pleinEcran} onClick={onPleinEcran} />
       )}
     </header>
+  );
+}
+
+export function BoutonPleinEcran({ actif, onClick }: { actif: boolean; onClick: () => void }): JSX.Element {
+  return (
+    <button
+      type="button"
+      className={styles.boutonPleinEcran}
+      onClick={onClick}
+      title={actif ? "Quitter le plein écran (Échap)" : "Plein écran : le code et le tableau côte à côte"}
+      aria-pressed={actif}
+    >
+      {actif ? "✕" : "⛶"}
+      <span className={styles.srOnly}>{actif ? "Quitter le plein écran" : "Plein écran"}</span>
+    </button>
   );
 }
 
@@ -241,7 +258,11 @@ function Entete({
 
 /* ═══════════════════════════════════ Édition ═══════════════════════════════════ */
 
-function Edition({
+/**
+ * Tableau à remplir. `trace` et `onValider` sont absents pendant une évaluation (voir evaluation.tsx) : la solution
+ * n'est pas connue du navigateur, donc aucun coup de pouce ni validation.
+ */
+export function Edition({
   trace,
   code,
   sauvegarde,
@@ -249,11 +270,11 @@ function Edition({
   onValider,
   onEffacer,
 }: {
-  trace: TraceExercice;
+  trace?: TraceExercice;
   code: string;
   sauvegarde: Sauvegarde;
   mettreAJour: (modif: (s: Sauvegarde) => Sauvegarde) => void;
-  onValider: () => void;
+  onValider?: () => void;
   onEffacer: () => void;
 }): JSX.Element {
   const portees = sauvegarde.portees;
@@ -264,6 +285,10 @@ function Edition({
   const [active, setActive] = useState(0);
   const [survol, setSurvol] = useState<number | null>(null);
   const [confirmation, setConfirmation] = useState<null | "valider" | "effacer">(null);
+  /** Curseur dans un nom de variable : l'aide des raccourcis change. */
+  const [nommeVariable, setNommeVariable] = useState(false);
+  /** En-tête (portée ou variable) à nommer : l'étudiant·e a cliqué sur une case de cette colonne. */
+  const [aNommer, setANommer] = useState<string | null>(null);
   const tableau = useRef<HTMLTableElement>(null);
   // Suggestions tirées du code seulement (les fonctions définies), pour ne rien dévoiler de la solution.
   const suggestions = useMemo(() => ["globale", ...fonctionsDuCode(code)], [code]);
@@ -345,9 +370,22 @@ function Edition({
     e.preventDefault();
     if (!vid) focusEntete(p.variables[0].id);
     // Entrée sur un nom de variable : nouvelle colonne juste après (ou, si le nom est vide, retour au tableau).
-    else if (p.variables.find((v) => v.id === vid)?.nom.trim()) ajouterVariable(p.id, vid);
-    else focus(0, 2 + colonnes.findIndex((c) => c.id === vid));
+    else if (estNomVariable(p.variables.find((v) => v.id === vid)?.nom ?? "")) ajouterVariable(p.id, vid);
+    else setANommer(vid);
   };
+
+  /**
+   * Une valeur sans nom de variable ne peut pas être corrigée : les cases d'une colonne restent verrouillées tant
+   * que sa portée et sa variable ne sont pas nommées. Retourne l'en-tête à remplir (null : colonne ouverte).
+   */
+  const enteteManquant = (vid: string): string | null => {
+    const p = portees.find((x) => x.variables.some((v) => v.id === vid));
+    if (!p) return null;
+    if (!p.nom.trim()) return p.id;
+    return estNomVariable(p.variables.find((v) => v.id === vid)!.nom) ? null : vid;
+  };
+  const sansNom = colonnesANommer(portees, lignes);
+  const nomRequis = (entete: string) => entete === aNommer || sansNom.some((vid) => enteteManquant(vid) === entete);
 
   /* ─── Lignes ─── */
 
@@ -429,23 +467,20 @@ function Edition({
       (nom) => !portees.some((q) => q.id !== p.id && q.nom.trim() && normContexte(q.nom) === normContexte(nom)),
     );
 
+  /** Portées possibles : « globale » et les fonctions du code (rien de la solution). Toutes là : plus rien à ajouter. */
+  const peutAjouterPortee = portees.length < suggestions.length;
+
   const colonnesSansNom = colonnes.filter((c) => !c.variable.trim() && contientValeurs([c.id])).length;
   const porteesSansNom = portees.filter((p) => !p.nom.trim()).length;
 
   const demanderValidation = () => {
     const utiles = lignesUtiles(lignes);
     if (!utiles.length || utiles.some((l) => !normLigne(l.ligne)) || colonnesSansNom || porteesSansNom) setConfirmation("valider");
-    else onValider();
+    else onValider?.();
   };
 
   const indice = (cle: string) =>
     mettreAJour((s) => (s.indices.includes(cle) ? s : { ...s, indices: [...s.indices, cle] }));
-  const sortieAttendue = trace.etapes
-    .map((e) => e.affichage)
-    .filter((a) => a)
-    .join("\n");
-  const nbColonnesAttendues = trace.portees.reduce((t, p) => t + p.variables.length, 0);
-
   const problemes = [
     !lignesUtiles(lignes).length && "Votre tableau est vide.",
     lignesUtiles(lignes).some((l) => !normLigne(l.ligne)) && "Certaines lignes n'ont pas de numéro de ligne.",
@@ -455,96 +490,12 @@ function Edition({
 
   return (
     <div className={styles.apparition}>
-      <details className={styles.regles}>
-        <summary>📋 Comment remplir le tableau</summary>
-        <ul>
-          <li>
-            <strong>Construisez vos colonnes</strong> : écrivez le nom de chaque <strong>portée</strong> (
-            <code>globale</code> ou le nom d'une fonction) et, en dessous, <strong>une colonne par variable</strong>{" "}
-            (paramètres compris). Ajoutez une colonne avec <span className={styles.exempleBouton}>＋</span> (ou{" "}
-            <kbd>Entrée</kbd> dans un nom de variable) et une portée avec{" "}
-            <span className={styles.exempleBouton}>＋ Portée</span>.
-          </li>
-          <li>
-            <strong>Une ligne du tableau par ligne exécutée</strong>, dans l'ordre du débogueur. Astuce : cliquez sur
-            une ligne du code pour l'ajouter à la trace.
-          </li>
-          <li>
-            <strong>Contexte</strong> : <code>globale</code>, ou le nom de la fonction en cours d'exécution.
-          </li>
-          <li>
-            <strong>Variables</strong> : leur valeur <em>après</em> l'exécution de la ligne. Recopiez les valeurs qui
-            n'ont pas changé (la case « Recopier » le fait pour vous à chaque nouvelle ligne).
-          </li>
-          <li>
-            <strong>Laissez vide</strong> une variable qui n'existe pas encore ou qui n'est pas accessible : la case
-            apparaît <span className={styles.exempleBarre}>barrée</span>, comme sur la feuille de trace.
-          </li>
-          <li>
-            Pour une chaîne, les guillemets sont facultatifs. <code>4</code> et <code>4.0</code> sont acceptés tous
-            les deux.
-          </li>
-          <li>
-            <strong>Affichage</strong> : exactement ce qui apparaît dans la console, sans guillemets.
-          </li>
-          <li>
-            <strong>Barème sur 2 points</strong>
-            <ul>
-              <li>
-                <em># ligne</em> (1 point) :{" "}
-                {penalitesDe(trace).oubliee === penalitesDe(trace).enTrop
-                  ? `−${formaterPoints(penalitesDe(trace).oubliee)} par ligne oubliée ou en trop`
-                  : `−${formaterPoints(penalitesDe(trace).oubliee)} par ligne oubliée, −${formaterPoints(penalitesDe(trace).enTrop)} par ligne en trop`}
-                , −{formaterPoints(penalitesDe(trace).malPlacee)} par ligne au mauvais endroit.
-              </li>
-              <li>
-                <em>Le reste</em> (1 point) : on corrige ce qui <strong>change</strong> sur chaque ligne et vos colonnes.
-                <br />
-                Une valeur mal recopiée coûte, mais une erreur n'est jamais comptée deux fois.
-              </li>
-            </ul>
-          </li>
-          <li>Vos réponses sont sauvegardées automatiquement dans votre compte du cours.</li>
-        </ul>
-      </details>
+      {trace ? <Regles trace={trace} /> : <ReglesEvaluation />}
 
       <div className={styles.dispositionEdition}>
         <div className={styles.zoneCode}>
           <PanneauCode code={code} ligneSurvol={ligneMiseEnValeur} comptes={comptes} onClic={clicCode} />
-          <details className={styles.coupDePouce}>
-            <summary>💡 Coup de pouce</summary>
-            <p className={styles.note}>Chaque indice consulté est noté dans votre résultat.</p>
-            <div className={styles.indices}>
-              {sauvegarde.indices.includes("colonnes") ? (
-                <p>
-                  Le tableau compte <strong>{nbColonnesAttendues} colonnes de variables</strong> en tout.
-                </p>
-              ) : (
-                <button type="button" className={styles.boutonIndice} onClick={() => indice("colonnes")}>
-                  Combien de colonnes de variables?
-                </button>
-              )}
-              {sauvegarde.indices.includes("lignes") ? (
-                <p>
-                  La trace complète compte <strong>{trace.etapes.length} lignes</strong>.
-                </p>
-              ) : (
-                <button type="button" className={styles.boutonIndice} onClick={() => indice("lignes")}>
-                  Combien de lignes compte la trace?
-                </button>
-              )}
-              {sauvegarde.indices.includes("sortie") ? (
-                <div>
-                  <p>Le programme affiche :</p>
-                  <pre className={styles.consoleMini}>{sortieAttendue || "(rien)"}</pre>
-                </div>
-              ) : (
-                <button type="button" className={styles.boutonIndice} onClick={() => indice("sortie")}>
-                  Qu'affiche le programme au complet?
-                </button>
-              )}
-            </div>
-          </details>
+          {trace && <CoupDePouce trace={trace} consultes={sauvegarde.indices} onConsulter={indice} />}
         </div>
 
         <div className={styles.zoneTableau}>
@@ -562,14 +513,16 @@ function Edition({
                   <th colSpan={n} className={styles.enteteGroupe}>
                     <span className={styles.enteteGroupeContenu}>
                       Portées et variables
-                      <button
-                        type="button"
-                        className={styles.boutonPortee}
-                        onClick={ajouterPortee}
-                        title="Ajouter une portée (une fonction)"
-                      >
-                        ＋ Portée
-                      </button>
+                      {peutAjouterPortee && (
+                        <button
+                          type="button"
+                          className={styles.boutonPortee}
+                          onClick={ajouterPortee}
+                          title="Ajouter une portée (une fonction)"
+                        >
+                          ＋ Portée
+                        </button>
+                      )}
                     </span>
                   </th>
                   <th rowSpan={3} className={styles.colAffichage}>
@@ -579,8 +532,15 @@ function Edition({
                 </tr>
                 <tr>
                   {portees.map((p) => (
-                    <th key={p.id} colSpan={p.variables.length} className={clsx(styles.entetePortee, styles.debutPortee)}>
+                    <th
+                      key={p.id}
+                      colSpan={p.variables.length}
+                      className={clsx(styles.entetePortee, styles.debutPortee, !p.nom.trim() && nomRequis(p.id) && styles.enteteRequis)}
+                    >
                       <span className={styles.enteteModifiable}>
+                        <span className={styles.genreEntete} aria-hidden>
+                          portée
+                        </span>
                         <ChampSuggestions
                           valeur={p.nom}
                           options={suggestionsPortee(p)}
@@ -588,21 +548,12 @@ function Edition({
                           onKeyDown={(e) => toucheEntete(e, p)}
                           proprietes={{
                             "data-entete": p.id,
-                            placeholder: "portée",
+                            placeholder: "nom",
                             "aria-label": "Nom de la portée",
                             className: styles.saisieEntete,
                             style: { width: `calc(${Math.max(6, p.nom.length) + 2}ch + 1rem)` },
                           }}
                         />
-                        <button
-                          type="button"
-                          className={styles.boutonEntete}
-                          onClick={() => ajouterVariable(p.id)}
-                          title={`Ajouter une variable (colonne) à la portée ${p.nom || "sans nom"}`}
-                          aria-label={`Ajouter une variable à la portée ${p.nom || "sans nom"}`}
-                        >
-                          ＋
-                        </button>
                         {portees.length > 1 && (
                           <button
                             type="button"
@@ -615,16 +566,23 @@ function Edition({
                           </button>
                         )}
                       </span>
+                      {!p.nom.trim() && nomRequis(p.id) && (
+                        <span className={styles.etiquetteColonne} role="status">
+                          Nom requis
+                        </span>
+                      )}
                     </th>
                   ))}
                 </tr>
                 <tr>
                   {portees.flatMap((p) =>
                     p.variables.map((v, i) => (
-                      <th key={v.id} className={clsx(styles.enteteVariable, i === 0 && styles.debutPortee)}>
+                      <th key={v.id} className={clsx(styles.enteteVariable, i === 0 && styles.debutPortee, !estNomVariable(v.nom) && nomRequis(v.id) && styles.enteteRequis)}>
                         <span className={styles.enteteModifiable}>
                           <input
                             data-entete={v.id}
+                            onFocus={() => setNommeVariable(true)}
+                            onBlur={() => setNommeVariable(false)}
                             value={v.nom}
                             onChange={(e) => renommerVariable(p.id, v.id, e.target.value)}
                             onKeyDown={(e) => toucheEntete(e, p, v.id)}
@@ -646,7 +604,24 @@ function Edition({
                               ✕
                             </button>
                           )}
+                          {/* Au bout des variables de la portée : là où la nouvelle colonne apparaît. */}
+                          {i === p.variables.length - 1 && (
+                            <button
+                              type="button"
+                              className={clsx(styles.boutonPortee, styles.boutonVariable)}
+                              onClick={() => ajouterVariable(p.id)}
+                              title={`Ajouter une variable (colonne) à la portée ${p.nom || "sans nom"}`}
+                              aria-label={`Ajouter une variable à la portée ${p.nom || "sans nom"}`}
+                            >
+                              ＋ var
+                            </button>
+                          )}
                         </span>
+                        {!estNomVariable(v.nom) && nomRequis(v.id) && (
+                          <span className={styles.etiquetteColonne} role="status">
+                            Nom requis
+                          </span>
+                        )}
                       </th>
                     )),
                   )}
@@ -708,6 +683,28 @@ function Edition({
                       </td>
                       {colonnes.map((c, k) => {
                         const v = l.valeurs[c.id] ?? "";
+                        const manquant = enteteManquant(c.id);
+                        if (manquant) {
+                          return (
+                            <td key={c.id} className={clsx(styles.colVariable, c.debutPortee && styles.debutPortee)}>
+                              <input
+                                readOnly
+                                tabIndex={-1}
+                                value={v}
+                                placeholder=" "
+                                aria-disabled
+                                aria-label={`Ligne ${r + 1} du tableau, colonne à nommer d'abord`}
+                                title="Écrire d'abord le nom de la variable (et de sa portée) dans l'en-tête"
+                                className={clsx(styles.saisieVariable, styles.saisieVerrouillee)}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => {
+                                  setANommer(manquant);
+                                  focusEntete(manquant);
+                                }}
+                              />
+                            </td>
+                          );
+                        }
                         const change =
                           normValeur(v) !== "" && (!prec || normValeur(v) !== normValeur(prec.valeurs[c.id] ?? ""));
                         return (
@@ -781,7 +778,16 @@ function Edition({
               Recopier la ligne précédente
             </label>
             <span className={styles.raccourcis}>
-              <kbd>Entrée</kbd> ligne suivante · <kbd>↑</kbd> <kbd>↓</kbd> naviguer            </span>
+              {nommeVariable ? (
+                <>
+                  <kbd>Entrée</kbd> ajouter une autre variable
+                </>
+              ) : (
+                <>
+                  <kbd>Entrée</kbd> ligne suivante · <kbd>↑</kbd> <kbd>↓</kbd> naviguer
+                </>
+              )}
+            </span>
           </div>
         </div>
       </div>
@@ -808,7 +814,7 @@ function Edition({
                 if (confirmation === "effacer") {
                   onEffacer();
                   setActive(0);
-                } else onValider();
+                } else onValider?.();
               }}
             >
               {confirmation === "effacer" ? "Effacer" : "Valider"}
@@ -826,11 +832,171 @@ function Edition({
           {lignesUtiles(lignes).length > 1 ? "s" : ""} remplie{lignesUtiles(lignes).length > 1 ? "s" : ""} · sauvegarde
           automatique
         </span>
-        <button type="button" className={clsx("button button--primary button--lg", styles.cta)} onClick={demanderValidation}>
-          ✅ Valider ma trace
-        </button>
+        {onValider && (
+          <button type="button" className={clsx("button button--primary button--lg", styles.cta)} onClick={demanderValidation}>
+            ✅ Valider ma trace
+          </button>
+        )}
       </div>
     </div>
+  );
+}
+
+function CoupDePouce({
+  trace,
+  consultes,
+  onConsulter,
+}: {
+  trace: TraceExercice;
+  consultes: string[];
+  onConsulter: (cle: string) => void;
+}): JSX.Element {
+  const sortieAttendue = trace.etapes
+    .map((e) => e.affichage)
+    .filter((a) => a)
+    .join("\n");
+  const nbColonnesAttendues = trace.portees.reduce((t, p) => t + p.variables.length, 0);
+  return (
+    <details className={styles.coupDePouce}>
+      <summary>💡 Coup de pouce</summary>
+      <p className={styles.note}>Chaque indice consulté est noté dans votre résultat.</p>
+      <div className={styles.indices}>
+        {consultes.includes("colonnes") ? (
+          <p>
+            Le tableau compte <strong>{nbColonnesAttendues} colonnes de variables</strong> en tout.
+          </p>
+        ) : (
+          <button type="button" className={styles.boutonIndice} onClick={() => onConsulter("colonnes")}>
+            Combien de colonnes de variables?
+          </button>
+        )}
+        {consultes.includes("lignes") ? (
+          <p>
+            La trace complète compte <strong>{trace.etapes.length} lignes</strong>.
+          </p>
+        ) : (
+          <button type="button" className={styles.boutonIndice} onClick={() => onConsulter("lignes")}>
+            Combien de lignes compte la trace?
+          </button>
+        )}
+        {consultes.includes("sortie") ? (
+          <div>
+            <p>Le programme affiche :</p>
+            <pre className={styles.consoleMini}>{sortieAttendue || "(rien)"}</pre>
+          </div>
+        ) : (
+          <button type="button" className={styles.boutonIndice} onClick={() => onConsulter("sortie")}>
+            Qu'affiche le programme au complet?
+          </button>
+        )}
+      </div>
+    </details>
+  );
+}
+
+function Regles({ trace }: { trace: TraceExercice }): JSX.Element {
+  return (
+    <details className={styles.regles}>
+      <summary>📋 Comment remplir le tableau</summary>
+      <ul>
+        <li>
+          <strong>Construisez vos colonnes</strong> : écrivez le nom de chaque <strong>portée</strong> (
+          <code>globale</code> ou le nom d'une fonction) et, en dessous, <strong>une colonne par variable</strong>{" "}
+          (paramètres compris). Ajoutez une variable avec <span className={styles.exempleBouton}>＋ var</span> (ou{" "}
+          <kbd>Entrée</kbd> dans un nom de variable) et une portée avec{" "}
+          <span className={styles.exempleBouton}>＋ Portée</span> (offert seulement si le code contient une fonction).
+        </li>
+        <li>
+          <strong>Nommez chaque colonne avant de la remplir</strong> : ses cases sont verrouillées tant que la portée et
+          la variable n'ont pas de nom.
+        </li>
+        <li>
+          <strong>Une ligne du tableau par ligne exécutée</strong>, dans l'ordre du débogueur. Astuce : cliquez sur
+          une ligne du code pour l'ajouter à la trace.
+        </li>
+        <li>
+          <strong>Contexte</strong> : <code>globale</code>, ou le nom de la fonction en cours d'exécution.
+        </li>
+        <li>
+          <strong>Variables</strong> : leur valeur <em>après</em> l'exécution de la ligne. Recopiez les valeurs qui
+          n'ont pas changé (la case « Recopier » le fait pour vous à chaque nouvelle ligne).
+        </li>
+        <li>
+          <strong>Laissez vide</strong> une variable qui n'existe pas encore ou qui n'est pas accessible : la case
+          apparaît <span className={styles.exempleBarre}>barrée</span>, comme sur la feuille de trace.
+        </li>
+        <li>
+          Pour une chaîne, les guillemets sont facultatifs. <code>4</code> et <code>4.0</code> sont acceptés tous
+          les deux.
+        </li>
+        <li>
+          <strong>Affichage</strong> : exactement ce qui apparaît dans la console, sans guillemets.
+        </li>
+        <li>
+          <strong>Barème sur 2 points</strong>
+          <ul>
+            <li>
+              <em># ligne</em> (1 point) :{" "}
+              {penalitesDe(trace).oubliee === penalitesDe(trace).enTrop
+                ? `−${formaterPoints(penalitesDe(trace).oubliee)} par ligne oubliée ou en trop`
+                : `−${formaterPoints(penalitesDe(trace).oubliee)} par ligne oubliée, −${formaterPoints(penalitesDe(trace).enTrop)} par ligne en trop`}
+              , −{formaterPoints(penalitesDe(trace).malPlacee)} par ligne au mauvais endroit.
+            </li>
+            <li>
+              <em>Le reste</em> (1 point) : on corrige ce qui <strong>change</strong> sur chaque ligne et vos colonnes.
+              <br />
+              Une valeur mal recopiée coûte, mais une erreur n'est jamais comptée deux fois.
+            </li>
+          </ul>
+        </li>
+        <li>Vos réponses sont sauvegardées automatiquement dans votre compte du cours.</li>
+      </ul>
+    </details>
+  );
+}
+
+/** Mêmes règles pendant une évaluation : au tutoiement, comme le reste de l'évaluation, sans barème détaillé. */
+function ReglesEvaluation(): JSX.Element {
+  return (
+    <details className={styles.regles}>
+      <summary>📋 Comment remplir le tableau</summary>
+      <ul>
+        <li>
+          <strong>Construis tes colonnes</strong> : écris le nom de chaque <strong>portée</strong> (<code>globale</code> ou le
+          nom d'une fonction) et, en dessous, <strong>une colonne par variable</strong> (paramètres compris). Ajoute une
+          variable avec <span className={styles.exempleBouton}>＋ var</span> (ou <kbd>Entrée</kbd> dans un nom de variable) et une
+          portée avec <span className={styles.exempleBouton}>＋ Portée</span> (offert seulement si le code contient une fonction).
+        </li>
+        <li>
+          <strong>Nomme chaque colonne avant de la remplir</strong> : ses cases sont verrouillées tant que la portée et la
+          variable n'ont pas de nom.
+        </li>
+        <li>
+          <strong>Une ligne du tableau par ligne exécutée</strong>, dans l'ordre du débogueur. Astuce : clique sur une ligne du
+          code pour l'ajouter à la trace.
+        </li>
+        <li>
+          <strong>Contexte</strong> : <code>globale</code>, ou le nom de la fonction en cours d'exécution.
+        </li>
+        <li>
+          <strong>Variables</strong> : leur valeur <em>après</em> l'exécution de la ligne. Recopie les valeurs qui n'ont pas
+          changé (l'option « Recopier la ligne précédente » le fait pour toi à chaque nouvelle ligne).
+        </li>
+        <li>
+          <strong>Laisse vide</strong> une variable qui n'existe pas encore ou qui n'est pas accessible : la case apparaît{" "}
+          <span className={styles.exempleBarre}>barrée</span>.
+        </li>
+        <li>
+          Pour une chaîne, les guillemets sont facultatifs. <code>4</code> et <code>4.0</code> sont acceptés tous les deux.
+        </li>
+        <li>
+          <strong>Affichage</strong> : exactement ce qui apparaît dans la console, sans guillemets.
+        </li>
+        <li>
+          <strong>Barème</strong> : la moitié des points pour <em># ligne</em>, l'autre moitié pour le reste du tableau.
+        </li>
+      </ul>
+    </details>
   );
 }
 
@@ -1058,7 +1224,8 @@ function EnteteCorrection({ colonnes, trace }: { colonnes: ColonneUnifiee[]; tra
 
 /* ═══════════════════════════════════ Correction ═══════════════════════════════════ */
 
-function VueCorrection({
+/** `points` : trace d'une évaluation, notée sur ce nombre de points (pas de nouvelle tentative, ni de pile d'appels). */
+export function VueCorrection({
   trace,
   code,
   sauvegarde,
@@ -1067,15 +1234,17 @@ function VueCorrection({
   onRecommencer,
   pleinEcran,
   onPleinEcran,
+  points,
 }: {
   trace: TraceExercice;
   code: string;
   sauvegarde: Sauvegarde;
   correction: Correction;
-  onModifier: () => void;
-  onRecommencer: () => void;
+  onModifier?: () => void;
+  onRecommencer?: () => void;
   pleinEcran: boolean;
   onPleinEcran: () => void;
+  points?: number;
 }): JSX.Element {
   const saisies = useMemo(() => lignesUtiles(sauvegarde.lignes), [sauvegarde.lignes]);
   const lecteur = useRef<HTMLDivElement>(null);
@@ -1106,6 +1275,7 @@ function VueCorrection({
         onLancer={lancer}
         onModifier={onModifier}
         onRecommencer={onRecommencer}
+        max={points}
       />
       <div ref={lecteur} className={styles.ancreLecteur}>
         <Lecteur
@@ -1114,6 +1284,7 @@ function VueCorrection({
           saisies={saisies}
           correction={correction}
           declencheur={declencheur}
+          sansPile={points !== undefined}
         />
       </div>
     </div>
@@ -1127,13 +1298,16 @@ function Bilan({
   onLancer,
   onModifier,
   onRecommencer,
+  max = 2,
 }: {
   correction: Correction;
   sauvegarde: Sauvegarde;
   nbEtapes: number;
   onLancer: () => void;
-  onModifier: () => void;
-  onRecommencer: () => void;
+  onModifier?: () => void;
+  onRecommencer?: () => void;
+  /** Points de la trace : la note sur 2 y est ramenée. */
+  max?: number;
 }): JSX.Element {
   const [confirmer, setConfirmer] = useState(false);
   const total = useCompteur(correction.total);
@@ -1145,14 +1319,17 @@ function Bilan({
   const pct = (total / 2) * 100;
   const rayon = 52;
   const circonference = 2 * Math.PI * rayon;
+  /** Valeur d'une moitié de la note (« # ligne » ou le reste) : 1 point sur une note de 2. */
+  const moitie = max / 2;
+  const enPoints = (x: number) => formaterPoints(x * moitie);
   const pen = correction.penalites;
   const nbReportees = correction.paires.reduce((t, p) => t + p.cellules.filter((e) => e === "reportee").length, 0);
   const pluriel = (n: number, mot: string) => `${n} ligne${n > 1 ? "s" : ""} ${mot}${n > 1 ? "s" : ""}`;
   const erreursLignes = [
-    correction.nbOubliees && `${pluriel(correction.nbOubliees, "oubliée")} (−${formaterPoints(correction.nbOubliees * pen.oubliee)})`,
-    correction.nbEnTrop && `${correction.nbEnTrop} ligne${correction.nbEnTrop > 1 ? "s" : ""} en trop (−${formaterPoints(correction.nbEnTrop * pen.enTrop)})`,
+    correction.nbOubliees && `${pluriel(correction.nbOubliees, "oubliée")} (−${enPoints(correction.nbOubliees * pen.oubliee)})`,
+    correction.nbEnTrop && `${correction.nbEnTrop} ligne${correction.nbEnTrop > 1 ? "s" : ""} en trop (−${enPoints(correction.nbEnTrop * pen.enTrop)})`,
     correction.nbMalPlacees &&
-      `${pluriel(correction.nbMalPlacees, "mal placée")} (−${formaterPoints(correction.nbMalPlacees * pen.malPlacee)})`,
+      `${pluriel(correction.nbMalPlacees, "mal placée")} (−${enPoints(correction.nbMalPlacees * pen.malPlacee)})`,
   ].filter(Boolean);
   const detailLignes =
     (erreursLignes.length ? erreursLignes.join(" · ") : "Toutes les lignes sont au bon endroit") +
@@ -1168,7 +1345,7 @@ function Bilan({
         </div>
       )}
       <div className={styles.bilanHaut}>
-        <div className={styles.anneau} role="img" aria-label={`Score : ${formaterPoints(correction.total)} sur 2`}>
+        <div className={styles.anneau} role="img" aria-label={`Score : ${enPoints(correction.total)} sur ${formaterPoints(max)}`}>
           <svg viewBox="0 0 120 120">
             <circle className={styles.anneauFond} cx="60" cy="60" r={rayon} />
             <circle
@@ -1181,8 +1358,8 @@ function Bilan({
             />
           </svg>
           <div className={styles.anneauTexte}>
-            <strong>{formaterPoints(total)}</strong>
-            <span>/ 2</span>
+            <strong>{enPoints(total)}</strong>
+            <span>/ {formaterPoints(max)}</span>
           </div>
         </div>
         <div className={styles.bilanTexte}>
@@ -1202,18 +1379,20 @@ function Bilan({
             <BarrePoints
               titre="# ligne"
               points={correction.pointsLigne}
+              max={moitie}
               detail={detailLignes}
-              aide={`Barème : 1 point, moins ${formaterPoints(pen.oubliee)} par ligne oubliée, ${formaterPoints(pen.enTrop)} par ligne en trop et ${formaterPoints(pen.malPlacee)} par ligne mal placée (minimum 0). Les lignes def et import sont acceptées.`}
+              aide={`Barème : ${enPoints(1)} point, moins ${enPoints(pen.oubliee)} par ligne oubliée, ${enPoints(pen.enTrop)} par ligne en trop et ${enPoints(pen.malPlacee)} par ligne mal placée (minimum 0). Les lignes def et import sont acceptées.`}
             />
             <BarrePoints
               titre="Contexte, variables et affichage"
               points={correction.pointsReste}
+              max={moitie}
               detail={`${correction.nbCellulesOk} information${correction.nbCellulesOk > 1 ? "s" : ""} exacte${correction.nbCellulesOk > 1 ? "s" : ""} sur ${correction.nbCellules} (${Math.round(correction.proportionReste * 100)} %)${
                 nbReportees ? ` · ${nbReportees} erreur${nbReportees > 1 ? "s" : ""} reportée${nbReportees > 1 ? "s" : ""} non recomptée${nbReportees > 1 ? "s" : ""}` : ""
               }`}
               aide={
                 correction.seuil > 0
-                  ? `Seules les informations nouvelles (valeur créée ou modifiée, variable qui disparaît, contexte qui change, affichage) rapportent des points; une valeur mal recopiée en fait perdre. Barème : ${Math.round(correction.seuil * 100)} % ou moins = 0 point, 100 % = 1 point (proportionnel entre les deux).`
+                  ? `Seules les informations nouvelles (valeur créée ou modifiée, variable qui disparaît, contexte qui change, affichage) rapportent des points; une valeur mal recopiée en fait perdre. Barème : ${Math.round(correction.seuil * 100)} % ou moins = 0 point, 100 % = ${enPoints(1)} point (proportionnel entre les deux).`
                   : undefined
               }
             />
@@ -1267,10 +1446,12 @@ function Bilan({
         <button type="button" className={clsx("button button--primary button--lg", styles.cta, styles.ctaLancer)} onClick={onLancer}>
           ▶ Lancer le code pas à pas
         </button>
-        <button type="button" className="button button--secondary button--lg" onClick={onModifier}>
-          ✏️ Modifier ma trace
-        </button>
-        {confirmer ? (
+        {onModifier && (
+          <button type="button" className="button button--secondary button--lg" onClick={onModifier}>
+            ✏️ Modifier ma trace
+          </button>
+        )}
+        {!onRecommencer ? null : confirmer ? (
           <span className={styles.confirmationEnLigne}>
             Tout effacer?
             <button type="button" className="button button--danger button--sm" onClick={onRecommencer}>
@@ -1334,11 +1515,15 @@ function GraphiqueTentatives({ historique }: { historique: Sauvegarde["historiqu
 function BarrePoints({
   titre,
   points,
+  max = 1,
   detail,
   aide,
 }: {
   titre: string;
+  /** Proportion obtenue (0 à 1). */
   points: number;
+  /** Points que vaut cette partie. */
+  max?: number;
   detail: string;
   aide?: string;
 }): JSX.Element {
@@ -1346,7 +1531,9 @@ function BarrePoints({
     <div className={styles.barrePoints}>
       <div className={styles.barrePointsEntete}>
         <span>{titre}</span>
-        <strong>{formaterPoints(points)} / 1</strong>
+        <strong>
+          {formaterPoints(points * max)} / {formaterPoints(max)}
+        </strong>
       </div>
       <div className={styles.jauge}>
         <span style={{ width: `${points * 100}%` }} className={points >= 1 - 1e-9 ? styles.jaugePleine : undefined} />
@@ -1369,18 +1556,24 @@ function verdictDe(p: Paire): Verdict {
   return p.ligneOk && p.cellules.every((c) => c !== "ko" && c !== "reportee") ? "parfaite" : "erreurs";
 }
 
-function Lecteur({
+export function Lecteur({
   trace,
   code,
   saisies,
   correction,
   declencheur,
+  sansPile = false,
+  solutionInitiale = false,
 }: {
   trace: TraceExercice;
   code: string;
   saisies: LigneSaisie[];
   correction: Correction;
   declencheur: number;
+  /** Sans la pile d'appels : la console prend toute la largeur (évaluations). */
+  sansPile?: boolean;
+  /** Montre d'abord la solution seule (aucune trace remise). */
+  solutionInitiale?: boolean;
 }): JSX.Element {
   const lignesCode = useMemo(() => code.split("\n"), [code]);
   /** Colonnes de la solution (explications); le tableau utilise les colonnes unifiées de la correction. */
@@ -1394,7 +1587,7 @@ function Lecteur({
   const [apercu, setApercu] = useState(true);
   const [lecture, setLecture] = useState(false);
   const [vitesse, setVitesse] = useState(1); // « Normal » par défaut
-  const [solutionSeule, setSolutionSeule] = useState(false);
+  const [solutionSeule, setSolutionSeule] = useState(solutionInitiale);
   const zoneConsole = useRef<HTMLDivElement>(null);
   const tableau = useRef<HTMLDivElement>(null);
   const decalage = useDecalageCollant();
@@ -1674,17 +1867,19 @@ function Lecteur({
 
         <div className={styles.colonneDroite}>
           <div className={clsx(styles.zoneBas, styles.infosBas)}>
-            <div className={styles.pile}>
-              <div className={styles.petitTitre}>Pile d'appels</div>
-              <ol className={styles.pileListe}>
-                {[...info.pile].reverse().map((cadre, i) => (
-                  <li key={info.pile.length - i} className={clsx(styles.cadre, i === 0 && styles.cadreSommet)}>
-                    {cadre === "globale" ? "globale (<module>)" : `${cadre}()`}
-                    {i === 0 && <span className={styles.cadreEtiquette}>contexte</span>}
-                  </li>
-                ))}
-              </ol>
-            </div>
+            {!sansPile && (
+              <div className={styles.pile}>
+                <div className={styles.petitTitre}>Pile d'appels</div>
+                <ol className={styles.pileListe}>
+                  {[...info.pile].reverse().map((cadre, i) => (
+                    <li key={info.pile.length - i} className={clsx(styles.cadre, i === 0 && styles.cadreSommet)}>
+                      {cadre === "globale" ? "globale (<module>)" : `${cadre}()`}
+                      {i === 0 && <span className={styles.cadreEtiquette}>contexte</span>}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
             <div className={styles.console}>
               <div className={styles.fenetreBarre}>
                 <span className={styles.fenetrePoints} aria-hidden>

@@ -5,7 +5,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ecrireEvaluation, lireEvaluation } from "./importation.ts";
-import { bilan, formaterNote, lireNote } from "./correction.ts";
+import { bilan, detailNotes, formaterNote, lireNote } from "./correction.ts";
+import { colonnesANommer } from "../TraceInteractive/correction.ts";
 import { estEnClasse } from "./contexte.ts";
 import { elementVu, estRepondu, matriculeDe, nombreVersions, totalPoints, versionPour } from "./types.ts";
 
@@ -184,6 +185,23 @@ test("exemple-controle.json s'importe, et une trace exacte vaut tous ses points"
   assert.equal(totalPoints(e.contenu.elements), 9);
   const b = bilan(e.contenu.elements, e.corrige.elements, { t1: trace(e.corrige.elements.t1) });
   assert.equal(b.elements.find((n) => n.id === "t1").retenue, 2);
+});
+
+test("export : note de chaque élément, point décimal, « ? » si le code n'est pas corrigé", () => {
+  const e = lireEvaluation(JSON.stringify(fichier));
+  const detail = (correction) => detailNotes(bilan(e.contenu.elements, e.corrige.elements, { q1: { type: "question", texte: "B" } }, correction));
+  assert.match(detail({}), /^q1 : 1\/1, q2 : 0\/1, t1 : 0\/2, c1 : \?\/\d+$/);
+  assert.match(detail({ q2: { points: 0.75 }, c1: { points: 1.5 } }), /^q1 : 1\/1, q2 : 0\.75\/1, t1 : 0\/2, c1 : 1\.5\/\d+$/);
+});
+
+test("trace : colonnes remplies sans nom de variable ou de portée", () => {
+  const portees = [
+    { id: "p1", nom: "globale", variables: [{ id: "a", nom: "a" }, { id: "b", nom: " " }, { id: "vide", nom: "" }, { id: "n", nom: "5" }] },
+    { id: "p2", nom: "", variables: [{ id: "x", nom: "x" }] },
+  ];
+  const ligne = (valeurs) => ({ ligne: "1", contexte: "globale", valeurs, affichage: "" });
+  assert.deepEqual(colonnesANommer(portees, [ligne({ a: "1", b: "2", n: "5" }), ligne({ x: "3", vide: " " })]), ["b", "n", "x"]);
+  assert.deepEqual(colonnesANommer(portees, [ligne({ a: "1" })]), []);
 });
 
 // Vrais contenus (questions ET réponses) : dépôt privé 420-SN1-prof, dossier evaluations/, jamais dans ce dépôt public.

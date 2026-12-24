@@ -23,6 +23,7 @@ export default function ExecutionPasAPas({
   entrees: entreesInitiales = [],
   retourAppelsSeuls = false,
   prealable,
+  sansPile = false,
   onFermer,
 }: {
   code: string;
@@ -31,6 +32,8 @@ export default function ExecutionPasAPas({
   retourAppelsSeuls?: boolean;
   /** Code exécuté avant le programme, sans être montré ni tracé (ex. données communes d'un contrôle). */
   prealable?: string;
+  /** Ne montre pas la pile d'appels : la console prend toute la largeur (évaluations). */
+  sansPile?: boolean;
   onFermer?: () => void;
 }): JSX.Element {
   const [etat, setEtat] = useState<"chargement" | "execution" | "pret" | "echec">(pyodideCharge() ? "execution" : "chargement");
@@ -471,17 +474,19 @@ export default function ExecutionPasAPas({
 
               <div className={ts.colonneDroite}>
                 <div className={clsx(ts.zoneBas, ts.infosBas, styles.infosBas)}>
-                  <div className={ts.pile}>
-                    <div className={ts.petitTitre}>Pile d'appels</div>
-                    <ol className={ts.pileListe}>
-                      {[...pile].reverse().map((cadre, i) => (
-                        <li key={pile.length - i} className={clsx(ts.cadre, i === 0 && ts.cadreSommet)}>
-                          {cadre === "globale" ? "globale (<module>)" : `${cadre}()`}
-                          {i === 0 && <span className={ts.cadreEtiquette}>contexte</span>}
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
+                  {!sansPile && (
+                    <div className={ts.pile}>
+                      <div className={ts.petitTitre}>Pile d'appels</div>
+                      <ol className={ts.pileListe}>
+                        {[...pile].reverse().map((cadre, i) => (
+                          <li key={pile.length - i} className={clsx(ts.cadre, i === 0 && ts.cadreSommet)}>
+                            {cadre === "globale" ? "globale (<module>)" : `${cadre}()`}
+                            {i === 0 && <span className={ts.cadreEtiquette}>contexte</span>}
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
                   <div className={ts.console}>
                     <div className={ts.fenetreBarre}>
                       <span className={ts.fenetrePoints} aria-hidden>

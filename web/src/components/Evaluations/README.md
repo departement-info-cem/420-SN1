@@ -21,6 +21,7 @@ public (nom de domaine), la porte ne fait rien et l'onglet « Séance en classe 
 | `types.ts` | Modèle : contenu (sans réponses), corrigé, séance, machines, réponses, soumission chiffrée. |
 | `importation.ts` | Format JSON d'échange (une évaluation complète, réponses comprises) : lecture validée (messages en français), écriture. |
 | `correction.ts` | Notes automatiques (réutilise `estCorrecte` de ValidationConnaissances et `corriger` de TraceInteractive), notes manuelles, total. |
+| `../TraceInteractive/evaluation.tsx` | Trace à remplir et trace corrigée : les mêmes que dans les pages du cours, sans ce qui donnerait la réponse pendant l'évaluation. |
 | `chiffrement.ts` | Web Crypto : couple RSA-OAEP 2048 par enseignant·e, chiffrement hybride AES-GCM 256, clé privée PEM. |
 | `contexte.ts` | En classe (localhost, IP) ou site public. |
 | `local.ts` | Identifiant de machine, sauvegarde automatique des réponses (localStorage, effacée à la soumission), sortie du mode. |

@@ -55,6 +55,7 @@ Exemples déjà marqués : R01 (24), R02 (40), R03 (33), R04 (46), R05 (50), R09
 
 Le composant accepte aussi `prealable` : du code exécuté avant le programme, sans être montré ni tracé (contrôles sur
 pandas, après la soumission : voir `src/components/Evaluations`). Un DataFrame est noté par ses dimensions dans la trace.
+`sansPile` retire la pile d'appels : la console prend toute la largeur (évaluations).
 
 ## Exécution directe (`direct`) : console et graphiques
 

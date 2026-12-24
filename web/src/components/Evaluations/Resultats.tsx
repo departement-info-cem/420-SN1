@@ -2,13 +2,13 @@
  * Onglet « Résultats » (maquettes 12 à 14) : la clé privée collée déchiffre les soumissions DANS CE NAVIGATEUR
  * (gardée en mémoire seulement, oubliée au rechargement de la page). Notes automatiques recalculées avec le corrigé,
  * correction manuelle des codes à écrire, ajustement des notes (re-chiffrées puis ré-enregistrées), export XLSX
- * (matricule, note) pour l'importation dans LÉA.
+ * (matricule, note, commentaire : note de chaque élément) pour l'importation dans LÉA.
  */
 import React, { useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import clsx from "clsx";
 import { telechargerXlsx } from "../Enseignant/xlsx";
 import { chiffrer, dechiffrer, empreinteClePrivee, ErreurCle, importerClePrivee } from "./chiffrement";
-import { bilan, formaterNote, lireNote, type Bilan } from "./correction";
+import { bilan, detailNotes, formaterNote, lireNote, type Bilan } from "./correction";
 import { LectureElement } from "./Lecture";
 import type { PropsOnglet } from "./PageEnseignant";
 import { libelleGenre, texteMd } from "./Saisie";
@@ -54,9 +54,6 @@ function Deverrouiller({ cle, onCle }: PropsOnglet & { onCle: (c: { cle: CryptoK
     try {
       const privee = await importerClePrivee(pem);
       const empreinte = await empreinteClePrivee(privee);
-      if (empreinte !== cle.empreinte) {
-        setErreur(`Cette clé (empreinte ${empreinte}) ne correspond pas à ta clé publique actuelle (${cle.empreinte}). Elle ne pourra lire que les soumissions chiffrées avec elle.`);
-      }
       setPem("");
       onCle({ cle: privee, empreinte });
     } catch (e) {
@@ -72,6 +69,9 @@ function Deverrouiller({ cle, onCle }: PropsOnglet & { onCle: (c: { cle: CryptoK
         <span className={styles.libelle}>Colle ta clé privée (PEM), depuis ton gestionnaire de secrets</span>
         <textarea className={styles.zoneCle} rows={6} placeholder="-----BEGIN PRIVATE KEY-----" value={pem} onChange={(e) => setPem(e.target.value)} spellCheck={false} />
       </label>
+      <p>
+        Clé actuelle : empreinte <code>{cle.empreinte}</code>, publiée le {dateHeure(cle.creeLe)}.
+      </p>
       <p className={styles.discret}>Le déchiffrement se fait dans ce navigateur. La clé n'est ni envoyée ni enregistrée : elle est oubliée au rechargement de la page.</p>
       <button type="button" className="button button--primary" disabled={!pem.trim() || enCours} onClick={() => void valider()}>
         {enCours ? "Vérification…" : "Déverrouiller"}
@@ -88,6 +88,7 @@ function Deverrouiller({ cle, onCle }: PropsOnglet & { onCle: (c: { cle: CryptoK
 function ListeResultats({
   services,
   courriel,
+  cle: cleActuelle,
   clePrivee: cle,
   verrouiller,
 }: PropsOnglet & { clePrivee: { cle: CryptoKey; empreinte: string }; verrouiller: () => void }): JSX.Element {
@@ -149,7 +150,10 @@ function ListeResultats({
   const exporter = () => {
     if (!contenu) return;
     if (aCorriger.length && !window.confirm(`${aCorriger.length} copie(s) ont encore des codes à écrire non corrigés : ils compteront pour 0. Exporter quand même ?`)) return;
-    const lignes = [["matricule", "note"], ...lisibles.map((c) => [matriculeDe(c.soumission.courriel), String(Math.round(c.bilan!.total * 100) / 100)])];
+    const lignes = [
+      ["matricule", "note", "Commentaire"],
+      ...lisibles.map((c) => [matriculeDe(c.soumission.courriel), String(Math.round(c.bilan!.total * 100) / 100), detailNotes(c.bilan!)]),
+    ];
     telechargerXlsx(`notes-${choisie}${groupe ? `-${groupe}` : ""}.xlsx`, choisie, lignes, [1]);
   };
 
@@ -188,6 +192,14 @@ function ListeResultats({
 
   return (
     <div className={styles.pile}>
+      {/* Une ancienne clé reste acceptée (anciennes soumissions), mais l'écart doit se voir. */}
+      {cle.empreinte !== cleActuelle.empreinte && (
+        <p className={styles.bandeauAttention} role="alert">
+          <strong>Tu as collé une ancienne clé</strong> (empreinte {cle.empreinte}). Ta clé actuelle, publiée le {dateHeure(cleActuelle.creeLe)}, a
+          l'empreinte {cleActuelle.empreinte} : les soumissions reçues depuis ne se lisent qu'avec sa clé privée. Clique sur « Verrouiller », puis
+          colle la bonne clé.
+        </p>
+      )}
       <div className={styles.barreOutils}>
         <label className={styles.champ}>
           <span className={styles.libelle}>Évaluation</span>
@@ -244,7 +256,7 @@ function ListeResultats({
             </div>
             <div className={clsx(styles.stat, styles.stat_bleu)}>
               <div className={styles.statValeur}>
-                {moyenne === null ? "·" : formaterNote(moyenne)} / {formaterNote(max)}
+                {moyenne === null ? "—" : formaterNote(moyenne)} / {formaterNote(max)}
               </div>
               <div className={styles.statTitre}>Moyenne provisoire</div>
               <div className={styles.discret}>Sur les copies entièrement corrigées</div>
@@ -269,8 +281,8 @@ function ListeResultats({
             </div>
             {aCorriger.length > 0 && (
               <p className={styles.bandeauAttention}>
-                {aCorriger.length} copie(s) ont des codes à écrire non corrigés : l'export les compterait à 0. Le fichier contient deux colonnes, <code>matricule</code> et{" "}
-                <code>note</code>.
+                {aCorriger.length} copie(s) ont des codes à écrire non corrigés : l'export les compterait à 0. Le fichier contient trois colonnes :{" "}
+                <code>matricule</code>, <code>note</code> et <code>Commentaire</code> (la note de chaque question).
               </p>
             )}
             {contenu?.nature === "formative" && <p className={styles.discret}>Évaluation formative : elle ne compte pas dans la note, mais tu peux quand même exporter.</p>}
@@ -295,7 +307,7 @@ function ListeResultats({
                   {visibles.map((c) => {
                     const somme = (t: string) => {
                       const ns = c.bilan?.elements.filter((n) => n.type === t) ?? [];
-                      if (!ns.length) return "·";
+                      if (!ns.length) return "—"; // aucun élément de ce type dans l'évaluation
                       if (ns.some((n) => n.retenue === null)) return <span className={styles.etiquetteACorriger}>À corriger</span>;
                       return `${formaterNote(ns.reduce((s, n) => s + (n.retenue ?? 0), 0))} / ${formaterNote(ns.reduce((s, n) => s + n.max, 0))}`;
                     };

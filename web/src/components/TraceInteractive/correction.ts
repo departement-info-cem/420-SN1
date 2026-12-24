@@ -80,6 +80,18 @@ export const ligneVide = (): LigneSaisie => ({ ligne: "", contexte: "", valeurs:
 
 export const porteeVide = (nom = ""): PorteeSaisie => ({ id: nouvelId(), nom, variables: [{ id: nouvelId(), nom: "" }] });
 
+/** Un nom de variable commence par une lettre ou « _ » : une valeur tapée par erreur dans l'en-tête (« 5 ») n'en est pas un. */
+export const estNomVariable = (nom: string): boolean => /^[\p{L}_]/u.test(nom.trim());
+
+/** Colonnes qui contiennent des valeurs, mais dont la variable ou la portée n'a pas de nom (elles seraient « en trop »). */
+export function colonnesANommer(portees: PorteeSaisie[], lignes: LigneSaisie[]): string[] {
+  return portees.flatMap((p) =>
+    p.variables
+      .filter((v) => (!estNomVariable(v.nom) || !p.nom.trim()) && lignes.some((l) => (l.valeurs[v.id] ?? "").trim() !== ""))
+      .map((v) => v.id),
+  );
+}
+
 /** Une étape de la solution, sous forme de ligne de tableau ("" = barrée). */
 export function ligneAttendue(trace: TraceExercice, etape: EtapeTrace): LigneAttendue {
   return {

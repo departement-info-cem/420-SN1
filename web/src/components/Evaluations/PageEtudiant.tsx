@@ -9,12 +9,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react";
 import Link from "@docusaurus/Link";
 import useBaseUrl from "@docusaurus/useBaseUrl";
+import BoutonTheme from "../BoutonTheme";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
 import { chiffrer, chiffrementDisponible } from "./chiffrement";
 import { contexteCourant } from "./contexte";
 import { chargerEvaluations, ecrireReponses, effacerReponses, idMachine, lireReponses, noterSortie } from "./local";
+import { IconeAlerte, IconeCadenas, IconeCloturee, IconeCoche, IconeGitHub, IconeHorloge, IconeInfo, IconeSauvegarde, IconeSortie, IconeSoumise, LogoEval } from "./Icones";
 import { bilan } from "./correction";
 import { LectureElement, NoteObtenue, Pointage } from "./Lecture";
+import { colonnesANommer } from "../TraceInteractive/correction";
 import { SaisieElement, libelleGenre, texteMd } from "./Saisie";
 import { elementVu, estRepondu, nombreVersions, totalPoints, versionPour, type ContenuEvaluation, type Corrige, type DonneesSoumission, type Reponse, type Reponses, type Session } from "./types";
 import styles from "./Evaluations.module.css";
@@ -29,7 +32,7 @@ function Cadre({ titre, sousTitre, droite, children }: { titre: string; sousTitr
     <div className={styles.pleinEcran}>
       <header className={styles.barreEval}>
         <span className={styles.logo} aria-hidden>
-          ◆
+          <LogoEval />
         </span>
         <div className={styles.barreTitre}>
           <strong>{titre}</strong>
@@ -37,16 +40,30 @@ function Cadre({ titre, sousTitre, droite, children }: { titre: string; sousTitr
         </div>
         <span className={styles.espace} />
         {droite}
+        <BoutonTheme />
       </header>
       <main className={styles.pleinCorps}>{children}</main>
     </div>
   );
 }
 
-function Carte({ ton = "info", titre, children }: { ton?: "info" | "succes" | "attention" | "neutre"; titre: string; children: React.ReactNode }): JSX.Element {
+function Carte({
+  ton = "info",
+  titre,
+  icone,
+  children,
+}: {
+  ton?: "info" | "succes" | "attention" | "neutre";
+  titre: string;
+  icone?: React.ReactNode;
+  children: React.ReactNode;
+}): JSX.Element {
   return (
     <section className={`${styles.carteEtat} ${styles[`ton_${ton}`]}`}>
-      <h1>{titre}</h1>
+      <div className={icone ? styles.carteEtatEntete : undefined}>
+        {icone}
+        <h1>{titre}</h1>
+      </div>
       {children}
     </section>
   );
@@ -130,6 +147,26 @@ export default function PageEtudiant(): JSX.Element {
   return <Parcours key={session.id} services={services} session={session} uid={compte.uid!} courriel={compte.courriel!} groupe={compte.groupe ?? ""} accueil={accueil} />;
 }
 
+/** Message d'erreur avec son icône. */
+function Alerte({ children }: { children: React.ReactNode }): JSX.Element {
+  return (
+    <div className={`${styles.erreurBloc} ${styles.alerte}`} role="alert">
+      <IconeAlerte />
+      <span>{children}</span>
+    </div>
+  );
+}
+
+/** Étape numérotée : pastille pleine cochée (faite), cerclée (en cours) ou grise (à venir). */
+function EtapeRejoindre({ numero, etat, children }: { numero: number; etat: "faite" | "courante" | "avenir"; children: React.ReactNode }): JSX.Element {
+  return (
+    <div className={`${styles.etape} ${styles[`etape_${etat}`]}`} aria-current={etat === "courante" ? "step" : undefined}>
+      <span className={styles.etapeRond}>{etat === "faite" ? <IconeCoche /> : numero}</span>
+      <div className={styles.etapeCorps}>{children}</div>
+    </div>
+  );
+}
+
 function Connexion({ refuse, courriel }: { refuse: boolean; courriel?: string }): JSX.Element {
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
@@ -152,21 +189,24 @@ function Connexion({ refuse, courriel }: { refuse: boolean; courriel?: string })
           <div className={styles.surtitre}>Évaluation en classe</div>
           <h1>Rejoins l'évaluation</h1>
           {refuse ? (
-            <p className={styles.erreurBloc} role="alert">
-              Le compte {courriel ?? ""} n'est pas inscrit au cours. Vérifie que tu es connecté·e avec ton propre compte GitHub, ou parle à ton
-              enseignant·e.
-            </p>
-          ) : (
-            <p>Connecte-toi avec ton compte GitHub, puis tape le code affiché au tableau.</p>
-          )}
-          <button type="button" className="button button--primary button--lg" onClick={() => void connecter()} disabled={enCours}>
-            {enCours ? "Connexion…" : "Se connecter avec GitHub"}
-          </button>
-          {erreur && (
-            <p className={styles.erreurBloc} role="alert">
-              {erreur}
-            </p>
-          )}
+            <Alerte>
+              Le compte <strong>{courriel ?? ""}</strong> n'est pas inscrit au cours. Vérifie que tu es connecté·e avec ton propre compte GitHub, ou
+              parle à ton enseignant·e.
+            </Alerte>
+          ) : null}
+          <EtapeRejoindre numero={1} etat="courante">
+            <strong>Connecte-toi avec GitHub</strong>
+            <span className={styles.etapeAide}>Utilise ton propre compte, celui du cours.</span>
+            <button type="button" className={`button button--primary button--lg ${styles.boutonIcone}`} onClick={() => void connecter()} disabled={enCours}>
+              <IconeGitHub />
+              {enCours ? "Connexion…" : "Se connecter avec GitHub"}
+            </button>
+          </EtapeRejoindre>
+          <EtapeRejoindre numero={2} etat="avenir">
+            <strong>Code de connexion</strong>
+            <span className={styles.etapeAide}>Il est affiché au tableau par ton enseignant·e.</span>
+          </EtapeRejoindre>
+          {erreur && <Alerte>{erreur}</Alerte>}
         </section>
         <AvantDeCommencer />
       </div>
@@ -179,17 +219,29 @@ function AvantDeCommencer({ dureeMin }: { dureeMin?: number | null }): JSX.Eleme
     <aside className={styles.avant} aria-labelledby="avant-titre">
       <h2 id="avant-titre">Avant de commencer</h2>
       <p>
-        <strong>Une seule fois.</strong> Une fois soumise, l'évaluation ne peut pas être recommencée.
+        <IconeInfo />
+        <span>
+          <strong>Une seule fois.</strong> Une fois soumise, l'évaluation ne peut pas être recommencée.
+        </span>
       </p>
       <p>
-        <strong>{dureeMin ? `Durée prévue : environ ${dureeMin} min.` : "Durée prévue : annoncée par ton enseignant·e."}</strong> C'est ton
-        enseignant·e qui met fin à l'évaluation, pas une minuterie.
+        <IconeHorloge />
+        <span>
+          <strong>{dureeMin ? `Durée prévue : environ ${dureeMin} min.` : "Durée prévue : annoncée par ton enseignant·e."}</strong> C'est ton
+          enseignant·e qui met fin à l'évaluation, pas une minuterie.
+        </span>
       </p>
       <p>
-        <strong>Sauvegarde sur cette machine.</strong> Si la page se ferme par accident, retape le code : tu retrouveras tes réponses.
+        <IconeSauvegarde />
+        <span>
+          <strong>Sauvegarde sur cette machine.</strong> Si la page se ferme par accident, retape le code : tu retrouveras tes réponses.
+        </span>
       </p>
       <p>
-        <strong>Ta soumission est chiffrée.</strong> Seul·e ton enseignant·e peut la lire.
+        <IconeCadenas />
+        <span>
+          <strong>Ta soumission est chiffrée.</strong> Seul·e ton enseignant·e peut la lire.
+        </span>
       </p>
     </aside>
   );
@@ -394,7 +446,7 @@ function Parcours({
   if (etape.type === "exclue") {
     return (
       <Cadre titre="SN1 · Évaluation" sousTitre={sousTitre}>
-        <Carte ton="attention" titre="Cette machine ne participe pas à l'évaluation">
+        <Carte ton="attention" icone={<IconeSortie />} titre="Cette machine ne participe pas à l'évaluation">
           <p>Ton enseignant·e l'a retirée du mode évaluation. Tu peux utiliser le site normalement.</p>
           <p className={styles.discret}>Tu devais passer l'évaluation ? Parle à ton enseignant·e : il ou elle peut réintégrer cette machine.</p>
           <Link className="button button--primary" to={accueil}>
@@ -407,7 +459,7 @@ function Parcours({
   if (etape.type === "deja") {
     return (
       <Cadre titre="SN1 · Évaluation" sousTitre={sousTitre}>
-        <Carte ton="succes" titre="Tu as déjà soumis cette évaluation">
+        <Carte ton="succes" icone={<IconeSoumise />} titre="Tu as déjà soumis cette évaluation">
           <p>Une évaluation ne se fait qu'une fois.</p>
           <Revelation services={services} evaluation={session.evaluation} contenu={null} reponses={null} />
           <Link className="button button--primary" to={accueil}>
@@ -420,7 +472,7 @@ function Parcours({
   if (etape.type === "terminee") {
     return (
       <Cadre titre="SN1 · Évaluation" sousTitre={sousTitre}>
-        <Carte ton="info" titre="L'évaluation est clôturée">
+        <Carte ton="info" icone={<IconeCloturee />} titre="L'évaluation est clôturée">
           <p>Ton enseignant·e a mis fin à la séance.</p>
           <Link className="button button--primary" to={accueil}>
             Retourner au cours
@@ -434,7 +486,11 @@ function Parcours({
     return (
       <Cadre titre={c?.titre ?? "SN1 · Évaluation"} sousTitre={sousTitre}>
         <div className={styles.colonneLecture}>
-          <Carte ton="succes" titre={etape.mode === "cloture" ? "L'évaluation est clôturée : tes réponses ont été soumises" : "Évaluation soumise"}>
+          <Carte
+            ton="succes"
+            icone={<IconeSoumise />}
+            titre={etape.mode === "cloture" ? "L'évaluation est clôturée : tes réponses ont été soumises" : "Évaluation soumise"}
+          >
             <p>
               Reçue et chiffrée à {heure(etape.le)}
               {c ? ` · ${c.elements.filter((e) => estRepondu(e, etape.reponses[e.id])).length} éléments sur ${c.elements.length} répondus` : ""}.
@@ -453,6 +509,12 @@ function Parcours({
   // Réponses
   const c = etape.contenu;
   const sansReponse = c.elements.filter((e) => !estRepondu(e, reponses[e.id]));
+  // Traces dont des colonnes ont des valeurs, mais pas de nom (nom effacé après coup).
+  const aNommer = c.elements.flatMap((e) => {
+    const r = reponses[e.id];
+    const n = r?.type === "trace" ? colonnesANommer(r.portees, r.lignes).length : 0;
+    return n ? [{ e, n }] : [];
+  });
   const changer = (id: string) => (r: Reponse) => setReponses((p) => ({ ...p, [id]: r }));
   return (
     <Cadre
@@ -557,6 +619,26 @@ function Parcours({
                 </ul>
               </>
             )}
+            {aNommer.length > 0 && (
+              <>
+                <p>
+                  <strong>Il manque des noms dans {aNommer.length > 1 ? "tes traces" : "ta trace"}.</strong> Les valeurs d'une colonne sans nom ne
+                  peuvent pas être corrigées :
+                </p>
+                <ul className={styles.listeSansReponse}>
+                  {aNommer.map(({ e, n }) => (
+                    <li key={e.id}>
+                      <a href={`#element-${e.id}`} onClick={() => setConfirmer(false)}>
+                        <strong>
+                          {c.elements.indexOf(e) + 1} · {libelleGenre(e)} : {n > 1 ? `${n} colonnes sans nom` : "1 colonne sans nom"}
+                        </strong>
+                        <span>Y aller</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             <p className={styles.bandeauAttention}>
               La soumission est <strong>définitive</strong> : tu ne pourras plus modifier tes réponses ni recommencer.
             </p>
@@ -570,7 +652,7 @@ function Parcours({
                 Revenir à mes réponses
               </button>
               <button type="button" className="button button--primary" onClick={() => void soumettre("etudiant")} disabled={envoi}>
-                {envoi ? "Envoi…" : sansReponse.length ? "Soumettre quand même" : "Soumettre"}
+                {envoi ? "Envoi…" : sansReponse.length || aNommer.length ? "Soumettre quand même" : "Soumettre"}
               </button>
             </div>
           </div>
@@ -622,39 +704,44 @@ function SaisieCodeConnexion({
         <form className={styles.carteRejoindre} onSubmit={(e) => void valider(e)}>
           <div className={styles.surtitre}>Évaluation en classe</div>
           <h1>Rejoins l'évaluation</h1>
-          <p className={styles.etapeFaite}>
-            ✓ Connecté·e : {courriel.split("@")[0]} ·{" "}
-            <button type="button" className={styles.lienBouton} onClick={() => void deconnecter()}>
-              Ce n'est pas toi ?
-            </button>
-          </p>
-          <label htmlFor="code-connexion" className={styles.libelle}>
-            Code de connexion
-          </label>
-          <span className={styles.aide}>Il est affiché au tableau par ton enseignant·e.</span>
-          <input
-            id="code-connexion"
-            className={styles.champCode}
-            value={code}
-            maxLength={5}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            autoFocus
-            aria-describedby="code-aide"
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5))}
-          />
-          <span id="code-aide" className={styles.aide}>
-            5 caractères. Les lettres passent en majuscules toutes seules.
-          </span>
+          <EtapeRejoindre numero={1} etat="faite">
+            <strong>Connecté·e avec GitHub</strong>
+            <span className={styles.etapeAide}>
+              {courriel.split("@")[0]} ·{" "}
+              <button type="button" className={styles.lienBouton} onClick={() => void deconnecter()}>
+                Ce n'est pas toi ?
+              </button>
+            </span>
+          </EtapeRejoindre>
+          <EtapeRejoindre numero={2} etat="courante">
+            <label htmlFor="code-connexion" className={styles.gras}>
+              Code de connexion
+            </label>
+            <span className={styles.etapeAide}>Il est affiché au tableau par ton enseignant·e.</span>
+            <input
+              id="code-connexion"
+              className={styles.champCode}
+              value={code}
+              maxLength={5}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              autoFocus
+              aria-invalid={erreur ? true : undefined}
+              aria-describedby="code-aide"
+              onChange={(e) => {
+                setErreur(null);
+                setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5));
+              }}
+            />
+            <span id="code-aide" className={styles.aide}>
+              5 caractères. Les lettres passent en majuscules toutes seules.
+            </span>
+          </EtapeRejoindre>
           <button type="submit" className="button button--primary button--lg" disabled={enCours || code.length !== 5}>
             {enCours ? "Vérification…" : "Commencer l'évaluation"}
           </button>
-          {erreur && (
-            <p className={styles.erreurBloc} role="alert">
-              {erreur}
-            </p>
-          )}
+          {erreur && <Alerte>{erreur}</Alerte>}
         </form>
         <AvantDeCommencer />
       </div>

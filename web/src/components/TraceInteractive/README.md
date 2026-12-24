@@ -36,11 +36,13 @@ flowchart LR
 - Le tableau reproduit la feuille de trace : `# ligne`, `contexte`, **Portées et variables**, `affichage`.
 - **Les colonnes de variables sont construites par l'étudiant·e**, comme sur papier : nom de chaque
   portée (`globale` ou nom de fonction) et, dessous, une colonne par variable (paramètres compris).
-  `＋` dans l'en-tête d'une portée ajoute une colonne, <kbd>Entrée</kbd> dans un nom de variable en crée
-  une juste après, `＋ Portée` ajoute une portée, `✕` supprime (confirmation si la colonne contient des
+  `＋ var`, au bout des variables d'une portée, ajoute une colonne, <kbd>Entrée</kbd> dans un nom de variable en crée
+  une juste après, `＋ Portée` ajoute une portée (masqué quand `globale` et toutes les fonctions du code y sont), `✕` supprime (confirmation si la colonne contient des
   valeurs). Les suggestions de noms de portée viennent du code (`def`), jamais de la solution, et
   un nom déjà utilisé par une autre portée n'est plus proposé.
   Les valeurs sont rattachées à la colonne : ajouter, retirer ou renommer une colonne ne les déplace pas.
+- **Colonne sans nom = cases verrouillées** : un clic amène dans l'en-tête à remplir (« Nom requis »). Un nom de variable
+  commence par une lettre ou `_`. Si le nom est effacé après coup, les valeurs restent visibles et l'en-tête est signalé.
 - **Cliquer sur une ligne du code** l'ajoute à la trace (remplit `# ligne` de la ligne active,
   sinon crée une nouvelle ligne). Le nombre d'utilisations de chaque ligne s'affiche (`×2`).
 - **Recopier la ligne précédente** (activé par défaut) : une nouvelle ligne reprend le contexte et
@@ -192,6 +194,7 @@ Le format est décrit dans `types.ts`. `valeurs` donne, par portée, les valeurs
 | Fichier | Rôle |
 | --- | --- |
 | `index.tsx` | Composant : en-tête, édition, bilan, lecteur pas à pas |
+| `evaluation.tsx` | La trace dans une évaluation (`src/components/Evaluations`) : `TraceASaisir` (même tableau, sans coup de pouce ni validation : la solution n'est pas dans le navigateur) et `TraceCorrigee` (correction ramenée aux points de l'élément, sans pile d'appels ni nouvelle tentative; explications d'étapes générées si le corrigé n'en a pas) |
 | `partage.tsx` | Panneau de code, bouton Copier, liste des changements, vitesses : partagés avec l'exécution pas à pas des exemples (`src/components/ExecutionPasAPas`) |
 | `correction.ts` | Normalisation, alignement, score, diagnostics, pile d'appels, sauvegarde |
 | `types.ts` | Format des données |

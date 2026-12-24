@@ -11,6 +11,7 @@ Les fichiers produits contiennent les RÉPONSES : ne jamais les mettre dans ce d
   question n (même ordre dans toutes les versions). sommatif-unique.py : une seule version.
 - Chaque question vaut 1 point; énoncé « Qu'affiche ce code dans la console ? ».
 - Les données communes (ex. obtenir_dataframe() de R11) sont montrées dans les consignes et exécutées avant chaque question.
+- Les éléments ajoutés à la main dans un fichier existant (traces d'exécution de R02 à R05) sont conservés, après les questions.
 - VÉRIFICATION : chaque extrait est EXÉCUTÉ (Python, avec NumPy et pandas pour R10-R11) et sa sortie est comparée à la
   « Réponse attendue » du fichier; un écart est signalé. N'exécuter que des fichiers de confiance (les questionnaires du
   cours). Les fichiers formatif.py ne sont pas convertis.
@@ -110,9 +111,12 @@ for dossier in sorted(p for p in source.iterdir() if p.is_dir()):
     # Explications déjà rédigées dans le fichier existant : gardées pour chaque extrait dont le code n'a pas changé.
     cible = sortie / f"{rid.lower()}.json"
     explications = {}
+    ajouts = []  # traces ou codes ajoutés à la main, absents des questionnaires
     if cible.exists():
         for e in json.loads(cible.read_text(encoding="utf-8"))["elements"]:
             explications.update({v["code"]: v["explication"] for v in e.get("variantes", [e]) if v.get("explication")})
+            if e["type"] != "question":
+                ajouts.append(e)
 
     elements = []
     for n in range(nombre):
@@ -138,6 +142,12 @@ for dossier in sorted(p for p in source.iterdir() if p.is_dir()):
         else:
             element.update(variantes[0])
         elements.append(element)
+
+    if any(e["type"] == "trace" for e in ajouts):
+        consignes = consignes.replace("Pour chaque question, écris", f"Pour les questions 1 à {nombre}, écris").replace(
+            "dans la console.\n\n", f"dans la console. À la question {nombre + 1}, complète la trace d'exécution.\n\n", 1
+        )
+    elements += ajouts
 
     evaluation = {
         "id": rid.lower(),

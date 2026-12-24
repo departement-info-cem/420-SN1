@@ -5,9 +5,10 @@
 import React, { Suspense, lazy, useState, type JSX } from "react";
 import { PanneauCode } from "../TraceInteractive/partage";
 import { nettoyerCode } from "../TraceInteractive/correction";
+import { TraceCorrigee } from "../TraceInteractive/evaluation";
 import type { CorrigeCode, CorrigeElement, CorrigeQuestion, CorrigeTrace, Element, Reponse } from "./types";
 import { corrigeVu, elementVu } from "./types";
-import { formaterNote, type Bilan, type NoteElement } from "./correction";
+import { formaterNote, traceExercice, type Bilan, type NoteElement } from "./correction";
 import { texteMd } from "./Saisie";
 import styles from "./Evaluations.module.css";
 
@@ -21,7 +22,7 @@ function CodeLu({ code: brut, prealable, pasAPas }: { code: string; prealable?: 
   if (ouvert) {
     return (
       <Suspense fallback={<PanneauCode code={code} />}>
-        <ExecutionPasAPas code={code} prealable={prealable} onFermer={() => setOuvert(false)} />
+        <ExecutionPasAPas code={code} prealable={prealable} sansPile onFermer={() => setOuvert(false)} />
       </Suspense>
     );
   }
@@ -120,17 +121,15 @@ export function LectureElement({
   }
   if (element.type === "trace") {
     const c = corrige as CorrigeTrace | undefined;
+    if (!c) return <PanneauCode code={nettoyerCode(element.code)} />;
     return (
       <div className={styles.lecture}>
-        <CodeLu code={element.code} pasAPas={pasAPas} />
-        <div className={styles.libelle}>Trace donnée</div>
-        {reponse?.type === "trace" ? <TraceDonnee reponse={reponse} /> : <p className={styles.discret}>Aucune réponse</p>}
-        {c && (
-          <>
-            <div className={styles.libelle}>Trace attendue</div>
-            <TraceAttendue corrige={c} />
-            {c.explication && <div className={styles.explication}>{texteMd(c.explication)}</div>}
-          </>
+        <TraceCorrigee trace={traceExercice(element, c)} reponse={reponse?.type === "trace" ? reponse : undefined} points={element.points} />
+        {c.explication && (
+          <div className={styles.explication}>
+            <div className={styles.libelle}>Explication</div>
+            {texteMd(c.explication)}
+          </div>
         )}
       </div>
     );
@@ -155,76 +154,6 @@ export function LectureElement({
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-function TraceDonnee({ reponse }: { reponse: Extract<Reponse, { type: "trace" }> }): JSX.Element {
-  const colonnes = reponse.portees.flatMap((p) => p.variables.map((v) => ({ p, v })));
-  const lignes = reponse.lignes.filter((l) => l.ligne.trim() || l.contexte.trim() || l.affichage.trim() || Object.values(l.valeurs).some((v) => v.trim()));
-  return (
-    <div className={styles.tableauDefilant}>
-      <table className={styles.traceLecture}>
-        <thead>
-          <tr>
-            <th># ligne</th>
-            <th>contexte</th>
-            {colonnes.map(({ p, v }) => (
-              <th key={v.id}>
-                <span className={styles.discret}>{p.nom || "?"}</span> {v.nom || "?"}
-              </th>
-            ))}
-            <th>affichage</th>
-          </tr>
-        </thead>
-        <tbody>
-          {lignes.map((l, i) => (
-            <tr key={i}>
-              <td>{l.ligne}</td>
-              <td>{l.contexte}</td>
-              {colonnes.map(({ v }) => (
-                <td key={v.id}>{l.valeurs[v.id] ?? ""}</td>
-              ))}
-              <td>{l.affichage}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-function TraceAttendue({ corrige }: { corrige: CorrigeTrace }): JSX.Element {
-  const colonnes = corrige.portees.flatMap((p) => p.variables.map((v, i) => ({ portee: p.nom, variable: v, i })));
-  return (
-    <div className={styles.tableauDefilant}>
-      <table className={styles.traceLecture}>
-        <thead>
-          <tr>
-            <th># ligne</th>
-            <th>contexte</th>
-            {colonnes.map((c) => (
-              <th key={`${c.portee}.${c.variable}`}>
-                <span className={styles.discret}>{c.portee}</span> {c.variable}
-              </th>
-            ))}
-            <th>affichage</th>
-          </tr>
-        </thead>
-        <tbody>
-          {corrige.etapes.map((e, i) => (
-            <tr key={i}>
-              <td>{e.ligne}</td>
-              <td>{e.contexte}</td>
-              {colonnes.map((c) => {
-                const v = e.valeurs[c.portee]?.[c.i];
-                return <td key={`${c.portee}.${c.variable}`}>{v ?? <span className={styles.barree} aria-label="case barrée" />}</td>;
-              })}
-              <td>{e.affichage ?? ""}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

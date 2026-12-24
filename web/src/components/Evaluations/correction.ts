@@ -107,6 +107,14 @@ export function bilan(
   };
 }
 
+/**
+ * Notes par élément pour l'export : « q1 : 2/2, q2 : 1.75/2 ». Point décimal, car la virgule sépare les éléments;
+ * « ? » pour un code pas encore corrigé.
+ */
+export function detailNotes(b: Bilan): string {
+  return b.elements.map((n) => `${n.id} : ${n.retenue === null ? "?" : arrondir(n.retenue)}/${arrondir(n.max)}`).join(", ");
+}
+
 /** « 12,5 » (virgule décimale, au plus deux décimales). */
 export function formaterNote(n: number | null): string {
   if (n === null) return "?";

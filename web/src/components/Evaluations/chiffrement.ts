@@ -113,6 +113,8 @@ async function importerClePublique(jwkPublique: string): Promise<CryptoKey> {
 // ── Chiffrer / déchiffrer ─────────────────────────────────────────────────────
 interface Enveloppe {
   v: number;
+  /** Empreinte de la clé publique utilisée (absente des premières soumissions) : dit quelle clé privée il faut. */
+  e?: string;
   /** Clé AES chiffrée par RSA-OAEP. */
   k: string;
   iv: string;
@@ -130,7 +132,7 @@ export async function chiffrer(valeur: unknown, jwkPublique: string): Promise<st
   const chiffre = await s.encrypt({ name: "AES-GCM", iv }, aes, clair);
   const brute = await s.exportKey("raw", aes);
   const cleChiffree = await s.encrypt({ name: "RSA-OAEP" }, publique, brute);
-  const enveloppe: Enveloppe = { v: VERSION, k: versBase64(cleChiffree), iv: versBase64(iv), d: versBase64(chiffre) };
+  const enveloppe: Enveloppe = { v: VERSION, e: await empreinteDe(jwkPublique), k: versBase64(cleChiffree), iv: versBase64(iv), d: versBase64(chiffre) };
   return versBase64(new TextEncoder().encode(JSON.stringify(enveloppe)));
 }
 
@@ -148,7 +150,9 @@ export async function dechiffrer<T = unknown>(donnees: string, clePrivee: Crypto
   try {
     brute = await s.decrypt({ name: "RSA-OAEP" }, clePrivee, depuisBase64(enveloppe.k));
   } catch {
-    throw new ErreurCle("Cette soumission a été chiffrée avec une autre clé que la tienne.");
+    throw new ErreurCle(
+      `Cette soumission a été chiffrée avec une autre clé que celle que tu as collée${enveloppe.e ? ` : il faut la clé privée d'empreinte ${enveloppe.e}` : ""}.`,
+    );
   }
   const aes = await s.importKey("raw", brute, { name: "AES-GCM" }, false, ["decrypt"]);
   const clair = await s.decrypt({ name: "AES-GCM", iv: depuisBase64(enveloppe.iv) }, aes, depuisBase64(enveloppe.d));

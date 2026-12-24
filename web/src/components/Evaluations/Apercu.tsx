@@ -9,6 +9,7 @@ import { bilan } from "./correction";
 import { LectureElement, NoteObtenue, Pointage } from "./Lecture";
 import { SaisieElement, libelleGenre, texteMd } from "./Saisie";
 import { elementVu, nombreVersions, totalPoints, type ContenuEvaluation, type Corrige, type Reponse, type Reponses } from "./types";
+import { LogoEval } from "./Icones";
 import styles from "./Evaluations.module.css";
 
 export default function Apercu({ contenu, corrige, onFermer }: { contenu: ContenuEvaluation; corrige: Corrige; onFermer: () => void }): JSX.Element {
@@ -29,7 +30,7 @@ export default function Apercu({ contenu, corrige, onFermer }: { contenu: Conten
     <div className={styles.apercu} role="dialog" aria-modal="true" aria-labelledby="apercu-titre">
       <header className={styles.barreEval}>
         <span className={styles.logo} aria-hidden>
-          ◆
+          <LogoEval />
         </span>
         <div className={styles.barreTitre}>
           <strong id="apercu-titre">Aperçu étudiant·e · {contenu.titre}</strong>

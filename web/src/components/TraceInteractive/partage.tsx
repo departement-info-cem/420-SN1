@@ -67,7 +67,7 @@ export function PanneauCode({
           <i />
         </span>
         <span className={styles.fenetreTitre}>{titre}</span>
-        {onClic && <span className={styles.codeAstuce}>👆 Cliquez sur une ligne pour l'ajouter à la trace</span>}
+        {onClic && <span className={styles.codeAstuce}>👆 Cliquer sur une ligne pour l'ajouter à la trace</span>}
       </div>
       <div className={styles.codeCorps}>
       <BoutonCopier code={code} />

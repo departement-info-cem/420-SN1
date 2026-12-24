@@ -220,6 +220,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
     return i?.nom ? `${i.nom}, ${i.prenom ?? ""}` : "—";
   };
   const enCours = compte("en-cours");
+  const enAttente = compte("attente-code");
   const enCloture = session.statut === "cloture";
 
   const action = async (f: () => Promise<void>) => {
@@ -246,7 +247,7 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
             Terminer la séance{enCours ? ` (${enCours} sans réponse reçue)` : ""}
           </button>
         ) : (
-          <button type="button" className="button button--danger" onClick={() => setCloture(true)}>
+          <button type="button" className={clsx("button", styles.boutonDanger)} onClick={() => setCloture(true)}>
             Clôturer l'évaluation…
           </button>
         )}
@@ -371,20 +372,20 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
       )}
       {aQuitter && (
         <div className={styles.fondModal} role="presentation">
-          <div role="dialog" aria-modal="true" aria-labelledby="quitter-titre" className={styles.modal}>
-            <h2 id="quitter-titre">Faire quitter cette machine du mode évaluation ?</h2>
+          <div role="dialog" aria-modal="true" aria-labelledby="quitter-titre" className={clsx(styles.modal, styles.modalEtroit)}>
+            <h2 id="quitter-titre" className={styles.titreModalEtroit}>Faire quitter cette machine du mode évaluation ?</h2>
             <p>
               Machine de <strong>{nomDe(aQuitter.courriel)}</strong> ({matriculeDe(aQuitter.courriel)}). Elle revient au cours et{" "}
               <strong>ne sera plus redirigée</strong> vers l'évaluation pendant cette séance, même avec le code.
             </p>
-            <p className={styles.discret}>Utile pour une machine qui ne passe pas l'évaluation. Tu peux la réintégrer depuis la liste.</p>
+            <p className={styles.discret}>Utile pour une machine qui ne passe pas l'évaluation : poste de démonstration, étudiant·e d'un autre cours, machine en panne. Tu peux la réintégrer depuis la liste.</p>
             <div className={styles.actionsModal}>
-              <button type="button" className="button button--secondary" onClick={() => setAQuitter(null)}>
+              <button type="button" className={clsx("button", styles.boutonContour)} onClick={() => setAQuitter(null)}>
                 Annuler
               </button>
               <button
                 type="button"
-                className="button button--primary"
+                className={clsx("button", styles.boutonNeutre)}
                 onClick={() => {
                   const m = aQuitter;
                   setAQuitter(null);
@@ -403,36 +404,54 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
             <h2 id="cloture-titre">Clôturer « {contenu?.titre ?? session.evaluation} » ?</h2>
             <p>La séance se termine pour tout le monde, tout de suite.</p>
             <ul className={styles.listeCloture}>
-              <li>
-                <strong>{enCours}</strong> saisies en cours seront soumises telles quelles, même incomplètes.
-              </li>
-              <li>
-                <strong>{soumissions.length}</strong> soumissions déjà reçues restent inchangées.
-              </li>
-              <li>
-                <strong>{compte("attente-code")}</strong> machines sans code saisi reviendront au cours, sans soumission.
-              </li>
+              <LigneCloture valeur={enCours} ton="bleu">
+                {enCours >= 2 ? (
+                  <>
+                    saisies <strong>en cours</strong> seront soumises telles quelles, même incomplètes.
+                  </>
+                ) : (
+                  <>
+                    saisie <strong>en cours</strong> sera soumise telle quelle, même incomplète.
+                  </>
+                )}
+              </LigneCloture>
+              <LigneCloture valeur={soumissions.length} ton="vert">
+                {soumissions.length >= 2 ? "soumissions déjà reçues restent inchangées." : "soumission déjà reçue reste inchangée."}
+              </LigneCloture>
+              <LigneCloture valeur={enAttente} ton="jaune">
+                {enAttente >= 2 ? "machines sans code saisi reviendront" : "machine sans code saisi reviendra"} au cours, sans soumission.
+              </LigneCloture>
             </ul>
-            <p className={styles.discret}>Le code {code} cessera de fonctionner. Pour un rattrapage, relance l'évaluation : un nouveau code sera généré.</p>
+            <p className={styles.discret}>Le code <strong className={styles.mono}>{code}</strong> cessera de fonctionner. Pour un rattrapage, relance l'évaluation : un nouveau code sera généré.</p>
             <div className={styles.actionsModal}>
-              <button type="button" className="button button--secondary" onClick={() => setCloture(false)}>
+              <button type="button" className={clsx("button", styles.boutonContour)} onClick={() => setCloture(false)}>
                 Continuer la séance
               </button>
               <button
                 type="button"
-                className="button button--danger"
+                className={clsx("button", styles.boutonDanger)}
                 onClick={() => {
                   setCloture(false);
                   void action(() => services.cloturerSeance());
                 }}
               >
-                Clôturer et soumettre {enCours} saisie{enCours > 1 ? "s" : ""}
+                {enCours ? `Clôturer et soumettre ${nombre(enCours, "saisie")}` : "Clôturer l'évaluation"}
               </button>
             </div>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+/** Ligne du résumé de clôture : grand chiffre de la couleur de l'état, puis ce qui arrive. */
+function LigneCloture({ valeur, ton, children }: { valeur: number; ton: "vert" | "bleu" | "jaune"; children: React.ReactNode }): JSX.Element {
+  return (
+    <li>
+      <strong className={clsx(styles.chiffreCloture, styles[`chiffre_${ton}`])}>{valeur}</strong>
+      <span>{children}</span>
+    </li>
   );
 }
 
