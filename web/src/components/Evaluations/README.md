@@ -45,6 +45,9 @@ Voir l'en-tête de la section « Évaluations » de `firestore.rules`. Points cl
   l'enseignant·e (notes ajustées, re-chiffrées).
 - **Machines** (`evalMachines`) : identifiées pour l'enseignant·e par l'étudiant·e connecté·e (N° étudiant, nom,
   prénom). Une machine n'apparaît qu'après la connexion GitHub. « Faire quitter » l'exclut pour la séance.
+- **Quota Firestore** (`suivi.ts`) : une machine n'écrit que si sa progression change (au plus toutes les 15 s), sinon
+  toutes les 2 minutes; « inactive » s'affiche après 5 minutes. Sa fiche n'est relue qu'à la première déclaration, et
+  l'écran de séance ne charge chaque nom qu'une fois.
 
 ## Séances simultanées
 

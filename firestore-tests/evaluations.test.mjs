@@ -266,6 +266,13 @@ await cas("la machine exclue de A passe à l'autre séance, exclusion levée", P
   await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "evalMachines", MACHINE), { exclue: true }));
   return setDoc(doc(db(etudiantA), "evalMachines", MACHINE), machine(etudiantA, { session: SESSION_2, par: profAutre.courriel }));
 });
+const progres = { etat: "en-cours", repondus: 6, total: 8, vuLe: serverTimestamp() };
+await cas("A met à jour sa progression sans renvoyer toute la fiche", PERMIS, () => updateDoc(doc(db(etudiantA), "evalMachines", MACHINE), progres));
+await cas("… même exclue (l'exclusion reste)", PERMIS, async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "evalMachines", MACHINE), { exclue: true }));
+  return updateDoc(doc(db(etudiantA), "evalMachines", MACHINE), progres);
+});
+await cas("B met à jour ainsi la fiche d'A", REFUSE, () => updateDoc(doc(db(etudiantB), "evalMachines", MACHINE), progres));
 await cas("machine : séance et enseignant·e qui ne vont pas ensemble", REFUSE, () => setDoc(doc(db(etudiantB), "evalMachines", MACHINE_B), machine(etudiantB, { par: profAutre.courriel })));
 await cas("un·e enseignant·e exclut une machine de la séance d'un·e collègue", REFUSE, () => updateDoc(doc(db(profAutre), "evalMachines", MACHINE), { exclue: true }));
 await cas("un·e enseignant·e supprime une machine de la séance d'un·e collègue", REFUSE, () => deleteDoc(doc(db(profAutre), "evalMachines", MACHINE)));

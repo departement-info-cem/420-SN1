@@ -19,6 +19,7 @@ import { bilan } from "./correction";
 import { LectureElement, NoteObtenue, Pointage } from "./Lecture";
 import { colonnesANommer } from "../TraceInteractive/correction";
 import { seancePourEtudiant, seancesAEssayer } from "./seances";
+import { suivre, type Envoi, type Signal } from "./suivi";
 import { SaisieElement, libelleGenre, texteMd } from "./Saisie";
 import { elementVu, estRepondu, nombreVersions, totalPoints, versionPour, type ContenuEvaluation, type Corrige, type DonneesSoumission, type Reponse, type Reponses, type Session } from "./types";
 import styles from "./Evaluations.module.css";
@@ -317,9 +318,13 @@ function Parcours({
   // Version de l'étudiant·e (1, 2 ou 3…) : la même pour toutes les questions, stable d'un rechargement à l'autre.
   const variante = contenu ? versionPour(uid, session.evaluation, nombreVersions(contenu.elements)) : 0;
 
+  /** Envoie l'état de la machine; false si l'envoi est refusé. */
   const signaler = useCallback(
-    (etat: "attente-code" | "en-cours" | "soumis", r = 0, t = 0) =>
-      services.signalerMachine(machine, { session: session.id, par: session.par, courriel, etat, repondus: r, total: t }).catch(() => undefined),
+    (signal: Signal) =>
+      services.signalerMachine(machine, { session: session.id, par: session.par, courriel, ...signal }).then(
+        () => true,
+        () => false,
+      ),
     [services, machine, session.id, session.par, courriel],
   );
 
@@ -332,8 +337,7 @@ function Parcours({
       setRecuperees({ n: c.elements.filter((e) => estRepondu(e, local.reponses[e.id])).length, le: local.majLe });
     }
     setEtape({ type: "reponses", contenu: c });
-    void signaler("en-cours", c.elements.filter((e) => estRepondu(e, local?.reponses[e.id])).length, c.elements.length);
-  }, [services, session.evaluation, uid, signaler]);
+  }, [services, session.evaluation, uid]);
 
   // Départ : déjà soumis ? déjà rejoint (retour après fermeture) ?
   // Juste après une connexion GitHub, Firestore peut encore lire avec l'ancienne session : un refus est réessayé
@@ -357,7 +361,6 @@ function Parcours({
         if (session.statut === "active" && (await services.aRejoint(uid, session.id))) return await ouvrir();
         if (session.statut !== "active") return setEtape({ type: "terminee" });
         setEtape({ type: "code" });
-        void signaler("attente-code");
       } catch (e) {
         setEtape({ type: "erreur", message: e instanceof Error ? e.message : String(e) });
       }
@@ -377,28 +380,17 @@ function Parcours({
     [services, machine, session.id],
   );
 
-  // Sauvegarde locale à chaque changement; progression signalée à l'enseignant·e (au plus toutes les 5 s).
-  const dernierSignal = useRef(0);
+  // Sauvegarde locale à chaque changement.
   useEffect(() => {
-    if (etape.type !== "reponses") return undefined;
-    setSauveLe(ecrireReponses(session.evaluation, uid, reponses));
-    const attente = Math.max(0, 5000 - (Date.now() - dernierSignal.current));
-    const t = window.setTimeout(() => {
-      dernierSignal.current = Date.now();
-      void signaler("en-cours", repondus, total);
-    }, attente);
-    return () => window.clearTimeout(t);
-  }, [reponses, etape.type, session.evaluation, uid, signaler, repondus, total]);
+    if (etape.type === "reponses") setSauveLe(ecrireReponses(session.evaluation, uid, reponses));
+  }, [reponses, etape.type, session.evaluation, uid]);
 
-  // Présence : la machine se manifeste chaque minute.
+  // Suivi par l'enseignant·e : signale ce qui change, sinon la présence de loin en loin (rythme : suivi.ts).
+  const dernierSignal = useRef<Envoi | null>(null);
   useEffect(() => {
-    const t = window.setInterval(() => {
-      const e = etapeRef.current;
-      if (e.type === "code") void signaler("attente-code");
-      else if (e.type === "reponses") void signaler("en-cours", e.contenu.elements.filter((x) => estRepondu(x, reponsesRef.current[x.id])).length, e.contenu.elements.length);
-    }, 60_000);
-    return () => window.clearInterval(t);
-  }, [signaler]);
+    if (etape.type !== "code" && etape.type !== "reponses") return undefined;
+    return suivre(dernierSignal, { etat: etape.type === "code" ? "attente-code" : "en-cours", repondus, total }, signaler);
+  }, [etape.type, repondus, total, signaler]);
 
   const soumettre = useCallback(
     async (mode: "etudiant" | "cloture") => {
@@ -424,7 +416,7 @@ function Parcours({
         });
         effacerReponses(session.evaluation, uid);
         noterSortie(session.id, "soumis");
-        void signaler("soumis", total, total);
+        void signaler({ etat: "soumis", repondus: total, total });
         setConfirmer(false);
         setEtape({ type: "soumis", contenu: e.contenu, reponses: reponsesRef.current, le, mode, variante });
       } catch (err) {

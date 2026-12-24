@@ -208,13 +208,28 @@ export function ecouterMachine(id: string, rappel: (m: Machine | null) => void):
   return onSnapshot(doc(db, "evalMachines", id), (snap) => rappel(snap.exists() ? versMachine(id, snap.data()) : null), () => rappel(null));
 }
 
-/** Déclare ou met à jour la machine (l'exclusion n'est jamais changée ici : seul·e l'enseignant·e le fait). */
+/** Machine et séance déjà déclarées par cette page : leur fiche peut être mise à jour sans la relire. */
+let declaree = "";
+
+/**
+ * Déclare ou met à jour la machine (l'exclusion n'est jamais changée ici : seul·e l'enseignant·e le fait). La fiche n'est
+ * relue qu'à la première déclaration : ensuite « exclue » n'est pas envoyé, donc reste tel quel.
+ */
 export async function signalerMachine(id: string, m: { session: string; par: string; courriel: string; etat: Machine["etat"]; repondus: number; total: number }): Promise<void> {
   const ref = doc(db, "evalMachines", id);
+  const cle = `${id} ${m.session} ${m.courriel}`;
+  if (declaree === cle) {
+    try {
+      return await updateDoc(ref, { etat: m.etat, repondus: m.repondus, total: m.total, vuLe: serverTimestamp() });
+    } catch {
+      declaree = ""; // fiche supprimée ou reprise par un autre onglet : la déclarer de nouveau
+    }
+  }
   // Une exclusion vaut pour la séance en cours seulement (firestore.rules).
   const actuelle = await getDocFromServer(ref).catch(() => null);
   const exclue = actuelle?.exists() ? actuelle.data().session === m.session && actuelle.data().exclue === true : false;
   await setDoc(ref, { ...m, vuLe: serverTimestamp(), exclue });
+  declaree = cle;
 }
 
 export function ecouterMachines(session: string, rappel: (m: Machine[]) => void, erreur?: (e: unknown) => void): () => void {
@@ -297,7 +312,7 @@ export function majSoumission(id: string, donnees: string): Promise<void> {
   return updateDoc(doc(db, "evalSoumissions", id), { donnees, majLe: serverTimestamp() });
 }
 
-/** Noms des étudiant·es (autorisations, lisibles par les enseignant·es). */
+/** Noms des étudiant·es (autorisations, lisibles par les enseignant·es). Une lecture qui échoue est omise. */
 export async function lireIdentites(courriels: string[]): Promise<Map<string, { nom?: string; prenom?: string; groupe?: string }>> {
   const uniques = [...new Set(courriels)];
   const fiches = await Promise.all(
@@ -306,9 +321,9 @@ export async function lireIdentites(courriels: string[]): Promise<Map<string, { 
         const snap = await getDoc(doc(db, "autorisations", c));
         return [c, snap.exists() ? (snap.data() as { nom?: string; prenom?: string; groupe?: string }) : {}] as const;
       } catch {
-        return [c, {}] as const;
+        return null;
       }
     }),
   );
-  return new Map(fiches);
+  return new Map(fiches.filter((f): f is NonNullable<typeof f> => f !== null));
 }

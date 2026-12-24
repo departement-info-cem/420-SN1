@@ -9,6 +9,7 @@ import { bilan, detailNotes, formaterNote, lireNote } from "./correction.ts";
 import { colonnesANommer } from "../TraceInteractive/correction.ts";
 import { estEnClasse } from "./contexte.ts";
 import { seanceDuLocal, seancePourEtudiant, seancesAEssayer } from "./seances.ts";
+import { delaiSignal, ECART_PRESENCE, ECART_PROGRESSION, INACTIVE_APRES, suivre } from "./suivi.ts";
 import { elementVu, estRepondu, matriculeDe, nombreVersions, totalPoints, versionPour } from "./types.ts";
 
 const fichier = {
@@ -62,6 +63,64 @@ test("séances simultanées : chacun·e va vers la sienne", () => {
   // Code tapé : sa séance d'abord, puis les autres, jamais une séance clôturée.
   assert.deepEqual(seancesAEssayer(toutes, a).map(id), ["a", "b"]);
   assert.deepEqual(seancesAEssayer([...toutes, s("f", "p", [], "", 3, "cloture")], null).map(id), ["b", "a"]);
+});
+
+test("suivi d'une machine : écrit ce qui change, sinon de loin en loin", () => {
+  const s = (repondus, etat = "en-cours") => ({ etat, repondus, total: 8 });
+  const envoi = (signal, echec = false) => ({ signal, le: 1000, echec });
+  assert.equal(delaiSignal(null, s(0), 5000), 0, "premier signalement tout de suite");
+  assert.equal(delaiSignal(envoi(s(0, "attente-code")), s(0), 1000), 0, "code accepté : tout de suite");
+  assert.equal(delaiSignal(envoi(s(5)), s(6), 6000), ECART_PROGRESSION - 5000);
+  assert.equal(delaiSignal(envoi(s(5)), s(6), 60_000), 0, "changement longtemps après : tout de suite");
+  assert.equal(delaiSignal(envoi(s(6)), s(6), 1000), ECART_PRESENCE, "taper sans changer la progression n'écrit rien");
+  assert.equal(delaiSignal(envoi(s(6), true), s(6), 1000), ECART_PROGRESSION, "envoi refusé : réessayé plus tôt");
+  assert.ok(INACTIVE_APRES >= 2 * ECART_PRESENCE);
+});
+
+test("suivi d'une machine : 20 minutes simulées", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
+  const envois = [];
+  let accepte = true;
+  const envoyer = async (s) => (envois.push([Date.now() - 1_000_000, s.repondus]), accepte);
+  const avancer = async (secondes) => {
+    for (let i = 0; i < secondes; i++) {
+      t.mock.timers.tick(1000);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+  };
+  const dernier = { current: null };
+  let arreter = suivre(dernier, { etat: "en-cours", repondus: 0, total: 8 }, envoyer);
+  await avancer(5);
+  // Deux réponses coup sur coup : un seul envoi, avec la dernière valeur.
+  for (const n of [1, 2]) {
+    arreter();
+    arreter = suivre(dernier, { etat: "en-cours", repondus: n, total: 8 }, envoyer);
+    await avancer(2);
+  }
+  await avancer(20);
+  assert.deepEqual(envois.map((e) => e[1]), [0, 2]);
+  // Une réponse toutes les 2 min 30 s, puis plus rien.
+  for (const n of [3, 4, 5, 6, 7, 8]) {
+    arreter();
+    arreter = suivre(dernier, { etat: "en-cours", repondus: n, total: 8 }, envoyer);
+    await avancer(150);
+  }
+  await avancer(271);
+  assert.ok(envois.length >= 12 && envois.length <= 18, `${envois.length} envois en 20 min`);
+  const ecarts = envois.slice(1).map((e, i) => e[0] - envois[i][0]);
+  assert.ok(Math.max(...ecarts) <= ECART_PRESENCE + 1000 && Math.min(...ecarts) >= ECART_PROGRESSION);
+  // Un refus est réessayé après 15 s; l'arrêt coupe tout.
+  accepte = false;
+  await avancer(150);
+  const n = envois.length;
+  await avancer(31);
+  assert.ok(envois.length - n >= 2);
+  arreter();
+  const fin = envois.length;
+  await avancer(300);
+  assert.equal(envois.length, fin);
+  t.diagnostic(`${n} envois`);
 });
 
 test("import : le contenu ne contient aucune réponse, le corrigé les contient toutes", () => {

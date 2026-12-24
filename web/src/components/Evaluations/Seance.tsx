@@ -3,17 +3,17 @@
  * code, suivre les machines connectées et les soumissions, faire quitter une machine, clôturer, puis fermer la séance.
  * Visible seulement en classe (localhost ou adresse IP) : sur le site public, un message explique pourquoi.
  */
-import React, { useEffect, useMemo, useState, type JSX } from "react";
+import React, { useEffect, useMemo, useRef, useState, type JSX } from "react";
 import clsx from "clsx";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { chiffrementDisponible } from "./chiffrement";
 import type { PropsOnglet } from "./PageEnseignant";
 import { adresseInconnue } from "./seances";
+import { INACTIVE_APRES } from "./suivi";
 import { CATEGORIES, NATURES, matriculeDe, totalPoints, type ContenuEvaluation, type Machine, type Session, type Soumission } from "./types";
 import styles from "./Evaluations.module.css";
 
 const heure = (ms: number) => new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date(ms));
-const INACTIVE_APRES = 3 * 60_000;
 /** « 1 trace », « 2 traces » (0 et 1 au singulier, comme en français). */
 const nombre = (n: number, singulier: string, pluriel = `${singulier}s`) => `${n} ${n >= 2 ? pluriel : singulier}`;
 
@@ -292,10 +292,17 @@ function SeanceEnCours({ services, courriel, session }: PropsOnglet & { session:
     };
   }, [services, session.id, session.par, session.evaluation, courriel]);
 
+  const nomsDemandes = useRef(new Set<string>());
   const courriels = useMemo(() => [...new Set(machines.map((m) => m.courriel))].sort().join(","), [machines]);
   useEffect(() => {
-    if (!courriels) return;
-    void services.lireIdentites(courriels.split(",")).then(setIdentites);
+    // Seulement les noms pas encore demandés : la liste change à chaque nouvelle machine.
+    const nouveaux = courriels.split(",").filter((c) => c && !nomsDemandes.current.has(c));
+    if (!nouveaux.length) return;
+    nouveaux.forEach((c) => nomsDemandes.current.add(c));
+    void services.lireIdentites(nouveaux).then((lues) => {
+      nouveaux.filter((c) => !lues.has(c)).forEach((c) => nomsDemandes.current.delete(c)); // échec : redemandé plus tard
+      setIdentites((avant) => new Map([...avant, ...lues]));
+    });
   }, [services, courriels]);
 
   const soumisPar = new Set(soumissions.map((s) => s.courriel));
