@@ -1,10 +1,8 @@
 import React, { type JSX, useEffect } from "react";
-import Link from "@docusaurus/Link";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { Redirect } from "@docusaurus/router";
 import { useCompte } from "../Compte/CompteContext";
 import Visionneuse from "./Visionneuse";
-import EtatCle from "../Identites/EtatCle";
 import { useRetroactions } from "./useRetroactions";
 import styles from "./styles.module.css";
 
@@ -36,10 +34,6 @@ export default function PageRetroactions(): JSX.Element {
 
   return (
     <div className={styles.racine}>
-      <Link to="/mon-espace" className={styles.retour}>
-        ← Mon espace
-      </Link>
-      <EtatCle />
       {role === "enseignant" ? (
         <Contenu />
       ) : (

@@ -10,7 +10,6 @@ import clsx from "clsx";
 import { Redirect, useHistory, useLocation } from "@docusaurus/router";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { useCompte } from "../Compte/CompteContext";
-import OngletsEnseignant from "../Enseignant/OngletsEnseignant";
 import { useClePubliee } from "../Cle/clePubliee";
 import ModaleCle from "../Cle/ModaleCle";
 import { contexteCourant } from "./contexte";
@@ -67,7 +66,6 @@ function Evaluations({ identifiant, groupes, admin }: { identifiant: string; gro
 
   return (
     <div className={styles.page}>
-      <OngletsEnseignant actif="evaluations" />
       <div className={styles.entete}>
         <div>
           <div className={styles.surtitre}>Mon espace · Enseignant</div>

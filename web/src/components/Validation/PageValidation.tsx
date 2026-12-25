@@ -4,7 +4,6 @@ import useBaseUrl from "@docusaurus/useBaseUrl";
 import { Redirect, useLocation } from "@docusaurus/router";
 import { usePluginData } from "@docusaurus/useGlobalData";
 import { useCompte } from "../Compte/CompteContext";
-import OngletsEnseignant from "../Enseignant/OngletsEnseignant";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import PanneauEvaluation from "../Exercices/PanneauEvaluation";
 import { BadgeTest, IconeStatut, TOUS } from "../Exercices/SuiviGroupe";
@@ -260,7 +259,6 @@ function PageGroupes({ prof, groupes }: { prof: string; groupes: string[] }): JS
 
   return (
     <div className={clsx(ex.carte, ex.pageSuivi)}>
-      <OngletsEnseignant actif="validation" />
       <div className={ex.enteteSuivi}>
         <div>
           <h1>Rétroactions à valider</h1>

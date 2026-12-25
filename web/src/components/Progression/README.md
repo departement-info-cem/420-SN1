@@ -61,3 +61,8 @@ composant le revalide à la lecture.
 
 Les sauvegardes du navigateur d'avant Firebase (`validation-connaissances:*`, `trace-interactive:*`) sont
 effacées à la première connexion, sans transfert.
+
+## Relire l'avancement ailleurs
+
+`useSauvegardes(uid, ["questionnaires/r05", …], actif)` lit une fois des sauvegardes de la personne connectée (espace étudiant).
+`memoire.ts` les garde 10 minutes et reçoit chaque envoi de `useProgression` : l'accueil est à jour sans relire Firebase.

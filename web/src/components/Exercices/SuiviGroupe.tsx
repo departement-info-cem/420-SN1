@@ -10,7 +10,6 @@ import { BarreProgression } from "./BarreProgression";
 import Comparaison from "./Comparaison";
 import PanneauEvaluation from "./PanneauEvaluation";
 import FenetreRelance, { type ChoixRelance } from "./FenetreRelance";
-import OngletsEnseignant from "../Enseignant/OngletsEnseignant";
 import { dateLisible, estRevise, LIBELLES, libelleExecution, lectureNotions, pourcentParfaits, rencontresDe, exercicesDeRencontre } from "./calculs";
 import {
   comptesEtudiants,
@@ -754,7 +753,6 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
 
   return (
     <div className={clsx(styles.carte, styles.pageSuivi)}>
-      <OngletsEnseignant actif="suivi" />
       {entete}
 
       {rencontre === null ? (

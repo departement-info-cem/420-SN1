@@ -1,0 +1,46 @@
+/* Accueil de l'espace enseignant; couleurs d'état dans ../Exercices/Exercices.module.css (.carte). */
+.page { max-width: 1160px; margin: 0 auto; padding: 0.5rem 1.25rem 3.5rem; }
+.page h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+.page h3 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
+.page h4 { margin: 0; font-size: 1rem; }
+.page p { margin: 0; }
+.discret { font-size: 0.875rem; color: var(--ifm-color-emphasis-700); }
+
+.bloc { display: flex; flex-direction: column; gap: 1rem; min-width: 0; margin-bottom: 1.5rem; padding: 1.5rem; border: 1px solid var(--ex-bord); border-radius: 12px; background: var(--ifm-card-background-color, var(--ifm-background-surface-color)); }
+.bloc > :global(.button) { align-self: flex-start; }
+.principal { border: 2px solid var(--ifm-color-primary); }
+.principal h2 { font-size: 1.5rem; }
+.enteteBloc { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1rem; }
+.rangee { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap: 0 1.5rem; }
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1.5rem 2.25rem; }
+.deux > div { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.actions :global(.button) { white-space: normal; }
+
+.groupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.5rem; }
+.groupe { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.6rem 0.9rem; border: 2px solid var(--ex-bord); border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 0.9375rem; line-height: 1.4; text-align: left; cursor: pointer; }
+.groupe strong { font-size: 1.125rem; }
+.groupe:hover { background: var(--ifm-color-emphasis-200); }
+.groupe[aria-pressed="true"] { border-color: var(--ifm-color-primary); background: color-mix(in srgb, var(--ifm-color-primary) 14%, transparent); }
+.groupe:focus-visible { outline: 3px solid var(--ifm-color-primary); outline-offset: 2px; }
+
+.jauge { height: 10px; margin-top: 0.5rem; border-radius: 5px; background: var(--ifm-color-emphasis-200); overflow: hidden; }
+.jauge > div { height: 100%; background: var(--ifm-color-primary); }
+
+.liste, .taches { margin: 0; padding: 0; list-style: none; }
+.liste li, .taches li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; margin: 0; padding: 0.6rem 0; border-top: 1px solid var(--ex-bord); }
+.taches li { padding: 0.8rem 0; }
+.etire { flex: 1 1 8rem; min-width: 0; overflow-wrap: anywhere; }
+.cause { flex: 1 1 10rem; }
+.barre { flex: none; width: 5rem; height: 8px; border-radius: 4px; background: var(--ifm-color-emphasis-200); overflow: hidden; }
+.barre > span { display: block; height: 100%; background: var(--ex-revoir-icone); }
+.pourcent { flex: none; width: 3rem; text-align: right; font-variant-numeric: tabular-nums; }
+.nombre { flex: none; min-width: 2.2rem; font-size: 1.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.code { font-family: var(--ifm-font-family-monospace); font-size: 1.4rem; letter-spacing: 0.12em; }
+
+.defilant { overflow-x: auto; }
+.comparaison { display: table; width: 100%; min-width: 34rem; margin: 0; border-collapse: separate; border-spacing: 3px; font-size: 0.9375rem; }
+.comparaison tr:nth-child(n), .comparaison tr :is(th, td) { border: 0; background: none; }
+.comparaison thead th { padding: 0.4rem; }
+.comparaison th:first-child { width: 38%; padding-left: 0; text-align: left; font-weight: 500; }
+.comparaison tr td { padding: 0.6rem 0.4rem; border-radius: 6px; background: color-mix(in srgb, var(--ex-revoir-icone) var(--part), transparent); text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }

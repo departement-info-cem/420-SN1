@@ -1,14 +1,14 @@
 import React, { type JSX, useEffect } from "react";
-import Link from "@docusaurus/Link";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { Redirect } from "@docusaurus/router";
 import { useCompte } from "../Compte/CompteContext";
+import OngletsEtudiant from "../EspaceEtudiant/OngletsEtudiant";
 import SolutionsEspace from "./SolutionsEspace";
 import styles from "./styles.module.css";
 
 /** Page /mon-espace/solutions : solutions guidées, réservées aux personnes connectées (voir SolutionsEspace). */
 export default function PageSolutions(): JSX.Element {
-  const { statut, horsLigne, demarrer } = useCompte();
+  const { statut, role, horsLigne, demarrer } = useCompte();
   const urlConnexion = useBaseUrl("/connexion");
 
   useEffect(() => demarrer(), [demarrer]);
@@ -30,9 +30,7 @@ export default function PageSolutions(): JSX.Element {
   }
   return (
     <div className={styles.pageSolutions}>
-      <Link to="/mon-espace" className={styles.retour}>
-        ← Mon espace
-      </Link>
+      {role === "etudiant" && <OngletsEtudiant actif="solutions" />}
       <SolutionsEspace />
     </div>
   );

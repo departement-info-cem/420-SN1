@@ -23,6 +23,11 @@ export default function LienSolutions(): JSX.Element {
     const trouvee = solutionsGuidees.find((r) => r.rencontre === demandee)?.rencontre ?? null;
     setRencontre(trouvee);
     if (trouvee === null) return;
+    // Les sections au-dessus se remplissent encore (connexion lente) : on garde l'encadré en vue, sauf si la personne défile.
+    const suivi = new ResizeObserver(() => encadre.current?.scrollIntoView({ block: "center" }));
+    const cesser = () => suivi.disconnect();
+    const gestes = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    gestes.forEach((g) => window.addEventListener(g, cesser, { once: true, passive: true }));
     // Petit délai : la carte de profil, au-dessus, finit de s'afficher et ne décale plus l'encadré.
     const montrer = setTimeout(() => {
       const reduit = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -30,10 +35,17 @@ export default function LienSolutions(): JSX.Element {
       bouton.current?.focus({ preventScroll: true });
       setEnEvidence(true);
     }, 300);
+    // Après le défilement animé, pour ne pas l'interrompre.
+    const suivre = setTimeout(() => encadre.current && suivi.observe(encadre.current.closest("main") ?? document.body), 1000);
+    const lacher = setTimeout(cesser, 10_000);
     const finir = setTimeout(() => setEnEvidence(false), 3300);
     return () => {
       clearTimeout(montrer);
       clearTimeout(finir);
+      clearTimeout(suivre);
+      clearTimeout(lacher);
+      cesser();
+      gestes.forEach((g) => window.removeEventListener(g, cesser));
     };
   }, []);
 

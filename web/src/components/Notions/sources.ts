@@ -23,6 +23,10 @@ const TRACES: Record<number, () => Promise<{ default: TraceExercice[] }>> = {
 export const idQuestionnaire = (rencontre: number): string => `r${String(rencontre).padStart(2, "0")}`;
 export const aUnQuestionnaire = (rencontre: number): boolean => rencontre in QUESTIONNAIRES;
 
+export async function questionnaireDe(rencontre: number): Promise<Questionnaire | null> {
+  return aUnQuestionnaire(rencontre) ? (await QUESTIONNAIRES[rencontre]()).default : null;
+}
+
 export interface InfoQuestion {
   /** Notion écrite dans la question. */
   nom: string;

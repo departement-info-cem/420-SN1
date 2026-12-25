@@ -2,6 +2,7 @@ import React, { JSX, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useProgression, VoileProgression } from "../Progression";
 import { createPortal, flushSync } from "react-dom";
 import clsx from "clsx";
+import AncreActivite from "../Exercices/AncreActivite";
 import type { TraceExercice } from "./types";
 import {
   analyserPile,
@@ -90,6 +91,7 @@ export default function TraceInteractive({ trace }: { trace: TraceExercice }): J
       className={clsx(styles.conteneur, pleinEcran && styles.pleinEcran)}
       aria-label={`Trace d'exécution interactive : ${trace.titre}`}
     >
+      <AncreActivite id={`trace-${trace.id}`} />
       <Entete
         trace={trace}
         sauvegarde={sauvegarde}

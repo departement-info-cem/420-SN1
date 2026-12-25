@@ -19,6 +19,7 @@
     "serveur-https": "node scripts/serve-https.mjs",
     "certificat-https": "node scripts/certificat-classe.mjs",
     "test:notions": "node --experimental-strip-types --import ./src/components/Exercices/resoudre-ts.mjs --test src/data/notions/notions.test.mjs src/components/Notions/carte.test.mjs src/components/Notions/mesNotions.test.mjs",
+    "test:espace": "node --experimental-strip-types --import ./src/components/Exercices/resoudre-ts.mjs --test src/components/EspaceEtudiant/accueil.test.mjs src/components/EspaceEnseignant/apercu.test.mjs",
     "postinstall": "node patches/patch-search-tokenize.js"
   },
   "dependencies": {

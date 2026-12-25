@@ -64,9 +64,6 @@ function Console({ moi }: { moi: string }): JSX.Element {
   return (
     <div className={styles.page}>
       <nav className={styles.onglets} aria-label="Administration">
-        <Link to="/mon-espace" className={styles.retour}>
-          ← Mon espace
-        </Link>
         <span className={styles.ongletTitre}>Administration</span>
         <Link to="/mon-espace/administration" className={clsx(styles.onglet, onglet === "enseignants" && styles.ongletActif)} aria-current={onglet === "enseignants" ? "page" : undefined}>
           Enseignants

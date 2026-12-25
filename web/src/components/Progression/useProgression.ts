@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
 import { CLE_SESSION } from "../Compte/config";
 import type { TypeProgression } from "../Compte/services";
+import { retenir } from "./memoire";
 
 /**
  * Progression d'un exercice (questionnaire d'auto-validation ou trace interactive) enregistrée dans Firebase :
@@ -85,6 +86,8 @@ export function useProgression<T>({ type, id, analyser }: Options<T>): Progressi
     if (json === null || !destination || envoiEnCours.current) return;
     aEnvoyer.current = null;
     envoiEnCours.current = true;
+    // L'espace étudiant montre tout de suite cette version, sans la relire dans Firebase.
+    retenir(destination.uid, type, id, json);
     setEnregistrement("enCours");
     chargerServices()
       .then((services) => services.enregistrerProgression(destination.uid, destination.identifiant, type, id, json))

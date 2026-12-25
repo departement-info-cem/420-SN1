@@ -1297,6 +1297,12 @@ export function ecouterRetroactions(
   );
 }
 
+/** Nombre de rétroactions envoyées depuis cette date (accueil des enseignant·es) : une agrégation, sans lire les documents. */
+export async function compterRetroactionsDepuis(ms: number): Promise<number> {
+  const snap = await getCountFromServer(query(collection(db, "retroactions"), where("submittedAt", ">", Timestamp.fromMillis(ms))));
+  return snap.data().count;
+}
+
 /**
  * La visionneuse enseignant·e est servie depuis une copie locale (localStorage), puis rattrapée par
  * une requête delta (updatedAt > dernier sync) au lieu d'écouter toute la collection en temps réel.

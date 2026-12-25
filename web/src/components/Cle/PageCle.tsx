@@ -4,7 +4,6 @@ import clsx from "clsx";
 import { Redirect } from "@docusaurus/router";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
-import OngletsEnseignant from "../Enseignant/OngletsEnseignant";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import { empreinteClePrivee, importerClePrivee } from "../Evaluations/chiffrement";
 import { useCleDeverrouillee } from "../Identites/magasin";
@@ -65,7 +64,6 @@ function MaCle({ identifiant, groupes }: { identifiant: string; groupes: string[
 
   return (
     <div className={styles.page}>
-      <OngletsEnseignant actif="cle" />
       <h1>Ma clé</h1>
       {publiee === null && (
         <div className={styles.carte}>

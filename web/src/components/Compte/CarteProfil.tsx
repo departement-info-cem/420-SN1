@@ -1,5 +1,6 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
+import { useHistory, useLocation } from "@docusaurus/router";
 import { chargerServices, useCompte } from "./CompteContext";
 import Avatar from "./Avatar";
 import { preparerAvatar } from "./image";
@@ -9,9 +10,10 @@ import styles from "./styles.module.css";
 /**
  * Carte de profil de la personne connectée : avatar (image téléversée ou générée) et surnom modifiables. Facultative pour
  * les enseignant·es (le formulaire ne s'ouvre pas tout seul) : seulement pour personnaliser leur espace et le menu du site.
+ * `accueil` : sous-titre de l'en-tête. L'adresse ?profil=modifier (menu du compte) ouvre le formulaire.
  */
-export default function CarteProfil(): JSX.Element {
-  const { uid, identifiant, role, groupe, profil, majProfil } = useCompte();
+export default function CarteProfil({ accueil }: { accueil: string }): JSX.Element {
+  const { uid, identifiant, role, profil, majProfil } = useCompte();
   const enseignant = role === "enseignant";
   const [edition, setEdition] = useState(!profil && !enseignant);
   const [surnom, setSurnom] = useState(profil?.surnom ?? "");
@@ -20,6 +22,11 @@ export default function CarteProfil(): JSX.Element {
   const [succes, setSucces] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
   const fichier = useRef<HTMLInputElement>(null);
+  const champ = useRef<HTMLInputElement>(null);
+  const viserChamp = useRef(false);
+  const history = useHistory();
+  const { search, pathname } = useLocation();
+  const demande = new URLSearchParams(search).get("profil") === "modifier";
 
   function ouvrirEdition() {
     setSurnom(profil?.surnom ?? "");
@@ -28,6 +35,20 @@ export default function CarteProfil(): JSX.Element {
     setSucces(null);
     setEdition(true);
   }
+
+  useEffect(() => {
+    if (!demande) return;
+    if (!edition) ouvrirEdition();
+    viserChamp.current = true;
+    history.replace(pathname); // un rechargement ne rouvre pas le formulaire
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [demande]);
+  // Après chaque affichage : le champ n'existe qu'une fois le formulaire ouvert.
+  useEffect(() => {
+    if (!viserChamp.current || !champ.current) return;
+    viserChamp.current = false;
+    champ.current.focus();
+  });
 
   async function choisirImage(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
@@ -69,7 +90,7 @@ export default function CarteProfil(): JSX.Element {
   const imageAffichee = edition ? avatar : profil?.avatar;
 
   return (
-    <div className={styles.carte}>
+    <div className={styles.accueil}>
       <div className={styles.entete}>
         <button
           type="button"
@@ -78,17 +99,15 @@ export default function CarteProfil(): JSX.Element {
           aria-label="Changer mon image de profil"
           title="Changer mon image"
         >
-          <Avatar graine={uid!} nom={nomAffiche} image={imageAffichee} taille={88} />
+          <Avatar graine={uid!} nom={nomAffiche} image={imageAffichee} taille={60} />
           <span className={styles.pastilleCamera} aria-hidden="true">
             📷
           </span>
         </button>
         <input ref={fichier} type="file" accept="image/*" hidden onChange={(e) => void choisirImage(e)} />
         <div className={styles.enteteTexte}>
-          <h1>{nomAffiche}</h1>
-          <div className={styles.sousTexte}>
-            <span className={styles.badge}>{enseignant ? "Enseignant·e" : "Étudiant·e"}</span> {groupe ? `· Groupe ${groupe}` : ""}
-          </div>
+          <h1>{profil?.surnom ? `Salut ${nomAffiche}` : "Bienvenue"}</h1>
+          <div className={styles.sousTexte}>{accueil}</div>
         </div>
         {!edition && (
           <button className="button button--secondary button--sm" onClick={ouvrirEdition}>
@@ -110,6 +129,7 @@ export default function CarteProfil(): JSX.Element {
           </label>
           <input
             id="surnom"
+            ref={champ}
             className={styles.champ}
             value={surnom}
             maxLength={SURNOM_MAX}

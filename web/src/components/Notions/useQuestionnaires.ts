@@ -11,14 +11,25 @@ const PARALLELE = 8;
 const DUREE = 10 * 60 * 1000;
 
 /** En mémoire seulement, par personne connectée : rien n'est gardé sur le poste. */
-const memoire = new Map<string, { le: number; maitrise: Record<string, boolean> }>();
+const memoire = new Map<string, { le: number; maitrise: Record<string, boolean>; complete?: number }>();
 
-function lireMaitrise(donnees: string | null): Record<string, boolean> {
+export function lireMaitrise(donnees: string | null): Record<string, boolean> {
   try {
     const m = donnees ? (JSON.parse(donnees) as { maitrise?: unknown }).maitrise : null;
     return m && typeof m === "object" ? (m as Record<string, boolean>) : {};
   } catch {
     return {}; // sauvegarde illisible : comme jamais répondu (le site de l'étudiant fait de même)
+  }
+}
+
+/** Résultat (%) de la dernière tentative complète; undefined : aucune. */
+export function derniereComplete(donnees: string | null): number | undefined {
+  try {
+    const h = donnees ? (JSON.parse(donnees) as { historique?: { bonnes: number; total: number; partielle?: boolean }[] }).historique : null;
+    const t = Array.isArray(h) ? h.filter((x) => !x.partielle && x.total > 0).at(-1) : undefined;
+    return t && (100 * t.bonnes) / t.total;
+  } catch {
+    return undefined;
   }
 }
 
@@ -33,7 +44,7 @@ export function useQuestionnaires(
   actif: boolean,
   /** Âge maximal (ms) d'un questionnaire déjà lu; 0 : toujours relu à l'ouverture de la page. */
   duree = DUREE,
-): { maitrises: Maitrises; chargement: boolean; echecs: number; actualiser: () => void } {
+): { maitrises: Maitrises; tentatives: ReadonlyMap<string, number>; chargement: boolean; echecs: number; actualiser: () => void } {
   const demande = useMemo(
     () => (actif ? etudiants.flatMap((e) => (e.uid ? rencontres.filter(aUnQuestionnaire).map((r) => cleQuestionnaire(e.uid as string, r)) : [])) : []),
     [etudiants, rencontres, actif],
@@ -65,7 +76,7 @@ export function useQuestionnaires(
               const [uid, r] = c.split("/");
               try {
                 const donnees = await s.lireProgression(uid, "questionnaires", idQuestionnaire(Number(r)));
-                memoire.set(`${prof}/${c}`, { le: Date.now(), maitrise: lireMaitrise(donnees) });
+                memoire.set(`${prof}/${c}`, { le: Date.now(), maitrise: lireMaitrise(donnees), complete: derniereComplete(donnees) });
               } catch (erreur) {
                 // Attendu : connecté·e au site, mais sans fiche de progression (rien fait) : lecture refusée par les règles.
                 if (codeDe(erreur) === "permission-denied") {
@@ -93,13 +104,15 @@ export function useQuestionnaires(
     };
   }, [signature, prof, jeton, duree]);
 
-  const maitrises = useMemo(() => {
+  const { maitrises, tentatives } = useMemo(() => {
     const m = new Map<string, Record<string, boolean>>();
+    const t = new Map<string, number>();
     for (const c of signature ? signature.split(",") : []) {
       const lu = memoire.get(`${prof}/${c}`);
       if (lu) m.set(c, lu.maitrise);
+      if (lu?.complete !== undefined) t.set(c, lu.complete);
     }
-    return m;
+    return { maitrises: m, tentatives: t };
     // `version` : la mémoire a changé.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature, prof, version]);
@@ -108,5 +121,5 @@ export function useQuestionnaires(
     for (const c of signature.split(",")) memoire.delete(`${prof}/${c}`);
     setJeton((j) => j + 1);
   }, [signature, prof]);
-  return { maitrises, chargement, echecs, actualiser };
+  return { maitrises, tentatives, chargement, echecs, actualiser };
 }

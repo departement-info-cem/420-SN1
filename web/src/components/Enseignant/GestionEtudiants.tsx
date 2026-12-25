@@ -8,7 +8,6 @@ import { correspond, estCompteTest, type EtudiantSuivi } from "../Exercices/grou
 import { useSuivi } from "../Exercices/useSuivi";
 import type { Suivi } from "../Exercices/suiviDonnees";
 import ImportEtudiants from "./ImportEtudiants";
-import OngletsEnseignant from "./OngletsEnseignant";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import { demanderCle } from "../Identites/demandeCle";
 import { useCleDeverrouillee } from "../Identites/magasin";
@@ -51,7 +50,6 @@ export default function GestionEtudiants(): JSX.Element {
   if (!groupes?.length) {
     return (
       <div className={styles.page}>
-        <OngletsEnseignant actif="etudiants" />
         <h1>Gestion des étudiants</h1>
         <p>Aucun groupe n'est associé à ton autorisation.</p>
       </div>
@@ -154,7 +152,6 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
 
   return (
     <div className={styles.page}>
-      <OngletsEnseignant actif="etudiants" />
       <div className={styles.entete}>
         <div>
           <h1>Gestion des étudiants</h1>

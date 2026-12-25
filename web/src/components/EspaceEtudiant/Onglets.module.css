@@ -1,0 +1,11 @@
+.onglets { display: flex; flex-wrap: wrap; gap: 0 0.25rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--ifm-color-emphasis-300); }
+.onglets .onglet {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0 0.9rem;
+  border: 0; border-bottom: 3px solid transparent; background: none;
+  font-size: 0.9375rem; font-weight: 500; color: var(--ifm-font-color-base); text-decoration: none;
+}
+.onglets .onglet:hover { background: var(--ifm-color-emphasis-200); }
+.onglets .onglet[aria-current] { border-bottom-color: var(--ifm-color-primary); font-weight: 700; }
+
+.compteur { min-width: 1.5rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: #fdf0d2; color: #7d5100; font-size: 0.8125rem; font-weight: 700; line-height: 1.4; text-align: center; }
+[data-theme="dark"] .compteur { background: #3d300f; color: #f2c15c; }

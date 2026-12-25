@@ -1,0 +1,23 @@
+.racine { position: relative; padding: 0; }
+.bouton, .boutonMobile { display: inline-flex; align-items: center; gap: 0.45rem; border: 0; background: none; color: var(--cem-texte-menu); font: inherit; cursor: pointer; }
+.bouton { padding: var(--ifm-navbar-item-padding-vertical) var(--ifm-navbar-item-padding-horizontal); font-weight: var(--ifm-font-weight-semibold); border-radius: 6px; }
+.bouton:hover, .bouton[aria-expanded="true"] { background: var(--cem-survol); }
+.boutonMobile { width: 100%; }
+.fleche { flex: none; }
+[aria-expanded="true"] > .fleche { transform: rotate(180deg); }
+.boutonMobile .fleche { margin-left: auto; }
+/* Navbar chargée : sous 1300 px, seul l'avatar reste (comme .navbarLibelle). */
+@media (max-width: 1300px) { .bouton .nom { display: none; } }
+
+.panneau { position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: var(--ifm-z-index-dropdown); width: 18rem; padding: 0.5rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 12px; background: var(--cem-fond-menu); color: var(--cem-texte-menu); box-shadow: var(--ifm-global-shadow-md); }
+.panneauMobile { position: static; width: auto; padding: 0 0 0 0.5rem; border: 0; box-shadow: none; }
+.panneau ul { margin: 0; padding: 0.35rem 0; list-style: none; }
+.panneau ul + ul, .identite + ul { border-top: 1px solid var(--ifm-color-emphasis-300); }
+.panneau li { margin: 0; }
+.identite { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0.75rem 0.75rem; overflow-wrap: anywhere; }
+.discret { font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); }
+.panneau .lien { display: flex; align-items: center; gap: 0.75rem; box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.4rem 0.75rem; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 0.9375rem; font-weight: 400; text-align: left; text-decoration: none; cursor: pointer; }
+.panneau .lien:hover { background: var(--cem-survol); }
+.panneau .lien[aria-current] { font-weight: 700; }
+.panneau .lien > :last-child:not(.icone) { margin-left: auto; }
+.icone { flex: none; opacity: 0.8; }

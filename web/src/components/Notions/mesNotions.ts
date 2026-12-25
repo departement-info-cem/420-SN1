@@ -97,3 +97,18 @@ export const lienExercice = (exo: Pick<ExerciceCatalogue, "id" | "rencontre">): 
 export const lienQuestionnaire = (rencontre: number): string => `/cours/rencontre${rencontre}#questionnaire-r${String(rencontre).padStart(2, "0")}`;
 /** Lien d'une question vers la matière : « ?onglet=… » vaut pour la page de sa rencontre. */
 export const lienMatiere = (rencontre: number, lien: string): string => (lien.startsWith("?") ? `/cours/rencontre${rencontre}${lien}` : lien);
+
+/** Au plus trois actions : l'exercice et le questionnaire à reprendre, puis la section du cours. */
+export function actionsDe(n: MaNotion, questions: ReadonlyMap<string, { lien?: string }>): { texte: string; vers: string }[] {
+  const rates = n.resultats.filter((r) => !r.reussi);
+  const exo = rates.find((r) => r.exo)?.exo;
+  const question = rates.find((r) => r.question)?.question;
+  const matiere = [...(question ? [question] : []), ...n.cellule.questions]
+    .map((q) => ({ q, lien: questions.get(`${q.rencontre}/${q.id}`)?.lien }))
+    .find((x) => x.lien);
+  return [
+    ...(exo ? [{ texte: "Reprendre l'exercice", vers: lienExercice(exo) }] : []),
+    ...(question ? [{ texte: "Refaire le questionnaire", vers: lienQuestionnaire(question.rencontre) }] : []),
+    ...(matiere?.lien ? [{ texte: "Relire la section du cours", vers: lienMatiere(matiere.q.rencontre, matiere.lien) }] : []),
+  ];
+}

@@ -4,7 +4,6 @@ import useBaseUrl, { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
 import { Redirect, useHistory, useLocation } from "@docusaurus/router";
 import { usePluginData } from "@docusaurus/useGlobalData";
 import { useCompte } from "../Compte/CompteContext";
-import OngletsEnseignant from "../Enseignant/OngletsEnseignant";
 import { telechargerXlsx } from "../Enseignant/xlsx";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import Comparaison from "../Exercices/Comparaison";
@@ -311,7 +310,6 @@ function PageCarte({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
 
   return (
     <div className={clsx(ex.carte, ex.pageSuivi)}>
-      <OngletsEnseignant actif="notions" />
       <div className={ex.enteteSuivi}>
         <div>
           <h1>Carte des notions</h1>

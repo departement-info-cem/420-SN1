@@ -6,7 +6,7 @@ données et les règles Firestore).
 
 - **Réservée aux enseignant·es** : sans session, redirection vers `/connexion`; un·e étudiant·e voit « Cette page
   est réservée aux enseignant·es ». Firestore refuse aussi la lecture aux autres (`firestore.rules`).
-- Accès : lien « Rétroactions » dans l'espace enseignant (`/mon-espace`, `LienRetroactions.tsx`), ou « Voir dans la
+- Accès : « Avis sur les pages » dans le menu de l'espace enseignant (`EspaceEnseignant/liens.ts`), ou « Voir dans la
   visionneuse » dans le résumé qu'un `<Feedback />` affiche aux enseignant·es.
 - **En temps réel** : une nouvelle rétroaction ou une note interne apparaît sans recharger la page.
 - Les rétroactions des enseignant·es (essais envoyés avant qu'elles leur soient interdites) sont écartées.
@@ -112,7 +112,6 @@ sondages décochés. **Aucune donnée des rétroactions** n'est gardée dans le 
 | `Groupe.tsx`           | Groupe repliable et boutons de tri                                                |
 | `CarteRetroaction.tsx` | Une rétroaction et sa note interne                                                |
 | `Icones.tsx`           | Étoiles, flèches, chevrons, stylo                                                 |
-| `LienRetroactions.tsx` | Lien affiché dans l'espace enseignant                                             |
 | `styles.module.css`    | Styles; couleurs en variables (`--encre`, `--r1` à `--r5`…), thèmes clair et sombre du site |
 
 La route est `src/pages/mon-espace/retroactions.tsx` (`BrowserOnly` : la page n'existe que dans le navigateur).

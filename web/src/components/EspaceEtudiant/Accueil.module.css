@@ -1,0 +1,61 @@
+/* Accueil de l'espace étudiant; couleurs d'état dans ../Exercices/Exercices.module.css (.carte). */
+.page { max-width: 1160px; margin: 0 auto; padding: 1.5rem 1.25rem 3.5rem; }
+.page h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+.page h3 { margin: 0; font-size: 1.0625rem; line-height: 1.35; }
+.page p { margin: 0; }
+.discret { font-size: 0.875rem; color: var(--ifm-color-emphasis-700); }
+
+.bloc { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; margin-bottom: 1.5rem; padding: 1.5rem; border: 1px solid var(--ex-bord); border-radius: 12px; background: var(--ifm-card-background-color, var(--ifm-background-surface-color)); }
+.bloc > :global(.button) { align-self: flex-start; white-space: normal; }
+.principal { border: 2px solid var(--ifm-color-primary); }
+.principal h2 { font-size: 1.6rem; }
+.enteteBloc { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.3rem 1rem; }
+
+.rangee { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1.5rem; }
+.rangeeDates { grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); }
+.rangeeBas { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
+
+.etapes, .dates, .notions, .restants { margin: 0; padding: 0; list-style: none; }
+.etapes li { display: flex; align-items: center; gap: 0.75rem; margin: 0; padding: 0.8rem 0; border-top: 1px solid var(--ex-bord); }
+.etapeTexte { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+
+.dates { display: grid; gap: 1.1rem; }
+.dates li { display: flex; align-items: center; gap: 0.9rem; margin: 0; line-height: 1.4; }
+.date { flex: none; width: 4.4rem; font-size: 0.8125rem; text-align: center; line-height: 1.2; color: var(--ifm-color-emphasis-700); }
+.date strong { display: block; font-size: 1.5rem; line-height: 1.1; color: var(--ifm-font-color-base); }
+
+.bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-bottom: 1.5rem; padding: 0.9rem 1.5rem; border: 1px solid var(--ex-correction); border-radius: 12px; background: var(--ex-correction-fond); }
+.bandeau p { flex: 1 1 24rem; }
+.bandeau button { font-weight: 700; color: inherit; }
+
+.frise { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 0.25rem; }
+.jalon { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; min-height: 5.25rem; padding: 0.5rem 0.4rem; border: 2px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 0.9375rem; text-align: left; cursor: pointer; }
+.jalonPasse { background: var(--ifm-color-emphasis-100); }
+.jalon:hover { background: var(--ifm-color-emphasis-200); }
+.jalon[aria-pressed="true"] { border-color: var(--ifm-color-primary); }
+.jalon:focus-visible { outline: 3px solid var(--ifm-color-primary); outline-offset: 2px; }
+.jalonTitre { font-size: 0.72rem; line-height: 1.2; color: var(--ifm-color-emphasis-700); }
+.jalon > [role="img"] { margin-top: auto; }
+.detail { display: flex; flex-direction: column; gap: 0.6rem; padding-top: 1rem; border-top: 1px solid var(--ex-bord); }
+.restants { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 0 2rem; }
+.restants li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.75rem; margin: 0; border-bottom: 1px solid var(--ex-bord); }
+.restants li > span { flex: none; }
+
+.notions li { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 1rem 0; border-top: 1px solid var(--ex-bord); }
+.notions li:last-child { padding-bottom: 0; }
+.notionTitre { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; font-size: 0.875rem; }
+.pied { padding-top: 0.9rem; border-top: 1px solid var(--ex-bord); }
+
+@media (max-width: 996px) {
+  .rangeeDates, .rangeeBas { grid-template-columns: minmax(0, 1fr); }
+  .dates { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+  .frise { grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); }
+}
+@media (max-width: 480px) {
+  .page { padding: 1rem 0.75rem 2.5rem; }
+  .bloc { padding: 1.1rem; }
+  .etapes li { flex-wrap: wrap; }
+  .etapes li > :global(.button) { margin-left: 2.1rem; }
+  .etapeTexte { flex-basis: 70%; }
+}

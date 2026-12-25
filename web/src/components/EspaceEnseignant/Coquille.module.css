@@ -1,0 +1,25 @@
+.coquille { display: grid; grid-template-columns: 17rem minmax(0, 1fr); align-items: start; }
+.lateral { position: sticky; top: var(--ifm-navbar-height); box-sizing: border-box; height: calc(100vh - var(--ifm-navbar-height)); padding: 1rem 0.75rem; overflow-y: auto; border-right: 1px solid var(--ifm-color-emphasis-300); background: var(--ifm-background-surface-color, var(--ifm-background-color)); }
+.lateral ul { margin: 0; padding: 0; list-style: none; }
+.lateral li { margin: 0; }
+.titre { margin: 0.9rem 0.75rem 0.2rem; font-size: 0.8125rem; font-weight: 600; color: var(--ifm-color-emphasis-700); }
+.lateral .lien { display: flex; align-items: center; gap: 0.7rem; min-height: 40px; padding: 0.3rem 0.75rem; border-radius: 8px; font-size: 0.9375rem; line-height: 1.25; color: var(--ifm-font-color-base); text-decoration: none; }
+.lateral .lien > svg { flex: none; opacity: 0.8; }
+.lateral .lien:hover { background: var(--ifm-color-emphasis-200); }
+.lateral .lien[aria-current] { background: color-mix(in srgb, var(--ifm-color-primary) 18%, transparent); font-weight: 700; }
+.nom { flex: 1; }
+.discret { font-weight: 400; color: var(--ifm-color-emphasis-700); }
+.contenu { min-width: 0; }
+.barreCle { display: flex; justify-content: flex-end; max-width: 1280px; margin: 0 auto; padding: 0.75rem 1.25rem 0; }
+.deplier { display: none; }
+
+@media (max-width: 996px) {
+  .coquille { grid-template-columns: minmax(0, 1fr); }
+  .lateral { position: static; height: auto; padding: 0.5rem 1rem; border-right: 0; border-bottom: 1px solid var(--ifm-color-emphasis-300); }
+  .deplier { display: flex; align-items: center; gap: 0.4rem; width: 100%; min-height: 44px; padding: 0 0.5rem; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+  .deplier .fleche { margin-left: auto; }
+  .deplier[aria-expanded="true"] .fleche { transform: rotate(180deg); }
+  .sections { display: none; padding-bottom: 0.5rem; }
+  .sectionsOuvertes { display: block; }
+  .lateral .lien { min-height: 44px; }
+}

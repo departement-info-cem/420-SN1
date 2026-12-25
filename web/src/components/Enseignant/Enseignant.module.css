@@ -4,7 +4,6 @@
 .page { max-width: 1280px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
 
 .onglets { display: flex; align-items: stretch; gap: 0.25rem; flex-wrap: wrap; margin: 0 0 1.25rem; border-bottom: 1px solid var(--ifm-color-emphasis-300); }
-.retour { align-self: center; margin-right: 1rem; font-size: 0.875rem; }
 .onglet { display: inline-flex; align-items: center; padding: 0.6rem 0.9rem; font-size: 0.875rem; font-weight: 500; color: inherit; border-bottom: 3px solid transparent; text-decoration: none; }
 .onglet:hover { color: var(--ifm-color-primary); text-decoration: none; }
 .ongletActif { color: var(--ifm-color-primary); font-weight: 600; border-bottom-color: var(--ifm-color-primary); }

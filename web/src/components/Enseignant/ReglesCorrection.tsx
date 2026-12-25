@@ -8,7 +8,6 @@ import { Redirect } from "@docusaurus/router";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
 import type { ModificationRegles, Regles } from "../Compte/services";
 import FenetreRelance from "../Exercices/FenetreRelance";
-import OngletsEnseignant from "./OngletsEnseignant";
 import { debutDeLigne, ligneDe, sectionDe, titresDe } from "./regles";
 import styles from "./Enseignant.module.css";
 
@@ -121,7 +120,6 @@ function Editeur({ prof, groupes }: { prof: string; groupes: string[] }): JSX.El
   if (etat.type === "chargement") {
     return (
       <div className={styles.page}>
-        <OngletsEnseignant actif="regles" />
         <p aria-live="polite">Chargement des règles de correction…</p>
       </div>
     );
@@ -129,7 +127,6 @@ function Editeur({ prof, groupes }: { prof: string; groupes: string[] }): JSX.El
   if (etat.type === "erreur") {
     return (
       <div className={styles.page}>
-        <OngletsEnseignant actif="regles" />
         <h1>Règles de correction</h1>
         <p role="alert">{etat.message}</p>
         <button type="button" className="button button--secondary button--sm" onClick={() => void charger()}>
@@ -143,7 +140,6 @@ function Editeur({ prof, groupes }: { prof: string; groupes: string[] }): JSX.El
   const affiche = consultation?.texte ?? texte;
   return (
     <div className={styles.page}>
-      <OngletsEnseignant actif="regles" />
       <div className={styles.entete}>
         <div>
           <h1>Règles de correction</h1>
