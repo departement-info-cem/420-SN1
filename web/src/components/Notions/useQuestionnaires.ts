@@ -10,7 +10,7 @@ const PARALLELE = 8;
 /** Un questionnaire lu depuis moins de 10 minutes n'est pas relu en changeant de rencontre ou de groupe. */
 const DUREE = 10 * 60 * 1000;
 
-/** En mémoire seulement, par enseignant·e : rien n'est gardé sur le poste. */
+/** En mémoire seulement, par personne connectée : rien n'est gardé sur le poste. */
 const memoire = new Map<string, { le: number; maitrise: Record<string, boolean> }>();
 
 function lireMaitrise(donnees: string | null): Record<string, boolean> {
@@ -31,6 +31,8 @@ export function useQuestionnaires(
   etudiants: readonly EtudiantSuivi[],
   rencontres: readonly number[],
   actif: boolean,
+  /** Âge maximal (ms) d'un questionnaire déjà lu; 0 : toujours relu à l'ouverture de la page. */
+  duree = DUREE,
 ): { maitrises: Maitrises; chargement: boolean; echecs: number; actualiser: () => void } {
   const demande = useMemo(
     () => (actif ? etudiants.flatMap((e) => (e.uid ? rencontres.filter(aUnQuestionnaire).map((r) => cleQuestionnaire(e.uid as string, r)) : [])) : []),
@@ -44,7 +46,7 @@ export function useQuestionnaires(
 
   useEffect(() => {
     const cles = signature ? signature.split(",") : [];
-    const manquantes = cles.filter((c) => Date.now() - (memoire.get(`${prof}/${c}`)?.le ?? 0) > DUREE);
+    const manquantes = cles.filter((c) => Date.now() - (memoire.get(`${prof}/${c}`)?.le ?? 0) >= duree);
     setEchecs(0);
     if (manquantes.length === 0) {
       setChargement(false);
@@ -89,7 +91,7 @@ export function useQuestionnaires(
     return () => {
       annule = true;
     };
-  }, [signature, prof, jeton]);
+  }, [signature, prof, jeton, duree]);
 
   const maitrises = useMemo(() => {
     const m = new Map<string, Record<string, boolean>>();

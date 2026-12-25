@@ -1141,6 +1141,14 @@ await cas("A modifie une erreur", REFUSE, async () => updateDoc(doc(db(etudiantA
 groupe("Profils", "non-régression des règles existantes");
 await cas("un enseignant lit le profil de B", PERMIS, () => getDoc(doc(db(profGroupe1010), "profils", etudiantB.uid)));
 await cas("A lit le profil de B", REFUSE, () => getDoc(doc(db(etudiantA), "profils", etudiantB.uid)));
+{
+  const profil = (c, plus = {}) => ({ identifiant: c.identifiant, surnom: "Prof Python", avatar: null, majLe: serverTimestamp(), ...plus });
+  const ref = () => doc(db(profGroupe1010), "profils", profGroupe1010.uid);
+  await cas("un enseignant crée son propre profil", PERMIS, () => setDoc(ref(), profil(profGroupe1010)));
+  await cas("un enseignant relit son profil", PERMIS, () => getDoc(ref()));
+  await cas("un enseignant écrit son profil au nom d'un autre", REFUSE, () => setDoc(ref(), profil(etudiantB)));
+  await cas("un étudiant lit le profil d'un enseignant", REFUSE, () => getDoc(doc(db(etudiantA), "profils", profGroupe1010.uid)));
+}
 
 console.log(`\n${reussis} réussis, ${echecs.length} échoués`);
 if (echecs.length) console.log(`Échecs :\n${echecs.map((n) => `  - ${n}`).join("\n")}`);

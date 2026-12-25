@@ -1,7 +1,7 @@
 # Correspondance des notions
 
 Regroupe, pour chaque rencontre, les notions des exercices, des questionnaires et des traces sous un seul nom : ce sont les
-colonnes de la « Carte des notions » des enseignant·es (écran 23). Un fichier par rencontre (`r05.ts`), format dans `types.ts`.
+colonnes de la « Carte des notions » des enseignant·es (écran 23) et les notions de « Mes notions » des étudiant·es (écran 27). Un fichier par rencontre (`r05.ts`), format dans `types.ts`.
 
 ## Après avoir modifié un exercice, un questionnaire ou une trace
 

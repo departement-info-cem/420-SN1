@@ -1,0 +1,63 @@
+/* « Mes notions » (écran 27); couleurs d'état dans ../Exercices/Exercices.module.css (.carte). */
+.page { max-width: 1080px; }
+.page h2 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
+.page p { margin-bottom: 0; }
+.page section, .comptes, .deuxColonnes { margin-bottom: 1.25rem; }
+.page [hidden] { display: none; }
+.discret { font-size: 0.8125rem; font-weight: 400; color: var(--ifm-color-emphasis-700); }
+.choix { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8125rem; max-width: 100%; }
+.choix select { max-width: 100%; }
+
+.savoir, .partielle, .bloc, .notion, .erreur { padding: 0.9rem 1.1rem; border: 1px solid var(--ex-bord); border-radius: 8px; }
+.savoir { border-color: var(--ex-correction); background: var(--ex-correction-fond); }
+.risques { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 1.5rem; margin-top: 0.5rem; font-size: 0.875rem; }
+.partielle { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; flex-wrap: wrap; border-color: var(--ex-ameliorer); background: var(--ex-ameliorer-fond); font-size: 0.875rem; }
+.partielle > div { flex: 1 1 22rem; }
+.partielle button { font-weight: 700; color: inherit; }
+.erreur { margin: 0 0 1.25rem; border-color: var(--ex-erreur); background: var(--ex-erreur-fond); font-size: 0.875rem; }
+
+.comptes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; padding: 0; list-style: none; }
+.comptes li { display: flex; align-items: center; gap: 0.75rem; margin: 0; padding: 0.7rem 1rem; border: 1px solid var(--ex-bord); border-radius: 8px; font-size: 0.875rem; }
+.comptes strong { display: block; font-size: 1.375rem; line-height: 1.15; }
+
+.liste { display: grid; gap: 0.75rem; }
+.notion { border-left: 4px solid var(--ex-ameliorer); }
+.aRetravailler { border-left-color: var(--ex-erreur); }
+.enteteNotion { display: flex; justify-content: space-between; align-items: center; gap: 0.25rem 1rem; flex-wrap: wrap; }
+.enteteNotion h3 { margin: 0; font-size: 1.0625rem; }
+.statut { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
+.cause { margin: 0.25rem 0 0; font-size: 0.9375rem; }
+.cause button { margin-left: 0.4rem; font-size: 0.8125rem; }
+.resultats { margin: 0.6rem 0 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.resultats li, .reussies li { display: flex; align-items: center; gap: 0.6rem; margin: 0; padding: 0.4rem 0; border-top: 1px solid var(--ex-bord); }
+.nomResultat { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.source { flex: none; font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); }
+.sourceEnseignant { font-weight: 700; color: var(--ex-correction); }
+.actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+.desaccord { margin-left: auto; font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); }
+
+.deuxColonnes { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.deuxColonnes > section { margin: 0; }
+.bloc { font-size: 0.875rem; }
+.reussies { margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.unSeul { flex: none; padding: 0 0.55rem; border: 1px solid var(--ex-ameliorer); border-radius: 999px; font-size: 0.75rem; font-weight: 700; color: var(--ex-ameliorer); white-space: nowrap; }
+.puces { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
+.puces li { margin: 0; padding: 0.15rem 0.7rem; border: 1px dashed var(--ifm-color-emphasis-500); border-radius: 999px; font-size: 0.8125rem; }
+.puces:empty { display: none; }
+.page .titreSans { margin-top: 1.25rem; }
+.regles { margin: 0.5rem 0; }
+.regles > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: 0.2rem 0.75rem; padding: 0.15rem 0; }
+.regles dt { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; }
+.regles dd { margin: 0; }
+
+@media (max-width: 760px) {
+  .risques, .deuxColonnes { grid-template-columns: minmax(0, 1fr); }
+  .comptes { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .comptes li { padding: 0.45rem 0.9rem; }
+  .comptes strong { display: inline; font-size: 1.125rem; }
+  .resultats li { flex-wrap: wrap; }
+  .resultats .nomResultat { flex: 1 1 70%; }
+  .resultats .source { margin-left: 1.6rem; }
+  .desaccord { margin-left: 0; }
+  .regles > div { grid-template-columns: minmax(0, 1fr); }
+}

@@ -1,4 +1,5 @@
 import React, { JSX, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import AncreActivite from "../Exercices/AncreActivite";
 import { useProgression, VoileProgression } from "../Progression";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
@@ -147,7 +148,12 @@ export default function ValidationConnaissances({ questionnaire }: { questionnai
     );
   }
 
-  return <section className={styles.conteneur}>{contenu}</section>;
+  return (
+    <section className={styles.conteneur}>
+      <AncreActivite id={`questionnaire-${questionnaire.id}`} />
+      {contenu}
+    </section>
+  );
 }
 
 /* ═══════════════════════════════════ Utilitaires ═══════════════════════════════════ */

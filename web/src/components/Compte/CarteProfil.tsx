@@ -6,10 +6,14 @@ import { preparerAvatar } from "./image";
 import { SURNOM_MAX, validerSurnom, type Profil } from "./config";
 import styles from "./styles.module.css";
 
-/** Carte de profil de l'étudiant·e connecté·e : avatar (image téléversée ou générée) et surnom modifiables. */
+/**
+ * Carte de profil de la personne connectée : avatar (image téléversée ou générée) et surnom modifiables. Facultative pour
+ * les enseignant·es (le formulaire ne s'ouvre pas tout seul) : seulement pour personnaliser leur espace et le menu du site.
+ */
 export default function CarteProfil(): JSX.Element {
-  const { uid, identifiant, groupe, profil, majProfil } = useCompte();
-  const [edition, setEdition] = useState(!profil);
+  const { uid, identifiant, role, groupe, profil, majProfil } = useCompte();
+  const enseignant = role === "enseignant";
+  const [edition, setEdition] = useState(!profil && !enseignant);
   const [surnom, setSurnom] = useState(profil?.surnom ?? "");
   const [avatar, setAvatar] = useState<string | null>(profil?.avatar ?? null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -61,7 +65,7 @@ export default function CarteProfil(): JSX.Element {
     }
   }
 
-  const nomAffiche = (edition ? surnom.trim() : profil?.surnom) || "Étudiant·e";
+  const nomAffiche = (edition ? surnom.trim() : profil?.surnom) || (enseignant ? "Enseignant·e" : "Étudiant·e");
   const imageAffichee = edition ? avatar : profil?.avatar;
 
   return (
@@ -83,19 +87,19 @@ export default function CarteProfil(): JSX.Element {
         <div className={styles.enteteTexte}>
           <h1>{nomAffiche}</h1>
           <div className={styles.sousTexte}>
-            <span className={styles.badge}>Étudiant·e</span> {groupe ? `· Groupe ${groupe}` : ""}
+            <span className={styles.badge}>{enseignant ? "Enseignant·e" : "Étudiant·e"}</span> {groupe ? `· Groupe ${groupe}` : ""}
           </div>
         </div>
         {!edition && (
           <button className="button button--secondary button--sm" onClick={ouvrirEdition}>
-            Modifier mon profil
+            {profil ? "Modifier mon profil" : "Personnaliser mon profil"}
           </button>
         )}
       </div>
 
       {edition && (
         <form onSubmit={(e) => void enregistrer(e)} noValidate style={{ marginTop: "1.25rem" }}>
-          {!profil && (
+          {!profil && !enseignant && (
             <p className={styles.info}>
               Bienvenue ! Choisis un surnom et, si tu veux, une image. Tu peux aussi garder l'avatar généré avec tes
               initiales.
@@ -131,15 +135,25 @@ export default function CarteProfil(): JSX.Element {
             )}
           </div>
           <p className={styles.sousTexte} style={{ marginTop: "0.75rem" }}>
-            Ton surnom et ton image sont visibles par tes enseignant·es. L'image est réduite à 256 × 256 px dans ton
+            {enseignant
+              ? "Juste pour le plaisir : ton surnom et ton image s'affichent dans ton espace et dans le menu du site. Tes étudiant·es ne les voient pas."
+              : "Ton surnom et ton image sont visibles par tes enseignant·es."}{" "}
+            L'image est réduite à 256 × 256 px dans ton
             navigateur, et ses métadonnées (position, appareil) sont retirées avant l'envoi.
           </p>
           <div className={styles.ligneBoutons}>
             <button type="submit" className="button button--primary" disabled={occupe}>
               {occupe ? "Enregistrement…" : "Enregistrer"}
             </button>
-            {profil && (
-              <button type="button" className="button button--secondary" onClick={() => setEdition(false)}>
+            {(profil || enseignant) && (
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={() => {
+                  setErreur(null);
+                  setEdition(false);
+                }}
+              >
                 Annuler
               </button>
             )}

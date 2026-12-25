@@ -1,6 +1,7 @@
 import React from 'react';
 import Admonition from '@theme-original/Admonition';
 import BlocEpinglable from '@site/src/components/AideMemoire/BoutonEpingler';
+import AncreActivite from '@site/src/components/Exercices/AncreActivite';
 import EtatExercice from '@site/src/components/Exercices/EtatExercice';
 
 function AdmonitionTypee(props) {
@@ -37,6 +38,7 @@ export default function AdmonitionWrapper({amId, exerciceId, ...props}) {
   if (!exerciceId) return contenu;
   return (
     <>
+      <AncreActivite id={`exercice-${exerciceId}`} />
       <EtatExercice exerciceId={exerciceId} />
       {contenu}
     </>

@@ -23,15 +23,27 @@ const TRACES: Record<number, () => Promise<{ default: TraceExercice[] }>> = {
 export const idQuestionnaire = (rencontre: number): string => `r${String(rencontre).padStart(2, "0")}`;
 export const aUnQuestionnaire = (rencontre: number): boolean => rencontre in QUESTIONNAIRES;
 
-/** Notion écrite dans chaque question; clé : « rencontre/id ». */
-export async function nomsQuestions(rencontres: readonly number[]): Promise<Map<string, string>> {
-  const noms = new Map<string, string>();
+export interface InfoQuestion {
+  /** Notion écrite dans la question. */
+  nom: string;
+  /** Section du cours à relire (« ?onglet=… » : page de la rencontre). */
+  lien?: string;
+}
+
+/** Questions des questionnaires; clé : « rencontre/id ». */
+export async function questionsDe(rencontres: readonly number[]): Promise<Map<string, InfoQuestion>> {
+  const questions = new Map<string, InfoQuestion>();
   await Promise.all(
     rencontres.filter(aUnQuestionnaire).map(async (r) => {
-      for (const q of (await QUESTIONNAIRES[r]()).default.questions) noms.set(`${r}/${q.id}`, q.notion);
+      for (const q of (await QUESTIONNAIRES[r]()).default.questions) questions.set(`${r}/${q.id}`, { nom: q.notion, ...(q.lien ? { lien: q.lien } : {}) });
     }),
   );
-  return noms;
+  return questions;
+}
+
+/** Notion écrite dans chaque question; clé : « rencontre/id ». */
+export async function nomsQuestions(rencontres: readonly number[]): Promise<Map<string, string>> {
+  return new Map([...(await questionsDe(rencontres))].map(([cle, q]) => [cle, q.nom]));
 }
 
 export async function tracesDe(rencontre: number): Promise<TraceExercice[]> {

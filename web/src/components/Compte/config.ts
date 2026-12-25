@@ -36,7 +36,7 @@ export interface Autorisation {
   nomComplet?: string;
 }
 
-/** Document profils/{uid} : géré par l'étudiant. */
+/** Document profils/{uid} : géré par la personne elle-même (étudiant·e ou enseignant·e). */
 export interface Profil {
   identifiant: string;
   surnom: string;

@@ -1,0 +1,99 @@
+/**
+ * « Mes notions » (écran 27), sans React ni Firebase : testé par mesNotions.test.mjs (npm run test:notions).
+ * Mêmes calculs que la carte des enseignant·es (carte.ts); seuls les mots et l'ordre changent.
+ */
+import { nouvelleVersionEnCorrection } from "../Exercices/calculs";
+import type { EtudiantSuivi } from "../Exercices/groupe";
+import type { ExerciceCatalogue } from "../Exercices/types";
+import type { NotionRegroupee } from "../../data/notions/types";
+import { calculerCellule, colonnesDe, type Cellule, type EtatCarte, type Maitrises } from "./carte";
+
+/** Des mots qui invitent à pratiquer : une notion « réussie » peut ne l'être qu'une seule fois. */
+export const LIBELLES_ETUDIANT: Record<EtatCarte, string> = {
+  maitrisee: "Réussie jusqu'ici",
+  fragile: "À consolider",
+  "a-retravailler": "À retravailler",
+  "pas-vue": "Pas encore vue",
+};
+
+export interface Resultat {
+  cle: string;
+  reussi: boolean;
+  source: "ia" | "enseignant" | "questionnaire";
+  exo?: ExerciceCatalogue;
+  question?: { rencontre: number; id: string };
+  /** Une remise plus récente attend sa correction : le résultat peut changer. */
+  nouvelleVersion?: boolean;
+}
+
+export interface MaNotion {
+  id: string;
+  nom: string;
+  cellule: Cellule;
+  /** Ce qui compte dans le statut, les résultats à revoir d'abord. */
+  resultats: Resultat[];
+}
+
+export interface MesNotions {
+  /** De la plus difficile à la moins difficile. */
+  aRevoir: MaNotion[];
+  reussies: MaNotion[];
+  pasVues: MaNotion[];
+  /** Travaillées seulement dans les exercices : aucun résultat possible sans consentement à la vérification par l'IA. */
+  sansResultatPossible: { id: string; nom: string }[];
+}
+
+function resultatsDe(cellule: Cellule): Resultat[] {
+  const exercices = cellule.exercices.flatMap((r): Resultat[] => {
+    if (r.verdict !== "acquise" && r.verdict !== "a-revoir") return [];
+    return [
+      {
+        cle: r.exo.id,
+        reussi: r.verdict === "acquise",
+        source: r.details.some((n) => n.revisee && n.etat === r.verdict) ? "enseignant" : "ia",
+        exo: r.exo,
+        ...(nouvelleVersionEnCorrection(r.doc) ? { nouvelleVersion: true } : {}),
+      },
+    ];
+  });
+  const questions = cellule.questions.flatMap((q): Resultat[] =>
+    q.reussie === undefined ? [] : [{ cle: `${q.rencontre}/${q.id}`, reussi: q.reussie, source: "questionnaire", question: { rencontre: q.rencontre, id: q.id } }],
+  );
+  return [...exercices, ...questions].sort((a, b) => Number(a.reussi) - Number(b.reussi));
+}
+
+export function mesNotions(
+  moi: EtudiantSuivi,
+  notions: Readonly<Record<number, NotionRegroupee[]>>,
+  rencontres: readonly number[],
+  catalogue: readonly ExerciceCatalogue[],
+  maitrises: Maitrises,
+  iag: boolean,
+): MesNotions {
+  const sources = { exercices: iag, questionnaires: true };
+  const colonnes = colonnesDe(notions, rencontres, catalogue, sources);
+  const presentes = new Set(colonnes.map((c) => c.id));
+  const toutes = iag ? [] : colonnesDe(notions, rencontres, catalogue, { exercices: true, questionnaires: true });
+  const liste = colonnes.map((c): MaNotion => {
+    const cellule = calculerCellule(moi, c, maitrises, sources);
+    return { id: c.id, nom: c.nom, cellule, resultats: resultatsDe(cellule) };
+  });
+  const de = (...etats: EtatCarte[]) => liste.filter((n) => etats.includes(n.cellule.etat));
+  return {
+    aRevoir: de("a-retravailler", "fragile").sort(
+      (a, b) =>
+        Number(b.cellule.etat === "a-retravailler") - Number(a.cellule.etat === "a-retravailler") ||
+        b.cellule.aRevoir - a.cellule.aRevoir ||
+        a.cellule.reussis - b.cellule.reussis,
+    ),
+    reussies: de("maitrisee").sort((a, b) => b.cellule.reussis - a.cellule.reussis),
+    pasVues: de("pas-vue"),
+    sansResultatPossible: toutes.filter((c) => !presentes.has(c.id)).map(({ id, nom }) => ({ id, nom })),
+  };
+}
+
+/** Page du cours où reprendre un exercice ou un questionnaire (ancres : ../Exercices/AncreActivite.tsx). */
+export const lienExercice = (exo: Pick<ExerciceCatalogue, "id" | "rencontre">): string => `/cours/rencontre${exo.rencontre}#exercice-${exo.id}`;
+export const lienQuestionnaire = (rencontre: number): string => `/cours/rencontre${rencontre}#questionnaire-r${String(rencontre).padStart(2, "0")}`;
+/** Lien d'une question vers la matière : « ?onglet=… » vaut pour la page de sa rencontre. */
+export const lienMatiere = (rencontre: number, lien: string): string => (lien.startsWith("?") ? `/cours/rencontre${rencontre}${lien}` : lien);

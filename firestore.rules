@@ -21,7 +21,7 @@ rules_version = '2';
 // groupes/{numero} : fiche d'un groupe (écran 19) : { session: string (ex. « Automne 2026 »), finSession: timestamp,
 //   majLe: timestamp }. Lue par les enseignants, écrite par les administrateurs. Ses données sont détruites (loi 25)
 //   par la fonction supprimerGroupe, déclenchée par un administrateur, un mois après la fin de la session.
-// profils/{uid} : profil ludique géré par l'étudiant
+// profils/{uid} : profil ludique géré par la personne elle-même (étudiant ou enseignant)
 //   { courriel, surnom, avatar: data URL | null, majLe: timestamp }
 // aideMemoires/{uid} : aide-mémoire personnalisé (web/src/components/AideMemoire)
 //   { courriel, version: 1, sections: [{ id, theme, elements: [{ ref, masques, note, demi }] }], modifieLe: int,
@@ -282,7 +282,7 @@ service cloud.firestore {
       allow get: if autorise() && uid == request.auth.uid;
       allow get, list: if enseignant();
 
-      // L'étudiant crée ou remplace son propre profil.
+      // La personne connectée (étudiant ou enseignant) crée ou remplace son propre profil.
       allow create, update: if autorise() && uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['identifiant', 'surnom', 'avatar', 'majLe'])
         && request.resource.data.keys().hasAll(['identifiant', 'surnom', 'avatar', 'majLe'])

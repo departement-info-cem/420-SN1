@@ -6,12 +6,13 @@ import LienRetroactions from "../Retroactions/LienRetroactions";
 import LienSuiviExercices from "../Exercices/LienSuiviExercices";
 import LienEvaluations from "../Evaluations/LienEvaluations";
 import LienAdministration from "../Enseignant/LienAdministration";
+import LienMesNotions from "../Notions/LienMesNotions";
 import LienConsentement from "../Consentement/LienConsentement";
 import styles from "./styles.module.css";
 
 /**
  * Accueil temporaire de /mon-espace, pour les deux rôles, en attendant que les espaces soient prêts.
- * Les étudiant·es ont déjà leur carte de profil (avatar et surnom). Les deux rôles ont un lien discret vers les
+ * Les deux rôles ont leur carte de profil (avatar et surnom). Les deux rôles ont un lien discret vers les
  * solutions guidées (/mon-espace/solutions, seul accès aux solutions des exercices).
  */
 export default function EnConstruction(): JSX.Element {
@@ -20,7 +21,8 @@ export default function EnConstruction(): JSX.Element {
 
   return (
     <div className={enseignant ? styles.pageEtroite : styles.page}>
-      {!enseignant && <CarteProfil />}
+      <CarteProfil />
+      {!enseignant && <LienMesNotions />}
       {enseignant && <LienSuiviExercices />}
       {enseignant && <LienEvaluations />}
       {enseignant && <LienRetroactions />}
@@ -35,7 +37,7 @@ export default function EnConstruction(): JSX.Element {
         <div className={styles.icone} aria-hidden="true">
           🚧
         </div>
-        {enseignant ? <h1>Espace enseignant</h1> : <h2>Espace étudiant</h2>}
+        <h2>{enseignant ? "Espace enseignant" : "Espace étudiant"}</h2>
         <p>
           <strong>Cette section est en construction.</strong>
         </p>

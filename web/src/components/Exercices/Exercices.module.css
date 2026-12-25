@@ -83,6 +83,9 @@
 .remarque { white-space: pre-line; margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--ifm-color-primary); background: var(--ifm-color-emphasis-100); border-radius: 0 6px 6px 0; }
 .lien { background: none; border: 0; padding: 0; font: inherit; color: var(--ifm-link-color); cursor: pointer; text-decoration: underline; }
 
+/* Ancre d'un exercice ou d'un questionnaire : sous le menu du site et les onglets collants. */
+.ancreActivite { display: block; height: 0; scroll-margin-top: 9rem; }
+
 /* ── Dialogue de comparaison (écran 3) ── */
 .fond { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index: 400; display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .dialogue { background: var(--ifm-background-color); color: var(--ifm-font-color-base); width: min(1400px, 88vw); max-height: 92vh; overflow: auto; border-radius: 12px; padding: 1.25rem 1.5rem; border: 1px solid var(--ex-bord); }
