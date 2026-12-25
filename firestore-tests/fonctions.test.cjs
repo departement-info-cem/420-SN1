@@ -1,5 +1,5 @@
 /**
- * Essai de modifierEvaluation (functions/enseignants.js) contre l'émulateur Firestore : npm run test:fonctions.
+ * Essai de modifierEvaluation et de traiterRemarque (functions/enseignants.js) contre l'émulateur Firestore : npm run test:fonctions.
  * Aucun projet réel n'est touché; GitHub (solution possible) est simulé.
  */
 const assert = require("node:assert/strict");
@@ -7,7 +7,7 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("Émulateur requis : n
 process.env.GCLOUD_PROJECT = "demo-sn1";
 process.env.GITHUB_TOKEN_REGLES = "jeton-de-test";
 
-const { modifierEvaluation } = require("../functions/enseignants.js");
+const { modifierEvaluation, traiterRemarque } = require("../functions/enseignants.js");
 const { getApps, initializeApp } = require("../functions/node_modules/firebase-admin/lib/app");
 const { getFirestore } = require("../functions/node_modules/firebase-admin/lib/firestore");
 const db = getFirestore(getApps()[0] ?? initializeApp({ projectId: "demo-sn1" }));
@@ -27,6 +27,9 @@ const SHA = "a".repeat(40);
 const ref = db.doc("progression/eleve1/exercices/r05_cible");
 const appeler = (data, identifiant = PROF) =>
   modifierEvaluation.run({ data: { uid: "eleve1", exercice: "r05_cible", commitSha: SHA, ...data }, auth: { uid: "x", token: { identifiant } } });
+const refBrouillon = db.doc("progression/eleve1/brouillons/r05_cible");
+const remarque = (data, identifiant = PROF) =>
+  traiterRemarque.run({ data: { uid: "eleve1", exercice: "r05_cible", commitSha: SHA, etatVu: "en-attente", ...data }, auth: { uid: "x", token: { identifiant } } });
 const lire = async () => (await ref.get()).data();
 const refuse = (promesse, code) => assert.rejects(promesse, (e) => e.code === code || assert.fail(`${e.code} : ${e.message}`));
 
@@ -39,7 +42,8 @@ async function preparer() {
   await db.doc("progression/eleve1").set({ identifiant: ELEVE });
   await db.doc("consentements/eleve1").set({ identifiant: ELEVE, retroactionIag: true });
   await db.doc("suiviGroupes/1110").set({ etudiants: { eleve1: { depotChiffre: "v1.depot" }, autre: { depotChiffre: "v1.autre" } } });
-  await ref.set({ rencontre: 5, remis: true, commitSha: SHA, statut: "erreur", notions: [{ id: "while", etat: "a-revoir" }], codeEtudiant: "x" });
+  await ref.set({ rencontre: 5, remis: true, commitSha: SHA, statut: "erreur", notions: [{ id: "while", etat: "a-revoir" }], codeEtudiant: "x", remarqueEtat: "en-attente" });
+  await refBrouillon.set({ commitSha: SHA, remarque: "Texte de l'IAG", lignes: [], notions: [] });
 }
 
 const essais = {
@@ -101,6 +105,51 @@ const essais = {
       await refuse(appeler({ notion: { id: "while", etat: "acquise" } }), "failed-precondition");
     }
     assert.equal((await lire()).correctionEnseignant, undefined);
+  },
+  "remarque : publiée, puis retirée; le texte de l'IAG reste dans le brouillon": async () => {
+    await remarque({ action: "publier", remarque: "  Bravo!\nContinue.  " });
+    let d = await lire();
+    assert.deepEqual([d.remarqueEtat, d.remarque], ["validee", "Bravo!\nContinue."]);
+    assert.equal(JSON.stringify(d).includes(PROF), false); // l'étudiant lit ce document
+    const b = (await refBrouillon.get()).data();
+    assert.deepEqual([b.remarque, b.remarqueEnseignant], ["Texte de l'IAG", "Bravo!\nContinue."]);
+    const index = (await db.doc("suiviGroupes/1110").get()).data();
+    assert.equal(index.etudiants.eleve1.majLe.toMillis(), d.majLe.toMillis());
+    assert.equal(index.etudiants.eleve1.depotChiffre, "v1.depot");
+    await remarque({ action: "ne-pas-publier", etatVu: "validee" });
+    d = await lire();
+    assert.deepEqual([d.remarqueEtat, d.remarque], ["non-publiee", undefined]);
+    assert.equal((await db.collection("progression/eleve1/revisions").get()).size, 2);
+  },
+  "exercice sans numéro de rencontre (sciences_nature) : accepté": async () => {
+    await db.doc("progression/eleve1/exercices/sciences_nature").set(await lire());
+    await db.doc("progression/eleve1/brouillons/sciences_nature").set((await refBrouillon.get()).data());
+    await remarque({ exercice: "sciences_nature", action: "publier", remarque: "Bravo" });
+    await appeler({ exercice: "sciences_nature", notion: { id: "while", etat: "acquise" } });
+    assert.equal((await db.doc("progression/eleve1/exercices/sciences_nature").get()).data().remarqueEtat, "validee");
+  },
+  "remarque : un brouillon ne change rien pour l'étudiant·e": async () => {
+    const avant = await lire();
+    await remarque({ action: "brouillon", remarque: "À revoir demain" });
+    assert.deepEqual(await lire(), avant);
+    assert.equal((await refBrouillon.get()).data().remarqueEnseignant, "À revoir demain");
+  },
+  "remarque refusée : autre groupe, étudiant, déjà traitée, version dépassée, sans brouillon, sans consentement, invalide": async () => {
+    const ok = { action: "publier", remarque: "Bravo" };
+    await refuse(remarque(ok, "prof.b@cegepmontpetit.ca"), "permission-denied");
+    await refuse(remarque(ok, ELEVE), "unauthenticated");
+    await refuse(remarque({ ...ok, etatVu: "validee" }), "aborted");
+    await refuse(remarque({ ...ok, commitSha: "c".repeat(40) }), "aborted");
+    for (const d of [{}, { action: "effacer" }, { action: "publier", remarque: "  " }, { action: "publier", remarque: "x".repeat(2001) }, { ...ok, etatVu: "aucune" }, { ...ok, uid: "a/b" }]) {
+      await refuse(remarque(d), "invalid-argument");
+    }
+    await refBrouillon.update({ commitSha: "b".repeat(40) });
+    await refuse(remarque(ok), "not-found");
+    await refBrouillon.update({ commitSha: SHA });
+    await db.doc("consentements/eleve1").set({ retroactionIag: false });
+    await refuse(remarque(ok), "failed-precondition");
+    const d = await lire();
+    assert.deepEqual([d.remarqueEtat, d.remarque], ["en-attente", undefined]);
   },
 };
 

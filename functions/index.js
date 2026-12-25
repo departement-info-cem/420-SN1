@@ -180,6 +180,7 @@ const enseignants = require("./enseignants.js");
 exports.reglesCorrection = enseignants.reglesCorrection;
 exports.relancerCorrection = enseignants.relancerCorrection;
 exports.modifierEvaluation = enseignants.modifierEvaluation;
+exports.traiterRemarque = enseignants.traiterRemarque;
 exports.supprimerEtudiant = enseignants.supprimerEtudiant;
 exports.creerCompteTest = enseignants.creerCompteTest;
 exports.supprimerGroupe = enseignants.supprimerGroupe;

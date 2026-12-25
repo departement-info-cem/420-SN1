@@ -27,7 +27,8 @@ export type EtatExecution = "ok" | "saisie" | "erreur" | "delai";
 export type EtatNotion = "acquise" | "a-revoir" | "non-demontree";
 
 /** « validee » : un enseignant a relu la remarque, qui n'est alors (et seulement alors) dans le document. */
-export type RemarqueEtat = "aucune" | "en-attente" | "validee";
+/** « non-publiee » : écartée par un·e enseignant·e (écran 13). */
+export type RemarqueEtat = "aucune" | "en-attente" | "validee" | "non-publiee";
 
 export interface VerdictNotion {
   id: string;

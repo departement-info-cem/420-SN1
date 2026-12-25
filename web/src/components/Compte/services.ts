@@ -44,7 +44,8 @@ import { getFunctions, httpsCallable } from "firebase/functions";
 import { normaliserExercice } from "../Exercices/normaliser";
 import { noterIdentite } from "../Identites/magasin";
 import { chiffrerIdentite, estIdentiteChiffree, partagerIdentite, type Destinataire, type Identite, type IdentiteChiffree } from "../Identites/chiffrement";
-import type { Consentement, EtatNotion, ExerciceDoc, StatutIag } from "../Exercices/types";
+import type { Consentement, EtatNotion, ExerciceDoc, RemarqueEtat, StatutIag } from "../Exercices/types";
+import { normaliserBrouillon, type ActionRemarque, type Brouillon } from "../Validation/validation";
 import {
   firebaseConfig,
   type Autorisation,
@@ -995,13 +996,28 @@ export async function modifierEvaluation(
  * l'enseignant·e à juger. L'étudiant·e ne peut pas les lire (firestore.rules). Vide s'il n'y en a pas.
  */
 export async function lireJustifications(uid: string, exercice: string, commitSha: string): Promise<Map<string, string>> {
+  return (await lireBrouillon(uid, exercice, commitSha))?.justifications ?? new Map();
+}
+
+/** Remarque préparée par l'IAG (écran 13) et ce qui l'explique; null s'il n'y en a pas pour cette version du code. */
+export async function lireBrouillon(uid: string, exercice: string, commitSha: string): Promise<Brouillon | null> {
   const d = (await getDoc(doc(db, "progression", uid, "brouillons", exercice))).data();
-  const justifications = new Map<string, string>();
-  if (d?.commitSha !== commitSha || !Array.isArray(d?.notions)) return justifications;
-  for (const n of d.notions as Record<string, unknown>[]) {
-    if (typeof n?.id === "string" && typeof n.justification === "string") justifications.set(n.id, n.justification.slice(0, 600));
-  }
-  return justifications;
+  return d && d.commitSha === commitSha ? normaliserBrouillon(d) : null;
+}
+
+/**
+ * Publie, garde en brouillon ou écarte une remarque (fonction traiterRemarque, functions/enseignants.js). `etatVu` : état
+ * affiché; refusé si un·e collègue l'a changé entre-temps. `remarque` : inutile pour « ne-pas-publier ».
+ */
+export async function traiterRemarque(demande: {
+  uid: string;
+  exercice: string;
+  commitSha: string;
+  etatVu: RemarqueEtat;
+  action: ActionRemarque;
+  remarque?: string;
+}): Promise<void> {
+  await httpsCallable<typeof demande, { ok: true }>(fonctions, "traiterRemarque")(demande);
 }
 
 // ── Consentement à la rétroaction IAG (consentements/{uid}) ────────────────────────

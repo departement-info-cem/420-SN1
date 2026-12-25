@@ -19,6 +19,10 @@
  *   du code (commitSha). Une relance de la même version la garde; une nouvelle version remise ne l'applique plus.
  *   Refusé sans consentement à la rétroaction IAG. Chaque changement est noté dans progression/{uid}/revisions.
  *
+ * traiterRemarque (écran 13) : publie, garde en brouillon ou écarte la remarque préparée par l'IAG. Le texte est copié dans
+ *   le document de l'exercice (lu par l'étudiant·e) seulement à la publication; avant, il reste dans brouillons. Mêmes
+ *   conditions que modifierEvaluation. Une relance ou une nouvelle version remet une nouvelle remarque à valider.
+ *
  * supprimerEtudiant (écran 10) : suppression DÉFINITIVE de TOUTES les données Firebase d'un·e étudiant·e d'un des groupes
  *   de l'enseignant·e (seul son dépôt GitHub reste) : avancement (progression/{uid} et ses sous-collections : exercices,
  *   brouillons, revisions, questionnaires, traces, tentatives), consentement et son historique, profil, aide-mémoire, journal,
@@ -54,6 +58,9 @@ const FICHIER_REGLES = "exercices/code_solution/regles-correction.md";
 const TAILLE_MAX_REGLES = 200_000;
 /** Garde-fou : au-delà, la relance est refusée (charge des serveurs de correction et de Qwen). */
 const MAX_CORRECTIONS = 3000;
+
+/** Nom du fichier sans « .py ». Souvent « r05_… », mais pas toujours (ex. sciences_nature, rencontre 3). */
+const NOM_EXERCICE = /^[a-z0-9_]{1,80}$/;
 
 const OPTIONS = { region: "northamerica-northeast1", memory: "256MiB", maxInstances: 5, timeoutSeconds: 60 };
 
@@ -193,7 +200,7 @@ function verifierDemande(d, groupes) {
   const rencontre = d.rencontre ?? null;
   if (rencontre !== null && !(Number.isInteger(rencontre) && rencontre > 0 && rencontre < 100)) throw new HttpsError("invalid-argument", "Rencontre invalide.");
   const exercice = d.exercice ?? null;
-  if (exercice !== null && (typeof exercice !== "string" || !/^r\d{2}_[a-z0-9_]{1,76}$/.test(exercice))) throw new HttpsError("invalid-argument", "Exercice invalide.");
+  if (exercice !== null && (typeof exercice !== "string" || !NOM_EXERCICE.test(exercice))) throw new HttpsError("invalid-argument", "Exercice invalide.");
   const uid = d.uid ?? null;
   if (uid !== null && (typeof uid !== "string" || !/^[A-Za-z0-9]{1,128}$/.test(uid))) throw new HttpsError("invalid-argument", "Étudiant·e invalide.");
   return { groupes: demandes, rencontre, exercice, uid, simuler: d.simuler === true };
@@ -301,7 +308,7 @@ function verifierModification(d) {
     throw new HttpsError("invalid-argument", m);
   };
   if (typeof d?.uid !== "string" || !/^[A-Za-z0-9]{1,128}$/.test(d.uid)) refus("Étudiant·e invalide.");
-  if (typeof d.exercice !== "string" || !/^r\d{2}_[a-z0-9_]{1,76}$/.test(d.exercice)) refus("Exercice invalide.");
+  if (typeof d.exercice !== "string" || !NOM_EXERCICE.test(d.exercice)) refus("Exercice invalide.");
   if (typeof d.commitSha !== "string" || !/^[0-9a-f]{7,64}$/.test(d.commitSha)) refus("Version du code inconnue.");
   const commun = { uid: d.uid, exercice: d.exercice, commitSha: d.commitSha };
   if ((d.statut === undefined) === (d.notion === undefined)) refus("Un seul changement à la fois : le statut ou une notion.");
@@ -327,36 +334,52 @@ async function lireSolution(exercice) {
   return code.trim() ? code.slice(0, MAX_CODE) : null;
 }
 
+/** Groupe de l'étudiant·e, s'il est dans la liste de l'enseignant·e. Sinon : refus. */
+async function groupeDeLEtudiant(db, prof, uid) {
+  const identifiant = (await db.doc(`progression/${uid}`).get()).data()?.identifiant;
+  const autorisation = typeof identifiant === "string" ? (await db.doc(`autorisations/${identifiant}`).get()).data() : null;
+  if (autorisation?.role !== "etudiant" || !prof.groupes.includes(autorisation.groupe)) {
+    throw new HttpsError("permission-denied", "Tu ne peux modifier que les exercices des étudiant·es de tes groupes.");
+  }
+  return autorisation.groupe;
+}
+
+/** Données de l'exercice s'il peut être modifié : consentement à l'IAG, déjà corrigé, même version du code. Sinon : refus. */
+function exerciceModifiable(consentement, doc, commitSha) {
+  if (consentement.data()?.retroactionIag !== true) {
+    throw new HttpsError("failed-precondition", "Cet·te étudiant·e n'a pas accepté la rétroaction par IA : son exercice ne peut pas être modifié.");
+  }
+  const d = doc.data();
+  if (typeof d?.commitSha !== "string") throw new HttpsError("not-found", "Cet exercice n'a pas encore été remis et corrigé.");
+  if (d.commitSha !== commitSha) {
+    throw new HttpsError("aborted", "L'étudiant·e a remis une nouvelle version entre-temps : ferme cette fenêtre et regarde sa nouvelle version.");
+  }
+  return d;
+}
+
+/** Même transaction, même date que l'exercice : le suivi des enseignants (delta) voit le changement. */
+function signalerSuivi(t, db, FieldValue, groupe, uid) {
+  t.set(
+    db.doc(`suiviGroupes/${groupe}`),
+    { etudiants: { [uid]: { majLe: FieldValue.serverTimestamp() } }, majLe: FieldValue.serverTimestamp() },
+    { merge: true },
+  );
+}
+
 const modifierEvaluation = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN_REGLES] }, async (request) => {
   const prof = await enseignant(request);
   const m = verifierModification(request.data);
   const { db, FieldValue } = charger();
 
-  const identifiant = (await db.doc(`progression/${m.uid}`).get()).data()?.identifiant;
-  const autorisation = typeof identifiant === "string" ? (await db.doc(`autorisations/${identifiant}`).get()).data() : null;
-  if (autorisation?.role !== "etudiant" || !prof.groupes.includes(autorisation.groupe)) {
-    throw new HttpsError("permission-denied", "Tu ne peux modifier que les exercices des étudiant·es de tes groupes.");
-  }
+  const groupe = await groupeDeLEtudiant(db, prof, m.uid);
   const ref = db.doc(`progression/${m.uid}/exercices/${m.exercice}`);
   const refConsentement = db.doc(`consentements/${m.uid}`);
 
-  // Refuse ce qui ne peut pas être modifié; appelé avant la lecture de la solution, puis de nouveau dans la transaction.
-  const verifier = (consentement, doc) => {
-    if (consentement.data()?.retroactionIag !== true) {
-      throw new HttpsError("failed-precondition", "Cet·te étudiant·e n'a pas accepté la rétroaction par IA : son exercice ne peut pas être modifié.");
-    }
-    const d = doc.data();
-    if (typeof d?.commitSha !== "string") throw new HttpsError("not-found", "Cet exercice n'a pas encore été remis et corrigé.");
-    if (d.commitSha !== m.commitSha) {
-      throw new HttpsError("aborted", "L'étudiant·e a remis une nouvelle version entre-temps : ferme cette fenêtre et regarde sa nouvelle version.");
-    }
-    return d;
-  };
-
+  // Vérifié avant la lecture de la solution, puis de nouveau dans la transaction.
   // GitHub est lu hors de la transaction. S'il ne répond pas, le statut est quand même modifié, sans solution possible.
   let solution = null;
   if (m.statut !== undefined) {
-    const d = verifier(await refConsentement.get(), await ref.get());
+    const d = exerciceModifiable(await refConsentement.get(), await ref.get(), m.commitSha);
     if (montreSolution(m.statut ?? d.statut) && typeof d.solutionPossible !== "string") {
       try {
         solution = await lireSolution(m.exercice);
@@ -368,7 +391,7 @@ const modifierEvaluation = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN_REGLES] }
 
   const solutionManquante = await db.runTransaction(async (t) => {
     const [consentement, doc] = await t.getAll(refConsentement, ref);
-    const d = verifier(consentement, doc);
+    const d = exerciceModifiable(consentement, doc, m.commitSha);
     // Une décision prise sur une ancienne version du code ne se mélange pas à celle-ci.
     const ancienne = d.correctionEnseignant?.commitSha === d.commitSha ? d.correctionEnseignant : {};
     const statut = m.statut === undefined ? (ancienne.statut ?? null) : m.statut;
@@ -398,16 +421,75 @@ const modifierEvaluation = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN_REGLES] }
       par: prof.identifiant,
       le: FieldValue.serverTimestamp(),
     });
-    // Même transaction, même date : le suivi des enseignants (delta) voit le changement.
-    t.set(
-      db.doc(`suiviGroupes/${autorisation.groupe}`),
-      { etudiants: { [m.uid]: { majLe: FieldValue.serverTimestamp() } }, majLe: FieldValue.serverTimestamp() },
-      { merge: true },
-    );
+    signalerSuivi(t, db, FieldValue, groupe, m.uid);
     return m.statut !== undefined && visible && typeof d.solutionPossible !== "string" && !solution;
   });
   logger.info("Évaluation modifiée", { par: prof.identifiant, ...m });
   return { solutionManquante };
+});
+
+// ── Valider la remarque préparée par l'IAG (écran 13) ────────────────────────
+
+const MAX_REMARQUE = 2000; // garder synchronisé avec normaliser.ts et le site (Validation/validation.ts)
+const ACTIONS_REMARQUE = ["publier", "brouillon", "ne-pas-publier"];
+/** « aucune » : pas de remarque de l'IAG pour cette version, donc rien à valider. */
+const ETATS_REMARQUE = ["en-attente", "validee", "non-publiee"];
+
+function verifierRemarque(d) {
+  const refus = (m) => {
+    throw new HttpsError("invalid-argument", m);
+  };
+  if (typeof d?.uid !== "string" || !/^[A-Za-z0-9]{1,128}$/.test(d.uid)) refus("Étudiant·e invalide.");
+  if (typeof d.exercice !== "string" || !NOM_EXERCICE.test(d.exercice)) refus("Exercice invalide.");
+  if (typeof d.commitSha !== "string" || !/^[0-9a-f]{7,64}$/.test(d.commitSha)) refus("Version du code inconnue.");
+  if (!ACTIONS_REMARQUE.includes(d.action)) refus("Action invalide.");
+  if (!ETATS_REMARQUE.includes(d.etatVu)) refus("État de la remarque inconnu.");
+  const commun = { uid: d.uid, exercice: d.exercice, commitSha: d.commitSha, action: d.action, etatVu: d.etatVu };
+  if (d.action === "ne-pas-publier") return commun;
+  const remarque = typeof d.remarque === "string" ? d.remarque.trim() : "";
+  if (!remarque) refus("La remarque est vide. Pour ne rien montrer à l'étudiant·e, choisis « Ne pas publier ».");
+  if (remarque.length > MAX_REMARQUE) refus(`La remarque dépasse ${MAX_REMARQUE} caractères.`);
+  return { ...commun, remarque };
+}
+
+const traiterRemarque = onCall(OPTIONS, async (request) => {
+  const prof = await enseignant(request);
+  const r = verifierRemarque(request.data);
+  const { db, FieldValue } = charger();
+  const groupe = await groupeDeLEtudiant(db, prof, r.uid);
+  const ref = db.doc(`progression/${r.uid}/exercices/${r.exercice}`);
+  const refBrouillon = db.doc(`progression/${r.uid}/brouillons/${r.exercice}`);
+
+  await db.runTransaction(async (t) => {
+    const [consentement, doc, brouillon] = await t.getAll(db.doc(`consentements/${r.uid}`), ref, refBrouillon);
+    const d = exerciceModifiable(consentement, doc, r.commitSha);
+    if (brouillon.data()?.commitSha !== d.commitSha || !ETATS_REMARQUE.includes(d.remarqueEtat)) {
+      throw new HttpsError("not-found", "Il n'y a pas de remarque à valider pour cette version de l'exercice.");
+    }
+    // Un·e collègue du même groupe (ou un autre onglet) l'a traitée entre-temps : on ne l'écrase pas sans le dire.
+    if (d.remarqueEtat !== r.etatVu) {
+      throw new HttpsError("aborted", "Cette remarque vient d'être traitée ailleurs : son état a changé. Vérifie-la de nouveau.");
+    }
+    // Le texte de l'IAG (remarque) reste intact : on peut toujours y revenir.
+    if (r.remarque) t.update(refBrouillon, { remarqueEnseignant: r.remarque, modifieLe: FieldValue.serverTimestamp() });
+    t.create(db.collection(`progression/${r.uid}/revisions`).doc(), {
+      exercice: r.exercice,
+      commitSha: d.commitSha,
+      action: r.action,
+      ...(r.remarque ? { valeur: r.remarque } : {}),
+      par: prof.identifiant,
+      le: FieldValue.serverTimestamp(),
+    });
+    if (r.action === "brouillon") return; // rien ne change pour l'étudiant·e
+    t.update(ref, {
+      remarqueEtat: r.action === "publier" ? "validee" : "non-publiee",
+      remarque: r.action === "publier" ? r.remarque : FieldValue.delete(),
+      majLe: FieldValue.serverTimestamp(),
+    });
+    signalerSuivi(t, db, FieldValue, groupe, r.uid);
+  });
+  logger.info("Remarque traitée", { par: prof.identifiant, uid: r.uid, exercice: r.exercice, action: r.action });
+  return { ok: true };
 });
 
 // ── Supprimer un étudiant (écran 10) ─────────────────────────────────────────
@@ -575,4 +657,4 @@ const supprimerGroupe = onCall({ ...OPTIONS, timeoutSeconds: 300 }, async (reque
   return { etudiants: etudiants.size, enseignants: enseignants.size };
 });
 
-module.exports = { reglesCorrection, relancerCorrection, modifierEvaluation, verifierModification, supprimerEtudiant, creerCompteTest, supprimerGroupe, pseudonymes, nomsDepots, cheminParDefaut, verifierDemande };
+module.exports = { reglesCorrection, relancerCorrection, modifierEvaluation, traiterRemarque, verifierModification, supprimerEtudiant, creerCompteTest, supprimerGroupe, pseudonymes, nomsDepots, cheminParDefaut, verifierDemande };

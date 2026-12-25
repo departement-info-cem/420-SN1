@@ -16,6 +16,9 @@ export default function LienSuiviExercices(): JSX.Element {
         <Link className="button button--secondary button--sm" to="/mon-espace/carte-notions">
           Carte des notions
         </Link>
+        <Link className="button button--secondary button--sm" to="/mon-espace/remarques-a-valider">
+          Rétroactions à valider
+        </Link>
         <Link className="button button--secondary button--sm" to="/mon-espace/gestion-etudiants">
           Gestion des étudiants
         </Link>

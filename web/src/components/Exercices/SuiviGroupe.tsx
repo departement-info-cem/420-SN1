@@ -358,6 +358,8 @@ function FenetreCellule({
   relancer: () => void;
 }): JSX.Element {
   const boite = useRef<HTMLDivElement>(null);
+  const history = useHistory();
+  const { withBaseUrl } = useBaseUrlUtils();
   useEffect(() => {
     boite.current?.focus();
     const touche = (e: KeyboardEvent) => e.key === "Escape" && fermer();
@@ -416,6 +418,15 @@ function FenetreCellule({
       )}
       {cellule.statut === "remis" && !doc?.codeEtudiant && (
         <p className={styles.note}>Sans consentement à la rétroaction par IAG : remis, sans vérification ni code conservé.</p>
+      )}
+      {cellule.enAttente && etudiant.uid && (
+        <button
+          type="button"
+          className={clsx("button button--sm button--primary", styles.boutonFenetre)}
+          onClick={() => history.push(withBaseUrl("/mon-espace/remarques-a-valider"), { uid: etudiant.uid, exercice: exo.id })}
+        >
+          Valider la rétroaction
+        </button>
       )}
       {modifier && (
         <button type="button" className={clsx("button button--sm button--secondary", styles.boutonFenetre)} onClick={modifier}>

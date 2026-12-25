@@ -9,6 +9,7 @@ import styles from "./Enseignant.module.css";
 const ONGLETS = [
   { cle: "suivi", libelle: "Suivi des exercices", vers: "/mon-espace/suivi-exercices" },
   { cle: "notions", libelle: "Carte des notions", vers: "/mon-espace/carte-notions" },
+  { cle: "validation", libelle: "Rétroactions à valider", vers: "/mon-espace/remarques-a-valider" },
   { cle: "etudiants", libelle: "Gestion des étudiants", vers: "/mon-espace/gestion-etudiants" },
   { cle: "regles", libelle: "Règles de correction", vers: "/mon-espace/regles-correction" },
   { cle: "evaluations", libelle: "Évaluations", vers: "/mon-espace/evaluations" },

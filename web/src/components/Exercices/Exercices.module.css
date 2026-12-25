@@ -79,7 +79,8 @@
 .notionRevoir { border-color: var(--ex-revoir); border-style: dashed; }
 .notionAVenir, .notionNonDemontree { color: var(--ex-neutre); }
 .note { margin: 0.5rem 0 0; font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); }
-.remarque { margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--ifm-color-primary); background: var(--ifm-color-emphasis-100); border-radius: 0 6px 6px 0; }
+/* pre-line : les sauts de ligne écrits par l'enseignant·e sont gardés. */
+.remarque { white-space: pre-line; margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--ifm-color-primary); background: var(--ifm-color-emphasis-100); border-radius: 0 6px 6px 0; }
 .lien { background: none; border: 0; padding: 0; font: inherit; color: var(--ifm-link-color); cursor: pointer; text-decoration: underline; }
 
 /* ── Dialogue de comparaison (écran 3) ── */

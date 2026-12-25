@@ -1,0 +1,39 @@
+/* Remarques à valider (écran 13); couleurs et base communes dans ../Exercices/Exercices.module.css. */
+.filtres { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.filtres select { max-width: 100%; }
+.annonce { min-height: 1.3em; margin: 0.4rem 0; }
+.colonnes { display: grid; grid-template-columns: minmax(0, 290px) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.liste ul { margin: 0; padding: 0; list-style: none; }
+.liste li { margin: 0; border-bottom: 1px solid var(--ex-bord); }
+.pastilles { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.liste .pastilles { margin-bottom: 0.6rem; }
+.pastille { gap: 0.3rem; font-family: inherit; line-height: 1.5; cursor: pointer; }
+.pastille[aria-pressed="false"] { background: transparent; }
+.item { display: flex; align-items: flex-start; gap: 0.6rem; width: 100%; padding: 0.55rem 0.6rem; border: 0; border-left: 3px solid transparent; background: none; color: inherit; font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; }
+.item:hover { background: var(--ifm-color-emphasis-100); }
+.itemChoisi { border-left-color: var(--ifm-color-primary); background: var(--ifm-color-emphasis-200); }
+.item:focus-visible, .pastille:focus-visible, .texte:focus-visible, .releve summary:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 1px; }
+.itemTexte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.itemTexte > span:not([class]) { display: block; font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
+.itemDate { flex: none; font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
+.detail { min-width: 0; padding: 1rem 1.15rem; border: 1px solid var(--ex-bord); border-radius: 10px; scroll-margin-top: calc(var(--ifm-navbar-height) + 0.5rem); }
+.entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.6rem 1.25rem; }
+.entete > :first-child { flex: 1 1 300px; min-width: 0; }
+.entete h2 { margin: 0; font-size: 1.2rem; }
+.entete p { margin-top: 0.2rem; }
+.statut { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.statutNom { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; font-weight: 700; }
+.releve { margin: 0 0 1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--ex-bord); border-radius: 8px; font-size: 0.8125rem; }
+.releve summary { font-weight: 700; cursor: pointer; }
+.releve ul { margin: 0.6rem 0 0; padding-left: 1.1rem; }
+.releve .notions { display: grid; gap: 0.4rem; padding: 0; list-style: none; }
+.notions li { display: flex; gap: 0.45rem; margin: 0; }
+.justification { display: block; color: var(--ifm-color-emphasis-800); }
+.remarqueEntete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+.remarqueEntete h3 { margin: 0; font-size: 1rem; }
+.texte { display: block; width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--ifm-color-emphasis-500); border-radius: 8px; background: var(--ifm-background-surface-color, var(--ex-fond)); color: inherit; font: inherit; font-size: 0.9375rem; line-height: 1.5; resize: vertical; }
+.sousTexte { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; margin-top: 0.4rem; font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
+@media (max-width: 900px) {
+  .colonnes { grid-template-columns: minmax(0, 1fr); }
+  .liste ul { max-height: 45vh; overflow-y: auto; }
+}

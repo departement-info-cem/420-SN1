@@ -14,11 +14,14 @@
   relance la garde, une nouvelle version remise l'efface. Impossible sans consentement. Trace : `progression/{uid}/revisions`.
 - Carte des notions (écran 23, `/mon-espace/carte-notions`) : `../Notions` (calculs dans `carte.ts`), correspondance des noms dans
   `src/data/notions`. Questionnaires lus à la demande, traces à l'ouverture d'une case.
+- Remarques à valider (écran 13, `/mon-espace/remarques-a-valider`) : `../Validation`, fonction `traiterRemarque`. Seul le texte publié est
+  copié dans le document de l'exercice; les explications et justifications de l'IA restent réservées aux enseignant·es. Une relance remet
+  une nouvelle remarque à valider.
 - Consentement : `consentements/{uid}` (`retroactionIag: boolean`), géré par l'étudiant. Sans consentement, seuls les statuts s'affichent.
 - Journal : `consultation-comparaison` (`{ rencontre, exercice }`) à chaque ouverture de la comparaison.
 
 ## Tests
 
 - `npm run test:exercices` (dans `web/`) : calculs, lecture des documents, catalogue, plugin remark (Node 22, sans dépendance).
-- `npm run test:fonctions` (dans `firestore-tests/`) : `modifierEvaluation` contre l'émulateur Firestore.
+- `npm run test:fonctions` (dans `firestore-tests/`) : `modifierEvaluation` et `traiterRemarque` contre l'émulateur Firestore.
 - `npm test` (dans `firestore-tests/`) : règles Firestore, y compris exercices, consentements et journal (émulateur; Java 21 requis).

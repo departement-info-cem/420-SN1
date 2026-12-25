@@ -40,7 +40,7 @@ rules_version = '2';
 //     exercice « remis »), statutLe?: timestamp, remis: true (toute remise traitée),
 //     execution?: { etat: « ok » | « saisie » | « erreur » | « delai », ligne?: int } (avec consentement seulement),
 //     notions: [{ id, etat: « acquise » | « a-revoir » | « non-demontree », justification? }],
-//     remarqueEtat: « aucune » | « en-attente » | « validee »,
+//     remarqueEtat: « aucune » | « en-attente » | « validee » | « non-publiee » (écartée par l'enseignant·e),
 //     remarque?: string (seulement une fois validée par l'enseignant : jamais de texte non validé dans ce document),
 //     codeEtudiant?: string, solutionPossible?: string,
 //     retroactionLe: timestamp (dernière correction automatisée), commitSha: string, commitLe: timestamp,
@@ -57,11 +57,12 @@ rules_version = '2';
 //   solutionnaire (departement-info-cem/420-SN1-prof) pour « parfait » et « a-ameliorer » seulement, retirée sinon.
 //   progression/{uid}/brouillons/{id} : rétroaction de l'IAG EN ATTENTE DE VALIDATION (même id que l'exercice).
 //   ÉCRIT PAR LE SERVEUR SEULEMENT. { commitSha, remarque, lignes: [{ ligne, type, explication }],
-//     notions: [{ id, etat, justification }], creeLe: timestamp }
+//     notions: [{ id, etat, justification }], creeLe: timestamp,
+//     remarqueEnseignant?: string, modifieLe?: timestamp (version de l'enseignant·e, functions/enseignants.js, traiterRemarque) }
 //   Lu (lecture seule) par les enseignants dont la liste « groupes » contient le groupe de l'étudiant;
 //   JAMAIS par l'étudiant (texte non validé). L'étudiant peut le supprimer (loi 25).
-//   progression/{uid}/revisions/{auto} : trace des décisions des enseignants (modifierEvaluation).
-//   ÉCRIT PAR LE SERVEUR SEULEMENT, lu par aucun client. { exercice, commitSha, notion?, valeur, par: identifiant de l'enseignant·e, le }
+//   progression/{uid}/revisions/{auto} : trace des décisions des enseignants (modifierEvaluation, traiterRemarque).
+//   ÉCRIT PAR LE SERVEUR SEULEMENT, lu par aucun client. { exercice, commitSha, notion?, action?, valeur?, par: identifiant de l'enseignant·e, le }
 // suiviGroupes/{groupe} : index du suivi des exercices (écrans enseignant 8 et 9, web/src/components/Exercices)
 //   { etudiants: { [uid]: { majLe: timestamp, depotChiffre?: string } }, majLe: timestamp }
 //   depotChiffre : nom du dépôt chiffré par le serveur (fonction nomsDepots pour le relire).

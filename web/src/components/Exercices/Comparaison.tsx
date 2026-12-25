@@ -55,7 +55,7 @@ export function IconeNotion({ etat }: { etat: LectureNotion["etat"] }): JSX.Elem
  * Code Python numéroté et coloré (thème Prism du site, comme les blocs de code du cours); les lignes signalées
  * (erreur, amélioration) sont surlignées et annoncées aux lecteurs d'écran.
  */
-function CodeNumerote({ code, lignes = [], titre }: { code: string; lignes?: LigneSignalee[]; titre: string }): JSX.Element {
+export function CodeNumerote({ code, lignes = [], titre }: { code: string; lignes?: LigneSignalee[]; titre: string }): JSX.Element {
   const theme = usePrismTheme();
   const numerotees = lignesNumerotees(code, lignes);
   // Même découpage que lignesNumerotees (fins de ligne normalisées, lignes vides finales retirées) : tokens[i] ↔ numerotees[i].

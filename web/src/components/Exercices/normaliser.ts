@@ -8,7 +8,7 @@ import type { EtatExecution, EtatNotion, ExerciceDoc, LigneSignalee, RemarqueEta
 const STATUTS_VALIDES = ["parfait", "a-ameliorer", "erreur"] as const;
 const ETATS_EXECUTION: EtatExecution[] = ["ok", "saisie", "erreur", "delai"];
 const ETATS_VALIDES: EtatNotion[] = ["acquise", "a-revoir", "non-demontree"];
-const REMARQUES_VALIDES: RemarqueEtat[] = ["aucune", "en-attente", "validee"];
+const REMARQUES_VALIDES: RemarqueEtat[] = ["aucune", "en-attente", "validee", "non-publiee"];
 
 /** Texte affiché dans la page : borné, pour qu'un document démesuré ne ralentisse pas l'affichage. */
 const MAX_TEXTE = 20000;
