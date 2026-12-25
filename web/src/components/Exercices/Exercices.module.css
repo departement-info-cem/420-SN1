@@ -16,6 +16,8 @@
   --ex-correction: #1f5f9e;
   --ex-correction-fond: #dcebfa;
   --ex-bord: var(--ifm-color-emphasis-300);
+  /* Fond opaque : --ifm-background-color est transparent en mode clair (trait des pictogrammes, colonne fixe). */
+  --ex-fond: #fff;
 }
 [data-theme="dark"] .carte {
   --ex-parfait: #6fd18f;
@@ -32,6 +34,7 @@
   --ex-remis-fond: #2d3644;
   --ex-correction: #8cc4ff;
   --ex-correction-fond: #16324f;
+  --ex-fond: var(--ifm-background-color);
 }
 /* ── Barre de progression globale (écran 1) et par rencontre (écran 2) ── */
 .barre {
@@ -182,7 +185,7 @@
 .soustitreTableau { font-size: 0.8125rem; font-weight: 400; color: var(--ifm-color-emphasis-700); }
 
 /* Tableaux (écrans 8 et 9) : lignes séparées par un filet, sans grille */
-.tableauSuivi { overflow-x: auto; margin: 0 0 0.75rem; }
+.tableauSuivi { position: relative; overflow-x: auto; margin: 0 0 0.75rem; }
 .tableauSuivi table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; display: table; border: 0; }
 .tableauSuivi tr { background: transparent !important; border: 0; }
 .tableauSuivi th, .tableauSuivi td { padding: 0.5rem 0.55rem; border: 0; border-bottom: 1px solid var(--ex-bord); text-align: left; vertical-align: middle; }
@@ -266,3 +269,31 @@
 .bascule input:checked + .basculeRail { background: var(--ifm-color-primary); }
 .bascule input:checked + .basculeRail::after { transform: translateX(0.9rem); }
 .bascule input:focus-visible + .basculeRail { outline: 2px solid var(--ifm-color-primary); outline-offset: 2px; }
+
+/* ── Modifier le statut et les notions (écran 26) : panneau à droite du suivi ── */
+.badgeRevise { display: inline-flex; align-items: center; padding: 0 0.5rem; border: 1px solid var(--ex-correction); border-radius: 999px; font-size: 0.75rem; font-weight: 700; line-height: 1.5; color: var(--ex-correction); white-space: nowrap; }
+.fondPanneau { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 450; display: flex; justify-content: flex-end; }
+.panneauEvaluation { display: flex; flex-direction: column; gap: 0.9rem; width: min(560px, 100vw); height: 100%; overflow-y: auto; padding: 1.1rem 1.4rem 0; box-sizing: border-box; background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: var(--ifm-font-color-base); border-left: 1px solid var(--ex-bord); box-shadow: -8px 0 28px rgba(0, 0, 0, 0.35); }
+.panneauEvaluation h2 { margin: 0; font-size: 1.25rem; line-height: 1.3; outline: none; }
+.titreEvaluation { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; font-size: 0.875rem; font-weight: 700; }
+.choixEvaluation { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+.optionEvaluation { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 2.25rem; padding: 0.2rem 0.3rem; border: 1px solid var(--ex-bord); border-radius: 6px; background: none; color: var(--ifm-color-emphasis-800); font: inherit; font-size: 0.8125rem; line-height: 1.2; cursor: pointer; }
+.optionEvaluation:hover { background: var(--ifm-color-emphasis-100); }
+.optionEvaluation:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 2px; }
+.optionEvaluation[aria-disabled="true"] { cursor: progress; }
+.optionEvaluation[aria-pressed="true"] { font-weight: 700; color: var(--ifm-font-color-base); cursor: default; }
+.option-parfait, .option-acquise { border-color: var(--ex-parfait); background: var(--ex-parfait-fond) !important; box-shadow: inset 0 0 0 1px var(--ex-parfait); }
+.option-a-ameliorer, .option-a-revoir { border-color: var(--ex-ameliorer); background: var(--ex-ameliorer-fond) !important; box-shadow: inset 0 0 0 1px var(--ex-ameliorer); }
+.option-erreur { border-color: var(--ex-erreur); background: var(--ex-erreur-fond) !important; box-shadow: inset 0 0 0 1px var(--ex-erreur); }
+.option-non-demontree { border-color: var(--ex-neutre); background: var(--ex-neutre-fond) !important; box-shadow: inset 0 0 0 1px var(--ex-neutre); }
+.valeurAuto { margin: 0.35rem 0 0; font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
+.alerteEvaluation { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--ex-ameliorer); border-radius: 6px; background: var(--ex-ameliorer-fond); font-size: 0.8125rem; line-height: 1.45; }
+.listeEvaluation { margin: 0; padding: 0; list-style: none; }
+.listeEvaluation li { padding: 0.6rem 0; border-top: 1px solid var(--ex-bord); }
+.listeEvaluation .titreEvaluation { font-weight: 600; }
+.justificationIag { margin: 0.35rem 0 0; font-size: 0.8125rem; line-height: 1.4; color: var(--ifm-color-emphasis-800); }
+.justificationIag span { color: var(--ifm-color-emphasis-700); }
+/* Toujours visible en bas, même si les notions défilent. */
+.piedPanneau { position: sticky; bottom: 0; margin-top: auto; padding: 0.6rem 0 1rem; border-top: 1px solid var(--ex-bord); background: inherit; }
+.piedPanneau .note { margin: 0 0 0.6rem; }
+.actionsPanneau { display: flex; gap: 0.6rem; flex-wrap: wrap; }

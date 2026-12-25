@@ -42,6 +42,15 @@ export function iagEtudiant(e: Pick<EtudiantSuivi, "iag">): boolean {
   return e.iag === undefined || e.iag === true;
 }
 
+/**
+ * Le statut et les notions de cet exercice peuvent-ils être modifiés (écran 26)? Seulement s'il a été corrigé, avec le
+ * consentement à la rétroaction IAG. Consentement non lu (undefined) : le code conservé en est le signe (il ne l'est pas
+ * sans consentement). La fonction modifierEvaluation refait la vérification.
+ */
+export function peutModifierEvaluation(e: Pick<EtudiantSuivi, "iag">, doc: ExerciceDoc | undefined): boolean {
+  return !!doc?.commitSha && (e.iag === true || (e.iag === undefined && !!doc.codeEtudiant));
+}
+
 /** Compte de test (faux étudiant) : son adresse est un alias test-… (functions/enseignants.js, creerCompteTest). */
 export function estCompteTest(e: Pick<EtudiantSuivi, "identifiant">): boolean {
   return e.identifiant.startsWith("test-");

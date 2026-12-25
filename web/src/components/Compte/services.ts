@@ -44,7 +44,7 @@ import { getFunctions, httpsCallable } from "firebase/functions";
 import { normaliserExercice } from "../Exercices/normaliser";
 import { noterIdentite } from "../Identites/magasin";
 import { chiffrerIdentite, estIdentiteChiffree, partagerIdentite, type Destinataire, type Identite, type IdentiteChiffree } from "../Identites/chiffrement";
-import type { Consentement, ExerciceDoc } from "../Exercices/types";
+import type { Consentement, EtatNotion, ExerciceDoc, StatutIag } from "../Exercices/types";
 import {
   firebaseConfig,
   type Autorisation,
@@ -331,6 +331,12 @@ export function ecouterProgression(
     },
     erreur,
   );
+}
+
+/** Lit une fois la sauvegarde d'un·e étudiant·e (enseignant·es du groupe, voir firestore.rules); null si rien d'enregistré. */
+export async function lireProgression(uid: string, type: TypeProgression, id: string): Promise<string | null> {
+  const donnees = (await getDoc(doc(db, "progression", uid, type, id))).data()?.donnees;
+  return typeof donnees === "string" ? donnees : null;
 }
 
 // La fiche progression/{uid} (courriel de la session) est écrite une fois par appareil : les règles s'en
@@ -911,7 +917,8 @@ export function messageFonction(erreur: unknown): string {
   const e = erreur as { code?: string; message?: string };
   // « internal » : erreur non prévue (ou fonction pas encore déployée); son message (« INTERNAL ») n'aide personne.
   if (e?.code === "functions/internal") return "Le serveur ne répond pas. Réessaie dans quelques instants.";
-  return e?.message || "Une erreur inattendue est survenue.";
+  // Le SDK ajoute le code HTTP à la fin (« … [409] ») : inutile à lire.
+  return e?.message?.replace(/ \[\d{3}\]$/, "") || "Une erreur inattendue est survenue.";
 }
 
 export interface ModificationRegles {
@@ -966,6 +973,35 @@ export interface DemandeRelance {
 export async function relancerCorrection(demande: DemandeRelance): Promise<{ corrections: number; etudiants: number }> {
   const appel = httpsCallable<DemandeRelance, { corrections: number; etudiants: number }>(fonctions, "relancerCorrection");
   return (await appel(demande)).data;
+}
+
+/** Un seul changement à la fois : le statut, ou une notion. null : revenir à la valeur automatique (écran 26). */
+export type ChangementEvaluation = { statut: StatutIag | null } | { notion: { id: string; etat: EtatNotion | null } };
+
+/**
+ * Modifie le statut ou une notion d'un exercice (fonction modifierEvaluation, functions/enseignants.js). `commitSha` :
+ * version regardée; refusé si l'étudiant·e en a remis une autre entre-temps.
+ */
+export async function modifierEvaluation(
+  cible: { uid: string; exercice: string; commitSha: string },
+  changement: ChangementEvaluation,
+): Promise<{ solutionManquante: boolean }> {
+  const appel = httpsCallable<typeof cible & ChangementEvaluation, { solutionManquante: boolean }>(fonctions, "modifierEvaluation");
+  return (await appel({ ...cible, ...changement })).data;
+}
+
+/**
+ * Justifications des notions rédigées par l'IAG pour cette version du code (brouillon en attente de validation) : aide
+ * l'enseignant·e à juger. L'étudiant·e ne peut pas les lire (firestore.rules). Vide s'il n'y en a pas.
+ */
+export async function lireJustifications(uid: string, exercice: string, commitSha: string): Promise<Map<string, string>> {
+  const d = (await getDoc(doc(db, "progression", uid, "brouillons", exercice))).data();
+  const justifications = new Map<string, string>();
+  if (d?.commitSha !== commitSha || !Array.isArray(d?.notions)) return justifications;
+  for (const n of d.notions as Record<string, unknown>[]) {
+    if (typeof n?.id === "string" && typeof n.justification === "string") justifications.set(n.id, n.justification.slice(0, 600));
+  }
+  return justifications;
 }
 
 // ── Consentement à la rétroaction IAG (consentements/{uid}) ────────────────────────

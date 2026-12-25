@@ -7,7 +7,9 @@ import test from "node:test";
 import {
   compter,
   compterParRencontre,
+  contradiction,
   dateLisible,
+  estRevise,
   iagAutoriseDe,
   lectureNotions,
   libelleExecution,
@@ -37,6 +39,7 @@ import {
   lignesGroupe,
   matriceRencontre,
   nomCourtExercice,
+  peutModifierEvaluation,
   pourcentsParExercice,
   totalGroupe,
   totalRencontre,
@@ -614,4 +617,70 @@ test("suivi : tris, recherche, noms courts, pourcentages par exercice", () => {
   assert.equal(c.total, 12);
   assert.equal(c.erreur, 2);
   assert.equal(c.parfait, 1);
+});
+
+// ── Statut et notions modifiés par un·e enseignant·e (écran 26) ──
+
+const BRUT = {
+  rencontre: 5,
+  remis: true,
+  commitSha: "aaaaaaa",
+  statut: "erreur",
+  statutLe: 1000,
+  notions: [{ id: "while", etat: "a-revoir", justification: "…" }, { id: "initialisation", etat: "acquise" }],
+  remarqueEtat: "validee",
+  solutionPossible: "print(1)",
+  codeEtudiant: "print(2)",
+};
+const modifie = (correction) => normaliserExercice({ ...BRUT, correctionEnseignant: { commitSha: "aaaaaaa", le: 5000, notions: {}, ...correction } });
+
+test("modification : la valeur de l'enseignant·e l'emporte, celle de l'IAG est gardée", () => {
+  const d = modifie({ statut: "parfait", notions: { while: "acquise" } });
+  assert.equal(d.statut, "parfait");
+  assert.equal(d.statutAuto, "erreur");
+  assert.equal(d.statutRevise, true);
+  assert.equal(d.statutLe, 5000);
+  assert.equal(d.solutionPossible, "print(1)"); // la solution suit le statut de l'enseignant·e
+  assert.deepEqual(d.notions[0], { id: "while", etat: "acquise", revisee: true, auto: "a-revoir" }); // sans l'ancienne justification
+  assert.deepEqual(d.notions[1], { id: "initialisation", etat: "acquise" });
+  assert.ok(estRevise(d));
+  assert.equal(compter(catalogue, new Map([["r05_cible", d]])).parfait, 1);
+});
+
+test("modification : ignorée pour une autre version du code, ou si elle est invalide", () => {
+  for (const c of [{ commitSha: "bbbbbbb", statut: "parfait" }, { statut: "excellent", notions: { while: "bof" } }]) {
+    const d = modifie(c);
+    assert.equal(d.statut, "erreur");
+    assert.equal(d.solutionPossible, undefined);
+    assert.equal(estRevise(d), false);
+  }
+});
+
+test("modification : jamais montrée sans consentement", () => {
+  assert.equal(statutDe(modifie({ statut: "parfait" }), false), "remis");
+});
+
+test("modification : une notion sans verdict de l'IAG peut être ajoutée, les autres restent « à venir »", () => {
+  const d = normaliserExercice({ ...BRUT, notions: [], correctionEnseignant: { commitSha: "aaaaaaa", notions: { while: "acquise" } } });
+  assert.deepEqual(lectureNotions(catalogue[1], d).map((x) => x.etat), ["acquise", "a-venir", "a-venir"]);
+});
+
+test("contradiction entre le statut et les notions", () => {
+  const n = (...etats) => etats.map((etat, i) => ({ id: `n${i}`, label: `N${i}`, etat }));
+  assert.match(contradiction("parfait", n("acquise", "a-revoir")), /la notion « N1 » est « À revoir »/);
+  assert.match(contradiction("parfait", n("a-revoir", "a-revoir")), /les notions « N0 », « N1 » sont/);
+  assert.match(contradiction("a-ameliorer", n("acquise", "non-demontree")), /aucune notion/);
+  assert.equal(contradiction("parfait", n("acquise", "non-demontree")), null);
+  assert.equal(contradiction("erreur", n("a-revoir")), null);
+  assert.equal(contradiction("erreur", n("a-venir")), null);
+});
+
+test("peutModifierEvaluation : exercice corrigé et consentement seulement", () => {
+  const d = normaliserExercice(BRUT);
+  assert.equal(peutModifierEvaluation({ iag: true }, d), true);
+  assert.equal(peutModifierEvaluation({ iag: undefined }, d), true);
+  assert.equal(peutModifierEvaluation({ iag: false }, d), false);
+  assert.equal(peutModifierEvaluation({ iag: null }, d), false);
+  assert.equal(peutModifierEvaluation({ iag: undefined }, { ...d, codeEtudiant: undefined }), false);
+  assert.equal(peutModifierEvaluation({ iag: true }, undefined), false);
 });

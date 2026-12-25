@@ -33,6 +33,9 @@ export interface VerdictNotion {
   id: string;
   etat: EtatNotion;
   justification?: string;
+  /** Verdict modifié par un·e enseignant·e : `etat` est le sien, `auto` celui de l'IAG (absent s'il n'y en avait pas). */
+  revisee?: boolean;
+  auto?: EtatNotion;
 }
 
 /**
@@ -49,8 +52,13 @@ export interface ExerciceDoc {
   rencontre: number;
   /** Déjà corrigé au moins une fois (commitSha connu) : peut être relancé (écrans 15 et 16). */
   corrige: boolean;
-  /** Absent sans consentement (exercice « remis ») ou tant que Qwen n'a pas répondu. */
+  /** Version du code corrigée : une modification par un·e enseignant·e ne vaut que pour elle. */
+  commitSha?: string;
+  /** Absent sans consentement (exercice « remis ») ou tant que Qwen n'a pas répondu. Celui de l'enseignant·e s'il a été modifié. */
   statut?: StatutIag;
+  /** Le statut a été modifié par un·e enseignant·e (écran 26) : `statutAuto` garde celui de l'IAG. */
+  statutRevise?: boolean;
+  statutAuto?: StatutIag;
   /** Date du dernier changement de statut (ms), 0 si inconnue. */
   statutLe: number;
   /** Date de la dernière correction automatisée, c.-à-d. de la remise traitée (ms), 0 si inconnue. */
@@ -94,6 +102,8 @@ export interface LectureNotion {
   label: string;
   etat: EtatAffiche;
   justification?: string;
+  /** Verdict modifié par un·e enseignant·e. */
+  revisee?: boolean;
 }
 
 export interface Consentement {

@@ -230,6 +230,13 @@ class Documents(unittest.TestCase):
         self.assertNotIn("explication", json.dumps(champs))
         self.assertEqual(ev.champs_brouillon("abc", iag)["remarque"], "Utilise la variable.")
 
+    def test_correction_de_l_enseignant_gardee_seulement_pour_la_meme_version_et_avec_consentement(self):
+        ancien = {"correctionEnseignant": {"commitSha": "abc", "statut": "parfait", "notions": {}}}
+        self.assertEqual(ev.correction_a_garder(ancien, {"commitSha": "abc", "codeEtudiant": BON})["statut"], "parfait")
+        self.assertIsNone(ev.correction_a_garder(ancien, {"commitSha": "def", "codeEtudiant": BON}))
+        self.assertIsNone(ev.correction_a_garder(ancien, {"commitSha": "abc", "codeEtudiant": None}))
+        self.assertIsNone(ev.correction_a_garder({}, {"commitSha": "abc", "codeEtudiant": BON}))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,6 +7,7 @@ import Comparaison from "./Comparaison";
 import {
   compter,
   dateLisible,
+  estRevise,
   exercicesDeRencontre,
   iagAutoriseDe,
   LIBELLES,
@@ -119,6 +120,7 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
               <span aria-hidden="true">⏳</span> Nouvelle version en correction
             </span>
           )}
+          {iagAutorise && estRevise(doc) && <span className={styles.badgeRevise}>Révisé par ton enseignant·e</span>}
           <span className={styles.espace} />
           {comparable && (
             <button type="button" className={styles.lien} onClick={() => setComparaison(true)}>

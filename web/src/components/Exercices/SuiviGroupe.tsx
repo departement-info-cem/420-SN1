@@ -8,9 +8,10 @@ import { useCompte } from "../Compte/CompteContext";
 import styles from "./Exercices.module.css";
 import { BarreProgression } from "./BarreProgression";
 import Comparaison from "./Comparaison";
+import PanneauEvaluation from "./PanneauEvaluation";
 import FenetreRelance, { type ChoixRelance } from "./FenetreRelance";
 import OngletsEnseignant from "../Enseignant/OngletsEnseignant";
-import { dateLisible, LIBELLES, libelleExecution, lectureNotions, pourcentParfaits, rencontresDe, exercicesDeRencontre } from "./calculs";
+import { dateLisible, estRevise, LIBELLES, libelleExecution, lectureNotions, pourcentParfaits, rencontresDe, exercicesDeRencontre } from "./calculs";
 import {
   comptesEtudiants,
   correspond,
@@ -18,6 +19,7 @@ import {
   estCompteTest,
   iagEtudiant,
   libelleEtudiant,
+  peutModifierEvaluation,
   lignesGroupe,
   matriceRencontre,
   nomCourtExercice,
@@ -34,11 +36,11 @@ import { CHIFFRE } from "../Identites/numeros";
 import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
 
 /** Valeur du paramètre « groupe » pour la carte « Tous mes groupes ». */
-const TOUS = "tous";
+export const TOUS = "tous";
 
 /** Préférence de ce poste : comptes de test exclus des pourcentages du suivi (par défaut : oui). */
 const CLE_EXCLURE_TESTS = "sn1-suivi-exclure-tests";
-function useExclureTests(): [boolean, (v: boolean) => void] {
+export function useExclureTests(): [boolean, (v: boolean) => void] {
   const [valeur, setValeur] = useState(() => {
     try {
       return window.localStorage.getItem(CLE_EXCLURE_TESTS) !== "non";
@@ -58,7 +60,7 @@ function useExclureTests(): [boolean, (v: boolean) => void] {
 }
 
 /** Badge jaune « Test » d'un compte de test (faux étudiant). */
-function BadgeTest({ e }: { e: EtudiantSuivi }): JSX.Element | null {
+export function BadgeTest({ e }: { e: EtudiantSuivi }): JSX.Element | null {
   return estCompteTest(e) ? <span className={styles.badgeTest}>Test</span> : null;
 }
 
@@ -84,7 +86,7 @@ export function IconeStatut({ statut, taille = 16 }: { statut: Statut; taille?: 
       return (
         <svg {...commun}>
           <circle cx="8" cy="8" r="7" fill="var(--ex-parfait)" />
-          <path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="var(--ifm-background-color)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="var(--ex-fond)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     case "a-ameliorer":
@@ -98,7 +100,7 @@ export function IconeStatut({ statut, taille = 16 }: { statut: Statut; taille?: 
       return (
         <svg {...commun}>
           <circle cx="8" cy="8" r="7" fill="var(--ex-erreur)" />
-          <path d="M5.4 5.4l5.2 5.2M10.6 5.4l-5.2 5.2" stroke="var(--ifm-background-color)" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M5.4 5.4l5.2 5.2M10.6 5.4l-5.2 5.2" stroke="var(--ex-fond)" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
       );
     case "en-correction":
@@ -112,7 +114,7 @@ export function IconeStatut({ statut, taille = 16 }: { statut: Statut; taille?: 
       return (
         <svg {...commun}>
           <circle cx="8" cy="8" r="7" fill="var(--ex-remis)" />
-          <path d="M8 11.5V5M5.3 7.6L8 4.9l2.7 2.7" fill="none" stroke="var(--ifm-background-color)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M8 11.5V5M5.3 7.6L8 4.9l2.7 2.7" fill="none" stroke="var(--ex-fond)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
     default:
@@ -342,6 +344,7 @@ function FenetreCellule({
   ancre,
   fermer,
   ouvrirCode,
+  modifier,
   relancer,
 }: {
   etudiant: EtudiantSuivi;
@@ -350,6 +353,8 @@ function FenetreCellule({
   ancre: DOMRect;
   fermer: () => void;
   ouvrirCode: () => void;
+  /** Absent : exercice non corrigé, ou étudiant·e sans consentement à la rétroaction IAG. */
+  modifier?: () => void;
   relancer: () => void;
 }): JSX.Element {
   const boite = useRef<HTMLDivElement>(null);
@@ -391,6 +396,7 @@ function FenetreCellule({
           <IconeStatut statut={cellule.statut} taille={12} />
           {LIBELLES[cellule.statut]}
         </span>
+        {iagEtudiant(etudiant) && estRevise(doc) && <span className={styles.badgeRevise}>Révisé</span>}
         {cellule.nouvelleVersion && (
           <span className={styles.chipAValider}>
             <IconeNouvelleVersion /> Nouvelle version en correction
@@ -410,6 +416,11 @@ function FenetreCellule({
       )}
       {cellule.statut === "remis" && !doc?.codeEtudiant && (
         <p className={styles.note}>Sans consentement à la rétroaction par IAG : remis, sans vérification ni code conservé.</p>
+      )}
+      {modifier && (
+        <button type="button" className={clsx("button button--sm button--secondary", styles.boutonFenetre)} onClick={modifier}>
+          Modifier le statut et les notions
+        </button>
       )}
       {doc?.codeEtudiant && (
         <button type="button" className={clsx("button button--sm button--secondary", styles.boutonFenetre)} onClick={ouvrirCode}>
@@ -445,6 +456,8 @@ function DetailRencontre({
   );
   const [ouverte, setOuverte] = useState<{ ligne: number; colonne: number; ancre: DOMRect } | null>(null);
   const [comparaison, setComparaison] = useState<{ etudiant: EtudiantSuivi; exo: ExerciceCatalogue; doc: ExerciceDoc } | null>(null);
+  // Écran 26 : par identifiants, pour que le panneau suive les données en temps réel.
+  const [modifie, setModifie] = useState<{ identifiant: string; exercice: string } | null>(null);
   const presents = useMemo(() => new Set(lignes.flatMap((l) => l.cellules.map((c) => c.statut))), [lignes]);
   const aValider = lignes.some((l) => l.cellules.some((c) => c.enAttente));
   const nouvelles = lignes.some((l) => l.cellules.some((c) => c.nouvelleVersion));
@@ -453,6 +466,9 @@ function DetailRencontre({
   if (exercices.length === 0) return <p className={styles.note}>Aucun exercice de programmation dans cette rencontre.</p>;
 
   const cellule = ouverte ? lignes[ouverte.ligne]?.cellules[ouverte.colonne] : undefined;
+  const etudiantModifie = modifie ? lignes.find((l) => l.etudiant.identifiant === modifie.identifiant)?.etudiant : undefined;
+  const exoModifie = modifie ? exercices.find((e) => e.id === modifie.exercice) : undefined;
+  const docModifie = exoModifie && etudiantModifie?.exercices.get(exoModifie.id);
   return (
     <>
       <div className={styles.outilsSuivi}>
@@ -549,11 +565,37 @@ function DetailRencontre({
             if (cellule.doc) setComparaison({ etudiant: lignes[ouverte.ligne].etudiant, exo: exercices[ouverte.colonne], doc: cellule.doc });
             setOuverte(null);
           }}
+          modifier={
+            lignes[ouverte.ligne].etudiant.uid && peutModifierEvaluation(lignes[ouverte.ligne].etudiant, cellule.doc)
+              ? () => {
+                  setModifie({ identifiant: lignes[ouverte.ligne].etudiant.identifiant, exercice: exercices[ouverte.colonne].id });
+                  setOuverte(null);
+                }
+              : undefined
+          }
           relancer={() => {
             const e = lignes[ouverte.ligne].etudiant;
             setOuverte(null);
             if (e.uid && e.groupe) ouvrirRelance({ groupe: e.groupe, uid: e.uid, rencontre, exercice: exercices[ouverte.colonne].id });
           }}
+        />
+      )}
+      {etudiantModifie?.uid && exoModifie && docModifie && (
+        <PanneauEvaluation
+          key={`${etudiantModifie.uid}/${exoModifie.id}`}
+          uid={etudiantModifie.uid}
+          etudiant={etudiantModifie}
+          exo={exoModifie}
+          doc={docModifie}
+          fermer={() => setModifie(null)}
+          ouvrirCode={
+            docModifie.codeEtudiant
+              ? () => {
+                  setModifie(null);
+                  setComparaison({ etudiant: etudiantModifie, exo: exoModifie, doc: docModifie });
+                }
+              : undefined
+          }
         />
       )}
       {comparaison && (

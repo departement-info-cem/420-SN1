@@ -48,6 +48,8 @@ rules_version = '2';
 //     recuSha?, recuLe?, recuCommitLe? : marque « reçu » écrite par le relais GitHub dès le push (étudiant consentant) :
 //       affichée « En correction » jusqu'à ce que le correcteur la retire (functions/relais-github.js),
 //     iagEnAttente: bool (consentement donné, Qwen injoignable : statut et rétroaction à venir, « en correction »),
+//     correctionEnseignant?: { commitSha, le: timestamp, statut?, notions: { [id]: etat } } : décision d'un·e enseignant·e
+//       (functions/enseignants.js, modifierEvaluation); remplace la valeur automatique tant que commitSha est le même,
 //     lignes: [{ ligne: int, type: « erreur » | « amelioration », source: « execution » | « iag » }] (sans texte) }
 //   Écrit par serveur-correction/correcteur.py. Sans consentement : remis, sans vérification (ni exécution ni code);
 //   l'exécution, le statut, les notions et les lignes
@@ -58,6 +60,8 @@ rules_version = '2';
 //     notions: [{ id, etat, justification }], creeLe: timestamp }
 //   Lu (lecture seule) par les enseignants dont la liste « groupes » contient le groupe de l'étudiant;
 //   JAMAIS par l'étudiant (texte non validé). L'étudiant peut le supprimer (loi 25).
+//   progression/{uid}/revisions/{auto} : trace des décisions des enseignants (modifierEvaluation).
+//   ÉCRIT PAR LE SERVEUR SEULEMENT, lu par aucun client. { exercice, commitSha, notion?, valeur, par: identifiant de l'enseignant·e, le }
 // suiviGroupes/{groupe} : index du suivi des exercices (écrans enseignant 8 et 9, web/src/components/Exercices)
 //   { etudiants: { [uid]: { majLe: timestamp, depotChiffre?: string } }, majLe: timestamp }
 //   depotChiffre : nom du dépôt chiffré par le serveur (fonction nomsDepots pour le relire).

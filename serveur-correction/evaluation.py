@@ -463,6 +463,17 @@ def champs_exercice(rencontre: int, execution: ResultatExecution | None, code: s
     }
 
 
+def correction_a_garder(ancien: dict, champs: dict) -> dict | None:
+    """
+    Décision d'un·e enseignant·e (correctionEnseignant, écrite par functions/enseignants.js) encore valable pour ce
+    résultat : même version du code (relance de la correction) et consentement toujours donné (code conservé). Sinon None.
+    """
+    c = ancien.get("correctionEnseignant")
+    if not isinstance(c, dict) or c.get("commitSha") != champs["commitSha"] or champs.get("codeEtudiant") is None:
+        return None
+    return c
+
+
 def champs_brouillon(sha: str, iag: dict) -> dict:
     """progression/{uid}/brouillons/{id} : texte de Qwen en attente de validation par l'enseignant."""
     return {"commitSha": sha, "remarque": iag["remarque"], "lignes": iag["lignes"], "notions": iag["notions"]}

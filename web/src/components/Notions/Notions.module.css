@@ -1,0 +1,54 @@
+/* Carte des notions (écran 23) et ses panneaux; couleurs et base communes dans ../Exercices/Exercices.module.css. */
+.filtres, .enteteCarte { display: flex; align-items: center; gap: 0.75rem 1.5rem; flex-wrap: wrap; }
+.filtres { margin: 0 0 1.25rem; }
+.enteteCarte { justify-content: space-between; }
+.enteteCarte h2 { margin: 0; }
+.groupeFiltre { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; font-size: 0.8125rem; }
+.groupeFiltre > span:first-child { font-weight: 700; margin-right: 0.25rem; }
+.rangeePastilles { margin: 0 0 0.75rem; }
+.rangeePastilles > span:first-child { min-width: 4.75rem; }
+.pastille { font-family: inherit; line-height: 1.5; cursor: pointer; }
+.pastille[aria-pressed="false"] { background: transparent; }
+.pastille:focus-visible, .boutonNotion:focus-visible, .tableau:focus-visible, .calcul summary:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 2px; }
+.consigne { margin: 0.35rem 0 0.75rem; font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); }
+
+/* La colonne des noms reste visible pendant le défilement horizontal. */
+.tableau th:first-child { position: sticky; left: 0; z-index: 1; min-width: 10.5rem; background: var(--ex-fond); }
+.tableau thead th:not(:first-child) { min-width: 5.1rem; max-width: 7.5rem; padding-left: 0.2rem; padding-right: 0.2rem; white-space: normal; text-align: center; vertical-align: bottom; }
+.tableau thead tr, .tableau thead th { background: var(--ex-fond) !important; }
+.boutonNotion { width: 100%; padding: 0.2rem; background: none; border: 0; border-radius: 4px; font: inherit; font-size: 0.75rem; line-height: 1.25; color: var(--ifm-link-color); cursor: pointer; overflow-wrap: break-word; }
+.boutonNotion:hover { text-decoration: underline; }
+
+.calcul { margin: 1.25rem 0 0; padding: 0.7rem 1rem; border: 1px solid var(--ex-bord); border-radius: 8px; font-size: 0.875rem; }
+.calcul summary { font-weight: 700; cursor: pointer; }
+.calcul h3 { margin: 1rem 0 0.4rem; font-size: 0.9375rem; }
+.calcul ul { margin: 0.9rem 0 0; padding-left: 1.2rem; }
+.defile { overflow-x: auto; }
+.calcul table { display: table; width: 100%; margin: 0; border-collapse: collapse; }
+.calcul tr { background: transparent; border: 0; }
+.calcul th, .calcul td { padding: 0.45rem 0.6rem; border: 0; border-bottom: 1px solid var(--ex-bord); text-align: left; vertical-align: top; }
+
+.panneau { width: min(600px, 100vw); }
+.panneau h2 { margin-top: 0.15rem; }
+.statut { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.7rem 0.9rem; border: 1px solid var(--ex-bord); border-radius: 8px; font-size: 0.875rem; }
+.statut strong { font-size: 1rem; }
+.statut-maitrisee { background: var(--ex-parfait-fond); }
+.statut-fragile { background: var(--ex-ameliorer-fond); }
+.statut-a-retravailler { background: var(--ex-erreur-fond); }
+.statut-pas-vue { background: var(--ex-neutre-fond); }
+.titreSection { margin: 0 0 0.5rem; font-size: 0.9375rem; }
+.titreSection span { margin-left: 0.35rem; font-size: 0.8125rem; font-weight: 400; color: var(--ifm-color-emphasis-700); }
+.liste { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5rem; font-size: 0.875rem; }
+.liste > li { padding: 0.6rem 0.8rem; border: 1px solid var(--ex-bord); border-radius: 8px; margin: 0; }
+.listeTraces > li { border-style: dashed; }
+.ligneTitre { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
+.sousLigne { display: block; font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
+.verdict { display: inline-flex; align-items: center; gap: 0.35rem; flex: none; font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
+.detail { margin-top: 0.4rem; font-size: 0.8125rem; }
+.justification { color: var(--ifm-color-emphasis-800); }
+.liens { display: flex; align-items: center; gap: 1rem; margin-top: 0.5rem; font-size: 0.8125rem; }
+.resume { margin: 0; font-size: 0.9375rem; }
+.jauge { height: 8px; margin-top: 0.45rem; border-radius: 4px; overflow: hidden; background: var(--ifm-color-emphasis-200); }
+.jauge span { display: block; height: 100%; border-radius: 4px; background: var(--ex-revoir); }
+.quiAccompagner { margin-bottom: 0.75rem; font-size: 0.875rem; }
+.quiAccompagner ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }

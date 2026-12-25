@@ -4,7 +4,8 @@
   "description": "Tests des règles de sécurité Firestore (../firestore.rules) dans l'émulateur Firebase",
   "type": "module",
   "scripts": {
-    "test": "node lancer.mjs"
+    "test": "node lancer.mjs",
+    "test:fonctions": "node lancer.mjs fonctions.test.cjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",

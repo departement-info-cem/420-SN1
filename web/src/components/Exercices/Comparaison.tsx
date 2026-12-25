@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { Highlight } from "prism-react-renderer";
 import { usePrismTheme } from "@docusaurus/theme-common";
 import styles from "./Exercices.module.css";
-import { dateLisible, LIBELLES, libelleExecution, lignesNumerotees, remarqueVisible, statutDe } from "./calculs";
+import { dateLisible, estRevise, LIBELLES, libelleExecution, lignesNumerotees, remarqueVisible, statutDe } from "./calculs";
 import { useExercices } from "./ExercicesContext";
 import type { ExerciceCatalogue, ExerciceDoc, LectureNotion, LigneSignalee, Statut } from "./types";
 
@@ -26,13 +26,13 @@ const CLASSE_STATUT: Record<Statut, string> = {
 const LIBELLE_LIGNE: Record<LigneSignalee["type"], string> = { erreur: "erreur", amelioration: "amélioration possible" };
 
 /** Pictogramme d'état d'une notion (maquette de l'écran 3), décoratif : l'état est aussi écrit en toutes lettres. */
-function IconeNotion({ etat }: { etat: LectureNotion["etat"] }): JSX.Element {
+export function IconeNotion({ etat }: { etat: LectureNotion["etat"] }): JSX.Element {
   const commun = { width: 14, height: 14, viewBox: "0 0 16 16", "aria-hidden": true, className: styles.iconeNotion } as const;
   if (etat === "acquise") {
     return (
       <svg {...commun}>
         <circle cx="8" cy="8" r="7" fill="var(--ex-parfait)" />
-        <path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="var(--ifm-background-color)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="var(--ex-fond)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }
@@ -148,7 +148,10 @@ export default function Comparaison({
             </h2>
             <div className={styles.meta}>
               <span className={clsx(styles.badge, CLASSE_STATUT[statut])}>{LIBELLES[statut]}</span>
-              {doc.statut && <span>Statut établi par IAG</span>}
+              {doc.statut && !doc.statutRevise && <span>Statut établi par IAG</span>}
+              {iag && estRevise(doc) && (
+                <span className={styles.badgeRevise}>{enseignant ? "Révisé par un·e enseignant·e" : "Révisé par ton enseignant·e"}</span>
+              )}
               {dateStatut && <span>Dernier changement de statut : {dateStatut}</span>}
               {execution && <span>Exécution : {execution}</span>}
             </div>
@@ -180,7 +183,7 @@ export default function Comparaison({
                       ? "La rétroaction IAG est en préparation : elle s'affichera ici une fois validée par ton enseignant"
                       : "La rétroaction n'a pas encore été validée par ton enseignant"}
                 </p>
-                {!enseignant && doc.statut === "a-ameliorer" && (
+                {!enseignant && doc.statut === "a-ameliorer" && !doc.statutRevise && (
                   <p className={styles.remarque}>
                     Le statut « À améliorer » est établi automatiquement : il y a une faible chance qu'il s'agisse d'un faux
                     positif, c'est-à-dire que ton code soit en fait correct. Compare avec la solution possible, puis discute-en
@@ -196,7 +199,7 @@ export default function Comparaison({
           <section aria-labelledby="titre-notions">
             <div className={styles.enteteSection}>
               <h3 id="titre-notions">Notions de l'exercice</h3>
-              <span className={styles.soustitre}>Verdicts déterminés par IAG</span>
+              <span className={styles.soustitre}>{notions.some((n) => n.revisee) ? "Verdicts déterminés par IAG, sauf ceux marqués « révisée »" : "Verdicts déterminés par IAG"}</span>
             </div>
             <ul className={styles.grilleNotions}>
               {notions.map((n) => (
@@ -206,7 +209,10 @@ export default function Comparaison({
                       <IconeNotion etat={n.etat} />
                       {n.label}
                     </span>
-                    <span className={styles.notionEtat}>{LIBELLE_NOTION[n.etat]}</span>
+                    <span className={styles.notionEtat}>
+                      {LIBELLE_NOTION[n.etat]}
+                      {n.revisee && " (révisée)"}
+                    </span>
                   </div>
                   {n.justification && <div className={styles.notionJustification}>{n.justification}</div>}
                 </li>

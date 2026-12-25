@@ -116,13 +116,36 @@ export function pourcentParfaits(comptes: Comptes): number {
  */
 export function lectureNotions(exo: ExerciceCatalogue, doc: ExerciceDoc | undefined): LectureNotion[] {
   const verdicts = new Map((doc?.notions ?? []).map((v) => [v.id, v]));
+  // Un verdict ajouté par l'enseignant·e ne veut pas dire que l'analyse des autres notions est faite.
+  const analysee = (doc?.notions ?? []).some((v) => !v.revisee || v.auto);
   return exo.notions.map((n) => {
-    if (!doc || verdicts.size === 0) return { id: n.id, label: n.label, etat: "a-venir" };
     const v = verdicts.get(n.id);
-    return v
-      ? { id: n.id, label: n.label, etat: v.etat, justification: v.justification }
-      : { id: n.id, label: n.label, etat: "non-demontree" };
+    if (v) return { id: n.id, label: n.label, etat: v.etat, justification: v.justification, ...(v.revisee ? { revisee: true } : {}) };
+    return { id: n.id, label: n.label, etat: analysee ? "non-demontree" : "a-venir" };
   });
+}
+
+/** Le statut ou au moins une notion a été modifié par un·e enseignant·e (mention « Révisé par ton enseignant·e »). */
+export function estRevise(doc: ExerciceDoc | undefined): boolean {
+  return !!doc && (!!doc.statutRevise || doc.notions.some((n) => n.revisee));
+}
+
+/**
+ * Écran 26 : le statut et les verdicts se contredisent-ils? Simple avertissement, rien n'est bloqué ni changé tout seul.
+ * null : rien à signaler (y compris si aucune notion n'a encore de verdict).
+ */
+export function contradiction(statut: Statut, notions: readonly LectureNotion[]): string | null {
+  const aRevoir = notions.filter((n) => n.etat === "a-revoir");
+  if (statut === "parfait" && aRevoir.length > 0) {
+    const noms = aRevoir.map((n) => `« ${n.label} »`).join(", ");
+    return aRevoir.length > 1
+      ? `le statut est « Parfait », mais les notions ${noms} sont « À revoir ».`
+      : `le statut est « Parfait », mais la notion ${noms} est « À revoir ».`;
+  }
+  if ((statut === "a-ameliorer" || statut === "erreur") && aRevoir.length === 0 && notions.some((n) => n.etat === "acquise")) {
+    return `aucune notion n'est « À revoir », mais le statut est « ${LIBELLES[statut]} ».`;
+  }
+  return null;
 }
 
 /** La remarque n'est affichée qu'une fois validée par l'enseignant. */

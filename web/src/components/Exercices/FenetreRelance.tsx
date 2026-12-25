@@ -222,7 +222,7 @@ export default function FenetreRelance({
               <strong>{resume}</strong>
               <br />
               Les statuts sont mis à jour. Les nouvelles rétroactions de l'IAG attendront la validation d'un·e enseignant·e. Sans consentement à la
-              rétroaction par IAG, un exercice reste « Remis ».
+              rétroaction par IAG, un exercice reste « Remis ». Les statuts et les notions modifiés par un·e enseignant·e ne changent pas.
             </>
           )}
         </div>

@@ -9,10 +9,16 @@
   (identifiant = nom du fichier de l'exercice sans extension, notions = note « Notions visées »).
 - État : `progression/{uid}/exercices/{id}`, **écrit par le serveur seulement** (voir l'en-tête de `firestore.rules`).
   `remarque` et `justification` n'y sont qu'une fois validées par un enseignant (`remarqueEtat: "validee"`); `normaliser.ts` l'impose aussi à la lecture.
+- Modification par un·e enseignant·e (écran 26, `PanneauEvaluation.tsx`) : fonction `modifierEvaluation` (`functions/enseignants.js`), champ
+  `correctionEnseignant` du même document. `normaliser.ts` l'applique par-dessus la valeur de l'IAG, qui est gardée. Liée à `commitSha` : une
+  relance la garde, une nouvelle version remise l'efface. Impossible sans consentement. Trace : `progression/{uid}/revisions`.
+- Carte des notions (écran 23, `/mon-espace/carte-notions`) : `../Notions` (calculs dans `carte.ts`), correspondance des noms dans
+  `src/data/notions`. Questionnaires lus à la demande, traces à l'ouverture d'une case.
 - Consentement : `consentements/{uid}` (`retroactionIag: boolean`), géré par l'étudiant. Sans consentement, seuls les statuts s'affichent.
 - Journal : `consultation-comparaison` (`{ rencontre, exercice }`) à chaque ouverture de la comparaison.
 
 ## Tests
 
 - `npm run test:exercices` (dans `web/`) : calculs, lecture des documents, catalogue, plugin remark (Node 22, sans dépendance).
+- `npm run test:fonctions` (dans `firestore-tests/`) : `modifierEvaluation` contre l'émulateur Firestore.
 - `npm test` (dans `firestore-tests/`) : règles Firestore, y compris exercices, consentements et journal (émulateur; Java 21 requis).

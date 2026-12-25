@@ -425,6 +425,16 @@ def ecrire_resultat(db: firestore.Client, uid: str, identifiant: str, exercice_i
         if "recuSha" in ancien and not marque_plus_recente(ancien, champs["commitSha"], commit_le):
             for cle in ("recuSha", "recuLe", "recuCommitLe"):
                 donnees[cle] = firestore.DELETE_FIELD
+        # Décision d'un·e enseignant·e : une relance de la même version la garde, et la solution possible suit SON statut;
+        # une nouvelle version (ou un consentement retiré) l'efface.
+        if "correctionEnseignant" in ancien:
+            decision = ev.correction_a_garder(ancien, champs)
+            if decision is None:
+                donnees["correctionEnseignant"] = firestore.DELETE_FIELD
+            elif decision.get("statut") == "erreur":
+                donnees["solutionPossible"] = firestore.DELETE_FIELD
+            elif decision.get("statut") and donnees.get("solutionPossible") is firestore.DELETE_FIELD:
+                del donnees["solutionPossible"]  # l'IAG dit « erreur », l'enseignant·e non : la solution déjà copiée reste
         transaction.set(ref, donnees, merge=True)  # merge : garde solutionPossible
 
         if brouillon:

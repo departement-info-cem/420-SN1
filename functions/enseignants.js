@@ -14,9 +14,14 @@
  *   commit), et une marque « reçu » (recuSha = "relance:<sha>") affiche « En correction » tout de suite.
  *   simuler: true donne seulement le nombre de corrections qui seraient relancées.
  *
+ * modifierEvaluation (écrans 9 et 26) : statut ou verdict d'une notion corrigé par l'enseignant·e. La valeur automatique
+ *   n'est jamais écrasée : la décision va dans le champ correctionEnseignant du document de l'exercice, liée à la version
+ *   du code (commitSha). Une relance de la même version la garde; une nouvelle version remise ne l'applique plus.
+ *   Refusé sans consentement à la rétroaction IAG. Chaque changement est noté dans progression/{uid}/revisions.
+ *
  * supprimerEtudiant (écran 10) : suppression DÉFINITIVE de TOUTES les données Firebase d'un·e étudiant·e d'un des groupes
  *   de l'enseignant·e (seul son dépôt GitHub reste) : avancement (progression/{uid} et ses sous-collections : exercices,
- *   brouillons, questionnaires, traces, tentatives), consentement et son historique, profil, aide-mémoire, journal,
+ *   brouillons, revisions, questionnaires, traces, tentatives), consentement et son historique, profil, aide-mémoire, journal,
  *   rétroactions sur les pages du cours, évaluations en classe (soumissions, participation, machines), comptesGithub,
  *   comptesTest (alias de test), entrées du suivi (suiviGroupes) et du cache des dépôts, compte Firebase Auth, puis
  *   l'autorisation. Firestore.rules ne permet pas cette suppression à un
@@ -279,6 +284,132 @@ const relancerCorrection = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] },
   return { corrections, etudiants: plan.length };
 });
 
+// ── Modifier le statut ou une notion d'un exercice (écrans 9 et 26) ──────────
+
+const STATUTS = ["parfait", "a-ameliorer", "erreur"]; // garder synchronisé avec normaliser.ts
+const ETATS_NOTION = ["acquise", "a-revoir", "non-demontree"];
+const MAX_NOTIONS = 30;
+const MAX_CODE = 20_000; // garder synchronisé avec evaluation.py (MAX_CODE)
+const DOSSIER_SOLUTIONS = "exercices/code_solution/";
+
+/** La solution possible n'est montrée que pour ces statuts (même règle que correcteur.py, champ_solution). */
+const montreSolution = (statut) => statut === "parfait" || statut === "a-ameliorer";
+
+/** Un changement à la fois : { statut } ou { notion: { id, etat } }; null : revenir à la valeur automatique. */
+function verifierModification(d) {
+  const refus = (m) => {
+    throw new HttpsError("invalid-argument", m);
+  };
+  if (typeof d?.uid !== "string" || !/^[A-Za-z0-9]{1,128}$/.test(d.uid)) refus("Étudiant·e invalide.");
+  if (typeof d.exercice !== "string" || !/^r\d{2}_[a-z0-9_]{1,76}$/.test(d.exercice)) refus("Exercice invalide.");
+  if (typeof d.commitSha !== "string" || !/^[0-9a-f]{7,64}$/.test(d.commitSha)) refus("Version du code inconnue.");
+  const commun = { uid: d.uid, exercice: d.exercice, commitSha: d.commitSha };
+  if ((d.statut === undefined) === (d.notion === undefined)) refus("Un seul changement à la fois : le statut ou une notion.");
+  if (d.statut !== undefined) {
+    if (d.statut !== null && !STATUTS.includes(d.statut)) refus("Statut invalide.");
+    return { ...commun, statut: d.statut };
+  }
+  const { id, etat } = d.notion ?? {};
+  if (typeof id !== "string" || !/^[a-z0-9-]{1,80}$/.test(id)) refus("Notion invalide.");
+  if (etat !== null && !ETATS_NOTION.includes(etat)) refus("Verdict invalide.");
+  return { ...commun, notion: { id, etat } };
+}
+
+/** Solution d'un exercice dans le dépôt privé des enseignants, trouvée par le nom du fichier; null si absente. */
+async function lireSolution(exercice) {
+  const arbre = await github("git/trees/HEAD?recursive=1");
+  const element = (arbre?.tree ?? []).find(
+    (e) => e.type === "blob" && e.path.startsWith(DOSSIER_SOLUTIONS) && e.path.toLowerCase().endsWith(`/${exercice}.py`),
+  );
+  if (!element) return null;
+  const contenu = await github(`contents/${element.path.split("/").map(encodeURIComponent).join("/")}`);
+  const code = contenu ? decoder(contenu) : "";
+  return code.trim() ? code.slice(0, MAX_CODE) : null;
+}
+
+const modifierEvaluation = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN_REGLES] }, async (request) => {
+  const prof = await enseignant(request);
+  const m = verifierModification(request.data);
+  const { db, FieldValue } = charger();
+
+  const identifiant = (await db.doc(`progression/${m.uid}`).get()).data()?.identifiant;
+  const autorisation = typeof identifiant === "string" ? (await db.doc(`autorisations/${identifiant}`).get()).data() : null;
+  if (autorisation?.role !== "etudiant" || !prof.groupes.includes(autorisation.groupe)) {
+    throw new HttpsError("permission-denied", "Tu ne peux modifier que les exercices des étudiant·es de tes groupes.");
+  }
+  const ref = db.doc(`progression/${m.uid}/exercices/${m.exercice}`);
+  const refConsentement = db.doc(`consentements/${m.uid}`);
+
+  // Refuse ce qui ne peut pas être modifié; appelé avant la lecture de la solution, puis de nouveau dans la transaction.
+  const verifier = (consentement, doc) => {
+    if (consentement.data()?.retroactionIag !== true) {
+      throw new HttpsError("failed-precondition", "Cet·te étudiant·e n'a pas accepté la rétroaction par IA : son exercice ne peut pas être modifié.");
+    }
+    const d = doc.data();
+    if (typeof d?.commitSha !== "string") throw new HttpsError("not-found", "Cet exercice n'a pas encore été remis et corrigé.");
+    if (d.commitSha !== m.commitSha) {
+      throw new HttpsError("aborted", "L'étudiant·e a remis une nouvelle version entre-temps : ferme cette fenêtre et regarde sa nouvelle version.");
+    }
+    return d;
+  };
+
+  // GitHub est lu hors de la transaction. S'il ne répond pas, le statut est quand même modifié, sans solution possible.
+  let solution = null;
+  if (m.statut !== undefined) {
+    const d = verifier(await refConsentement.get(), await ref.get());
+    if (montreSolution(m.statut ?? d.statut) && typeof d.solutionPossible !== "string") {
+      try {
+        solution = await lireSolution(m.exercice);
+      } catch (e) {
+        logger.warn("Solution possible non lue", { exercice: m.exercice, erreur: String(e?.message ?? e) });
+      }
+    }
+  }
+
+  const solutionManquante = await db.runTransaction(async (t) => {
+    const [consentement, doc] = await t.getAll(refConsentement, ref);
+    const d = verifier(consentement, doc);
+    // Une décision prise sur une ancienne version du code ne se mélange pas à celle-ci.
+    const ancienne = d.correctionEnseignant?.commitSha === d.commitSha ? d.correctionEnseignant : {};
+    const statut = m.statut === undefined ? (ancienne.statut ?? null) : m.statut;
+    const notions = { ...ancienne.notions };
+    if (m.notion?.etat === null) delete notions[m.notion.id];
+    else if (m.notion) notions[m.notion.id] = m.notion.etat;
+    if (Object.keys(notions).length > MAX_NOTIONS) throw new HttpsError("invalid-argument", "Trop de notions modifiées.");
+    const reste = statut !== null || Object.keys(notions).length > 0;
+
+    const visible = montreSolution(statut ?? d.statut);
+    const champs = {
+      correctionEnseignant: reste
+        ? { commitSha: d.commitSha, le: FieldValue.serverTimestamp(), ...(statut === null ? {} : { statut }), notions }
+        : FieldValue.delete(),
+      majLe: FieldValue.serverTimestamp(),
+    };
+    if (m.statut !== undefined) {
+      if (!visible) champs.solutionPossible = FieldValue.delete();
+      else if (typeof d.solutionPossible !== "string" && solution) champs.solutionPossible = solution;
+    }
+    t.update(ref, champs);
+    // Trace des décisions (qui, quand, sur quelle version) : lue par personne depuis le site, effacée avec l'étudiant·e.
+    t.create(db.collection(`progression/${m.uid}/revisions`).doc(), {
+      exercice: m.exercice,
+      commitSha: d.commitSha,
+      ...(m.notion ? { notion: m.notion.id, valeur: m.notion.etat } : { valeur: m.statut }),
+      par: prof.identifiant,
+      le: FieldValue.serverTimestamp(),
+    });
+    // Même transaction, même date : le suivi des enseignants (delta) voit le changement.
+    t.set(
+      db.doc(`suiviGroupes/${autorisation.groupe}`),
+      { etudiants: { [m.uid]: { majLe: FieldValue.serverTimestamp() } }, majLe: FieldValue.serverTimestamp() },
+      { merge: true },
+    );
+    return m.statut !== undefined && visible && typeof d.solutionPossible !== "string" && !solution;
+  });
+  logger.info("Évaluation modifiée", { par: prof.identifiant, ...m });
+  return { solutionManquante };
+});
+
 // ── Supprimer un étudiant (écran 10) ─────────────────────────────────────────
 
 /**
@@ -444,4 +575,4 @@ const supprimerGroupe = onCall({ ...OPTIONS, timeoutSeconds: 300 }, async (reque
   return { etudiants: etudiants.size, enseignants: enseignants.size };
 });
 
-module.exports = { reglesCorrection, relancerCorrection, supprimerEtudiant, creerCompteTest, supprimerGroupe, pseudonymes, nomsDepots, cheminParDefaut, verifierDemande };
+module.exports = { reglesCorrection, relancerCorrection, modifierEvaluation, verifierModification, supprimerEtudiant, creerCompteTest, supprimerGroupe, pseudonymes, nomsDepots, cheminParDefaut, verifierDemande };
