@@ -147,8 +147,9 @@
 .invite p { margin: 0 0 0.6rem; }
 
 /* ── Suivi enseignant (écrans 8 et 9, maquettes « Suivi des exercices ») ── */
-.pageSuivi { max-width: 1280px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
-.enteteSuivi { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin: 0.75rem 0 1rem; }
+.pageSuivi { max-width: 1280px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+.enteteSuivi { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.enteteSuivi > :first-child { flex: 1 1 320px; min-width: 0; }
 .enteteSuivi h1 { margin: 0; font-size: 1.75rem; line-height: 1.25; }
 .enteteSuivi .note { margin-top: 0.25rem; }
 .actionsSuivi { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
@@ -226,7 +227,7 @@
 .boutonFenetre { width: 100%; margin-top: 0.6rem; }
 
 /* ── Relancer la correction (écrans 15 et 16) : fenêtre par-dessus l'écran courant ── */
-.fondRelance { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 450; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.fondRelance { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index: 450; display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .dialogueRelance { background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: var(--ifm-font-color-base); width: min(860px, 96vw); max-height: 92vh; overflow: auto; border-radius: 12px; padding: 1.25rem 1.5rem; border: 1px solid var(--ex-bord); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45); }
 .dialogueRelance h2 { margin: 0; font-size: 1.35rem; outline: none; }
 .dialogueRelance > .note { font-size: 0.875rem; margin: 0.4rem 0 1rem; }

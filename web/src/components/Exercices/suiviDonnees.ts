@@ -100,9 +100,9 @@ class Suivi {
   private instantane: Record<string, EtatGroupe> = {};
 
   constructor(prof: string) {
-    this.cle = `sn1-suivi-v4-${prof}`;
-    // Les anciennes versions gardaient des noms, puis les noms GitHub et des dépôts, en clair : leur copie est effacée.
-    if (typeof window !== "undefined") for (const v of [1, 2, 3]) window.localStorage.removeItem(`sn1-suivi-v${v}-${prof}`);
+    this.cle = `sn1-suivi-v5-${prof}`;
+    // Les anciennes versions gardaient des noms, puis les noms GitHub et des dépôts, en clair, ou l'ancien préfixe des comptes de test : leur copie est effacée.
+    if (typeof window !== "undefined") for (const v of [1, 2, 3, 4]) window.localStorage.removeItem(`sn1-suivi-v${v}-${prof}`);
     this.copie = this.lireCopie();
   }
 
@@ -446,7 +446,7 @@ let instance: Suivi | null = null;
 
 /** Le suivi de l'enseignant connecté : gardé en mémoire entre les pages (aucune relecture en naviguant). */
 export function suiviDe(prof: string): Suivi {
-  if (!instance || instance.cle !== `sn1-suivi-v4-${prof}`) instance = new Suivi(prof);
+  if (!instance || instance.cle !== `sn1-suivi-v5-${prof}`) instance = new Suivi(prof);
   return instance;
 }
 

@@ -2,6 +2,7 @@ import React, { type JSX } from "react";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import { useCompte } from "../Compte/CompteContext";
+import EtatCle from "../Identites/EtatCle";
 import styles from "./Enseignant.module.css";
 
 /** Onglets des outils des enseignant·es (maquettes 8, 9 et 14) : seulement les écrans déjà offerts. */
@@ -10,6 +11,7 @@ const ONGLETS = [
   { cle: "etudiants", libelle: "Gestion des étudiants", vers: "/mon-espace/gestion-etudiants" },
   { cle: "regles", libelle: "Règles de correction", vers: "/mon-espace/regles-correction" },
   { cle: "evaluations", libelle: "Évaluations", vers: "/mon-espace/evaluations" },
+  { cle: "cle", libelle: "Ma clé", vers: "/mon-espace/cle" },
 ] as const;
 
 export default function OngletsEnseignant({ actif }: { actif: (typeof ONGLETS)[number]["cle"] }): JSX.Element {
@@ -24,14 +26,14 @@ export default function OngletsEnseignant({ actif }: { actif: (typeof ONGLETS)[n
           {o.libelle}
         </Link>
       ))}
+      <span className={styles.espace} />
       {admin && (
-        <>
-          <span className={styles.espace} />
-          <Link to="/mon-espace/administration" className={styles.onglet}>
-            Administration
-          </Link>
-        </>
+        <Link to="/mon-espace/administration" className={styles.onglet}>
+          Administration
+        </Link>
       )}
+      {/* Même place sur tous les écrans; les règles de correction ne montrent rien de chiffré. */}
+      {actif !== "regles" && <EtatCle />}
     </nav>
   );
 }

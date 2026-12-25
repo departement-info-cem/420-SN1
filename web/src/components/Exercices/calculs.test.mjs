@@ -228,7 +228,7 @@ test("importation Excel : colonnes, ajouts, modifications, groupe fixe, erreurs 
 
 test("importation Excel : comptes de test (login_github au lieu du N°)", () => {
   const existants = new Map([
-    ["zz-test-nikola-tesla@cegepmontpetit.ca", { nom: "Tesla", prenom: "Nikola", groupe: "1020", loginGithub: "nikolateslasn1" }],
+    ["test-nikola-tesla@cegepmontpetit.ca", { nom: "Tesla", prenom: "Nikola", groupe: "1020", loginGithub: "nikolateslasn1" }],
   ]);
   const tableau = [
     ["nom", "prenom", "no_etudiant", "login_github", "groupe"],
@@ -258,7 +258,7 @@ test("importation Excel : comptes de test (login_github au lieu du N°)", () => 
   assert.deepEqual(rr.lignes.map((l) => [l.action, l.loginGithub]), [["inchange", "slemieux"]]);
   const rm = analyserTableau([["nom", "prenom", "no_etudiant", "login_github", "groupe"], ["Lemieux", "Sophie-Anne", "2682396", "autre", "1020"]], ["1020"], reel);
   assert.deepEqual(rm.lignes.map((l) => [l.action, l.loginGithub]), [["modification", "slemieux"]]);
-  assert.equal(a.lignes[0].identifiant, "zz-test-nikola-tesla@cegepmontpetit.ca");
+  assert.equal(a.lignes[0].identifiant, "test-nikola-tesla@cegepmontpetit.ca");
   assert.equal(a.lignes[0].loginGithub, "nikolateslasn1");
   assert.equal(a.lignes[1].identifiant, undefined); // nouveau compte de test : alias créé par le serveur
   // Groupe d'un compte de test existant : non modifiable non plus.

@@ -10,7 +10,8 @@
 .ongletActif { color: var(--ifm-color-primary); font-weight: 600; border-bottom-color: var(--ifm-color-primary); }
 
 .entete { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
-.entete h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+.entete > :first-child { flex: 1 1 320px; min-width: 0; }
+.entete h1 { margin: 0; font-size: 1.75rem; line-height: 1.25; }
 .note { margin: 0.25rem 0 0; font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); }
 .espace { flex: 1; }
 
@@ -64,7 +65,7 @@
 [data-theme="dark"] .succes { color: #6fd18f; }
 
 /* Historique */
-.fondModal { position: fixed; inset: 0; z-index: 440; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.fondModal { position: fixed; inset: 0; z-index: 440; background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .modal { width: min(640px, 96vw); max-height: 86vh; overflow: auto; padding: 1.25rem 1.5rem; border-radius: 12px; border: 1px solid var(--ifm-color-emphasis-300); background: var(--ifm-background-surface-color, var(--ifm-background-color)); box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45); }
 .modalEntete { display: flex; justify-content: space-between; align-items: center; }
 .modalEntete h2 { margin: 0; font-size: 1.3rem; outline: none; }
@@ -75,13 +76,13 @@
 .actuelle { color: var(--ifm-color-primary); font-weight: 600; }
 
 /* ── Gestion des étudiants (écrans 10, 11 et 12) ── */
-.actionsEntete { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-.filtres { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1rem; }
+.actionsEntete { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+.filtres { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem; }
 .pastilles { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .pastille { padding: 0.25rem 0.85rem; border-radius: 999px; border: 1px solid var(--ifm-color-emphasis-300); background: none; color: inherit; font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .pastille:hover { border-color: var(--ifm-color-primary); }
 .pastilleActive { background: var(--ifm-color-primary); border-color: var(--ifm-color-primary); color: var(--ifm-font-color-base-inverse); }
-.recherche { font: inherit; font-size: 0.875rem; width: min(360px, 100%); padding: 0.45rem 0.7rem; border-radius: 6px; border: 1px solid var(--ifm-color-emphasis-300); background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: inherit; }
+.recherche { font: inherit; font-size: 0.875rem; width: min(300px, 100%); padding: 0.45rem 0.7rem; border-radius: 6px; border: 1px solid var(--ifm-color-emphasis-300); background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: inherit; }
 
 .tableau { overflow-x: auto; margin: 0 0 0.75rem; }
 .tableau table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; display: table; border: 0; }
@@ -177,6 +178,8 @@
 .compteTrouve img { border-radius: 50%; flex: none; }
 .compteTrouve small { color: var(--ifm-color-emphasis-700) !important; font-weight: 400 !important; }
 .vide { color: var(--ifm-color-emphasis-500); }
+.chiffre { padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.chiffre:hover { color: var(--ifm-color-primary); text-decoration: underline; }
 
 /* ── Administration (écrans 18 et 19) ── */
 .ongletTitre { align-self: center; margin-right: 0.5rem; font-weight: 700; }
@@ -206,8 +209,7 @@
 .confirmationSaisie input { font: inherit; font-weight: 400; width: 12rem; padding: 0.4rem 0.6rem; border-radius: 6px; border: 1px solid #c62828; background: var(--ifm-background-color); color: inherit; }
 
 /* Identifiant (pseudonyme) : discret, copiable. */
-.identifiant { padding: 0.1rem 0.35rem; border: 1px solid transparent; border-radius: 4px; background: var(--ifm-color-emphasis-100); color: var(--ifm-color-emphasis-700); font-family: var(--ifm-font-family-monospace); font-size: 0.75rem; white-space: nowrap; cursor: copy; }
-.identifiant:hover, .identifiant:focus-visible { border-color: var(--ifm-color-primary); color: var(--ifm-font-color-base); }
+.identifiant { padding: 0.1rem 0.35rem; border-radius: 4px; background: var(--ifm-color-emphasis-100); color: var(--ifm-color-emphasis-700); font-family: var(--ifm-font-family-monospace); font-size: 0.75rem; white-space: nowrap; }
 
 /* Fiche d'un étudiant : les champs chiffrés regroupés, avec qui peut les lire. */
 .secret { display: flex; flex-direction: column; gap: 0.7rem; margin: 0; padding: 0.4rem 0.8rem 0.8rem; min-width: 0; border: 1px solid var(--ifm-color-primary); border-radius: 8px; background: color-mix(in srgb, var(--ifm-color-primary) 6%, transparent); }

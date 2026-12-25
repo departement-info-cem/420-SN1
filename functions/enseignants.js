@@ -28,7 +28,7 @@
  * nomsDepots (écrans 8 et 9) : déchiffre des noms de dépôts (pseudonyme.js) pour l'affichage du suivi.
  *
  * creerCompteTest (écrans 10 et 11) : faux étudiant à partir d'un compte GitHub sans adresse du Cégep (ex. Gmail) :
- *   identifiant numérique trouvé sur GitHub, alias aléatoire zz-test-<8 hex>@cegepmontpetit.ca (sans nom),
+ *   identifiant numérique trouvé sur GitHub, alias aléatoire test-<8 hex>@cegepmontpetit.ca (sans nom),
  *   comptesTest/{gh-…} (lu par la fonction de blocage, index.js) et autorisations/{alias} avec le nom GitHub chiffré.
  *   Seulement dans un groupe de l'enseignant·e. Le groupe ne se modifie pas ensuite, comme pour un vrai étudiant.
  */
@@ -43,7 +43,7 @@ const { randomBytes } = require("node:crypto");
 const GITHUB_TOKEN_REGLES = defineSecret("GITHUB_TOKEN_REGLES");
 // Jeton du relais (lecture des métadonnées) : sert aussi à trouver l'identifiant numérique d'un login GitHub.
 const GITHUB_TOKEN = defineSecret("GITHUB_TOKEN");
-const PREFIXE_TEST = "zz-test-"; // garder synchronisé avec index.js (PREFIXE_TEST) et le site (etudiants.ts)
+const PREFIXE_TEST = "test-"; // garder synchronisé avec index.js (PREFIXE_TEST) et le site (etudiants.ts)
 const DEPOT_REGLES = "departement-info-cem/420-SN1-prof";
 const FICHIER_REGLES = "exercices/code_solution/regles-correction.md";
 const TAILLE_MAX_REGLES = 200_000;
@@ -332,7 +332,7 @@ async function effacerEtudiant(identifiant) {
 const supprimerEtudiant = onCall(OPTIONS, async (request) => {
   const prof = await enseignant(request);
   const identifiant = request.data?.identifiant;
-  if (typeof identifiant !== "string" || !/^(e-[0-9a-f]{32}|zz-test-[a-z0-9-]{1,60})$/.test(identifiant)) throw new HttpsError("invalid-argument", "Identifiant invalide.");
+  if (typeof identifiant !== "string" || !/^(e-[0-9a-f]{32}|test-[a-z0-9-]{1,60})$/.test(identifiant)) throw new HttpsError("invalid-argument", "Identifiant invalide.");
   const { db } = charger();
   const autorisation = (await db.doc(`autorisations/${identifiant}`).get()).data();
   if (!autorisation) throw new HttpsError("not-found", "Cet·te étudiant·e n'est plus dans la liste.");

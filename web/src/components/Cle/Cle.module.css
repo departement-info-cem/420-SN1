@@ -1,0 +1,43 @@
+/* Clé de l'enseignant·e : fenêtre de création et page « Ma clé ». */
+.page { max-width: 1280px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+.page h1 { margin: 0 0 1rem; font-size: 1.75rem; line-height: 1.25; }
+.page > .carte { max-width: 760px; }
+.fond { position: fixed; inset: 0; z-index: 440; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.modale { position: relative; display: flex; flex-direction: column; gap: 0.9rem; width: min(660px, 96vw); max-height: 92vh; overflow: auto; padding: 1.5rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 14px; background: var(--ifm-background-surface-color, var(--ifm-background-color)); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); }
+.modaleEtroite { width: min(480px, 96vw); }
+.liste { margin: 0; padding-left: 1.2rem; }
+.modale:focus { outline: none; }
+.modale > *, .formulaire > * { flex-shrink: 0; }
+.modale h2 { margin: 0; font-size: 1.35rem; }
+.modale p, .page .carte p { margin: 0; }
+.fermer { position: absolute; top: 0.4rem; right: 0.4rem; width: 2.75rem; height: 2.75rem; border: 0; background: none; color: var(--ifm-color-emphasis-700); font-size: 1.4rem; cursor: pointer; }
+.etapes { display: flex; gap: 0.6rem; margin: 0; padding: 0 2rem 0 0; list-style: none; font-size: 0.8125rem; color: var(--ifm-color-emphasis-600); }
+.etapes li { flex: 1; margin: 0; padding-top: 0.4rem; border-top: 4px solid var(--ifm-color-emphasis-300); }
+.etapes li.etapeFaite { border-top-color: var(--ifm-color-primary); }
+.etapes li.etapeIci { color: var(--ifm-font-color-base); font-weight: 700; }
+.formulaire { display: flex; flex-direction: column; gap: 0.9rem; }
+.carte { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 0; padding: 1rem 1.1rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 10px; }
+.page .carte { margin-bottom: 1rem; }
+.carte h2 { margin: 0; font-size: 1.1rem; }
+.carteRisque { border-color: #b8860b; background: color-mix(in srgb, #d9a400 8%, transparent); }
+.carteBonne { border-color: var(--ifm-color-primary); background: color-mix(in srgb, var(--ifm-color-primary) 8%, transparent); }
+.carteDanger { border-color: var(--ifm-color-danger); }
+.point { display: flex; gap: 0.75rem; align-items: flex-start; }
+.point > span { flex: none; font-size: 1.25rem; }
+.point p { font-size: 0.875rem; color: var(--ifm-color-emphasis-700); }
+.champ { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 0; font-size: 0.8125rem; font-weight: 700; }
+.champ input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: 0.4rem 0.7rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 8px; background: var(--ifm-background-color); color: inherit; font: inherit; font-size: 0.9rem; font-weight: 400; }
+.champBouton { display: flex; gap: 0.75rem; align-items: flex-end; }
+.champBouton button { min-height: 2.75rem; }
+.lien { align-self: flex-start; padding: 0; white-space: normal; text-align: left; }
+.pied { display: flex; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.attention { margin: 0; padding: 0.6rem 0.8rem; border-radius: 8px; background: color-mix(in srgb, #d9a400 16%, transparent); font-size: 0.875rem; }
+.succes { padding: 0.6rem 0.8rem; border-radius: 8px; background: color-mix(in srgb, var(--ifm-color-primary) 14%, transparent); font-size: 0.875rem; }
+.discret { font-size: 0.875rem; color: var(--ifm-color-emphasis-700); }
+.bon { color: var(--ifm-color-primary); }
+.mauvais { color: var(--ifm-color-danger); }
+.fiche { margin: 0; }
+.fiche div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.4rem 0; border-bottom: 1px solid var(--ifm-color-emphasis-300); }
+.fiche dt { font-weight: 400; color: var(--ifm-color-emphasis-700); }
+.fiche dd { margin: 0; font-weight: 700; text-align: right; }
+.case { display: flex; gap: 0.6rem; align-items: center; min-height: 2.75rem; }

@@ -2,7 +2,7 @@
 /**
  * Données de DÉMONSTRATION pour voir les écrans des exercices (état, notions, comparaison, suivi enseignant).
  *
- * <identifiant> : courriel d'un·e enseignant·e, pseudonyme « e-… » ou alias « zz-test-… » (champ « identifiant »).
+ * <identifiant> : courriel d'un·e enseignant·e, pseudonyme « e-… » ou alias « test-… » (champ « identifiant »).
  *
  *   node outils/semer-exercices-demo.cjs <identifiant>             écrit les documents de démonstration
  *   node outils/semer-exercices-demo.cjs <identifiant> --effacer   supprime ceux qui portent la marque demo: true

@@ -28,7 +28,7 @@ function Valeur({ avant, apres }: { avant?: string; apres: string }): JSX.Elemen
 /**
  * Écran 11 — Importer des étudiants, en fenêtre modale par-dessus l'écran 10. Classeur Excel (.xlsx, première feuille);
  * colonnes nom, prenom, no_etudiant, login_github (facultative), groupe (première ligne, ordre libre). Une ligne avec
- * login_github et sans N° est un compte de test : créé par la fonction creerCompteTest (alias zz-test-…). Le fichier exporté par l'écran 10 se
+ * login_github et sans N° est un compte de test : créé par la fonction creerCompteTest (alias test-…). Le fichier exporté par l'écran 10 se
  * modifie puis se réimporte tel quel :
  * - N° absent de tes groupes : AJOUT; N° présent avec un nom ou un prénom différent : MODIFICATION (avant → après);
  * - groupe différent du groupe actuel : ERREUR (le groupe ne se modifie pas);
@@ -233,7 +233,7 @@ export default function ImportEtudiants({
             <p className={styles.note}>
               Pour modifier la liste : télécharge-la, corrige les noms ou prénoms dans Excel, puis réimporte le fichier. Les nouveaux N° sont ajoutés.
               Le groupe ne se modifie pas, et un étudiant absent du fichier n'est jamais retiré. Pour un compte de test, laisse le N° vide et
-              remplis login_github : le compte est créé avec un alias zz-test-….
+              remplis login_github : le compte est créé avec un alias test-….
             </p>
             <p className={styles.note}>
               <button type="button" className={styles.lienBouton} onClick={exporter} title={libelleExport}>

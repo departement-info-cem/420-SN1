@@ -798,12 +798,49 @@ function lireDestinataires(): Promise<Map<string, Destinataire[]>> {
   return destinatairesLus;
 }
 
+/** Après la création d'une clé : la liste gardée en mémoire n'est plus à jour. */
+export function oublierDestinataires(): void {
+  destinatairesLus = null;
+}
+
+export interface AccesGroupe {
+  groupe: string;
+  /** Fiches sans copie pour ma clé actuelle. */
+  illisibles: number;
+  /** Aucun·e autre enseignant·e du groupe n'a de clé. */
+  seul: boolean;
+  /** Collègues qui peuvent lire au moins une de ces fiches. */
+  collegues: string[];
+}
+
+export async function accesAuxNoms(moi: string, empreinte: string, groupes: string[]): Promise<AccesGroupe[]> {
+  const [enseignants, cles] = await Promise.all([lireEnseignants(), getDocs(collection(db, "evalCles"))]);
+  const publiques = new Map(cles.docs.map((d) => [d.id, String(d.data().empreinte)]));
+  return Promise.all(
+    groupes.map(async (groupe) => {
+      const snap = await getDocs(query(collection(db, "autorisations"), where("role", "==", "etudiant"), where("groupe", "==", groupe)));
+      const autres = enseignants.filter((e) => e.identifiant !== moi && e.groupes.includes(groupe) && publiques.has(e.identifiant));
+      const collegues = new Set<string>();
+      let illisibles = 0;
+      for (const d of snap.docs) {
+        const manquantes = [d.data().identite, d.data().github].filter(estIdentiteChiffree).filter((v) => v.cles[moi]?.e !== empreinte);
+        if (!manquantes.length) continue;
+        illisibles += 1;
+        for (const e of autres) {
+          if (manquantes.some((v) => v.cles[e.identifiant]?.e === publiques.get(e.identifiant))) collegues.add(e.nomComplet ?? e.identifiant);
+        }
+      }
+      return { groupe, illisibles, seul: autres.length === 0, collegues: [...collegues] };
+    }),
+  );
+}
+
 /** Chiffre l'identité pour les enseignant·es du groupe. La personne connectée doit pouvoir la relire. */
 async function chiffrerPourGroupe(identite: Identite, groupe: string): Promise<IdentiteChiffree> {
   const destinataires = (await lireDestinataires()).get(groupe) ?? [];
   const moi = (await auth.currentUser?.getIdTokenResult())?.claims.identifiant;
   if (!destinataires.some((d) => d.identifiant === moi)) {
-    throw new Error("Crée d'abord ta clé de chiffrement (Mon espace → Évaluations).");
+    throw new Error("Crée d'abord ta clé de chiffrement (Mon espace → Enseignant → Ma clé).");
   }
   return chiffrerIdentite(identite, destinataires);
 }
@@ -849,7 +886,7 @@ export async function enregistrerEtudiant(identifiant: string, fiche: FicheEtudi
 
 /**
  * Crée un compte de test (fonction creerCompteTest, functions/enseignants.js) : compte GitHub sans adresse du Cégep, qui
- * se connecte comme un étudiant du groupe. Retourne son alias (zz-test-…@cegepmontpetit.ca) et le login GitHub vérifié.
+ * se connecte comme un étudiant du groupe. Retourne son alias (test-…@cegepmontpetit.ca) et le login GitHub vérifié.
  */
 export async function creerCompteTest(fiche: { login: string; nom: string; prenom: string; groupe: string }): Promise<{ identifiant: string; idGithub: number; github: IdentiteChiffree; identite: IdentiteChiffree }> {
   const identite = await chiffrerPourGroupe({ nom: fiche.nom, prenom: fiche.prenom, matricule: "" }, fiche.groupe);

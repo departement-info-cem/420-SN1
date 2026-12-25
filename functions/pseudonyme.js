@@ -6,7 +6,7 @@
  * courriel donne toujours le même pseudonyme; sans le secret (Secret Manager, fonctions seulement), on ne peut pas faire le calcul.
  * Secret perdu ou changé = plus aucun étudiant ne retrouve ses données.
  *
- * L'identifiant d'un·e enseignant·e reste son courriel; celui d'un compte de test est un alias zz-test-…, qui ne
+ * L'identifiant d'un·e enseignant·e reste son courriel; celui d'un compte de test est un alias test-…, qui ne
  * désigne personne.
  *
  * GitHub, avec le même secret : l'identifiant numérique du compte devient « gh-<32 hex> » et celui d'un dépôt

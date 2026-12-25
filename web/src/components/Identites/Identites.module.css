@@ -1,3 +1,8 @@
-.verrou, .ouvert { border: 1px solid var(--ifm-color-emphasis-300); border-radius: 8px; padding: 0.6rem 0.9rem; margin-bottom: 1rem; }
-.verrou textarea { display: block; width: 100%; margin: 0.4rem 0; font-family: var(--ifm-font-family-monospace); font-size: 0.75rem; }
-.erreur { color: var(--ifm-color-danger); margin: 0.4rem 0 0; }
+/* Bouton de la clé (barre d'onglets). */
+.etat { display: inline-flex; align-items: center; align-self: center; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
+.bouton { min-height: 2rem; padding: 0.2rem 0.8rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 999px; background: none; color: inherit; font: inherit; font-size: 0.8125rem; white-space: nowrap; cursor: pointer; }
+.bouton:hover { border-color: var(--ifm-color-primary); }
+.ferme { border-color: var(--ifm-color-primary); }
+.ferme strong { color: var(--ifm-color-primary); }
+.ouvert { background: color-mix(in srgb, var(--ifm-color-primary) 12%, transparent); }
+.attente { border-color: #b8860b; background: color-mix(in srgb, #d9a400 14%, transparent); }

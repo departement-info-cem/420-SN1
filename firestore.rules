@@ -7,7 +7,7 @@ rules_version = '2';
 // autorisations/{courriel} : liste d'autorisation gérée par les enseignants
 //   étudiant :   { role: "etudiant", groupe: string, identite?: map, github?: map, ajouteLe: timestamp }
 //     {identifiant} : l'adresse du Cégep d'un enseignant, le PSEUDONYME « e-<32 hex> » d'un étudiant
-//     (functions/pseudonyme.js) ou l'alias « zz-test-… » d'un compte de test. De même pour tous les champs
+//     (functions/pseudonyme.js) ou l'alias « test-… » d'un compte de test. De même pour tous les champs
 //     « identifiant » et la revendication de session : l'adresse d'un étudiant n'est jamais écrite.
 //     identite : nom, prénom et N° chiffrés pour les enseignants du groupe (web/src/components/Identites).
 //     github : nom GitHub chiffré pour les enseignants du groupe, écrit par le serveur seulement (à la connexion, ou par
@@ -92,19 +92,19 @@ rules_version = '2';
 //   supprimé par les administrateurs seulement; jamais modifié.
 // comptesGithub/{gh-…} et depots/{d-…} : réservés au serveur (functions/relais-github.js), AUCUNE règle :
 //   tout client est refusé (contiennent uid et courriel). Voir l'en-tête de functions/relais-github.js.
-// comptesTest/{gh-…} : alias de test « zz-test-… » d'un compte GitHub sans adresse du Cégep,
+// comptesTest/{gh-…} : alias de test « test-… » d'un compte GitHub sans adresse du Cégep,
 //   lu par la fonction de blocage (functions/index.js), géré par outils/comptes-test.mjs. AUCUNE règle : tout client
 //   est refusé (sinon n'importe qui pourrait s'attribuer l'identité d'un autre).
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // Identifiant établi à la connexion (adresse du Cégep d'un enseignant, pseudonyme « e-… » d'un étudiant, ou alias
-    // « zz-test-… »), copié dans le jeton de la session par la fonction de blocage (functions/index.js). Seul le serveur peut écrire cette revendication :
+    // « test-… »), copié dans le jeton de la session par la fonction de blocage (functions/index.js). Seul le serveur peut écrire cette revendication :
     // sans elle (fonction contournée, ancien jeton), aucun accès.
     function connecte() {
       return request.auth != null
         && request.auth.token.identifiant is string
-        && request.auth.token.identifiant.matches('^([a-z0-9._-]+@cegepmontpetit[.]ca|e-[0-9a-f]{32}|zz-test-[a-z0-9-]{1,60})$');
+        && request.auth.token.identifiant.matches('^([a-z0-9._-]+@cegepmontpetit[.]ca|e-[0-9a-f]{32}|test-[a-z0-9-]{1,60})$');
     }
 
     function identifiant() {
@@ -192,7 +192,7 @@ service cloud.firestore {
       // Enseignant·e : son adresse du Cégep. Étudiant·e : jamais une adresse, seulement un pseudonyme ou un alias de test.
       return (d.role != 'enseignant' || c.matches('^[a-z0-9._-]+@cegepmontpetit[.]ca$'))
         && d.keys().hasOnly(['role', 'groupe', 'groupes', 'identite', 'github', 'nomComplet', 'admin', 'ajouteLe'])
-        && (d.role != 'etudiant' || c.matches('^(e-[0-9a-f]{32}|zz-test-[a-z0-9-]{1,60})$'))
+        && (d.role != 'etudiant' || c.matches('^(e-[0-9a-f]{32}|test-[a-z0-9-]{1,60})$'))
         && (!('identite' in d) || (d.role == 'etudiant' && identiteValide(d.identite)))
         && (!('nomComplet' in d) || (d.role == 'enseignant' && nomValide(d.nomComplet)))
         && (!('admin' in d) || (d.role == 'enseignant' && d.admin is bool))

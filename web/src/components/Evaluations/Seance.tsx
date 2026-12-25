@@ -3,7 +3,7 @@
  * code, suivre les machines connectées et les soumissions, faire quitter une machine, clôturer, puis fermer la séance.
  * Visible seulement en classe (localhost ou adresse IP) : sur le site public, un message explique pourquoi.
  */
-import BandeauIdentites from "../Identites/BandeauIdentites";
+import Link from "@docusaurus/Link";
 import { identiteDe, useVersionIdentites } from "../Identites/magasin";
 import React, { useEffect, useMemo, useRef, useState, type JSX } from "react";
 import clsx from "clsx";
@@ -52,7 +52,7 @@ export default function OngletSeance(props: PropsOnglet & { enClasse: boolean; h
 /** « groupe 1010 », « groupes 1010 et 1020 » ou « rattrapage ». */
 const libelleGroupes = (g: string[]) => (g.length ? `groupe${g.length > 1 ? "s" : ""} ${new Intl.ListFormat("fr-CA").format(g)}` : "rattrapage");
 
-function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cle, regenererCle, autres }: PropsOnglet & { hote: string; autres: Session[] }): JSX.Element {
+function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cle, autres }: PropsOnglet & { hote: string; autres: Session[] }): JSX.Element {
   // Un seul groupe : déjà choisi. Sinon, un choix est demandé (jamais tous les groupes par oubli).
   const [groupesVises, setGroupesVises] = useState<string[]>(mesGroupes.length === 1 ? mesGroupes : []);
   const [rattrapage, setRattrapage] = useState(false);
@@ -195,10 +195,10 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cl
           <p className={styles.discret}>
             Empreinte <code>{cle.empreinte}</code>
           </p>
-          <p className={styles.discret}>Garde la clé privée dans ton gestionnaire de secrets : elle sert à lire les résultats.</p>
-          <button type="button" className="button button--sm button--outline button--danger" onClick={regenererCle}>
-            Régénérer la clé…
-          </button>
+          <p className={styles.discret}>Garde la clé privée dans ton gestionnaire de mots de passe : elle sert à lire les résultats.</p>
+          <Link className="button button--sm button--secondary" to="/mon-espace/cle">
+            Gérer ma clé
+          </Link>
         </section>
         <section className={styles.carte}>
           <h2>Vérifications</h2>
@@ -334,7 +334,6 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
 
   return (
     <div className={styles.pile}>
-      <BandeauIdentites />
       <div className={clsx(styles.bandeauSeance, enCloture && styles.bandeauCloture)} role="status">
         <span className={styles.pointActif} aria-hidden />
         {enCloture

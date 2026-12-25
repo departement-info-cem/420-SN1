@@ -42,9 +42,9 @@ export function iagEtudiant(e: Pick<EtudiantSuivi, "iag">): boolean {
   return e.iag === undefined || e.iag === true;
 }
 
-/** Compte de test (faux étudiant) : son adresse est un alias zz-test-… (functions/enseignants.js, creerCompteTest). */
+/** Compte de test (faux étudiant) : son adresse est un alias test-… (functions/enseignants.js, creerCompteTest). */
 export function estCompteTest(e: Pick<EtudiantSuivi, "identifiant">): boolean {
-  return e.identifiant.startsWith("zz-test-");
+  return e.identifiant.startsWith("test-");
 }
 
 /** Identifiant affiché à l'enseignant : le N° étudiant (clé saisie), sinon le début du pseudonyme. */

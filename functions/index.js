@@ -10,7 +10,7 @@
  * étudiant·e, c'est son PSEUDONYME (pseudonyme.js) : son adresse du Cégep n'est jamais écrite dans la base.
  *
  * Comptes de test (comptes GitHub des enseignants SANS adresse du Cégep, ex. Gmail) : comptesTest/{idGitHub}
- * = { courriel: "zz-test-NN@cegepmontpetit.ca", login }. L'identifiant NUMÉRIQUE GitHub ne change jamais et ne peut pas
+ * = { courriel: "test-NN@cegepmontpetit.ca", login }. L'identifiant NUMÉRIQUE GitHub ne change jamais et ne peut pas
  * être choisi par quelqu'un d'autre : seul ce compte GitHub obtient cet alias. Comme une vraie adresse, l'alias doit
  * figurer dans « autorisations ». Aucune règle Firestore ne vise comptesTest : aucun client ne le lit ni ne l'écrit;
  * il est géré par outils/comptes-test.mjs (SDK Admin).
@@ -47,7 +47,7 @@ function firestore() {
 
 const DOMAINE = "@cegepmontpetit.ca";
 /** Préfixe des alias de test : impossible à confondre avec une vraie adresse (matricule ou prénom.nom). */
-const PREFIXE_TEST = "zz-test-";
+const PREFIXE_TEST = "test-";
 
 function refuser(message) {
   return new HttpsError("permission-denied", message);

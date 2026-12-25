@@ -10,7 +10,7 @@ import type { Suivi } from "../Exercices/suiviDonnees";
 import ImportEtudiants from "./ImportEtudiants";
 import OngletsEnseignant from "./OngletsEnseignant";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
-import BandeauIdentites from "../Identites/BandeauIdentites";
+import { demanderCle } from "../Identites/demandeCle";
 import { useCleDeverrouillee } from "../Identites/magasin";
 import { CHIFFRE, matricules } from "../Identites/numeros";
 import { signalerErreur } from "../Erreurs/signalerErreur";
@@ -77,7 +77,7 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
   const [panneau, setPanneau] = useState<Panneau>(null);
   const [importer, setImporter] = useState(false);
   const [annonce, setAnnonce] = useState<string | null>(null);
-  // Ajouter, modifier, importer et exporter demandent les noms : la clé doit être saisie.
+  // Modifier, importer et exporter ont besoin des noms : sans la clé, le clic la demande (🔒), puis l'action reprend.
   const cle = useCleDeverrouillee();
 
   const pret = groupes.every((g) => etats[g]?.pret);
@@ -141,6 +141,15 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
         false,
       ),
     );
+  // Après la saisie de la clé, l'action reprend avec les noms déchiffrés, pas avec ceux du moment du clic.
+  const courant = useRef({ tous, exporter });
+  courant.current = { tous, exporter };
+  const modifier = (identifiant: string) =>
+    demanderCle("modifier un étudiant", () => {
+      const etudiant = courant.current.tous.find((e) => e.identifiant === identifiant);
+      if (etudiant) setPanneau({ type: "modifier", etudiant });
+    });
+  const cadenas = cle ? null : <span aria-hidden="true">🔒 </span>;
   const libelleExport = `Exporter les ${aExporter.length} ${filtre === "test" ? "comptes de test" : `étudiant·es ${filtre === "tous" ? "de tous mes groupes" : `du groupe ${filtre}`}`} (Excel, réimportable après modification)`;
 
   return (
@@ -150,24 +159,22 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
         <div>
           <h1>Gestion des étudiants</h1>
           <p className={styles.note}>
-            Tout changement est répercuté sans délai dans le suivi des exercices. Tu vois et gères seulement les étudiant·es de tes groupes (
+            Tout changement est répercuté sans délai dans le suivi des exercices. Tu vois seulement tes groupes (
             {groupes.join(" · ")}).
           </p>
         </div>
         <div className={styles.actionsEntete}>
-          <button type="button" className="button button--secondary" onClick={exporter} disabled={!cle || !pret || aExporter.length === 0} title={cle ? libelleExport : "Colle ta clé pour exporter"} aria-label={libelleExport}>
-            Exporter (Excel)
+          <button type="button" className="button button--sm button--secondary" onClick={() => demanderCle("exporter la liste", () => courant.current.exporter())} disabled={!pret || aExporter.length === 0} title={cle ? libelleExport : "Demande ta clé"} aria-label={cle ? libelleExport : `${libelleExport}, demande ta clé`}>
+            {cadenas}Exporter (Excel)
           </button>
-          <button type="button" className="button button--secondary" onClick={() => setImporter(true)} disabled={!cle} title={cle ? undefined : "Colle ta clé pour importer (le fichier est comparé aux noms existants)"}>
-            Importer (Excel)
+          <button type="button" className="button button--sm button--secondary" onClick={() => demanderCle("importer une liste (elle est comparée aux noms existants)", () => setImporter(true))} title={cle ? undefined : "Demande ta clé"}>
+            {cadenas}Importer (Excel)
           </button>
-          <button type="button" className="button button--primary" onClick={() => setPanneau({ type: "ajout" })}>
+          <button type="button" className="button button--sm button--primary" onClick={() => setPanneau({ type: "ajout" })}>
             + Ajouter un étudiant
           </button>
         </div>
       </div>
-
-      <BandeauIdentites />
 
       <div className={styles.filtres}>
         <nav aria-label="Filtrer par groupe" className={styles.pastilles}>
@@ -197,7 +204,17 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
       {!pret ? (
         <p aria-live="polite">Chargement de la liste…</p>
       ) : affiches.length === 0 && groupes.some((g) => etats[g]?.erreur) ? null : affiches.length === 0 ? (
-        <p className={styles.note}>{tous.length === 0 ? "Aucun·e étudiant·e dans tes groupes. Ajoute-les un à un ou importe un classeur Excel." : "Aucun·e étudiant·e ne correspond à la recherche."}</p>
+        <p className={styles.note}>
+          {tous.length === 0 ? "Aucun·e étudiant·e dans tes groupes. Ajoute-les un à un ou importe un classeur Excel." : "Aucun·e étudiant·e ne correspond à la recherche."}
+          {tous.length > 0 && !cle && recherche.trim() && (
+            <>
+              {" "}Sans ta clé, les noms et les matricules ne sont pas cherchés.{" "}
+              <button type="button" className="button button--sm button--secondary" onClick={() => demanderCle("chercher par nom ou par matricule")}>
+                🔒 Coller ma clé
+              </button>
+            </>
+          )}
+        </p>
       ) : (
         <div className={styles.tableau}>
           <table>
@@ -226,7 +243,7 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
                   <td>{e.prenom ?? (e.identite ? <Chiffre /> : "")}</td>
                   <td className={styles.numero}>{estCompteTest(e) ? <span className={styles.vide} title="Un compte de test n'a pas de matricule">—</span> : matricules.has(e.identifiant) ? noEtudiantDe(e.identifiant) : <Chiffre />}</td>
                   <td>
-                    <Identifiant valeur={e.identifiant} annoncer={setAnnonce} />
+                    <Identifiant valeur={e.identifiant} />
                   </td>
                   <td>
                     {e.loginGithub ? (
@@ -245,8 +262,8 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
                     <button type="button" className="button button--sm button--secondary" onClick={() => setPanneau({ type: "consentements", etudiant: e })}>
                       Consentements
                     </button>
-                    <button type="button" className="button button--sm button--secondary" disabled={!cle} title={cle ? undefined : "Colle ta clé pour modifier"} onClick={() => setPanneau({ type: "modifier", etudiant: e })}>
-                      Modifier
+                    <button type="button" className="button button--sm button--secondary" title={cle ? undefined : "Demande ta clé"} onClick={() => modifier(e.identifiant)}>
+                      {cadenas}Modifier
                     </button>
                   </td>
                 </tr>
@@ -276,27 +293,31 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
   );
 }
 
-/** Identifiant enregistré dans la base (pseudonyme ou alias de test), abrégé; un clic le copie au complet. */
-function Identifiant({ valeur, annoncer }: { valeur: string; annoncer: (texte: string) => void }): JSX.Element {
+/** Identifiant enregistré dans la base (pseudonyme ou alias de test), abrégé; au complet au survol. */
+function Identifiant({ valeur }: { valeur: string }): JSX.Element {
   return (
-    <button
-      type="button"
-      className={styles.identifiant}
-      title={`${valeur} (cliquer pour copier)`}
-      aria-label={`Copier l'identifiant ${valeur}`}
-      onClick={() => void navigator.clipboard.writeText(valeur).then(() => annoncer("Identifiant copié."))}
-    >
+    <span className={styles.identifiant} title={valeur}>
       {valeur.length > 18 ? `${valeur.slice(0, 10)}…` : valeur}
-    </button>
+    </span>
   );
 }
 
-/** Valeur chiffrée, tant que la clé n'est pas saisie. */
+/**
+ * Valeur chiffrée : un clic demande la clé. Hors du parcours au clavier (plusieurs par ligne) : le bouton de la barre
+ * d'onglets fait la même chose. Encore chiffrée avec la clé saisie : fiche ajoutée avant la création de cette clé.
+ */
 function Chiffre(): JSX.Element {
+  if (useCleDeverrouillee()) {
+    return (
+      <span className={styles.vide} title="Pas encore accessible avec ta clé">
+        {CHIFFRE}
+      </span>
+    );
+  }
   return (
-    <span className={styles.vide} title="Colle ta clé privée en haut de la page pour l'afficher">
+    <button type="button" tabIndex={-1} className={styles.chiffre} title="Cliquer pour afficher (demande ta clé)" onClick={() => demanderCle("afficher les noms, les matricules et les comptes GitHub")}>
       {CHIFFRE}
-    </span>
+    </button>
   );
 }
 

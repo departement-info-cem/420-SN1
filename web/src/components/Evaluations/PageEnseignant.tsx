@@ -3,7 +3,7 @@
  *  - Séance en classe : lancer une évaluation, code, machines, clôture (en classe seulement);
  *  - Éditeur : contenu des évaluations (import et export JSON);
  *  - Résultats : déchiffrement, correction, export pour LÉA.
- * À la première visite, l'enseignant·e crée sa clé de chiffrement (Cle.tsx).
+ * À la première visite, l'enseignant·e crée sa clé de chiffrement (../Cle/ModaleCle.tsx).
  */
 import React, { useCallback, useEffect, useState, type JSX } from "react";
 import clsx from "clsx";
@@ -11,7 +11,8 @@ import { Redirect, useHistory, useLocation } from "@docusaurus/router";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { useCompte } from "../Compte/CompteContext";
 import OngletsEnseignant from "../Enseignant/OngletsEnseignant";
-import DialogueCle from "./Cle";
+import { useClePubliee } from "../Cle/clePubliee";
+import ModaleCle from "../Cle/ModaleCle";
 import { contexteCourant } from "./contexte";
 import { chargerEvaluations } from "./local";
 import OngletSeance from "./Seance";
@@ -29,7 +30,6 @@ export interface PropsOnglet {
   groupes: string[];
   admin: boolean;
   cle: ClePublique;
-  regenererCle: () => void;
 }
 
 export default function PageEnseignant(): JSX.Element {
@@ -50,25 +50,20 @@ function Evaluations({ identifiant, groupes, admin }: { identifiant: string; gro
   const history = useHistory();
   const onglet = ((new URLSearchParams(search).get("onglet") as Onglet | null) ?? "seance") as Onglet;
   const [services, setServices] = useState<Services | null>(null);
-  const [cle, setCle] = useState<ClePublique | null | undefined>(undefined);
-  const [dialogue, setDialogue] = useState<"premiere" | "regeneration" | null>(null);
+  const cle = useClePubliee(identifiant);
+  // Première visite : la fenêtre de création s'ouvre d'elle-même, et peut être fermée.
+  const [plusTard, setPlusTard] = useState(false);
+  const [dialogue, setDialogue] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [{ enClasse, hote }] = useState(contexteCourant);
 
   useEffect(() => {
     void chargerEvaluations()
-      .then(async (s) => {
-        setServices(s);
-        const c = await s.lireCle(identifiant);
-        setCle(c);
-        if (!c) setDialogue("premiere");
-      })
+      .then(setServices)
       .catch((e) => setErreur(e instanceof Error ? e.message : String(e)));
-  }, [identifiant]);
+  }, []);
 
   const changer = useCallback((o: Onglet) => history.replace({ search: `?onglet=${o}` }), [history]);
-
-  const regenererCle = useCallback(() => setDialogue("regeneration"), []);
 
   return (
     <div className={styles.page}>
@@ -110,31 +105,28 @@ function Evaluations({ identifiant, groupes, admin }: { identifiant: string; gro
       )}
       {services && cle ? (
         onglet === "editeur" ? (
-          <OngletEditeur services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} regenererCle={regenererCle} />
+          <OngletEditeur services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} />
         ) : onglet === "resultats" ? (
-          <OngletResultats services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} regenererCle={regenererCle} />
+          <OngletResultats services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} />
         ) : (
-          <OngletSeance services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} regenererCle={regenererCle} enClasse={enClasse} hote={hote} />
+          <OngletSeance services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} enClasse={enClasse} hote={hote} />
         )
       ) : (
         !erreur && cle !== null && <p>Chargement…</p>
       )}
-      {cle === null && !dialogue && (
+      {cle === null && plusTard && !dialogue && (
         <p>
           Il te faut une clé de chiffrement avant d'utiliser les évaluations.{" "}
-          <button type="button" className="button button--sm button--primary" onClick={() => setDialogue("premiere")}>
+          <button type="button" className="button button--sm button--primary" onClick={() => setDialogue(true)}>
             Créer ma clé
           </button>
         </p>
       )}
-      {dialogue && services && (
-        <DialogueCle
-          regeneration={dialogue === "regeneration"}
-          onAnnuler={dialogue === "regeneration" ? () => setDialogue(null) : undefined}
-          onPublier={async (couple) => {
-            await services.publierCle(identifiant, couple.jwkPublique, couple.empreinte);
-            setCle({ jwk: couple.jwkPublique, empreinte: couple.empreinte, creeLe: Date.now() });
-            setDialogue(null);
+      {(dialogue || (cle === null && !plusTard)) && (
+        <ModaleCle
+          fermer={() => {
+            setDialogue(false);
+            setPlusTard(true);
           }}
         />
       )}

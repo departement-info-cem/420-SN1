@@ -30,7 +30,7 @@ public (nom de domaine), la porte ne fait rien et l'onglet « Séance en classe 
 | `PorteEvaluation.tsx` | Redirection des machines du local pendant une séance. |
 | `PageEtudiant.tsx`, `Saisie.tsx`, `Lecture.tsx` | Parcours étudiant·e ; saisie et lecture des trois genres d'éléments. |
 | `LienEvaluations.tsx` | Carte « Évaluations » de l'accueil de Mon espace (enseignant·es). |
-| `PageEnseignant.tsx`, `Cle.tsx`, `Seance.tsx`, `Editeur.tsx`, `Apercu.tsx`, `Resultats.tsx` | Espace enseignant. |
+| `PageEnseignant.tsx`, `Seance.tsx`, `Editeur.tsx`, `Apercu.tsx`, `Resultats.tsx` | Espace enseignant. |
 
 ## Données (Firestore, préfixe `eval`)
 

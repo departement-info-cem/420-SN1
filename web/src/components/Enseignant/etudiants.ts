@@ -13,7 +13,7 @@ export const NO_ETUDIANT_REGEX = /^\d{6,9}$/;
 /** Login GitHub (compte de test) : lettres, chiffres et traits d'union, 39 caractères au plus. */
 export const LOGIN_GITHUB_REGEX = /^[A-Za-z\d](?:[A-Za-z\d-]{0,38})$/;
 /** Alias des comptes de test (garder synchronisé avec functions/enseignants.js et index.js). */
-export const PREFIXE_TEST = "zz-test-";
+export const PREFIXE_TEST = "test-";
 
 export function courrielDe(noEtudiant: string): string {
   return `${noEtudiant.trim()}${DOMAINE}`;

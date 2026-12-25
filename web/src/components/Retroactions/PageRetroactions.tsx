@@ -4,7 +4,7 @@ import useBaseUrl from "@docusaurus/useBaseUrl";
 import { Redirect } from "@docusaurus/router";
 import { useCompte } from "../Compte/CompteContext";
 import Visionneuse from "./Visionneuse";
-import BandeauIdentites from "../Identites/BandeauIdentites";
+import EtatCle from "../Identites/EtatCle";
 import { useRetroactions } from "./useRetroactions";
 import styles from "./styles.module.css";
 
@@ -39,7 +39,7 @@ export default function PageRetroactions(): JSX.Element {
       <Link to="/mon-espace" className={styles.retour}>
         ← Mon espace
       </Link>
-      <BandeauIdentites />
+      <EtatCle />
       {role === "enseignant" ? (
         <Contenu />
       ) : (

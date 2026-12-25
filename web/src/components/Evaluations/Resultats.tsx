@@ -7,8 +7,8 @@
 import React, { useCallback, useEffect, useMemo, useState, type JSX } from "react";
 import clsx from "clsx";
 import { telechargerXlsx } from "../Enseignant/xlsx";
-import { chiffrer, dechiffrer, ErreurCle } from "./chiffrement";
-import { ouvrirAvecCle } from "../Identites/deverrouillage";
+import { chiffrer, dechiffrer } from "./chiffrement";
+import { demanderCle } from "../Identites/demandeCle";
 import { useCleDeverrouillee, verrouiller } from "../Identites/magasin";
 import { bilan, detailNotes, formaterNote, lireNote, type Bilan } from "./correction";
 import { LectureElement } from "./Lecture";
@@ -31,47 +31,18 @@ interface Copie {
 export default function OngletResultats(props: PropsOnglet): JSX.Element {
   // Clé partagée avec les noms chiffrés (../Identites/magasin.ts) : saisie une seule fois par page.
   const cle = useCleDeverrouillee();
-  if (!cle) return <Deverrouiller {...props} />;
+  if (!cle) {
+    return (
+      <section aria-labelledby="deverrouiller-titre">
+        <h2 id="deverrouiller-titre">Déverrouille tes résultats</h2>
+        <p>Les copies sont chiffrées : ta clé privée est nécessaire pour les lire.</p>
+        <button type="button" className="button button--primary" onClick={() => demanderCle("lire les copies")}>
+          🔒 Coller ma clé
+        </button>
+      </section>
+    );
+  }
   return <ListeResultats {...props} clePrivee={cle} verrouiller={verrouiller} />;
-}
-
-function Deverrouiller({ cle, identifiant, groupes }: PropsOnglet): JSX.Element {
-  const [pem, setPem] = useState("");
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [enCours, setEnCours] = useState(false);
-  const valider = async () => {
-    setEnCours(true);
-    setErreur(null);
-    try {
-      await ouvrirAvecCle(pem, identifiant, groupes);
-      setPem("");
-    } catch (e) {
-      setErreur(e instanceof ErreurCle ? e.message : String(e));
-    } finally {
-      setEnCours(false);
-    }
-  };
-  return (
-    <section className={clsx(styles.carte, styles.carteDeverrouiller)} aria-labelledby="deverrouiller-titre">
-      <h2 id="deverrouiller-titre">Déverrouille tes résultats</h2>
-      <label className={styles.champ}>
-        <span className={styles.libelle}>Colle ta clé privée (PEM), depuis ton gestionnaire de secrets</span>
-        <textarea className={styles.zoneCle} rows={6} placeholder="-----BEGIN PRIVATE KEY-----" value={pem} onChange={(e) => setPem(e.target.value)} spellCheck={false} />
-      </label>
-      <p>
-        Clé actuelle : empreinte <code>{cle.empreinte}</code>, publiée le {dateHeure(cle.creeLe)}.
-      </p>
-      <p className={styles.discret}>Le déchiffrement se fait dans ce navigateur. La clé n'est ni envoyée ni enregistrée : elle est oubliée au rechargement de la page.</p>
-      <button type="button" className="button button--primary" disabled={!pem.trim() || enCours} onClick={() => void valider()}>
-        {enCours ? "Vérification…" : "Déverrouiller"}
-      </button>
-      {erreur && (
-        <p className={styles.erreurBloc} role="alert">
-          {erreur}
-        </p>
-      )}
-    </section>
-  );
 }
 
 function ListeResultats({

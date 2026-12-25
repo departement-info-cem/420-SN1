@@ -11,11 +11,11 @@
  *
  * Fichier CSV (une ligne par compte, « # » pour un commentaire; voir comptes-test.exemple.csv) :
  *   login,alias,groupe
- *   mon-compte-test1,zz-test-01,1090
+ *   mon-compte-test1,test-01,1090
  *
  * Pour chaque compte : l'identifiant NUMÉRIQUE GitHub est trouvé avec l'API publique de GitHub, puis
- *   - comptesTest/{idGitHub} = { courriel: "zz-test-01@cegepmontpetit.ca", login }  (lu par functions/index.js);
- *   - autorisations/zz-test-01@cegepmontpetit.ca = { role: "etudiant", groupe, ajouteLe }.
+ *   - comptesTest/{idGitHub} = { courriel: "test-01@cegepmontpetit.ca", login }  (lu par functions/index.js);
+ *   - autorisations/test-01@cegepmontpetit.ca = { role: "etudiant", groupe, ajouteLe }.
  * La fonction de blocage donne alors cet alias comme courriel à la session : le site, les règles, le relais GitHub et
  * le correcteur traitent le compte comme un étudiant ordinaire du groupe. Changer le groupe dans le CSV puis relancer
  * le script déplace le compte (l'ancien index du suivi est nettoyé).
@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 const ici = dirname(fileURLToPath(import.meta.url));
 const racine = join(ici, "..");
 const DOMAINE = "@cegepmontpetit.ca";
-const PREFIXE = "zz-test-"; // garder synchronisé avec functions/index.js (PREFIXE_TEST)
+const PREFIXE = "test-"; // garder synchronisé avec functions/index.js (PREFIXE_TEST)
 
 const args = process.argv.slice(2);
 const simuler = args.includes("--simuler");

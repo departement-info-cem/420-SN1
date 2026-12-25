@@ -1047,7 +1047,7 @@ await cas("B lit l'historique de A", REFUSE, async () => {
 
 groupe("Comptes de test", "aucun client ne lit ni n'écrit les alias : sinon n'importe qui prendrait l'identité d'un autre");
 const aliasTest = (vu) => doc(vu, "comptesTest", "123456");
-const aliasValide = { identifiant: "zz-test-01", login: "prof-test-1" };
+const aliasValide = { identifiant: "test-01", login: "prof-test-1" };
 await cas("prof 1010 lit un alias de test", REFUSE, () => getDoc(aliasTest(db(profGroupe1010))));
 await cas("prof 1010 crée un alias de test", REFUSE, () => setDoc(aliasTest(db(profGroupe1010)), aliasValide));
 await cas("A crée un alias de test", REFUSE, () => setDoc(aliasTest(db(etudiantA)), aliasValide));

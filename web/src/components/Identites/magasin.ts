@@ -89,6 +89,9 @@ export async function deverrouiller(pem: string, identifiant: string): Promise<C
   return cle;
 }
 
+/** Pour reprendre les fiches au remplacement de la clé. */
+export const cleCourante = (): CleDeverrouillee | null => cle;
+
 export function verrouiller(): void {
   cle = null;
   claires.clear();

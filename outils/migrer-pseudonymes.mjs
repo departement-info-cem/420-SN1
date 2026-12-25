@@ -5,6 +5,7 @@
  *   - le champ « courriel » devient « identifiant », partout;
  *   - chaque étudiant·e est désigné·e par son pseudonyme « e-<32 hex> » (les alias de test perdent aussi le domaine);
  *     les enseignant·es gardent leur courriel;
+ *   - les alias de test « zz-test-… » deviennent « test-… »;
  *   - nom, prénom, N° étudiant et nom GitHub sont chiffrés pour les enseignant·es du groupe;
  *   - les identifiants GitHub deviennent des pseudonymes, les noms de dépôts sont chiffrés, le cache des dépôts est vidé.
  *
@@ -49,11 +50,11 @@ const destinataires = (groupe) =>
 /** Identifiant actuel d'une ancienne valeur (courriel, pseudonyme avec domaine, alias de test). */
 function nouveau(valeur) {
   if (typeof valeur !== "string" || enseignants.has(valeur)) return valeur;
-  const actuel = /^(e-[0-9a-f]{32}|zz-test-(\d+|[0-9a-f]{8}))(@cegepmontpetit[.]ca)?$/.exec(valeur);
-  if (actuel) return actuel[1];
+  const actuel = /^(e-[0-9a-f]{32}|(?:zz-)?test-(\d+|[0-9a-f]{8}))(@cegepmontpetit[.]ca)?$/.exec(valeur);
+  if (actuel) return actuel[1].replace(/^zz-/, "");
   if (!valeur.endsWith("@cegepmontpetit.ca")) return valeur;
   // Les anciens alias de test contenaient le nom.
-  if (valeur.startsWith("zz-test-")) return `zz-test-${pseudonyme(valeur, secret).slice(2, 10)}`;
+  if (valeur.startsWith("zz-test-")) return `test-${pseudonyme(valeur, secret).slice(2, 10)}`;
   return pseudonyme(valeur, secret);
 }
 
@@ -99,7 +100,7 @@ for (const collection of await db.listCollections()) {
           sansCle.add(donnees.groupe);
           continue;
         }
-        const matricule = snap.id.startsWith("zz-test-") || snap.id.startsWith("e-") ? "" : snap.id.split("@")[0];
+        const matricule = /^(zz-)?test-/.test(snap.id) || snap.id.startsWith("e-") ? "" : snap.id.split("@")[0];
         if (patronyme || prenom) reste.identite = await chiffrerIdentite({ nom: patronyme ?? "", prenom: prenom ?? "", matricule }, dest);
         if (loginGithub) {
           const login = String(loginGithub).toLowerCase();
