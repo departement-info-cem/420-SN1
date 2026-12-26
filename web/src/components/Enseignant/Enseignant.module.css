@@ -1,12 +1,8 @@
-/* Outils des enseignant·es : onglets et écran 14 (règles de correction, maquette « Règles de correction »). */
+/* Outils des enseignant·es : écran 14 (règles de correction, maquette « Règles de correction »). */
 /* Texte sur le vert plein : var(--ifm-font-color-base-inverse), comme les boutons « button--primary » du site
    (foncé en mode sombre, blanc en mode clair). --ifm-color-primary-contrast-foreground est pour un fond vert PÂLE. */
 .page { max-width: 1280px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
 
-.onglets { display: flex; align-items: stretch; gap: 0.25rem; flex-wrap: wrap; margin: 0 0 1.25rem; border-bottom: 1px solid var(--ifm-color-emphasis-300); }
-.onglet { display: inline-flex; align-items: center; padding: 0.6rem 0.9rem; font-size: 0.875rem; font-weight: 500; color: inherit; border-bottom: 3px solid transparent; text-decoration: none; }
-.onglet:hover { color: var(--ifm-color-primary); text-decoration: none; }
-.ongletActif { color: var(--ifm-color-primary); font-weight: 600; border-bottom-color: var(--ifm-color-primary); }
 
 .entete { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .entete > :first-child { flex: 1 1 320px; min-width: 0; }
@@ -177,12 +173,8 @@
 .compteTrouve img { border-radius: 50%; flex: none; }
 .compteTrouve small { color: var(--ifm-color-emphasis-700) !important; font-weight: 400 !important; }
 .vide { color: var(--ifm-color-emphasis-500); }
-.chiffre { padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
-.chiffre:hover { color: var(--ifm-color-primary); text-decoration: underline; }
 
 /* ── Administration (écrans 18 et 19) ── */
-.ongletTitre { align-self: center; margin-right: 0.5rem; font-weight: 700; }
-.compteurEchus { display: inline-block; margin-left: 0.4rem; min-width: 1.3rem; padding: 0 0.35rem; border-radius: 999px; background: #c62828; color: #fff; font-size: 0.75rem; font-weight: 700; text-align: center; }
 .badgeVous, .badgeAdmin { display: inline-block; margin-left: 0.45rem; padding: 0.05rem 0.45rem; border-radius: 4px; font-size: 0.6875rem; font-weight: 700; vertical-align: 1px; }
 .badgeVous { background: var(--ifm-color-emphasis-200); color: var(--ifm-color-emphasis-800); }
 .badgeAdmin { background: color-mix(in srgb, var(--ifm-color-primary) 18%, transparent); color: var(--ifm-color-primary-darkest); }

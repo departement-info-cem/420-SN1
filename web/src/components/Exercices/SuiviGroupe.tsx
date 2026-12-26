@@ -15,9 +15,12 @@ import {
   comptesEtudiants,
   correspond,
   depotCourt,
+  urlDepot,
   estCompteTest,
   iagEtudiant,
-  libelleEtudiant,
+  estChiffre,
+  libelleSuivi,
+  reperesAvecGroupe,
   peutModifierEvaluation,
   lignesGroupe,
   matriceRencontre,
@@ -30,8 +33,8 @@ import {
 } from "./groupe";
 import type { EtatGroupe } from "./suiviDonnees";
 import { useSuivi } from "./useSuivi";
+import Chiffre from "../Identites/Chiffre";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
-import { CHIFFRE } from "../Identites/numeros";
 import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
 
 /** Valeur du paramètre « groupe » pour la carte « Tous mes groupes ». */
@@ -177,7 +180,8 @@ function LegendeIcones({ presents, aValider, nouvelles = false }: { presents: Se
 // ── Données ──
 
 function etudiantsDe(etats: Record<string, EtatGroupe>, groupes: string[]): EtudiantSuivi[] {
-  return groupes.flatMap((g) => etats[g]?.etudiants ?? []);
+  const etudiants = groupes.flatMap((g) => etats[g]?.etudiants ?? []);
+  return groupes.length > 1 ? reperesAvecGroupe(etudiants) : etudiants;
 }
 
 // ── Écran 8 : sommaire d'un groupe ──
@@ -275,13 +279,14 @@ function Sommaire({
             <thead>
               <tr>
                 <th scope="col" aria-sort={tri === "nom" ? "ascending" : undefined}>Étudiant·e</th>
+                <th scope="col">Dépôt</th>
                 {rencontres.map((r) => (
                   <th scope="col" key={r} className={styles.colRencontre}>
                     <Link to={lien(groupeParam, r)} aria-label={`Rencontre ${r} : détail par exercice`}>R{r}</Link>
                     <span className={styles.nbExercices}>{nbParRencontre[r]} ex.</span>
                   </th>
                 ))}
-                <th scope="col">Total</th>
+                <th scope="col" className={styles.colRencontre}>Total</th>
               </tr>
             </thead>
             <tbody>
@@ -289,7 +294,7 @@ function Sommaire({
                 <tr key={etudiant.identifiant}>
                   <th scope="row">
                     <span className={styles.nomEtudiant}>
-                      {libelleEtudiant(etudiant)}
+                      {estChiffre(etudiant) ? <Chiffre /> : libelleSuivi(etudiant)}
                       <BadgeTest e={etudiant} />
                       {global.erreur > 0 && (
                         <span className={styles.compteErreurs} title={`${global.erreur} exercice${global.erreur > 1 ? "s" : ""} en erreur`}>
@@ -300,9 +305,17 @@ function Sommaire({
                       )}
                     </span>
                     <span className={styles.depotEtudiant}>
-                      {!etudiant.uid ? "jamais connecté·e" : depotCourt(etudiant.depot) ?? (etudiant.depotChiffre ? CHIFFRE : etudiant.exercices.size ? "" : "aucun exercice remis")}
+                      {[
+                        estChiffre(etudiant) && libelleSuivi(etudiant),
+                        !etudiant.uid ? "jamais connecté·e" : !etudiant.depot && !etudiant.depotChiffre && !etudiant.exercices.size && "aucun exercice remis",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   </th>
+                  <td className={styles.celluleDepot}>
+                    <LienDepot etudiant={etudiant} />
+                  </td>
                   {rencontres.map((r) => {
                     const c = parRencontre[r];
                     return (
@@ -314,7 +327,7 @@ function Sommaire({
                       </td>
                     );
                   })}
-                  <td className={styles.celluleTotal}>
+                  <td className={styles.celluleRencontre}>
                     <BarreProgression comptes={global} fine iag={iagEtudiant(etudiant)} />
                     <span className={styles.ratio}>
                       <strong>{global.parfait}</strong>/{global.total}
@@ -332,6 +345,21 @@ function Sommaire({
       </p>
     </>
   );
+}
+
+/** Dépôt GitHub des exercices : lien une fois déchiffré, « 🔒 chiffré » sans la clé, tiret si rien n'a été remis. */
+function LienDepot({ etudiant }: { etudiant: EtudiantSuivi }): JSX.Element {
+  const url = urlDepot(etudiant.depot);
+  if (url) {
+    return (
+      <a href={url} target="_blank" rel="noopener noreferrer" title={`Ouvrir ${etudiant.depot} dans GitHub`}>
+        Lien
+        <span className="sr-only"> vers le dépôt GitHub de {libelleSuivi(etudiant)} (nouvel onglet)</span>
+      </a>
+    );
+  }
+  if (etudiant.depotChiffre) return <Chiffre />;
+  return <span title="Connu à la première remise d'un exercice">—</span>;
 }
 
 // ── Écran 9 : détail d'une rencontre ──
@@ -384,13 +412,13 @@ function FenetreCellule({
       ref={boite}
       className={styles.fenetreCellule}
       role="dialog"
-      aria-label={`${libelleEtudiant(etudiant)}, ${exo.titre}`}
+      aria-label={`${libelleSuivi(etudiant)}, ${exo.titre}`}
       tabIndex={-1}
       style={{ top: Math.min(ancre.bottom + 6, window.innerHeight - 220), left: gauche, width: largeur }}
     >
-      <div className={styles.fenetreCelluleNom}>{libelleEtudiant(etudiant)}</div>
+      <div className={styles.fenetreCelluleNom}>{libelleSuivi(etudiant)}</div>
       <div className={styles.fenetreCelluleSous}>
-        {[depotCourt(etudiant.depot) ?? (etudiant.depotChiffre ? CHIFFRE : ""), exo.id].filter(Boolean).join(" · ")}
+        {[depotCourt(etudiant.depot), exo.id].filter(Boolean).join(" · ")}
       </div>
       <div className={styles.fenetreCelluleMeta}>
         <span className={clsx(styles.badge, CLASSE_BADGE[cellule.statut])}>
@@ -515,8 +543,9 @@ function DetailRencontre({
               {lignes.map(({ etudiant, cellules, comptes }, i) => (
                 <tr key={etudiant.identifiant}>
                   <th scope="row">
-                    {libelleEtudiant(etudiant)}
+                    {estChiffre(etudiant) ? <Chiffre /> : libelleSuivi(etudiant)}
                     <BadgeTest e={etudiant} />
+                    {estChiffre(etudiant) && <span className={styles.depotEtudiant}>{libelleSuivi(etudiant)}</span>}
                   </th>
                   {cellules.map((c, j) => (
                     <td key={exercices[j].id} className={styles.celluleStatut}>
@@ -534,7 +563,7 @@ function DetailRencontre({
                         {c.nouvelleVersion && <IconeNouvelleVersion />}
                         {c.enAttente && <IconeAValider />}
                         <span className="sr-only">
-                          {libelleEtudiant(etudiant)}, {exercices[j].titre} : {LIBELLES[c.statut]}
+                          {libelleSuivi(etudiant)}, {exercices[j].titre} : {LIBELLES[c.statut]}
                           {c.nouvelleVersion ? ", nouvelle version en correction" : ""}
                           {c.enAttente ? ", rétroaction à valider" : ""}
                         </span>
@@ -614,7 +643,7 @@ function DetailRencontre({
           doc={comparaison.doc}
           notions={lectureNotions(comparaison.exo, comparaison.doc)}
           iag={iagEtudiant(comparaison.etudiant)}
-          enseignant={{ nom: libelleEtudiant(comparaison.etudiant) }}
+          enseignant={{ nom: libelleSuivi(comparaison.etudiant) }}
           onClose={() => setComparaison(null)}
         />
       )}
@@ -712,10 +741,19 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
             </h1>
           </>
         )}
+        {rencontre === null && <p className={styles.note}>Vois où en est chaque étudiant·e et repère les exercices à retravailler.</p>}
         <p className={styles.note}>
-          {sansIndex ? "Mises à jour en temps réel indisponibles (index du suivi illisible) : « Tout recharger » relit tout" : "Mis à jour en temps réel"} · {groupes.length} groupe{groupes.length > 1 ? "s" : ""}, {tousLesEtudiants.length} étudiant·es. Tu vois
-          seulement les groupes qui te sont assignés.
-          {synchro > 0 && <> Dernière synchronisation : {new Date(synchro).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })}.</>}
+          {sansIndex ? "Mise à jour en temps réel indisponible" : "Mis à jour en temps réel"}
+          {synchro > 0 && <> - Dernière synchronisation : {new Date(synchro).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })}</>}
+          {/* Sans temps réel seulement : c'est alors la seule façon de voir les nouvelles remises. */}
+          {sansIndex && (
+            <>
+              {" "}
+              <button type="button" className="button button--sm button--secondary" onClick={toutRecharger}>
+                Recharger
+              </button>
+            </>
+          )}
         </p>
       </div>
       <div className={styles.actionsSuivi}>
@@ -738,14 +776,6 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
           onClick={() => ouvrirRelance({ rencontre })}
         >
           ↻ {rencontre === null ? "Relancer la correction…" : `Relancer la rencontre ${rencontre}`}
-        </button>
-        <button
-          type="button"
-          className="button button--sm button--secondary"
-          onClick={toutRecharger}
-          title="Relit toutes les données depuis Firebase. Inutile d'habitude : la page reçoit déjà les changements en temps réel."
-        >
-          Tout recharger
         </button>
       </div>
     </div>

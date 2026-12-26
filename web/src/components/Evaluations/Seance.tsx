@@ -100,7 +100,7 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cl
         <h2 id="choix-titre">Choisis l'évaluation à lancer</h2>
         <p className={styles.discret}>Un code de connexion sera généré. Les machines des groupes choisis passeront en mode évaluation.</p>
         {liste === null && !erreur && <p>Chargement…</p>}
-        {liste?.length === 0 && <p>Aucune évaluation pour l'instant : importe-les dans l'onglet Éditeur.</p>}
+        {liste?.length === 0 && <p>Aucune évaluation pour l'instant : importe-les dans l'Éditeur.</p>}
         {liste &&
           groupes.map(([titre, filtre]) => {
             const items = liste.filter((x) => filtre(x.contenu));

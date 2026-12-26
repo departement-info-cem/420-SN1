@@ -5,12 +5,13 @@ import { Redirect, useHistory, useLocation } from "@docusaurus/router";
 import { usePluginData } from "@docusaurus/useGlobalData";
 import { useCompte } from "../Compte/CompteContext";
 import { telechargerXlsx } from "../Enseignant/xlsx";
+import Chiffre from "../Identites/Chiffre";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import Comparaison from "../Exercices/Comparaison";
 import PanneauEvaluation from "../Exercices/PanneauEvaluation";
 import { BadgeTest, TOUS, useExclureTests } from "../Exercices/SuiviGroupe";
 import { lectureNotions } from "../Exercices/calculs";
-import { estCompteTest, iagEtudiant, libelleEtudiant, type EtudiantSuivi } from "../Exercices/groupe";
+import { estChiffre, estCompteTest, iagEtudiant, libelleSuivi, reperesAvecGroupe, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue } from "../Exercices/types";
 import { useSuivi } from "../Exercices/useSuivi";
 import ex from "../Exercices/Exercices.module.css";
@@ -65,7 +66,7 @@ export function VueCarte({
 
   const colonnesBase = useMemo(() => colonnesDe(NOTIONS, rencontres, catalogue, sources), [rencontres, catalogue, sources]);
   const { colonnes, lignes } = useMemo(
-    () => calculerCarte(etudiants, colonnesBase, maitrises, sources, tri, libelleEtudiant, (e) => !exclureTests || !estCompteTest(e)),
+    () => calculerCarte(etudiants, colonnesBase, maitrises, sources, tri, libelleSuivi, (e) => !exclureTests || !estCompteTest(e)),
     [etudiants, colonnesBase, maitrises, sources, tri, exclureTests],
   );
   const visibles = toutes ? colonnes : colonnes.slice(0, APERCU);
@@ -80,7 +81,7 @@ export function VueCarte({
       "Carte des notions",
       [
         ["Étudiant·e", "Groupe", "Notions à revoir", ...colonnes.map((c) => c.colonne.nom)],
-        ...lignes.map((l) => [libelleEtudiant(l.etudiant), l.etudiant.groupe ?? "", String(l.aRevoir), ...l.cellules.map((c) => LIBELLES_CARTE[c.etat])]),
+        ...lignes.map((l) => [libelleSuivi(l.etudiant), l.etudiant.groupe ?? "", String(l.aRevoir), ...l.cellules.map((c) => LIBELLES_CARTE[c.etat])]),
         ["Fragile ou à retravailler (%)", "", "", ...colonnes.map((c) => (c.pourcent === null ? "" : String(c.pourcent)))],
       ],
       [2, ...colonnes.map((_, i) => i + 3)],
@@ -154,9 +155,12 @@ export function VueCarte({
               {lignes.map((l) => (
                 <tr key={l.etudiant.identifiant}>
                   <th scope="row">
-                    {libelleEtudiant(l.etudiant)}
+                    {estChiffre(l.etudiant) ? <Chiffre /> : libelleSuivi(l.etudiant)}
                     <BadgeTest e={l.etudiant} />
-                    <span className={ex.depotEtudiant}>{l.aRevoir === 0 ? "Aucune notion à revoir" : `${l.aRevoir} notion${l.aRevoir > 1 ? "s" : ""} à revoir`}</span>
+                    <span className={ex.depotEtudiant}>
+                      {estChiffre(l.etudiant) && `${libelleSuivi(l.etudiant)} · `}
+                      {l.aRevoir === 0 ? "Aucune notion à revoir" : `${l.aRevoir} notion${l.aRevoir > 1 ? "s" : ""} à revoir`}
+                    </span>
                   </th>
                   {visibles.map(({ colonne }, i) => (
                     <td key={colonne.id} className={ex.celluleStatut}>
@@ -169,7 +173,7 @@ export function VueCarte({
                       >
                         <IconeCarte etat={l.cellules[i].etat} />
                         <span className="sr-only">
-                          {libelleEtudiant(l.etudiant)}, {colonne.nom} : {LIBELLES_CARTE[l.cellules[i].etat]}
+                          {libelleSuivi(l.etudiant)}, {colonne.nom} : {LIBELLES_CARTE[l.cellules[i].etat]}
                         </span>
                       </button>
                     </td>
@@ -242,7 +246,7 @@ export function VueCarte({
           doc={doc}
           notions={lectureNotions(exo, doc)}
           iag={iagEtudiant(ligne.etudiant)}
-          enseignant={{ nom: libelleEtudiant(ligne.etudiant) }}
+          enseignant={{ nom: libelleSuivi(ligne.etudiant) }}
           onClose={revenir}
         />
       )}
@@ -253,7 +257,7 @@ export function VueCarte({
 /**
  * Écran 23, carte des notions : /mon-espace/carte-notions?groupe=…&rencontre=N (ou « session »). Réservée aux
  * enseignant·es, limitée à leurs groupes (firestore.rules). Exercices : mêmes données que le suivi (temps réel);
- * questionnaires : lus à la demande; traces : à l'ouverture d'une case.
+ * questionnaires : en temps réel; traces : à l'ouverture d'une case.
  */
 export default function CarteNotions(): JSX.Element {
   const { statut, role, groupes, uid, horsLigne, demarrer, rafraichirAutorisation } = useCompte();
@@ -293,7 +297,10 @@ function PageCarte({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
   const choix = demande === TOUS && groupes.length > 1 ? TOUS : demande && groupes.includes(demande) ? demande : groupes[0];
   const cleGroupes = (choix === TOUS ? groupes : [choix]).join(",");
   const groupesChoisis = useMemo(() => cleGroupes.split(","), [cleGroupes]);
-  const etudiants = useMemo(() => groupesChoisis.flatMap((g) => etats[g]?.etudiants ?? []), [etats, groupesChoisis]);
+  const etudiants = useMemo(() => {
+    const liste = groupesChoisis.flatMap((g) => etats[g]?.etudiants ?? []);
+    return groupesChoisis.length > 1 ? reperesAvecGroupe(liste) : liste;
+  }, [etats, groupesChoisis]);
   const pret = groupesChoisis.every((g) => etats[g]?.pret);
   const nbTests = etudiants.filter(estCompteTest).length;
 
@@ -301,7 +308,7 @@ function PageCarte({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
   const defaut = useMemo(() => rencontreParDefaut(etudiants, RENCONTRES), [etudiants]);
   const rencontre = voulue === SESSION ? SESSION : RENCONTRES.includes(Number(voulue)) ? Number(voulue) : defaut;
   const rencontres = useMemo(() => (rencontre === SESSION ? RENCONTRES : [rencontre as number]), [rencontre]);
-  const { maitrises, chargement, echecs, actualiser } = useQuestionnaires(prof, etudiants, rencontres, pret && sources.questionnaires);
+  const { maitrises, chargement, echecs, reessayer: relireQuestionnaires } = useQuestionnaires(etudiants, rencontres, pret && sources.questionnaires);
 
   const aller = (groupe: string, r: number | string) =>
     history.push(withBaseUrl(`/mon-espace/carte-notions?groupe=${encodeURIComponent(groupe)}&rencontre=${r}`));
@@ -314,14 +321,9 @@ function PageCarte({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
         <div>
           <h1>Carte des notions</h1>
           <p className={ex.note}>
-            {titreGroupe} · {etudiants.length} étudiant·es. Exercices mis à jour en temps réel; questionnaires lus à l'ouverture.
+            {titreGroupe} · {etudiants.length} étudiant·es · Mis à jour en temps réel
           </p>
         </div>
-        {sources.questionnaires && (
-          <button type="button" className="button button--sm button--secondary" onClick={actualiser} disabled={chargement || !pret}>
-            Actualiser les questionnaires
-          </button>
-        )}
       </div>
 
       {groupes.length > 1 && (
@@ -351,8 +353,10 @@ function PageCarte({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
       <BandeauSynchro etats={etats} groupes={groupesChoisis} reessayer={reessayer} />
       {echecs > 0 && (
         <p className={ex.alerteEvaluation} role="alert">
-          {echecs} questionnaire{echecs > 1 ? "s" : ""} n'{echecs > 1 ? "ont" : "a"} pas pu être lu{echecs > 1 ? "s" : ""} : des statuts peuvent être incomplets. Utilise
-          « Actualiser les questionnaires » pour réessayer.
+          {echecs} questionnaire{echecs > 1 ? "s" : ""} n'{echecs > 1 ? "ont" : "a"} pas pu être lu{echecs > 1 ? "s" : ""} : des statuts peuvent être incomplets.{" "}
+          <button type="button" className={ex.lien} onClick={relireQuestionnaires}>
+            Réessayer
+          </button>
         </p>
       )}
       {!pret || chargement ? (

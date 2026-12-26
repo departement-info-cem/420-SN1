@@ -3,7 +3,7 @@ import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import { lienRencontre, titreRencontre } from "../EspaceEtudiant/accueil";
 import ex from "../Exercices/Exercices.module.css";
-import { libelleEtudiant, type EtudiantSuivi } from "../Exercices/groupe";
+import { libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue } from "../Exercices/types";
 import { formaterDateCourte, formaterDateLongue } from "../MonGroupe";
 import { NOTIONS } from "../../data/notions";
@@ -31,7 +31,6 @@ function useSeuil(rencontre: number | undefined): number {
 }
 
 interface Props {
-  prof: string;
   situations: readonly SituationCours[];
   choisie: SituationCours;
   choisir: (groupe: string) => void;
@@ -42,19 +41,19 @@ interface Props {
 }
 
 /** « Préparer mes prochains cours » : pour le groupe choisi, qui est prêt, quoi reprendre et qui aller voir. */
-export default function PreparerCours({ prof, situations, choisie, choisir, etudiants, pret, catalogue }: Props): JSX.Element {
+export default function PreparerCours({ situations, choisie, choisir, etudiants, pret, catalogue }: Props): JSX.Element {
   const { groupe, prochaine, precedente } = choisie;
   const aFaire = prochaine && aUnQuestionnaire(prochaine.rencontre) ? prochaine.rencontre : undefined;
   const seuil = useSeuil(aFaire);
   const rencontres = useMemo(() => [...new Set([precedente, aFaire])].filter((r): r is number => !!r), [precedente, aFaire]);
-  const { maitrises, tentatives, chargement, echecs, actualiser } = useQuestionnaires(prof, etudiants, rencontres, pret);
+  const { maitrises, tentatives, chargement, echecs, reessayer } = useQuestionnaires(etudiants, rencontres, pret);
   const { faits, reussis } = avancement(etudiants, tentatives, aFaire ?? 0, seuil);
   const n = etudiants.length;
   const attente = !pret || chargement;
   const lien = (page: string) => `/mon-espace/${page}?groupe=${encodeURIComponent(groupe)}${precedente ? `&rencontre=${precedente}` : ""}`;
 
   const carte = useMemo(
-    () => (precedente ? calculerCarte(etudiants, colonnesDe(NOTIONS, [precedente], catalogue, SOURCES), maitrises, SOURCES, "difficulte", libelleEtudiant) : null),
+    () => (precedente ? calculerCarte(etudiants, colonnesDe(NOTIONS, [precedente], catalogue, SOURCES), maitrises, SOURCES, "difficulte", libelleSuivi) : null),
     [etudiants, precedente, catalogue, maitrises],
   );
   const difficiles = carte?.colonnes.filter((c) => c.pourcent).slice(0, NOTIONS_MONTREES) ?? [];
@@ -89,7 +88,7 @@ export default function PreparerCours({ prof, situations, choisie, choisir, etud
       {echecs > 0 && (
         <p role="alert">
           {echecs > 1 ? `${echecs} questionnaires n'ont` : "Un questionnaire n'a"} pas pu être lu{echecs > 1 ? "s" : ""} : les chiffres peuvent être incomplets.{" "}
-          <button type="button" className={ex.lien} onClick={actualiser}>
+          <button type="button" className={ex.lien} onClick={reessayer}>
             Réessayer
           </button>
         </p>
@@ -161,7 +160,7 @@ export default function PreparerCours({ prof, situations, choisie, choisir, etud
                   <ul className={styles.liste}>
                     {aVoir.slice(0, PERSONNES_MONTREES).map(({ etudiant, causes }) => (
                       <li key={etudiant.identifiant}>
-                        <strong className={styles.etire}>{libelleEtudiant(etudiant)}</strong>
+                        <strong className={styles.etire}>{libelleSuivi(etudiant)}</strong>
                         <span className={clsx(styles.discret, styles.cause)}>{causes.join(", ")}</span>
                       </li>
                     ))}

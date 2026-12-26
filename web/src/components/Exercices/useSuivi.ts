@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { avecReperes, libelleSuivi } from "./groupe";
 import { suiviDe, type EtatGroupe, type Suivi } from "./suiviDonnees";
 import { avecIdentites, depotConnu, noterDepots, useCleDeverrouillee, useVersionIdentites } from "../Identites/magasin";
 import { chargerServices } from "../Compte/CompteContext";
@@ -37,7 +38,14 @@ export function useSuivi(
   // Valeurs déchiffrées ajoutées à l'affichage seulement : le suivi (et sa copie locale) ne garde que le chiffré.
   const version = useVersionIdentites();
   const etats = useMemo(
-    () => Object.fromEntries(Object.entries(chiffres).map(([g, e]) => [g, { ...e, etudiants: avecIdentites(e.etudiants) }])),
+    () =>
+      Object.fromEntries(
+        Object.entries(chiffres).map(([g, e]) => {
+          const etudiants = avecReperes(avecIdentites(e.etudiants));
+          const echecs = etudiants.filter((x) => e.echecs.includes(x.identifiant)).map(libelleSuivi);
+          return [g, { ...e, etudiants, echecs }];
+        }),
+      ),
     [chiffres, version],
   );
   return { etats, toutRecharger: () => suivi.toutRecharger(), reessayer: () => suivi.reessayer(), suivi };

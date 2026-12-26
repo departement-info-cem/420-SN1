@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type JSX } from "react";
 import clsx from "clsx";
-import Link from "@docusaurus/Link";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { Redirect, useLocation } from "@docusaurus/router";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
 import type { Enseignant, FicheGroupe } from "../Compte/services";
 import { COURRIEL_CEGEP, dateVersMs, echeanceDestruction, estEchu, initiale, msVersDate, NUMERO_GROUPE, tousLesGroupes } from "./admin";
 import { nomPropre } from "./etudiants";
+import { definirEchus } from "../EspaceEnseignant/echus";
 import styles from "./Enseignant.module.css";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 
 /**
- * Écrans 18 (enseignants et leurs groupes) et 19 (groupes, loi 25) : /mon-espace/administration?onglet=…
+ * Écrans 18 (enseignants et leurs groupes) et 19 (groupes, loi 25) : /mon-espace/administration?onglet=…, choisi dans le menu latéral
  * Administrateurs seulement (autorisation admin: true; firestore.rules le vérifie aussi pour chaque écriture).
  * Lectures : les enseignants (quelques documents), les fiches des groupes, et un COMPTE d'étudiants par groupe
  * (agrégation : une lecture par groupe, sans lire les documents des étudiants).
@@ -60,37 +60,13 @@ function Console({ moi }: { moi: string }): JSX.Element {
 
   const maintenant = Date.now();
   const echus = donnees?.fiches.filter((f) => estEchu(f.finSession, maintenant)) ?? [];
+  // Nombre affiché à côté de « Groupes » dans le menu latéral.
+  useEffect(() => {
+    if (donnees) definirEchus(echus.length);
+  }, [donnees, echus.length]);
 
   return (
     <div className={styles.page}>
-      <nav className={styles.onglets} aria-label="Administration">
-        <span className={styles.ongletTitre}>Administration</span>
-        <Link to="/mon-espace/administration" className={clsx(styles.onglet, onglet === "enseignants" && styles.ongletActif)} aria-current={onglet === "enseignants" ? "page" : undefined}>
-          Enseignants
-        </Link>
-        <Link
-          to="/mon-espace/administration?onglet=groupes"
-          className={clsx(styles.onglet, onglet === "groupes" && styles.ongletActif)}
-          aria-current={onglet === "groupes" ? "page" : undefined}
-        >
-          Groupes
-          {echus.length > 0 && (
-            <span className={styles.compteurEchus} title={`${echus.length} groupe(s) à supprimer (loi 25)`}>
-              {echus.length}
-            </span>
-          )}
-        </Link>
-        <Link
-          to="/mon-espace/administration?onglet=erreurs"
-          className={clsx(styles.onglet, onglet === "erreurs" && styles.ongletActif)}
-          aria-current={onglet === "erreurs" ? "page" : undefined}
-        >
-          Erreurs récentes
-        </Link>
-        <span className={styles.espace} />
-        <span className={styles.note}>🔒 Réservée aux administrateurs</span>
-      </nav>
-
       {onglet === "erreurs" ? (
         <ErreursRecentes />
       ) : erreur ? (
@@ -353,7 +329,7 @@ function PanneauEnseignant({
         <fieldset className={styles.groupesCases}>
           <legend>Groupes assignés ({choisis.length})</legend>
           {groupes.length === 0 ? (
-            <p className={styles.note}>Aucun groupe : crée-les dans l'onglet « Groupes ».</p>
+            <p className={styles.note}>Aucun groupe : crée-les dans la page « Groupes ».</p>
           ) : (
             <div className={styles.grilleCases}>
               {groupes.map((g) => (
@@ -364,7 +340,7 @@ function PanneauEnseignant({
               ))}
             </div>
           )}
-          <small className={styles.note}>Un groupe peut avoir plusieurs enseignants. Les groupes se créent et se suppriment dans l'onglet « Groupes ».</small>
+          <small className={styles.note}>Un groupe peut avoir plusieurs enseignants. Les groupes se créent et se suppriment dans la page « Groupes ».</small>
         </fieldset>
 
         {modification && !soiMeme && (

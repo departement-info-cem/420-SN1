@@ -5,7 +5,7 @@ import type { ChangementEvaluation } from "../Compte/services";
 import styles from "./Exercices.module.css";
 import { contradiction, estRevise, lectureNotions, LIBELLES, statutDe } from "./calculs";
 import { IconeNotion } from "./Comparaison";
-import { libelleEtudiant, type EtudiantSuivi } from "./groupe";
+import { libelleSuivi, type EtudiantSuivi } from "./groupe";
 import { IconeStatut } from "./SuiviGroupe";
 import { usePanneau } from "./usePanneau";
 import type { EtatNotion, ExerciceCatalogue, ExerciceDoc, StatutIag } from "./types";
@@ -157,7 +157,7 @@ export default function PanneauEvaluation({
               Modifier le statut et les notions
             </h2>
             <div className={styles.fenetreCelluleSous}>
-              {libelleEtudiant(etudiant)} · {exo.id}
+              {libelleSuivi(etudiant)} · {exo.id}
               {etudiant.groupe && ` · groupe ${etudiant.groupe}`}
             </div>
           </div>

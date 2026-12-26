@@ -5,7 +5,7 @@ import { chargerServices } from "../Compte/CompteContext";
 import { codeDe, signalerErreur } from "../Erreurs/signalerErreur";
 import { dateLisible, estRevise } from "../Exercices/calculs";
 import { IconeNotion } from "../Exercices/Comparaison";
-import { iagEtudiant, libelleEtudiant, peutModifierEvaluation, type EtudiantSuivi } from "../Exercices/groupe";
+import { iagEtudiant, libelleSuivi, peutModifierEvaluation, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue, ExerciceDoc } from "../Exercices/types";
 import { usePanneau } from "../Exercices/usePanneau";
 import ex from "../Exercices/Exercices.module.css";
@@ -140,7 +140,7 @@ export default function PanneauCase({
         <div className={ex.dialogueEntete}>
           <div>
             <div className={ex.fenetreCelluleSous}>
-              {libelleEtudiant(etudiant)} · {periode}
+              {libelleSuivi(etudiant)} · {periode}
             </div>
             <h2 id="titre-case" ref={titre} tabIndex={-1}>
               {colonne.nom}

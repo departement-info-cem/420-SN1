@@ -334,6 +334,22 @@ export function ecouterProgression(
   );
 }
 
+/** Suit tous les questionnaires d'une personne (id → `donnees`) : une seule écoute, facturée par questionnaire existant. */
+export function ecouterQuestionnaires(uid: string, rappel: (questionnaires: Map<string, string>) => void, erreur: (erreur: unknown) => void): () => void {
+  return onSnapshot(
+    collection(db, "progression", uid, "questionnaires"),
+    (snap) => {
+      const tous = new Map<string, string>();
+      for (const d of snap.docs) {
+        const donnees: unknown = d.data().donnees;
+        if (typeof donnees === "string") tous.set(d.id, donnees);
+      }
+      rappel(tous);
+    },
+    erreur,
+  );
+}
+
 /** Lit une fois la sauvegarde d'un·e étudiant·e (enseignant·es du groupe, voir firestore.rules); null si rien d'enregistré. */
 export async function lireProgression(uid: string, type: TypeProgression, id: string): Promise<string | null> {
   const donnees = (await getDoc(doc(db, "progression", uid, type, id))).data()?.donnees;

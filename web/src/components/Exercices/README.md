@@ -13,10 +13,14 @@
   `correctionEnseignant` du même document. `normaliser.ts` l'applique par-dessus la valeur de l'IAG, qui est gardée. Liée à `commitSha` : une
   relance la garde, une nouvelle version remise l'efface. Impossible sans consentement. Trace : `progression/{uid}/revisions`.
 - Carte des notions (écran 23, `/mon-espace/carte-notions`) : `../Notions` (calculs dans `carte.ts`), correspondance des noms dans
-  `src/data/notions`. Questionnaires lus à la demande, traces à l'ouverture d'une case.
+  `src/data/notions`. Questionnaires en temps réel (`useQuestionnaires.ts`), traces à l'ouverture d'une case.
 - Remarques à valider (écran 13, `/mon-espace/remarques-a-valider`) : `../Validation`, fonction `traiterRemarque`. Seul le texte publié est
   copié dans le document de l'exercice; les explications et justifications de l'IA restent réservées aux enseignant·es. Une relance remet
   une nouvelle remarque à valider.
+- Nom affiché dans l'aperçu, le suivi, la carte des notions et la validation (`libelleSuivi`, `groupe.ts`) : « Nom, Prénom » avec la clé; sans elle,
+  « Étudiant·e 7 », jamais le surnom. Dans les tableaux du suivi et de la carte, « 🔒 chiffré » (`Identites/Chiffre.tsx`, un
+  clic demande la clé) s'affiche au-dessus du numéro, comme dans « Étudiant·es ». Le numéro suit l'ordre des pseudonymes du groupe : un ajout ou un retrait peut le décaler.
+- Colonne « Dépôt » du suivi : lien vers le dépôt GitHub de l'étudiant·e avec la clé, « 🔒 chiffré » sans elle, tiret si rien n'a été remis.
 - Consentement : `consentements/{uid}` (`retroactionIag: boolean`), géré par l'étudiant. Sans consentement, seuls les statuts s'affichent.
 - Journal : `consultation-comparaison` (`{ rencontre, exercice }`) à chaque ouverture de la comparaison.
 

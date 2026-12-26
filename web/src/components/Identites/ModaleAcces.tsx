@@ -8,7 +8,7 @@ export default function ModaleAcces({ acces, fermer }: { acces: AccesGroupe[]; f
   const [copie, setCopie] = useState<string | null>(null);
   const copier = (groupe: string) =>
     void navigator.clipboard
-      .writeText(`Salut, peux-tu ouvrir « Gestion des étudiants » sur le site du cours et y coller ta clé? Ça me donnera accès aux noms du groupe ${groupe}. Merci!`)
+      .writeText(`Salut, peux-tu ouvrir « Étudiant·es » sur le site du cours et y coller ta clé? Ça me donnera accès aux noms du groupe ${groupe}. Merci!`)
       .then(() => setCopie(groupe));
   return (
     <Fenetre titreId="acces-titre" fermer={fermer}>
@@ -21,7 +21,7 @@ export default function ModaleAcces({ acces, fermer }: { acces: AccesGroupe[]; f
             <>
               <ol className={cle.liste}>
                 <li>
-                  Demande à <strong>{collegues.join(" ou ")}</strong> d'ouvrir « Gestion des étudiants » et d'y coller sa clé. Le partage se fait tout seul.
+                  Demande à <strong>{collegues.join(" ou ")}</strong> d'ouvrir « Étudiant·es » et d'y coller sa clé. Le partage se fait tout seul.
                 </li>
                 <li>Quand c'est fait, recharge la page et colle ta clé.</li>
               </ol>

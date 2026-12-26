@@ -79,7 +79,6 @@ function Apercu({ prof, identifiant, groupes, aujourdhui }: { prof: string; iden
       <PreparerCours
         // Dans l'adresse : revenir d'une autre page retrouve le même groupe.
         choisir={(g) => history.replace(`${pathname}?groupe=${encodeURIComponent(g)}`)}
-        prof={prof}
         situations={situations}
         choisie={choisie}
         etudiants={parGroupe.get(choisie.groupe) ?? []}
@@ -90,7 +89,7 @@ function Apercu({ prof, identifiant, groupes, aujourdhui }: { prof: string; iden
         <Attente prof={prof} groupes={groupes} jamais={pret ? ordre.map((g) => [g, (parGroupe.get(g) ?? []).filter((e) => !e.uid).length] as const) : null} />
         <CarteEvaluations identifiant={identifiant} situations={situations} />
       </div>
-      {commune && <ComparerGroupes prof={prof} rencontre={commune} groupes={ordre} etudiants={etudiantsOrdonnes} pret={pret} catalogue={catalogue} />}
+      {commune && <ComparerGroupes rencontre={commune} groupes={ordre} etudiants={etudiantsOrdonnes} pret={pret} catalogue={catalogue} />}
     </>
   );
 }

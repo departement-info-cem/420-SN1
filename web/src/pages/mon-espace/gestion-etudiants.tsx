@@ -6,7 +6,7 @@ import GestionEtudiants from "@site/src/components/Enseignant/GestionEtudiants";
 
 export default function PageMonEspaceGestionEtudiants(): JSX.Element {
   return (
-    <Layout title="Gestion des étudiants" description="Étudiants des groupes de l'enseignant·e (espace enseignant).">
+    <Layout title="Étudiant·es" description="Étudiants des groupes de l'enseignant·e (espace enseignant).">
       <main>
         <BrowserOnly>
           {() => (

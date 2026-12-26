@@ -1,25 +1,65 @@
 .coquille { display: grid; grid-template-columns: 17rem minmax(0, 1fr); align-items: start; }
-.lateral { position: sticky; top: var(--ifm-navbar-height); box-sizing: border-box; height: calc(100vh - var(--ifm-navbar-height)); padding: 1rem 0.75rem; overflow-y: auto; border-right: 1px solid var(--ifm-color-emphasis-300); background: var(--ifm-background-surface-color, var(--ifm-background-color)); }
+.lateral { position: sticky; z-index: 10; top: var(--ifm-navbar-height); display: flex; flex-direction: column; box-sizing: border-box; height: calc(100vh - var(--ifm-navbar-height)); border-right: 1px solid var(--ifm-color-emphasis-300); background: var(--ifm-background-surface-color, var(--ifm-background-color)); }
 .lateral ul { margin: 0; padding: 0; list-style: none; }
 .lateral li { margin: 0; }
-.titre { margin: 0.9rem 0.75rem 0.2rem; font-size: 0.8125rem; font-weight: 600; color: var(--ifm-color-emphasis-700); }
+.sections { flex: 1; min-height: 0; padding: 1rem 0.75rem; overflow-y: auto; scrollbar-width: thin; }
+.section { margin-top: 0.5rem; }
+.titre { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 36px; padding: 0.2rem 0.75rem; border: 0; border-radius: 8px; background: none; color: var(--ifm-color-emphasis-800); font: inherit; font-size: 0.875rem; font-weight: 700; text-align: left; cursor: pointer; }
+.titre:hover:not([aria-disabled]) { background: var(--ifm-color-emphasis-200); }
+.titre[aria-disabled] { cursor: default; }
+.fleche { flex: none; }
+.titre[aria-expanded="false"] .fleche { transform: rotate(-90deg); }
 .lateral .lien { display: flex; align-items: center; gap: 0.7rem; min-height: 40px; padding: 0.3rem 0.75rem; border-radius: 8px; font-size: 0.9375rem; line-height: 1.25; color: var(--ifm-font-color-base); text-decoration: none; }
+.section .lien { padding-left: 1.25rem; }
 .lateral .lien > svg { flex: none; opacity: 0.8; }
 .lateral .lien:hover { background: var(--ifm-color-emphasis-200); }
 .lateral .lien[aria-current] { background: color-mix(in srgb, var(--ifm-color-primary) 18%, transparent); font-weight: 700; }
+.lateral .reduire { flex: none; margin: 0.5rem 0.75rem; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
 .nom { flex: 1; }
 .discret { font-weight: 400; color: var(--ifm-color-emphasis-700); }
 .contenu { min-width: 0; }
 .barreCle { display: flex; justify-content: flex-end; max-width: 1280px; margin: 0 auto; padding: 0.75rem 1.25rem 0; }
 .deplier { display: none; }
 
+/* Menu réduit : icônes seules, tous les outils visibles, nom à côté de l'icône au survol ou au clavier. */
+@media (min-width: 997px) {
+  .reduit { grid-template-columns: 3.75rem minmax(0, 1fr); }
+  .reduit .sections { padding: 1rem 0.5rem; }
+  .reduit .titre { display: none; }
+  .reduit .section ul { display: block; }
+  .reduit .section { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--ifm-color-emphasis-300); }
+  .reduit .lateral .lien { position: relative; justify-content: center; padding: 0; }
+  .reduit .lateral .reduire { margin: 0.5rem; }
+  .reduit .reduire > svg { transform: rotate(180deg); }
+  .reduit .nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* fixed : pas coupé par le défilement du menu. --milieu est mesuré par CoquilleEnseignant.tsx. */
+  .reduit .lien:is(:hover, :focus-visible) .nom { position: fixed; top: var(--milieu); left: 3.9rem; transform: translateY(-50%); width: auto; height: auto; overflow: visible; clip-path: none; padding: 0.35rem 0.7rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 6px; background: var(--ifm-background-surface-color, var(--ifm-background-color)); box-shadow: var(--ifm-global-shadow-md); font-size: 0.875rem; font-weight: 600; pointer-events: none; }
+  .reduit .compteur { position: absolute; top: 0; right: 0; transform: scale(0.8); }
+}
+
+/* Fenêtre trop basse pour tout le menu : lignes et marges resserrées, à la souris seulement. Dessous, le menu défile. */
+@media (min-width: 997px) and (max-height: 940px) and (pointer: fine) {
+  .coquille:not(.reduit) .sections { padding-block: 0.5rem; }
+  .coquille:not(.reduit) .section { margin-top: 0.25rem; }
+  .coquille:not(.reduit) .titre { min-height: 28px; padding-block: 0; }
+  .coquille:not(.reduit) .lateral .lien { min-height: 32px; padding-block: 0; }
+  .coquille:not(.reduit) .lateral .reduire { margin-block: 0.25rem; }
+}
+@media (min-width: 997px) and (max-height: 790px) and (pointer: fine) {
+  .reduit .sections { padding-block: 0.5rem; }
+  .reduit .section { margin-top: 0.25rem; padding-top: 0.25rem; }
+  .reduit .lateral .lien { min-height: 32px; }
+  .reduit .lateral .reduire { margin-block: 0.25rem; }
+}
+
 @media (max-width: 996px) {
   .coquille { grid-template-columns: minmax(0, 1fr); }
-  .lateral { position: static; height: auto; padding: 0.5rem 1rem; border-right: 0; border-bottom: 1px solid var(--ifm-color-emphasis-300); }
+  .lateral { position: static; display: block; height: auto; padding: 0.5rem 1rem; border-right: 0; border-bottom: 1px solid var(--ifm-color-emphasis-300); }
   .deplier { display: flex; align-items: center; gap: 0.4rem; width: 100%; min-height: 44px; padding: 0 0.5rem; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
   .deplier .fleche { margin-left: auto; }
   .deplier[aria-expanded="true"] .fleche { transform: rotate(180deg); }
-  .sections { display: none; padding-bottom: 0.5rem; }
+  .sections { display: none; padding: 0 0 0.5rem; }
+  .lateral .reduire { display: none; }
   .sectionsOuvertes { display: block; }
-  .lateral .lien { min-height: 44px; }
+  .lateral .lien, .titre { min-height: 44px; }
 }

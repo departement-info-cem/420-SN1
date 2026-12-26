@@ -34,8 +34,11 @@ import {
   comptesEtudiants,
   correspond,
   depotCourt,
-  numeroAffiche,
-  libelleEtudiant,
+  avecReperes,
+  estChiffre,
+  urlDepot,
+  libelleSuivi,
+  reperesAvecGroupe,
   lignesGroupe,
   matriceRencontre,
   nomCourtExercice,
@@ -537,12 +540,24 @@ test("normaliserExercice : justifications conservées seulement si la remarque e
 
 const etudiant = (identifiant, exercices, extra = {}) => ({ identifiant, exercices: new Map(exercices), ...extra });
 
-test("identifiant et libellé d'un étudiant", () => {
-  assert.equal(numeroAffiche("1234567@cegepmontpetit.ca"), "1234567");
-  assert.equal(libelleEtudiant({ identifiant: "1234567@x.ca" }), "1234567");
-  assert.equal(libelleEtudiant({ identifiant: "1234567@x.ca", surnom: "Lynx" }), "Lynx · 1234567");
-  assert.equal(libelleEtudiant({ identifiant: "1234567@x.ca", surnom: "Lynx", nom: "Béland", prenom: "Camille" }), "Béland, Camille");
+test("recherche par « Nom, Prénom », sans accents", () => {
   assert.ok(correspond({ identifiant: "1@x.ca", nom: "Béland", prenom: "Camille", exercices: new Map() }, "beland, cam"));
+});
+
+test("urlDepot : lien GitHub seulement pour « org/depot »", () => {
+  assert.equal(urlDepot("org/exercices-camb.dev_1"), "https://github.com/org/exercices-camb.dev_1");
+  for (const d of [undefined, "", "exercices", "org/a/b", "org/a?x=1"]) assert.equal(urlDepot(d), undefined);
+});
+
+test("libelleSuivi : repère sans la clé, jamais le surnom; même numéro quel que soit l'ordre reçu", () => {
+  const e = (n, plus = {}) => etudiant(`e-${String(n).padStart(32, "0")}`, [], { groupe: "1090", surnom: "Lynx", ...plus });
+  const [c, test1, a, b] = avecReperes([e(3), etudiant("test-1", [], { groupe: "1090" }), e(1), e(2, { nom: "Béland", prenom: "Camille" })]);
+  assert.deepEqual([a, b, c, test1].map(libelleSuivi), ["Étudiant·e 1", "Béland, Camille", "Étudiant·e 3", "test-1"]);
+  assert.deepEqual(reperesAvecGroupe([c, b, test1]).map(libelleSuivi), ["Étudiant·e 3 · 1090", "Béland, Camille", "test-1"]);
+  assert.deepEqual([a, b, c, test1].map(estChiffre), [true, false, true, false]);
+  assert.equal(libelleSuivi({ identifiant: "1234567@x.ca", repere: "Étudiant·e 1" }), "1234567", "le numéro s'il est lisible");
+  const dix = avecReperes(Array.from({ length: 10 }, (_, i) => e(i + 1)));
+  assert.deepEqual(lignesGroupe(catalogue, dix).map((l) => l.etudiant.repere).slice(-2), ["Étudiant·e 9", "Étudiant·e 10"]);
 });
 
 test("lignesGroupe, totalGroupe et totalRencontre", () => {
@@ -552,9 +567,9 @@ test("lignesGroupe, totalGroupe et totalRencontre", () => {
     etudiant("3@x.ca", []),
   ];
   const lignes = lignesGroupe(catalogue, etudiants);
-  assert.deepEqual(lignes.map((l) => l.etudiant.identifiant), ["3@x.ca", "1@x.ca", "2@x.ca"]);
-  assert.equal(lignes[2].global.parfait, 2);
-  assert.equal(lignes[1].parRencontre[2].erreur, 1);
+  assert.deepEqual(lignes.map((l) => l.etudiant.identifiant), ["1@x.ca", "2@x.ca", "3@x.ca"]);
+  assert.equal(lignes[1].global.parfait, 2);
+  assert.equal(lignes[0].parRencontre[2].erreur, 1);
   const total = totalGroupe(lignes);
   assert.equal(total.total, 12);
   assert.equal(total.parfait, 2);

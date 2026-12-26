@@ -13,7 +13,7 @@
  *  5. La liste des étudiants de chaque groupe est complétée une fois par visite par un delta (autorisations modifiées
  *     depuis la dernière lecture, champ ajouteLe), relue quand l'index contient un étudiant inconnu (première connexion)
  *     et, comme tout le reste, une fois par semaine (DUREE_COPIE). Un retrait fait par un·e collègue ne se voit qu'ainsi,
- *     ou avec « Tout recharger »; ceux faits sur ce poste (écran 10) sont appliqués tout de suite.
+ *     ou avec « Recharger » (offert seulement sans temps réel); ceux faits sur ce poste (écran 10) sont appliqués tout de suite.
  * Le consentement n'est lu que pour les étudiants qui ont au moins un statut IAG (cache journalier, services.ts).
  * La copie locale est effacée à la déconnexion (CompteContext), avec le cache IndexedDB.
  *
@@ -24,7 +24,6 @@
  *  - attendu, donc pas une erreur : un étudiant connecté sans fiche de progression (rien remis) : lecture refusée par
  *    les règles tant que la fiche n'existe pas, il est affiché sans exercice.
  */
-import { numeroDe } from "../Identites/numeros";
 import { chargerServices } from "../Compte/CompteContext";
 import { codeDe, signalerErreur } from "../Erreurs/signalerErreur";
 import type { EntreeSuivi, EtudiantDuGroupe, LotExercices } from "../Compte/services";
@@ -63,7 +62,7 @@ export interface EtatGroupe {
   synchroLe: number;
   /** La dernière synchronisation a échoué : les données affichées sont celles de synchroLe (périmées). */
   messageErreur?: string;
-  /** Étudiants dont les exercices n'ont pas pu être lus à la dernière synchronisation (libellés « Nom, Prénom »). */
+  /** Étudiants dont les exercices n'ont pas pu être lus à la dernière synchronisation : identifiants, remplacés par les noms affichés dans useSuivi. */
   echecs: string[];
   /** Avertissement sans perte de données (ex. derniers ajouts de la liste pas encore vérifiés). */
   avertissement?: string;
@@ -271,7 +270,7 @@ class Suivi {
       resultats.forEach((r, j) => {
         if (r.status === "fulfilled") return;
         const e = lot[j];
-        echecs.push(e.surnom ?? numeroDe(e.identifiant));
+        echecs.push(e.identifiant);
         premiereErreur ??= r.reason;
       });
     }
@@ -426,7 +425,7 @@ class Suivi {
     }
   }
 
-  /** « Tout recharger » : oublie la copie locale et relit tout depuis Firestore (à n'utiliser qu'en cas de doute). */
+  /** « Recharger » (offert quand l'index est illisible, sans temps réel) : oublie la copie locale et relit tout depuis Firestore. */
   toutRecharger(): void {
     this.copie = copieNeuve();
     this.ecrireCopie();

@@ -6,3 +6,8 @@
 .ferme strong { color: var(--ifm-color-primary); }
 .ouvert { background: color-mix(in srgb, var(--ifm-color-primary) 12%, transparent); }
 .attente { border-color: #b8860b; background: color-mix(in srgb, #d9a400 14%, transparent); }
+
+/* « 🔒 chiffré » à la place d'une valeur (Chiffre.tsx) */
+.chiffre { padding: 0; border: 0; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.chiffre:hover { color: var(--ifm-color-primary); text-decoration: underline; }
+.inaccessible { color: var(--ifm-color-emphasis-500); }

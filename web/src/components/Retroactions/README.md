@@ -17,8 +17,7 @@ données et les règles Firestore).
 ## 1. La page
 
 ```
-← Mon espace
-◈ Rétroactions des pages du cours      [Filtres : recherche · 🌐 Pages · 📋 Sondages]  [.csv]  ⟳ 15 h 10
+◈ Avis sur les pages                   [Filtres : recherche · 🌐 Pages · 📋 Sondages]  [.csv]  ⟳ 15 h 10
 ┌ Du 7 novembre au 7 décembre · 30 jours · 12 rétroactions · moyenne 3.80   [7 j|30 j|60 j|90 j|Tout] [▴] ┐
 │ chronologie : un point par rétroaction (hauteur = note), barres par jour, fenêtre réglable              │
 └─────────────────────────────────────────────────────────────────────────────────────────────────────────┘

@@ -12,9 +12,8 @@ import { useCompte } from "./CompteContext";
 import Avatar from "./Avatar";
 import styles from "./MenuCompte.module.css";
 
-/** Chargés à l'ouverture du menu : les données des notions et du suivi ne pèsent pas sur les autres pages du site. */
+/** Chargé à l'ouverture du menu : les données des notions ne pèsent pas sur les autres pages du site. */
 const CompteurNotions = lazy(() => import("../EspaceEtudiant/CompteurNotions"));
-const CompteurValider = lazy(() => import("../EspaceEnseignant/CompteurValider"));
 
 const Icone = ({ trace }: { trace: string }): JSX.Element => (
   <svg className={styles.icone} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -87,7 +86,7 @@ export default function MenuCompte({ nom, mobile = false, className, onNaviguer 
 
   const avatar = (taille: number) => <Avatar graine={uid!} nom={nom} image={profil?.avatar} taille={taille} />;
   const compteurs: Record<string, ReactNode> = enseignant
-    ? { validation: <Suspense fallback={null}><CompteurValider /></Suspense> }
+    ? {}
     : { notions: <Suspense fallback={null}><CompteurNotions /></Suspense>, aide: <Compteur n={aClasser} texte="à classer" /> };
   const liste = ouvert && (
     <div id={id} className={clsx(styles.panneau, mobile && styles.panneauMobile)}>

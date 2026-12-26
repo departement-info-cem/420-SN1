@@ -9,8 +9,8 @@ export interface OutilEnseignant {
   nom: string;
   vers: string;
   icone: string;
-  /** Administrateurs seulement. */
-  admin?: boolean;
+  /** Onglet de la page (?onglet=), quand plusieurs outils partagent la même. */
+  onglet?: string;
 }
 
 const outil = (cle: CleOutilEnseignant, nom: string, vers: string, icone: string): OutilEnseignant => ({ cle, nom, vers, icone });
@@ -22,28 +22,74 @@ export const SUIVI = outil("suivi", "Suivi des exercices", "/mon-espace/suivi-ex
 export const EVALUATIONS = outil("evaluations", "Évaluations", "/mon-espace/evaluations", "M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3");
 export const CLE = outil("cle", "Ma clé", "/mon-espace/cle", "M8 11a4 4 0 1 0 0 8a4 4 0 1 0 0-8M11 12l8-8M16 7l3 3");
 
-/** Menu latéral, par tâche. */
-export const SECTIONS: { titre?: string; outils: OutilEnseignant[] }[] = [
-  { outils: [ACCUEIL] },
-  { titre: "Suivre", outils: [NOTIONS, SUIVI] },
-  { titre: "Corriger", outils: [VALIDATION, outil("regles", "Règles de correction", "/mon-espace/regles-correction", "M5 6h14M5 12h14M5 18h9")] },
-  { titre: "Évaluer", outils: [EVALUATIONS] },
+const GENS = "M9 5a3.500 3.500 0 1 0 0 7a3.500 3.500 0 1 0 0-7M2.500 20c0-3.500 2.800-5.500 6.500-5.500s6.500 2 6.500 5.500M16 5.500a3.200 3.200 0 0 1 0 6M18 14.800c2.200.700 3.500 2.500 3.500 5.200";
+
+export interface SectionEnseignant {
+  cle: string;
+  titre: string;
+  outils: OutilEnseignant[];
+  /** Fermée tant que l'enseignant·e ne l'a pas ouverte. */
+  fermee?: boolean;
+  /** Administrateurs seulement. */
+  admin?: boolean;
+}
+
+/** Outils d'une même page, un par onglet (?onglet=). Le premier est celui que la page affiche sans onglet demandé. */
+const onglets = (cle: CleOutilEnseignant, vers: string, liste: [onglet: string, nom: string, icone: string][]): OutilEnseignant[] =>
+  liste.map(([onglet, nom, icone]) => ({ ...outil(cle, nom, `${vers}?onglet=${onglet}`, icone), onglet }));
+
+/** Menu latéral à deux niveaux, sous « Aperçu ». */
+export const SECTIONS: SectionEnseignant[] = [
   {
-    titre: "Améliorer le cours",
+    cle: "groupes",
+    titre: "Mes groupes",
+    outils: [
+      SUIVI,
+      NOTIONS,
+      outil("etudiants", "Étudiant·es", "/mon-espace/gestion-etudiants", GENS),
+    ],
+  },
+  { cle: "correction", titre: "Correction", outils: [VALIDATION, outil("regles", "Règles de correction", "/mon-espace/regles-correction", "M5 6h14M5 12h14M5 18h9")] },
+  {
+    cle: "evaluations",
+    titre: "Évaluations",
+    outils: onglets("evaluations", EVALUATIONS.vers, [
+      ["seance", "Séance en classe", "M4 5h16v11H4zM9 20h6M12 16v4"],
+      ["editeur", "Éditeur", "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"],
+      ["resultats", "Résultats", "M6 3h9l4 4v14H6zM9 13.500l2.200 2.200 4.300-4.700"],
+    ]),
+  },
+  {
+    cle: "contenu",
+    titre: "Contenu du cours",
     outils: [
       outil("avis", "Avis sur les pages", "/mon-espace/retroactions", "M12 4l2.400 5 5.600.7-4 3.900 1 5.400-5-2.700L7 19l1-5.400-4-3.900 5.600-.7z"),
       outil("solutions", "Solutions guidées", "/mon-espace/solutions", "M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.700-1 1.500-1 2H9c0-.5-.3-1.300-1-2z"),
     ],
   },
   {
-    titre: "Gérer",
-    outils: [
-      outil("etudiants", "Gestion des étudiants", "/mon-espace/gestion-etudiants", "M9 5a3.500 3.500 0 1 0 0 7a3.500 3.500 0 1 0 0-7M2.500 20c0-3.500 2.800-5.500 6.500-5.500s6.500 2 6.500 5.500M16 5.500a3.200 3.200 0 0 1 0 6M18 14.800c2.200.700 3.500 2.500 3.500 5.200"),
-      CLE,
-      { ...outil("administration", "Administration", "/mon-espace/administration", "M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"), admin: true },
-    ],
+    cle: "administration",
+    titre: "Administration",
+    admin: true,
+    fermee: true,
+    outils: onglets("administration", "/mon-espace/administration", [
+      ["enseignants", "Enseignants", "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"],
+      ["groupes", "Groupes", "M4 10h16v10H4zM6 7h12M8 4h8"],
+      ["erreurs", "Erreurs récentes", "M12 4l9 16H3zM12 10v4M12 17v.3"],
+    ]),
   },
 ];
 
+/** Outil de la page affichée. Onglet absent ou inconnu : le premier, comme dans la page. Aucun pour « Ma clé », hors du menu. */
+export function outilActif(cle: CleOutilEnseignant, search: string): OutilEnseignant | undefined {
+  const onglet = new URLSearchParams(search).get("onglet");
+  const outils = [ACCUEIL, ...SECTIONS.flatMap((s) => s.outils)].filter((o) => o.cle === cle);
+  return outils.find((o) => o.onglet === onglet) ?? outils[0];
+}
+
+/** La section de la page affichée est toujours ouverte; les autres suivent le dernier choix. */
+export const sectionOuverte = (s: SectionEnseignant, choix: Record<string, boolean>, courant?: OutilEnseignant): boolean =>
+  (!!courant && s.outils.includes(courant)) || (choix[s.cle] ?? !s.fermee);
+
 /** Menu de l'avatar : les outils de tous les jours; les autres sont dans le menu latéral. */
-export const MENU: OutilEnseignant[] = [{ ...ACCUEIL, nom: "Mon espace" }, VALIDATION, NOTIONS, SUIVI, EVALUATIONS];
+export const MENU: OutilEnseignant[] = [{ ...ACCUEIL, nom: "Mon espace" }, VALIDATION, SUIVI, NOTIONS, EVALUATIONS];

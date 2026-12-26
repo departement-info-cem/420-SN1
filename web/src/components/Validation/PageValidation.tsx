@@ -8,7 +8,7 @@ import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import PanneauEvaluation from "../Exercices/PanneauEvaluation";
 import { BadgeTest, IconeStatut, TOUS } from "../Exercices/SuiviGroupe";
 import { exercicesDeRencontre, LIBELLES, rencontresDe } from "../Exercices/calculs";
-import { libelleEtudiant, type EtudiantSuivi } from "../Exercices/groupe";
+import { libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue, ExerciceDoc, StatutIag } from "../Exercices/types";
 import { useSuivi } from "../Exercices/useSuivi";
 import ex from "../Exercices/Exercices.module.css";
@@ -107,7 +107,7 @@ export function VueValidation({
     const prochaine = suivante(visibles, i.cle);
     setFaits((m) => new Map(m).set(i.cle, { doc: i.doc, etat }));
     if (etat !== i.etat) setChoisie(prochaine);
-    setAnnonce(`${libelleEtudiant(i.etudiant)}, ${i.exo.id} : ${etat === "validee" ? "remarque publiée." : "remarque non publiée."}`);
+    setAnnonce(`${libelleSuivi(i.etudiant)}, ${i.exo.id} : ${etat === "validee" ? "remarque publiée." : "remarque non publiée."}`);
   };
 
   return (
@@ -175,7 +175,7 @@ export function VueValidation({
                     {i.doc.statut && <IconeStatut statut={i.doc.statut} />}
                     <span className={styles.itemTexte}>
                       <strong>
-                        {libelleEtudiant(i.etudiant)}
+                        {libelleSuivi(i.etudiant)}
                         <BadgeTest e={i.etudiant} />
                       </strong>
                       <span>

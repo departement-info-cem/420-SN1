@@ -6,7 +6,7 @@ import PageRetroactions from "@site/src/components/Retroactions/PageRetroactions
 
 export default function PageMonEspaceRetroactions(): JSX.Element {
   return (
-    <Layout title="Rétroactions" description="Rétroactions des pages du cours 420-SN1 (espace enseignant).">
+    <Layout title="Avis sur les pages" description="Rétroactions des pages du cours 420-SN1 (espace enseignant).">
       <main>
         <BrowserOnly>
           {() => (

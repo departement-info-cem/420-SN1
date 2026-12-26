@@ -266,8 +266,7 @@ function PageEtudiant({ uid, identifiant }: { uid: string; identifiant: string }
   const rencontre = voulue === SESSION ? SESSION : RENCONTRES.includes(Number(voulue)) ? Number(voulue) : defaut;
   const rencontres = useMemo(() => (rencontre === SESSION ? RENCONTRES : [rencontre as number]), [rencontre]);
   const pret = !chargement && consentement !== undefined;
-  // Toujours relus à l'ouverture : l'étudiant·e revient souvent ici juste après avoir refait un questionnaire.
-  const { maitrises, chargement: enLecture, echecs, actualiser } = useQuestionnaires(uid, moi, rencontres, pret, 0);
+  const { maitrises, chargement: enLecture, echecs, reessayer } = useQuestionnaires(moi, rencontres, pret);
   const questions = useQuestions(rencontres);
   const donnees = useMemo(() => mesNotions(moi[0], NOTIONS, rencontres, catalogue, maitrises, iag), [moi, rencontres, catalogue, maitrises, iag]);
 
@@ -295,7 +294,7 @@ function PageEtudiant({ uid, identifiant }: { uid: string; identifiant: string }
         <p className={styles.erreur} role="alert">
           {erreur ? "Tes exercices n'ont pas pu être lus : la carte est incomplète. Recharge la page pour réessayer." : "Un questionnaire n'a pas pu être lu : la carte est incomplète. "}
           {!erreur && (
-            <button type="button" className={ex.lien} onClick={actualiser}>
+            <button type="button" className={ex.lien} onClick={reessayer}>
               Réessayer
             </button>
           )}

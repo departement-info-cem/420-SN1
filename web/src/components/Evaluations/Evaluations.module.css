@@ -2,6 +2,7 @@
 .page { max-width: 1280px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
 .pile { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .entete { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+.entetePage { margin-bottom: 1.25rem; }
 .entete h1, .entete h2, .entete h3 { margin: 0; }
 .titreSection { margin: 0; font-size: 1.4rem; }
 .surtitre { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ifm-color-emphasis-700); }
@@ -54,9 +55,6 @@
 [data-theme="dark"] .rattrapage { color: #f2c230; }
 
 /* Espace enseignant */
-.sousOnglets { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--ifm-color-emphasis-300); margin-bottom: 1rem; }
-.sousOnglet { padding: 0.6rem 1rem; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--ifm-color-emphasis-800); font: inherit; font-weight: 500; cursor: pointer; }
-.sousOngletActif { color: inherit; font-weight: 700; border-bottom-color: var(--ifm-color-primary); }
 .pastilleContexte { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.2rem 0.75rem; border-radius: 999px; border: 1px solid var(--ifm-color-emphasis-400); font-size: 0.8125rem; font-weight: 600; }
 .pastilleEnClasse { border-color: var(--ifm-color-primary); }
 .pointContexte { width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 2px solid var(--ifm-color-emphasis-600); box-sizing: border-box; }

@@ -1,7 +1,7 @@
 /**
  * Calculs du suivi d'un groupe (écrans enseignant 8 et 9). Fonctions pures, testées par calculs.test.mjs.
  */
-import { numeroDe } from "../Identites/numeros";
+import { CHIFFRE, numeroDe } from "../Identites/numeros";
 import {
   compter,
   comptesVides,
@@ -32,6 +32,8 @@ export interface EtudiantSuivi {
   /** Dépôt GitHub (index suiviGroupes, dès le premier exercice corrigé) : chiffré, puis organisation/nom à l'affichage. */
   depotChiffre?: string;
   depot?: string;
+  /** « Étudiant·e 7 » : désigne la personne dans son groupe sans la clé (avecReperes). */
+  repere?: string;
   exercices: Exercices;
   /** undefined : non lu (pas de compte, aucun statut IAG, ou lecture refusée); null : aucune décision; sinon le choix. */
   iag?: boolean | null;
@@ -56,20 +58,48 @@ export function estCompteTest(e: Pick<EtudiantSuivi, "identifiant">): boolean {
   return e.identifiant.startsWith("test-");
 }
 
-/** Identifiant affiché à l'enseignant : le N° étudiant (clé saisie), sinon le début du pseudonyme. */
-export function numeroAffiche(identifiant: string): string {
-  return numeroDe(identifiant);
+/**
+ * Nom d'un·e étudiant·e dans les pages enseignantes : « Nom, Prénom » ou le numéro quand ils sont déchiffrés, sinon le repère. Jamais
+ * le surnom. Les tableaux du suivi et de la carte des notions montrent « 🔒 chiffré » au-dessus du repère (estChiffre).
+ */
+export function libelleSuivi(e: Pick<EtudiantSuivi, "identifiant" | "nom" | "prenom" | "repere">): string {
+  if (e.nom && e.prenom) return `${e.nom}, ${e.prenom}`;
+  return estChiffre(e) ? e.repere ?? "Étudiant·e" : numeroDe(e.identifiant);
 }
 
-/** « Nom, Prénom » s'ils sont connus (écrans 10 et 11); sinon « surnom · numéro », ou le numéro seul. */
-export function libelleEtudiant(e: Pick<EtudiantSuivi, "identifiant" | "surnom" | "nom" | "prenom">): string {
-  if (e.nom && e.prenom) return `${e.nom}, ${e.prenom}`;
-  return e.surnom ? `${e.surnom} · ${numeroAffiche(e.identifiant)}` : numeroAffiche(e.identifiant);
+/** Ni nom ni numéro lisibles : il faut la clé. */
+export function estChiffre(e: Pick<EtudiantSuivi, "identifiant" | "nom" | "prenom">): boolean {
+  return !(e.nom && e.prenom) && numeroDe(e.identifiant) === CHIFFRE;
+}
+
+/** Ordre des noms de libelleSuivi (« Étudiant·e 2 » avant « Étudiant·e 10 »). */
+export function comparerNom(a: EtudiantSuivi, b: EtudiantSuivi): number {
+  return libelleSuivi(a).localeCompare(libelleSuivi(b), "fr", { numeric: true });
+}
+
+/**
+ * Numérote les étudiant·es d'UN groupe, dans l'ordre des pseudonymes : le même numéro sur toutes les pages et tous les
+ * postes, quel que soit le tri. Les comptes de test ne prennent pas de numéro. Un ajout ou un retrait peut décaler la suite.
+ */
+export function avecReperes<T extends EtudiantSuivi>(groupe: readonly T[]): T[] {
+  const ordre = groupe.filter((e) => !estCompteTest(e)).map((e) => e.identifiant).sort();
+  const rangs = new Map(ordre.map((id, i) => [id, i + 1]));
+  return groupe.map((e) => (rangs.has(e.identifiant) ? { ...e, repere: `Étudiant·e ${rangs.get(e.identifiant)}` } : e));
+}
+
+/** Plusieurs groupes dans la même liste : le numéro du groupe s'ajoute au repère. */
+export function reperesAvecGroupe<T extends EtudiantSuivi>(etudiants: readonly T[]): T[] {
+  return etudiants.map((e) => (e.repere && e.groupe ? { ...e, repere: `${e.repere} · ${e.groupe}` } : e));
 }
 
 /** « org/exercices-camb-dev » → « exercices-camb-dev ». */
 export function depotCourt(depot: string | undefined): string | undefined {
   return depot ? depot.split("/").pop() : undefined;
+}
+
+/** Page GitHub de « org/depot »; rien si la valeur n'a pas cette forme. */
+export function urlDepot(depot: string | undefined): string | undefined {
+  return depot && /^[\w.-]+\/[\w.-]+$/.test(depot) ? `https://github.com/${depot}` : undefined;
 }
 
 /** Nom court d'un exercice pour un en-tête de colonne : « r05_liste_aleatoire_boucle » → « liste aleatoire boucle ». */
@@ -82,11 +112,11 @@ function sansAccents(texte: string): string {
   return texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-/** L'étudiant correspond-il à la recherche (surnom, identifiant, courriel ou dépôt GitHub)? */
+/** L'étudiant correspond-il à la recherche (nom, repère, surnom, identifiant, courriel ou dépôt GitHub)? */
 export function correspond(e: EtudiantSuivi, recherche: string): boolean {
   const r = sansAccents(recherche.trim());
   if (!r) return true;
-  return [e.nom, e.prenom, e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : undefined, e.surnom, numeroDe(e.identifiant), e.identifiant, e.depot, e.loginGithub].some(
+  return [e.nom, e.prenom, e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : undefined, e.repere, e.surnom, numeroDe(e.identifiant), e.identifiant, e.depot, e.loginGithub].some(
     (t) => t && sansAccents(t).includes(r),
   );
 }
@@ -98,10 +128,6 @@ export interface LigneGroupe {
 }
 
 export type Tri = "nom" | "parfaits" | "erreurs";
-
-function comparerNom(a: EtudiantSuivi, b: EtudiantSuivi): number {
-  return libelleEtudiant(a).localeCompare(libelleEtudiant(b), "fr");
-}
 
 /** Une ligne par étudiant. Tri : nom; % parfaits (les plus en difficulté d'abord); nombre d'erreurs (le plus d'abord). */
 export function lignesGroupe(catalogue: readonly ExerciceCatalogue[], etudiants: readonly EtudiantSuivi[], tri: Tri = "nom"): LigneGroupe[] {

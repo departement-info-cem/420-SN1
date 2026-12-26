@@ -179,7 +179,7 @@ export default function Visionneuse({
     <>
       <header className={styles.entete}>
         <h1 className={styles.titre}>
-          <span aria-hidden="true">◈</span> Rétroactions des pages du cours
+          <span aria-hidden="true">◈</span> Avis sur les pages
         </h1>
         <div className={styles.outils}>
           <div className={styles.groupeFiltres}>

@@ -9,9 +9,10 @@ import { useSuivi } from "../Exercices/useSuivi";
 import type { Suivi } from "../Exercices/suiviDonnees";
 import ImportEtudiants from "./ImportEtudiants";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
+import Chiffre from "../Identites/Chiffre";
 import { demanderCle } from "../Identites/demandeCle";
 import { useCleDeverrouillee } from "../Identites/magasin";
-import { CHIFFRE, matricules } from "../Identites/numeros";
+import { matricules } from "../Identites/numeros";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import {
   courrielDe,
@@ -28,7 +29,7 @@ import { telechargerXlsx } from "./xlsx";
 import styles from "./Enseignant.module.css";
 
 /**
- * Écran 10 — Gestion des étudiants (/mon-espace/gestion-etudiants) : la liste des étudiant·es des groupes de
+ * Écran 10 — Étudiant·es (/mon-espace/gestion-etudiants) : la liste des étudiant·es des groupes de
  * l'enseignant·e (autorisations), avec nom, prénom, N° étudiant, groupe et consentement IAG. Ajouter, modifier, retirer
  * (panneau de droite), exporter et importer un classeur Excel (écran 11), consulter les consentements (écran 12).
  * Les données viennent du cache du suivi (suiviDonnees.ts) : aucune relecture en arrivant sur la page, et chaque
@@ -43,14 +44,14 @@ export default function GestionEtudiants(): JSX.Element {
     if (statut === "connecte") rafraichirAutorisation();
   }, [statut, rafraichirAutorisation]);
 
-  if (horsLigne) return <p className={styles.page}>La gestion des étudiants n'est pas disponible dans la version hors-ligne du site.</p>;
+  if (horsLigne) return <p className={styles.page}>La liste des étudiant·es n'est pas disponible dans la version hors-ligne du site.</p>;
   if (statut === "anonyme" || statut === "refuse") return <Redirect to={urlConnexion} />;
   if (statut !== "connecte" || !uid) return <p className={styles.page}>Chargement…</p>;
   if (role !== "enseignant") return <p className={styles.page}>Cette page est réservée aux enseignant·es.</p>;
   if (!groupes?.length) {
     return (
       <div className={styles.page}>
-        <h1>Gestion des étudiants</h1>
+        <h1>Étudiant·es</h1>
         <p>Aucun groupe n'est associé à ton autorisation.</p>
       </div>
     );
@@ -154,10 +155,9 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
     <div className={styles.page}>
       <div className={styles.entete}>
         <div>
-          <h1>Gestion des étudiants</h1>
+          <h1>Étudiant·es</h1>
           <p className={styles.note}>
-            Tout changement est répercuté sans délai dans le suivi des exercices. Tu vois seulement tes groupes (
-            {groupes.join(" · ")}).
+            Ajoute, modifie ou importe les étudiant·es de tes groupes.
           </p>
         </div>
         <div className={styles.actionsEntete}>
@@ -296,25 +296,6 @@ function Identifiant({ valeur }: { valeur: string }): JSX.Element {
     <span className={styles.identifiant} title={valeur}>
       {valeur.length > 18 ? `${valeur.slice(0, 10)}…` : valeur}
     </span>
-  );
-}
-
-/**
- * Valeur chiffrée : un clic demande la clé. Hors du parcours au clavier (plusieurs par ligne) : le bouton de la barre
- * d'onglets fait la même chose. Encore chiffrée avec la clé saisie : fiche ajoutée avant la création de cette clé.
- */
-function Chiffre(): JSX.Element {
-  if (useCleDeverrouillee()) {
-    return (
-      <span className={styles.vide} title="Pas encore accessible avec ta clé">
-        {CHIFFRE}
-      </span>
-    );
-  }
-  return (
-    <button type="button" tabIndex={-1} className={styles.chiffre} title="Cliquer pour afficher (demande ta clé)" onClick={() => demanderCle("afficher les noms, les matricules et les comptes GitHub")}>
-      {CHIFFRE}
-    </button>
   );
 }
 

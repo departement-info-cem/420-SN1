@@ -1,6 +1,6 @@
 import React, { useMemo, type JSX } from "react";
 import clsx from "clsx";
-import { iagEtudiant, libelleEtudiant } from "../Exercices/groupe";
+import { comparerNom, iagEtudiant, libelleSuivi } from "../Exercices/groupe";
 import { usePanneau } from "../Exercices/usePanneau";
 import ex from "../Exercices/Exercices.module.css";
 import styles from "./Notions.module.css";
@@ -97,7 +97,7 @@ export default function PanneauNotion({
           <h3 className={styles.titreSection}>Qui accompagner</h3>
           {enDifficulte === 0 && <p className={ex.note}>Personne pour l'instant.</p>}
           {(["a-retravailler", "fragile"] as const).map((etat) => {
-            const groupe = lignes.filter((l) => l.cellule.etat === etat).sort((a, b) => libelleEtudiant(a.etudiant).localeCompare(libelleEtudiant(b.etudiant), "fr"));
+            const groupe = lignes.filter((l) => l.cellule.etat === etat).sort((a, b) => comparerNom(a.etudiant, b.etudiant));
             return (
               groupe.length > 0 && (
                 <div key={etat} className={styles.quiAccompagner}>
@@ -109,7 +109,7 @@ export default function PanneauNotion({
                     {groupe.map(({ etudiant }) => (
                       <li key={etudiant.identifiant}>
                         <button type="button" className={ex.lien} onClick={() => ouvrirCase(etudiant.identifiant)}>
-                          {libelleEtudiant(etudiant)}
+                          {libelleSuivi(etudiant)}
                         </button>
                       </li>
                     ))}

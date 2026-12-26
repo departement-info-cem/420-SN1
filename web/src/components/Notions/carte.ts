@@ -163,7 +163,7 @@ export function calculerCarte(
   // Le rapport exact, pas le pourcentage arrondi; à égalité, celle qui touche le plus d'étudiant·es, puis l'ordre du cours.
   const rapport = (s: (typeof stats)[number]) => (s.avecResultat ? s.enDifficulte / s.avecResultat : -1);
   stats.sort((a, b) => rapport(b) - rapport(a) || b.enDifficulte - a.enDifficulte || a.i - b.i);
-  const parNom = (a: LigneCarte, b: LigneCarte) => nomDe(a.etudiant).localeCompare(nomDe(b.etudiant), "fr");
+  const parNom = (a: LigneCarte, b: LigneCarte) => nomDe(a.etudiant).localeCompare(nomDe(b.etudiant), "fr", { numeric: true });
   const lignes = brutes
     .map(({ etudiant, cellules }) => ({ etudiant, cellules: stats.map((s) => cellules[s.i]), aRevoir: cellules.filter(enDifficulte).length }))
     .sort((a, b) => (tri === "difficulte" ? b.aRevoir - a.aRevoir : 0) || parNom(a, b));

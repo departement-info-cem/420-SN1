@@ -5,7 +5,7 @@ import { chargerServices } from "../Compte/CompteContext";
 import type { ModificationRegles } from "../Compte/services";
 import styles from "./Exercices.module.css";
 import { exercicesDeRencontre, rencontresDe } from "./calculs";
-import { libelleEtudiant } from "./groupe";
+import { comparerNom, libelleSuivi } from "./groupe";
 import { useSuivi } from "./useSuivi";
 import type { ExerciceCatalogue } from "./types";
 
@@ -97,7 +97,7 @@ export default function FenetreRelance({
   // Seulement les exercices déjà corrigés au moins une fois (un exercice jamais remis n'a rien à relancer).
   const corrections = etudiantsVises.reduce((n, e) => n + exercicesVises.filter((x) => e.exercices.get(x.id)?.corrige).length, 0);
   const pret = groupesVises.every((g) => etats[g]?.pret);
-  const nomEtudiant = choix.uid ? etudiantsVises[0] && libelleEtudiant(etudiantsVises[0]) : null;
+  const nomEtudiant = choix.uid ? etudiantsVises[0] && libelleSuivi(etudiantsVises[0]) : null;
 
   const resume = !pret
     ? "Calcul du nombre de corrections…"
@@ -181,7 +181,7 @@ export default function FenetreRelance({
               {groupes.length > 1 && <option value="tous">Tous mes groupes ({groupes.length} groupes)</option>}
               {/* Un bloc par groupe : le groupe entier, puis ses étudiant·es. Sans connexion au site, rien à relancer : grisé. */}
               {groupes.map((g) => {
-                const liste = [...(etats[g]?.etudiants ?? [])].sort((a, b) => libelleEtudiant(a).localeCompare(libelleEtudiant(b), "fr"));
+                const liste = [...(etats[g]?.etudiants ?? [])].sort(comparerNom);
                 return (
                   <optgroup key={g} label={`Groupe ${g}`}>
                     <option value={`g:${g}`}>
@@ -191,12 +191,12 @@ export default function FenetreRelance({
                       e.uid ? (
                         <option key={e.uid} value={`u:${g}:${e.uid}`}>
                           {"\u00a0\u00a0"}
-                          {libelleEtudiant(e)}
+                          {libelleSuivi(e)}
                         </option>
                       ) : (
                         <option key={e.identifiant} disabled>
                           {"\u00a0\u00a0"}
-                          {libelleEtudiant(e)} (jamais connecté·e)
+                          {libelleSuivi(e)} (jamais connecté·e)
                         </option>
                       ),
                     )}

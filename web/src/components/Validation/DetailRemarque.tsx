@@ -5,7 +5,7 @@ import { signalerErreur } from "../Erreurs/signalerErreur";
 import { CodeNumerote, IconeNotion } from "../Exercices/Comparaison";
 import { IconeStatut } from "../Exercices/SuiviGroupe";
 import { dateLisible, estRevise, lectureNotions, LIBELLES, statutDe } from "../Exercices/calculs";
-import { libelleEtudiant } from "../Exercices/groupe";
+import { libelleSuivi } from "../Exercices/groupe";
 import ex from "../Exercices/Exercices.module.css";
 import styles from "./Validation.module.css";
 import { MAX_REMARQUE, type ActionRemarque, type Brouillon, type EtatValidation, type Item } from "./validation";
@@ -96,7 +96,7 @@ export default function DetailRemarque({
       <header className={styles.entete}>
         <div>
           <h2 id="titre-remarque">
-            {libelleEtudiant(etudiant)} · {exo.titre}
+            {libelleSuivi(etudiant)} · {exo.titre}
           </h2>
           <p className={ex.note}>
             {exo.id} · groupe {etudiant.groupe} · rencontre {exo.rencontre}

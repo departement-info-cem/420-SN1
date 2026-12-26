@@ -2,7 +2,7 @@ import React, { useMemo, useState, type CSSProperties, type JSX } from "react";
 import Link from "@docusaurus/Link";
 import { titreRencontre } from "../EspaceEtudiant/accueil";
 import ex from "../Exercices/Exercices.module.css";
-import { libelleEtudiant, type EtudiantSuivi } from "../Exercices/groupe";
+import { libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue } from "../Exercices/types";
 import { NOTIONS } from "../../data/notions";
 import { calculerCarte, colonnesDe } from "../Notions/carte";
@@ -17,8 +17,7 @@ const NOTIONS_MONTREES = 6;
  * « Mes groupes côte à côte », à la dernière rencontre vue par tous. Les questionnaires de tous les groupes ne sont lus
  * qu'au clic : un document par étudiant·e.
  */
-export default function ComparerGroupes({ prof, rencontre, groupes, etudiants, pret, catalogue }: {
-  prof: string;
+export default function ComparerGroupes({ rencontre, groupes, etudiants, pret, catalogue }: {
   rencontre: number;
   groupes: readonly string[];
   /** Même ordre que les groupes. */
@@ -29,11 +28,11 @@ export default function ComparerGroupes({ prof, rencontre, groupes, etudiants, p
   const [demande, setDemande] = useState(false);
   const tous = useMemo(() => etudiants.flat(), [etudiants]);
   const rencontres = useMemo(() => [rencontre], [rencontre]);
-  const { maitrises, chargement, echecs, actualiser } = useQuestionnaires(prof, tous, rencontres, demande && pret);
+  const { maitrises, chargement, echecs, reessayer } = useQuestionnaires(tous, rencontres, demande && pret);
   const lignes = useMemo(() => {
     if (!demande) return [];
     const colonnes = colonnesDe(NOTIONS, rencontres, catalogue, SOURCES);
-    return comparer(etudiants.map((e) => calculerCarte(e, colonnes, maitrises, SOURCES, "nom", libelleEtudiant).colonnes), NOTIONS_MONTREES);
+    return comparer(etudiants.map((e) => calculerCarte(e, colonnes, maitrises, SOURCES, "nom", libelleSuivi).colonnes), NOTIONS_MONTREES);
   }, [demande, etudiants, rencontres, catalogue, maitrises]);
   const attente = demande && (!pret || chargement);
   const lien = (g: string) => `/mon-espace/carte-notions?groupe=${encodeURIComponent(g)}&rencontre=${rencontre}`;
@@ -59,7 +58,7 @@ export default function ComparerGroupes({ prof, rencontre, groupes, etudiants, p
           {echecs > 0 && (
             <p role="alert">
               Des questionnaires n'ont pas pu être lus : les chiffres peuvent être incomplets.{" "}
-              <button type="button" className={ex.lien} onClick={actualiser}>
+              <button type="button" className={ex.lien} onClick={reessayer}>
                 Réessayer
               </button>
             </p>
