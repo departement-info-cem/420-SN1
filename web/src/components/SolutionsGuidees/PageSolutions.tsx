@@ -1,8 +1,9 @@
 import React, { type JSX, useEffect } from "react";
+import clsx from "clsx";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { Redirect } from "@docusaurus/router";
 import { useCompte } from "../Compte/CompteContext";
-import OngletsEtudiant from "../EspaceEtudiant/OngletsEtudiant";
+import EnteteEtudiant from "../EspaceEtudiant/EnteteEtudiant";
 import SolutionsEspace from "./SolutionsEspace";
 import styles from "./styles.module.css";
 
@@ -29,8 +30,8 @@ export default function PageSolutions(): JSX.Element {
     );
   }
   return (
-    <div className={styles.pageSolutions}>
-      {role === "etudiant" && <OngletsEtudiant actif="solutions" />}
+    <div className={clsx(styles.pageSolutions, role === "etudiant" && styles.pageEtudiant)}>
+      {role === "etudiant" && <EnteteEtudiant actif="solutions" />}
       <SolutionsEspace />
     </div>
   );

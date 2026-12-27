@@ -6,7 +6,7 @@ import { Redirect, useHistory, useLocation } from "@docusaurus/router";
 import { useCompte } from "../Compte/CompteContext";
 import LienConsentement from "../Consentement/LienConsentement";
 import { IconeNotion } from "../Exercices/Comparaison";
-import OngletsEtudiant from "../EspaceEtudiant/OngletsEtudiant";
+import EnteteEtudiant from "../EspaceEtudiant/EnteteEtudiant";
 import { iagAutoriseDe } from "../Exercices/calculs";
 import { useExercices } from "../Exercices/ExercicesContext";
 import type { EtudiantSuivi } from "../Exercices/groupe";
@@ -135,15 +135,15 @@ export function VueMesNotions({ donnees, questions, iag, decision, periode }: { 
       )}
 
       <section className={styles.savoir} aria-labelledby="h-savoir">
-        <h2 id="h-savoir">À savoir avant de lire ta carte</h2>
+        <h2 id="h-savoir">Bien lire ta carte</h2>
         <div className={styles.risques}>
+          <Risque titre="Elle t'aide à choisir quoi réviser">Commence par les notions à revoir. Ce n'est pas une note : rien ici ne compte dans ton résultat final.</Risque>
+          <Risque titre="« Réussie » veut dire « jusqu'ici »">Un seul bon résultat peut suffire. Avant l'examen, refais un exercice sans aide pour t'en assurer.</Risque>
           {iag ? (
-            <Risque titre="L'IA peut se tromper">Elle vérifie tes exercices. Si un résultat te semble faux, parles-en à ton enseignant·e, qui peut le corriger.</Risque>
+            <Risque titre="L'IA peut se tromper">C'est elle qui vérifie tes exercices. Si un résultat te semble faux, dis-le à ton enseignant·e, qui peut le corriger.</Risque>
           ) : (
-            <Risque titre="La carte ne voit pas tout">Elle ne tient pas compte de tes exercices. Au besoin, demande à ton enseignant·e de regarder ton code avec toi.</Risque>
+            <Risque titre="Elle ne voit pas tout">Elle montre seulement tes questionnaires. Pour tes exercices, demande à ton enseignant·e de regarder ton code avec toi.</Risque>
           )}
-          <Risque titre="« Réussie » n'est pas une garantie">Un seul bon résultat suffit. Continue de pratiquer avant l'examen.</Risque>
-          <Risque titre="Ce n'est pas une note">Rien ici ne compte dans ton résultat final.</Risque>
         </div>
       </section>
 
@@ -272,7 +272,7 @@ function PageEtudiant({ uid, identifiant }: { uid: string; identifiant: string }
 
   return (
     <div className={clsx(ex.carte, ex.pageSuivi, styles.page)}>
-      <OngletsEtudiant actif="notions" />
+      <EnteteEtudiant actif="notions" />
       <div className={ex.enteteSuivi}>
         <div>
           <h1>Mes notions</h1>

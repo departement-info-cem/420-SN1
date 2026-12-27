@@ -77,6 +77,18 @@
   padding: 2rem 1rem 4rem;
 }
 
+/* Étudiant·e : même largeur et mêmes marges que l'accueil de l'espace, pour que l'en-tête ne bouge pas. */
+.pageEtudiant {
+  max-width: 1160px;
+  padding: 1.5rem 1.25rem 3.5rem;
+}
+
+@media (max-width: 480px) {
+  .pageEtudiant {
+    padding: 1rem 0.75rem 2.5rem;
+  }
+}
+
 .espace {
   background: var(--ifm-card-background-color, var(--ifm-background-surface-color));
   border: 1px solid var(--ifm-color-emphasis-300);

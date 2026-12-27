@@ -1,5 +1,6 @@
 /* « Mes notions » (écran 27); couleurs d'état dans ../Exercices/Exercices.module.css (.carte). */
-.page { max-width: 1080px; }
+/* Même largeur et mêmes marges que l'accueil (EspaceEtudiant/Accueil.module.css) : l'en-tête ne bouge pas. */
+.page { max-width: 1160px; padding: 1.5rem 1.25rem 3.5rem; }
 .page h2 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
 .page p { margin-bottom: 0; }
 .page section, .comptes, .deuxColonnes { margin-bottom: 1.25rem; }
@@ -60,4 +61,7 @@
   .resultats .source { margin-left: 1.6rem; }
   .desaccord { margin-left: 0; }
   .regles > div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .page { padding: 1rem 0.75rem 2.5rem; }
 }

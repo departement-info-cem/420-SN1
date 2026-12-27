@@ -3,8 +3,6 @@ import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import sidebarDocs from "../MainDocsGrid/sidebarDocs";
 import { useAideMemoire } from "../AideMemoire/AideMemoireContext";
-import CarteProfil from "../Compte/CarteProfil";
-import { useCompte } from "../Compte/CompteContext";
 import LienConsentement from "../Consentement/LienConsentement";
 import { LIBELLES, lectureNotions, peutComparer, statutDe } from "../Exercices/calculs";
 import Comparaison from "../Exercices/Comparaison";
@@ -22,9 +20,9 @@ import { useQuestions } from "../Notions/useQuestions";
 import LienSolutions from "../SolutionsGuidees/LienSolutions";
 import AFaire from "./AFaire";
 import MaSession from "./MaSession";
-import OngletsEtudiant from "./OngletsEtudiant";
+import EnteteEtudiant from "./EnteteEtudiant";
 import { delai, derniereRetroaction, prochainesDates, prochainesSeances, rencontresPassees, seancesDe, type Seance } from "./accueil";
-import { LIEN_NOTIONS } from "./liens";
+import { LIEN_NOTIONS, NOM_IAG } from "./liens";
 import { useAClasser } from "./useAClasser";
 import { useMesNotionsSession } from "./useMesNotionsSession";
 import styles from "./Accueil.module.css";
@@ -33,7 +31,6 @@ const NOTIONS_MONTREES = 3;
 
 /** Accueil de l'espace étudiant (/mon-espace) : quoi faire maintenant, ce qui s'en vient, puis où en est la session. */
 export default function AccueilEtudiant(): JSX.Element {
-  const { groupe } = useCompte();
   const { exercices, consentement } = useExercices();
   const situation = useMonGroupe();
   const aujourdhui = dateDuJour();
@@ -47,8 +44,7 @@ export default function AccueilEtudiant(): JSX.Element {
 
   return (
     <div className={clsx(ex.carte, styles.page)}>
-      <CarteProfil accueil={`${groupe ? `Groupe ${groupe} · ` : ""}${formaterDateLongue(aujourdhui)}`} />
-      <OngletsEtudiant actif="accueil" />
+      <EnteteEtudiant actif="accueil" />
 
       <div className={clsx(styles.rangee, situation && prochaine && styles.rangeeDates)}>
         {prochaine ? (
@@ -63,7 +59,7 @@ export default function AccueilEtudiant(): JSX.Element {
       </div>
 
       {(consentement === null || consentement?.retroactionIag === false) && (
-        <section className={styles.bandeau} aria-label="Rétroaction par IAG">
+        <section className={styles.bandeau} aria-label={NOM_IAG}>
           <p>
             {consentement === null
               ? "Veux-tu que l'IA vérifie tes exercices et prépare des rétroactions, relues par ton enseignant·e?"

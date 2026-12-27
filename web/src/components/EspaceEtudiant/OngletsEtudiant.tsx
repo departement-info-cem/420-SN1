@@ -1,4 +1,4 @@
-import React, { type JSX } from "react";
+import React, { Fragment, type JSX } from "react";
 import Link from "@docusaurus/Link";
 import LienConsentement from "../Consentement/LienConsentement";
 import Compteur from "./Compteur";
@@ -13,13 +13,16 @@ export default function OngletsEtudiant({ actif }: { actif: CleOutil }): JSX.Ele
   return (
     <nav className={styles.onglets} aria-label="Mon espace">
       {OUTILS.map((o) => (
-        <Link key={o.cle} to={o.vers} className={styles.onglet} aria-current={o.cle === actif ? "page" : undefined}>
-          {o.onglet ?? o.nom}
-          {o.cle === "notions" && <CompteurNotions />}
-          {o.cle === "aide" && <Compteur n={aClasser} texte="à classer" />}
-        </Link>
+        <Fragment key={o.cle}>
+          {/* Le consentement ouvre une fenêtre, pas une page : placé ici plutôt que dans OUTILS. */}
+          {o.cle === "solutions" && <LienConsentement className={styles.onglet}>{NOM_IAG}</LienConsentement>}
+          <Link to={o.vers} className={styles.onglet} aria-current={o.cle === actif ? "page" : undefined}>
+            {o.onglet ?? o.nom}
+            {o.cle === "notions" && <CompteurNotions />}
+            {o.cle === "aide" && <Compteur n={aClasser} texte="à classer" />}
+          </Link>
+        </Fragment>
       ))}
-      <LienConsentement className={styles.onglet}>{NOM_IAG}</LienConsentement>
     </nav>
   );
 }
