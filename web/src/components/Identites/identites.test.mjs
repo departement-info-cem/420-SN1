@@ -36,5 +36,8 @@ test("N° affiché : pseudonyme abrégé sans la clé", () => {
   assert.equal(numeroDe(p), "🔒 chiffré");
   matricules.set(p, "2493743");
   assert.equal(numeroDe(p), "2493743");
+  assert.equal(numeroDe("test-0bde5424"), "🔒 chiffré", "jamais l'identifiant d'un compte de test");
+  matricules.set("test-0bde5424", undefined);
+  assert.equal(numeroDe("test-0bde5424"), "compte de test");
   assert.equal(numeroDe("prof.nom@cegepmontpetit.ca"), "prof.nom");
 });

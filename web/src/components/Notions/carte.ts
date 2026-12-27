@@ -140,6 +140,20 @@ export function calculerCellule(e: EtudiantSuivi, colonne: Colonne, maitrises: M
   return { etat: etatDe(reussis, aRevoir), reussis, aRevoir, exercices, questions };
 }
 
+export type ComptesCarte = Record<EtatCarte, number> & { total: number };
+
+/** Statuts de toutes les notions de ces étudiant·es : la barre de couleur d'un groupe. */
+export function compterEtats(etudiants: readonly EtudiantSuivi[], colonnes: readonly Colonne[], maitrises: Maitrises, sources: Sources): ComptesCarte {
+  const comptes: ComptesCarte = { maitrisee: 0, fragile: 0, "a-retravailler": 0, "pas-vue": 0, total: 0 };
+  for (const e of etudiants) {
+    for (const c of colonnes) {
+      comptes[calculerCellule(e, c, maitrises, sources).etat] += 1;
+      comptes.total += 1;
+    }
+  }
+  return comptes;
+}
+
 /**
  * La carte : colonnes de la plus difficile à la plus facile (celles sans résultat à la fin), lignes selon le tri.
  * `compter` : étudiant·es inclus dans les pourcentages (les comptes de test en sont exclus par défaut).

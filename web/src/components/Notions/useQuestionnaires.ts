@@ -43,8 +43,12 @@ interface Resultat {
   lus: ReadonlyMap<string, Lu>;
   /** Tout le monde a répondu au moins une fois. */
   complet: boolean;
+  /** Personnes (uid) dont on attend encore une réponse. */
+  attendus: ReadonlySet<string>;
   echecs: number;
 }
+
+const AUCUN: ReadonlySet<string> = new Set();
 
 const luDe = (donnees: string | null): Lu => ({ maitrise: lireMaitrise(donnees), complete: derniereComplete(donnees) });
 
@@ -57,7 +61,7 @@ export function useQuestionnaires(
   etudiants: readonly EtudiantSuivi[],
   rencontres: readonly number[],
   actif: boolean,
-): { maitrises: Maitrises; tentatives: ReadonlyMap<string, number>; chargement: boolean; echecs: number; reessayer: () => void } {
+): { /** Personnes pas encore lues; null : rien n'est encore arrivé. */ attendus: ReadonlySet<string> | null; maitrises: Maitrises; tentatives: ReadonlyMap<string, number>; chargement: boolean; echecs: number; reessayer: () => void } {
   // « uid,uid|4,5 » : l'écoute ne recommence que si les personnes ou les rencontres changent, pas à chaque exercice corrigé.
   const signature = useMemo(() => {
     const uids = actif ? etudiants.flatMap((e) => (e.uid ? [e.uid] : [])).sort() : [];
@@ -87,7 +91,7 @@ export function useQuestionnaires(
     const afficher = () => {
       affichage ??= setTimeout(() => {
         affichage = undefined;
-        setResultat({ signature, lus: new Map(lus), complet: enAttente.size === 0, echecs: rates.size });
+        setResultat({ signature, lus: new Map(lus), complet: enAttente.size === 0, attendus: new Set([...enAttente].map((x) => x.split("/")[0])), echecs: rates.size });
       }, REGROUPER);
     };
     const recu = (ecoute: string) => {
@@ -200,5 +204,5 @@ export function useQuestionnaires(
     setResultat(null);
     setJeton((j) => j + 1);
   }, []);
-  return { maitrises, tentatives, chargement: signature !== "" && !actuel?.complet, echecs: actuel?.echecs ?? 0, reessayer };
+  return { attendus: signature === "" ? AUCUN : (actuel?.attendus ?? null), maitrises, tentatives, chargement: signature !== "" && !actuel?.complet, echecs: actuel?.echecs ?? 0, reessayer };
 }

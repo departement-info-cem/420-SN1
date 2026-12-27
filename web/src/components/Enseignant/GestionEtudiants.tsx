@@ -4,7 +4,7 @@ import useBaseUrl from "@docusaurus/useBaseUrl";
 import { Redirect } from "@docusaurus/router";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
 import type { LigneHistoriqueConsentement } from "../Compte/services";
-import { correspond, estCompteTest, type EtudiantSuivi } from "../Exercices/groupe";
+import { comparerNom, correspond, estChiffre, estCompteTest, libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
 import { useSuivi } from "../Exercices/useSuivi";
 import type { Suivi } from "../Exercices/suiviDonnees";
 import ImportEtudiants from "./ImportEtudiants";
@@ -12,6 +12,14 @@ import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import Chiffre from "../Identites/Chiffre";
 import { demanderCle } from "../Identites/demandeCle";
 import { useCleDeverrouillee } from "../Identites/magasin";
+import { TOUS } from "../MesGroupes/choix";
+import EntetePage from "../MesGroupes/EntetePage";
+import { AucuneLigne, ChoixGroupe, Outils } from "../MesGroupes/Filtres";
+import Options, { Interrupteur } from "../MesGroupes/Options";
+import { EnTeteTri, useOrdre } from "../MesGroupes/tri";
+import { useChoix } from "../MesGroupes/useChoix";
+import { useRecherche } from "../MesGroupes/useRecherche";
+import ex from "../Exercices/Exercices.module.css";
 import { matricules } from "../Identites/numeros";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import {
@@ -69,10 +77,16 @@ function Consentement({ e }: { e: EtudiantSuivi }): JSX.Element {
   return <span className={styles.consentementNeutre}>…</span>;
 }
 
+type TriListe = "nom" | "groupe";
+
 function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Element {
-  const { etats, suivi, reessayer } = useSuivi(prof, groupes);
-  const [filtre, setFiltre] = useState<string>("tous");
-  const [recherche, setRecherche] = useState("");
+  const { etats, suivi, toutRecharger, reessayer } = useSuivi(prof, groupes);
+  const { groupe: choix, choisirGroupe } = useChoix("gestion-etudiants", groupes, undefined, TOUS);
+  const groupesChoisis = choix === TOUS ? groupes : [choix];
+  const [testsSeuls, setTestsSeuls] = useState(false);
+  const ordre = useOrdre<TriListe>("nom");
+  const { tri, inverse } = ordre;
+  const [recherche, setRecherche] = useRecherche();
   const [panneau, setPanneau] = useState<Panneau>(null);
   const [importer, setImporter] = useState(false);
   const [annonce, setAnnonce] = useState<string | null>(null);
@@ -94,17 +108,22 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
   }, [annonce]);
 
   const tous = useMemo(() => groupes.flatMap((g) => etats[g]?.etudiants ?? []), [etats, groupes]);
+  const duGroupe = useMemo(() => (choix === TOUS ? tous : tous.filter((e) => e.groupe === choix)), [tous, choix]);
+  const testsDuGroupe = useMemo(() => duGroupe.filter(estCompteTest), [duGroupe]);
+  const avecTests = tous.some(estCompteTest);
+  const choisis = testsSeuls && avecTests ? testsDuGroupe : duGroupe;
   const affiches = useMemo(
     () =>
-      (filtre === "tous" ? tous : filtre === "test" ? tous.filter(estCompteTest) : tous.filter((e) => e.groupe === filtre))
+      choisis
         .filter((e) => correspond(e, recherche))
-        .sort(
-          (a, b) =>
-            (a.nom ?? "\uffff").localeCompare(b.nom ?? "\uffff", "fr") ||
-            (a.prenom ?? "").localeCompare(b.prenom ?? "", "fr") ||
-            a.identifiant.localeCompare(b.identifiant),
-        ),
-    [tous, filtre, recherche],
+        .sort((a, b) => {
+          const groupe = tri === "groupe" ? (a.groupe ?? "").localeCompare(b.groupe ?? "") : 0;
+          const nom = comparerNom(a, b) || a.identifiant.localeCompare(b.identifiant);
+          const sens = inverse ? -1 : 1;
+          // Groupes en ordre inverse : les noms restent en ordre alphabétique dans chaque groupe.
+          return tri === "groupe" ? sens * groupe || nom : sens * nom;
+        }),
+    [choisis, tri, inverse, recherche],
   );
   const existants = useMemo(() => new Set(tous.map((e) => e.identifiant)), [tous]);
   const fiches = useMemo(
@@ -119,14 +138,14 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
    * incomplète par mégarde) en classeur Excel, au format de l'import : il se modifie puis se réimporte tel quel.
    * Aucune lecture Firebase (liste déjà en mémoire).
    */
-  const aExporter = filtre === "tous" ? tous : filtre === "test" ? tous.filter(estCompteTest) : tous.filter((e) => e.groupe === filtre);
-  const comptesTest = useMemo(() => tous.filter(estCompteTest), [tous]);
+  const tests = choisis !== duGroupe;
+  const nomGroupe = choix === TOUS ? null : choix;
   const exporter = () =>
     telechargerXlsx(
-      nomFichierExport(filtre === "tous" ? null : filtre === "test" ? "comptes-de-test" : filtre, new Date()),
-      filtre === "tous" ? "Étudiants" : filtre === "test" ? "Comptes de test" : `Groupe ${filtre}`,
+      nomFichierExport(tests ? `comptes-de-test${nomGroupe ? `-${nomGroupe}` : ""}` : nomGroupe, new Date()),
+      tests ? "Comptes de test" : nomGroupe ? `Groupe ${nomGroupe}` : "Étudiants",
       versTableau(
-        [...aExporter]
+        [...choisis]
           .sort((a, b) => (a.groupe ?? "").localeCompare(b.groupe ?? "") || (a.nom ?? "").localeCompare(b.nom ?? "", "fr") || (a.prenom ?? "").localeCompare(b.prenom ?? "", "fr"))
           // Compte de test : N° vide et login GitHub; étudiant réel : N° et login vide (format de l'import).
           .map((e) => ({
@@ -149,81 +168,57 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
       if (etudiant) setPanneau({ type: "modifier", etudiant });
     });
   const cadenas = cle ? null : <span aria-hidden="true">🔒 </span>;
-  const libelleExport = `Exporter les ${aExporter.length} ${filtre === "test" ? "comptes de test" : `étudiant·es ${filtre === "tous" ? "de tous mes groupes" : `du groupe ${filtre}`}`} (Excel, réimportable après modification)`;
+  const libelleExport = `Exporter les ${choisis.length} ${tests ? "comptes de test" : "étudiant·es"} ${nomGroupe ? `du groupe ${nomGroupe}` : "de tous mes groupes"} (Excel, réimportable après modification)`;
 
   return (
-    <div className={styles.page}>
-      <div className={styles.entete}>
-        <div>
-          <h1>Étudiant·es</h1>
-          <p className={styles.note}>
-            Ajoute, modifie ou importe les étudiant·es de tes groupes.
-          </p>
-        </div>
-        <div className={styles.actionsEntete}>
-          <button type="button" className="button button--sm button--secondary" onClick={() => demanderCle("exporter la liste", () => courant.current.exporter())} disabled={!pret || aExporter.length === 0} title={cle ? libelleExport : "Demande ta clé"} aria-label={cle ? libelleExport : `${libelleExport}, demande ta clé`}>
-            {cadenas}Exporter (Excel)
-          </button>
-          <button type="button" className="button button--sm button--secondary" onClick={() => demanderCle("importer une liste (elle est comparée aux noms existants)", () => setImporter(true))} title={cle ? undefined : "Demande ta clé"}>
-            {cadenas}Importer (Excel)
-          </button>
-          <button type="button" className="button button--sm button--primary" onClick={() => setPanneau({ type: "ajout" })}>
-            + Ajouter un étudiant
-          </button>
-        </div>
-      </div>
+    <div className={clsx(ex.carte, styles.page)}>
+      <EntetePage titre="Étudiant·es" nb={duGroupe.length} etats={etats} groupes={groupesChoisis} toutRecharger={toutRecharger}>
+        <button type="button" className="button button--sm button--secondary" onClick={() => demanderCle("exporter la liste", () => courant.current.exporter())} disabled={!pret || choisis.length === 0} title={cle ? libelleExport : "Demande ta clé"} aria-label={cle ? libelleExport : `${libelleExport}, demande ta clé`}>
+          {cadenas}Exporter (Excel)
+        </button>
+        <button type="button" className="button button--sm button--secondary" onClick={() => demanderCle("importer une liste (elle est comparée aux noms existants)", () => setImporter(true))} title={cle ? undefined : "Demande ta clé"}>
+          {cadenas}Importer (Excel)
+        </button>
+        <button type="button" className="button button--sm button--primary" onClick={() => setPanneau({ type: "ajout" })}>
+          + Ajouter un étudiant
+        </button>
+      </EntetePage>
 
-      <div className={styles.filtres}>
-        <nav aria-label="Filtrer par groupe" className={styles.pastilles}>
-          {[...(groupes.length > 1 ? ["tous"] : []), ...groupes].map((g) => (
-            <button key={g} type="button" className={clsx(styles.pastille, filtre === g && styles.pastilleActive)} aria-pressed={filtre === g} onClick={() => setFiltre(g)}>
-              {g === "tous" ? "Tous mes groupes" : g}
-            </button>
-          ))}
-          {comptesTest.length > 0 && (
-            <button type="button" className={clsx(styles.pastille, styles.pastilleTest, filtre === "test" && styles.pastilleTestActive)} aria-pressed={filtre === "test"} onClick={() => setFiltre("test")}>
-              Comptes de test ({comptesTest.length})
-            </button>
-          )}
-
-        </nav>
-        <input
-          type="search"
-          className={styles.recherche}
-          placeholder="Nom, prénom, matricule ou identifiant"
-          aria-label="Rechercher un·e étudiant·e (nom, prénom, matricule ou identifiant)"
-          value={recherche}
-          onChange={(e) => setRecherche(e.target.value)}
-        />
-      </div>
+      <ChoixGroupe groupes={groupes} valeur={choix} choisir={choisirGroupe} />
+      <Outils recherche={recherche} chercher={setRecherche}>
+        {avecTests && (
+          <Options actif={testsSeuls && "comptes de test seulement"}>
+            <Interrupteur
+              libelle={`Afficher seulement les comptes de test (${testsDuGroupe.length})`}
+              note="L'export suit ce choix."
+              coche={testsSeuls}
+              changer={setTestsSeuls}
+            />
+          </Options>
+        )}
+      </Outils>
 
       <BandeauSynchro etats={etats} groupes={groupes} reessayer={reessayer} />
       {!pret ? (
         <p aria-live="polite">Chargement de la liste…</p>
-      ) : affiches.length === 0 && groupes.some((g) => etats[g]?.erreur) ? null : affiches.length === 0 ? (
-        <p className={styles.note}>
-          {tous.length === 0 ? "Aucun·e étudiant·e dans tes groupes. Ajoute-les un à un ou importe un classeur Excel." : "Aucun·e étudiant·e ne correspond à la recherche."}
-          {tous.length > 0 && !cle && recherche.trim() && (
-            <>
-              {" "}Sans ta clé, les noms et les matricules ne sont pas cherchés.{" "}
-              <button type="button" className="button button--sm button--secondary" onClick={() => demanderCle("chercher par nom ou par matricule")}>
-                🔒 Coller ma clé
-              </button>
-            </>
-          )}
-        </p>
+      ) : affiches.length === 0 && groupesChoisis.some((g) => etats[g]?.erreur) ? null : tous.length === 0 ? (
+        <p className={styles.note}>Aucun·e étudiant·e dans tes groupes. Ajoute-les un à un ou importe un classeur Excel.</p>
+      ) : tests && choisis.length === 0 ? (
+        <p className={styles.note}>Aucun compte de test dans ce groupe.</p>
+      ) : affiches.length === 0 ? (
+        <AucuneLigne recherche={recherche} />
       ) : (
-        <div className={styles.tableau}>
+        <div className={ex.tableauSuivi}>
           <table>
             <caption className="sr-only">Étudiant·es de mes groupes</caption>
             <thead>
               <tr>
-                <th scope="col">Nom</th>
+                <EnTeteTri ordre={ordre} par="nom">Nom</EnTeteTri>
                 <th scope="col">Prénom</th>
                 <th scope="col">Matricule</th>
                 <th scope="col">Identifiant</th>
                 <th scope="col">Nom GitHub</th>
-                <th scope="col">Groupe</th>
+                <EnTeteTri ordre={ordre} par="groupe">Groupe</EnTeteTri>
                 <th scope="col">Consentement IAG</th>
                 <th scope="col">
                   <span className="sr-only">Actions</span>
@@ -236,6 +231,7 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
                   <th scope="row">
                     {e.nom ?? (e.identite ? <Chiffre /> : <span className={styles.aCompleter}>à compléter</span>)}
                     {estCompteTest(e) && <span className={styles.badgeTest}>Test</span>}
+                    {estChiffre(e) && !estCompteTest(e) && <span className={ex.depotEtudiant}>{libelleSuivi(e)}</span>}
                   </th>
                   <td>{e.prenom ?? (e.identite ? <Chiffre /> : "")}</td>
                   <td className={styles.numero}>{estCompteTest(e) ? <span className={styles.vide} title="Un compte de test n'a pas de matricule">—</span> : matricules.has(e.identifiant) ? noEtudiantDe(e.identifiant) : <Chiffre />}</td>
@@ -269,13 +265,15 @@ function Liste({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Elem
           </table>
         </div>
       )}
-      <p className={styles.note}>
-        Les informations sensibles (noms, matricules, comptes GitHub) sont chiffrées : seul·es les enseignant·es du groupe peuvent les lire. L'identifiant
-        est le seul repère enregistré en clair. Le surnom choisi par l'étudiant·e et ses données de progression ne sont pas touchés ici.
-      </p>
+      {pret && affiches.length > 0 && (
+        <p className={styles.note}>
+          Les informations sensibles (noms, matricules, comptes GitHub) sont chiffrées : seul·es les enseignant·es du groupe peuvent les lire. L'identifiant
+          est le seul repère enregistré en clair. Le surnom choisi par l'étudiant·e et ses données de progression ne sont pas touchés ici.
+        </p>
+      )}
 
       {panneau?.type === "ajout" && (
-        <PanneauFiche suivi={suivi} groupes={groupes} groupeParDefaut={groupes.includes(filtre) ? filtre : groupes[0]} existants={existants} fermer={() => setPanneau(null)} annoncer={setAnnonce} />
+        <PanneauFiche suivi={suivi} groupes={groupes} groupeParDefaut={nomGroupe ?? groupes[0]} existants={existants} fermer={() => setPanneau(null)} annoncer={setAnnonce} />
       )}
       {panneau?.type === "modifier" && (
         <PanneauFiche suivi={suivi} groupes={groupes} etudiant={panneau.etudiant} existants={existants} fermer={() => setPanneau(null)} annoncer={setAnnonce} />

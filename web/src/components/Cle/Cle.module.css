@@ -2,7 +2,8 @@
 .page { max-width: 1280px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
 .page h1 { margin: 0 0 1rem; font-size: 1.75rem; line-height: 1.25; }
 .page > .carte { max-width: 760px; }
-.fond { position: fixed; inset: 0; z-index: 440; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+/* Au-dessus de « Relancer la correction » (450), qui peut demander la clé. */
+.fond { position: fixed; inset: 0; z-index: 455; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, 0.45); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .modale { position: relative; display: flex; flex-direction: column; gap: 0.9rem; width: min(660px, 96vw); max-height: 92vh; overflow: auto; padding: 1.5rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 14px; background: var(--ifm-background-surface-color, var(--ifm-background-color)); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); }
 .modaleEtroite { width: min(480px, 96vw); }
 .liste { margin: 0; padding-left: 1.2rem; }

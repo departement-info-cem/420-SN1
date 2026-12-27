@@ -1,7 +1,7 @@
 /**
  * Calculs du suivi d'un groupe (écrans enseignant 8 et 9). Fonctions pures, testées par calculs.test.mjs.
  */
-import { CHIFFRE, numeroDe } from "../Identites/numeros";
+import { CHIFFRE, estAliasTest, numeroDe } from "../Identites/numeros";
 import {
   compter,
   comptesVides,
@@ -55,16 +55,17 @@ export function peutModifierEvaluation(e: Pick<EtudiantSuivi, "iag">, doc: Exerc
 
 /** Compte de test (faux étudiant) : son adresse est un alias test-… (functions/enseignants.js, creerCompteTest). */
 export function estCompteTest(e: Pick<EtudiantSuivi, "identifiant">): boolean {
-  return e.identifiant.startsWith("test-");
+  return estAliasTest(e.identifiant);
 }
 
 /**
  * Nom d'un·e étudiant·e dans les pages enseignantes : « Nom, Prénom » ou le numéro quand ils sont déchiffrés, sinon le repère. Jamais
- * le surnom. Les tableaux du suivi et de la carte des notions montrent « 🔒 chiffré » au-dessus du repère (estChiffre).
+ * le surnom ni l'identifiant. À l'écran, « 🔒 chiffré » accompagne le repère (estChiffre, ../MesGroupes/NomEtudiant.tsx).
  */
 export function libelleSuivi(e: Pick<EtudiantSuivi, "identifiant" | "nom" | "prenom" | "repere">): string {
   if (e.nom && e.prenom) return `${e.nom}, ${e.prenom}`;
-  return estChiffre(e) ? e.repere ?? "Étudiant·e" : numeroDe(e.identifiant);
+  if (!estChiffre(e)) return numeroDe(e.identifiant);
+  return estCompteTest(e) ? "Test" : e.repere ?? "Étudiant·e";
 }
 
 /** Ni nom ni numéro lisibles : il faut la clé. */
@@ -79,17 +80,12 @@ export function comparerNom(a: EtudiantSuivi, b: EtudiantSuivi): number {
 
 /**
  * Numérote les étudiant·es d'UN groupe, dans l'ordre des pseudonymes : le même numéro sur toutes les pages et tous les
- * postes, quel que soit le tri. Les comptes de test ne prennent pas de numéro. Un ajout ou un retrait peut décaler la suite.
+ * postes, quel que soit le tri. Les comptes de test n'en ont pas. Un ajout ou un retrait peut décaler la suite.
  */
 export function avecReperes<T extends EtudiantSuivi>(groupe: readonly T[]): T[] {
   const ordre = groupe.filter((e) => !estCompteTest(e)).map((e) => e.identifiant).sort();
   const rangs = new Map(ordre.map((id, i) => [id, i + 1]));
   return groupe.map((e) => (rangs.has(e.identifiant) ? { ...e, repere: `Étudiant·e ${rangs.get(e.identifiant)}` } : e));
-}
-
-/** Plusieurs groupes dans la même liste : le numéro du groupe s'ajoute au repère. */
-export function reperesAvecGroupe<T extends EtudiantSuivi>(etudiants: readonly T[]): T[] {
-  return etudiants.map((e) => (e.repere && e.groupe ? { ...e, repere: `${e.repere} · ${e.groupe}` } : e));
 }
 
 /** « org/exercices-camb-dev » → « exercices-camb-dev ». */
@@ -112,11 +108,12 @@ function sansAccents(texte: string): string {
   return texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-/** L'étudiant correspond-il à la recherche (nom, repère, surnom, identifiant, courriel ou dépôt GitHub)? */
+/** L'étudiant correspond-il à la recherche (nom, matricule, compte ou dépôt GitHub)? Tout est chiffré : rien à trouver sans la clé. */
 export function correspond(e: EtudiantSuivi, recherche: string): boolean {
   const r = sansAccents(recherche.trim());
   if (!r) return true;
-  return [e.nom, e.prenom, e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : undefined, e.repere, e.surnom, numeroDe(e.identifiant), e.identifiant, e.depot, e.loginGithub].some(
+  const matricule = numeroDe(e.identifiant);
+  return [e.nom, e.prenom, e.nom && e.prenom ? `${e.nom}, ${e.prenom}` : undefined, matricule === CHIFFRE ? undefined : matricule, e.depot, e.loginGithub].some(
     (t) => t && sansAccents(t).includes(r),
   );
 }
@@ -127,9 +124,9 @@ export interface LigneGroupe {
   parRencontre: Record<number, Comptes>;
 }
 
-export type Tri = "nom" | "parfaits" | "erreurs";
+export type Tri = "nom" | "parfaits";
 
-/** Une ligne par étudiant. Tri : nom; % parfaits (les plus en difficulté d'abord); nombre d'erreurs (le plus d'abord). */
+/** Une ligne par étudiant. Tri : nom; % parfaits (les plus en difficulté d'abord). */
 export function lignesGroupe(catalogue: readonly ExerciceCatalogue[], etudiants: readonly EtudiantSuivi[], tri: Tri = "nom"): LigneGroupe[] {
   const rencontres = rencontresDe(catalogue);
   const lignes = etudiants.map((etudiant) => {
@@ -138,11 +135,14 @@ export function lignesGroupe(catalogue: readonly ExerciceCatalogue[], etudiants:
     for (const r of rencontres) parRencontre[r] = compter(exercicesDeRencontre(catalogue, r), etudiant.exercices, iag);
     return { etudiant, global: compter(catalogue, etudiant.exercices, iag), parRencontre };
   });
-  return lignes.sort((a, b) => {
-    if (tri === "parfaits") return pourcentParfaits(a.global) - pourcentParfaits(b.global) || comparerNom(a.etudiant, b.etudiant);
-    if (tri === "erreurs") return b.global.erreur - a.global.erreur || comparerNom(a.etudiant, b.etudiant);
-    return comparerNom(a.etudiant, b.etudiant);
-  });
+  return lignes.sort(comparerLignes(tri, (l) => l.global));
+}
+
+function comparerLignes<L extends { etudiant: EtudiantSuivi }>(tri: Tri, comptes: (l: L) => Comptes): (a: L, b: L) => number {
+  return (a, b) => {
+    const ecart = tri === "parfaits" ? pourcentParfaits(comptes(a)) - pourcentParfaits(comptes(b)) : 0;
+    return ecart || comparerNom(a.etudiant, b.etudiant);
+  };
 }
 
 function additionner(a: Comptes, b: Comptes): Comptes {
@@ -187,9 +187,10 @@ export function matriceRencontre(
   catalogue: readonly ExerciceCatalogue[],
   etudiants: readonly EtudiantSuivi[],
   rencontre: number,
+  tri: Tri = "nom",
 ): { exercices: ExerciceCatalogue[]; lignes: LigneMatrice[] } {
   const exercices = exercicesDeRencontre(catalogue, rencontre);
-  const lignes = [...etudiants].sort(comparerNom).map((etudiant) => {
+  const lignes = etudiants.map((etudiant) => {
     const iag = iagEtudiant(etudiant);
     return {
       etudiant,
@@ -205,7 +206,7 @@ export function matriceRencontre(
       comptes: compter(exercices, etudiant.exercices, iag),
     };
   });
-  return { exercices, lignes };
+  return { exercices, lignes: lignes.sort(comparerLignes(tri, (l) => l.comptes)) };
 }
 
 /** % de « parfait » du groupe pour chaque exercice de la matrice (ligne du bas de l'écran 9). */

@@ -38,7 +38,6 @@ import {
   estChiffre,
   urlDepot,
   libelleSuivi,
-  reperesAvecGroupe,
   lignesGroupe,
   matriceRencontre,
   nomCourtExercice,
@@ -552,9 +551,8 @@ test("urlDepot : lien GitHub seulement pour « org/depot »", () => {
 test("libelleSuivi : repère sans la clé, jamais le surnom; même numéro quel que soit l'ordre reçu", () => {
   const e = (n, plus = {}) => etudiant(`e-${String(n).padStart(32, "0")}`, [], { groupe: "1090", surnom: "Lynx", ...plus });
   const [c, test1, a, b] = avecReperes([e(3), etudiant("test-1", [], { groupe: "1090" }), e(1), e(2, { nom: "Béland", prenom: "Camille" })]);
-  assert.deepEqual([a, b, c, test1].map(libelleSuivi), ["Étudiant·e 1", "Béland, Camille", "Étudiant·e 3", "test-1"]);
-  assert.deepEqual(reperesAvecGroupe([c, b, test1]).map(libelleSuivi), ["Étudiant·e 3 · 1090", "Béland, Camille", "test-1"]);
-  assert.deepEqual([a, b, c, test1].map(estChiffre), [true, false, true, false]);
+  assert.deepEqual([a, b, c, test1].map(libelleSuivi), ["Étudiant·e 1", "Béland, Camille", "Étudiant·e 3", "Test"]);
+  assert.deepEqual([a, b, c, test1].map(estChiffre), [true, false, true, true]);
   assert.equal(libelleSuivi({ identifiant: "1234567@x.ca", repere: "Étudiant·e 1" }), "1234567", "le numéro s'il est lisible");
   const dix = avecReperes(Array.from({ length: 10 }, (_, i) => e(i + 1)));
   assert.deepEqual(lignesGroupe(catalogue, dix).map((l) => l.etudiant.repere).slice(-2), ["Étudiant·e 9", "Étudiant·e 10"]);
@@ -616,22 +614,27 @@ test("suivi : tris, recherche, noms courts, pourcentages par exercice", () => {
     etudiant("a@x.ca", [["r05_cible", doc("parfait")]], { surnom: "Aigle" }),
     etudiant("c@x.ca", [], { surnom: "Castor" }),
   ];
-  assert.deepEqual(lignesGroupe(catalogue, etudiants, "erreurs").map((l) => l.etudiant.surnom), ["Béluga", "Aigle", "Castor"]);
   assert.deepEqual(lignesGroupe(catalogue, etudiants, "parfaits").map((l) => l.etudiant.surnom), ["Béluga", "Castor", "Aigle"]);
-  assert.ok(correspond(etudiants[0], "BELUGA"));
   assert.ok(correspond(etudiants[0], "exercices-bel"));
-  assert.ok(correspond(etudiants[1], "a@x"));
   assert.ok(!correspond(etudiants[2], "bel"));
   assert.ok(correspond(etudiants[2], "  "));
   assert.equal(depotCourt("org/exercices-bel"), "exercices-bel");
   assert.equal(depotCourt(undefined), undefined);
   assert.equal(nomCourtExercice("r05_liste_aleatoire_boucle"), "liste aleatoire boucle");
+  const surnoms = (tri) => matriceRencontre(catalogue, etudiants, 5, tri).lignes.map((l) => l.etudiant.surnom);
+  assert.deepEqual(surnoms("parfaits"), ["Béluga", "Castor", "Aigle"]);
   const m = matriceRencontre(catalogue, etudiants, 5);
   assert.deepEqual(pourcentsParExercice(m.lignes, m.exercices.length), [33, 0, 0]);
   const c = comptesEtudiants(catalogue, etudiants);
   assert.equal(c.total, 12);
   assert.equal(c.erreur, 2);
   assert.equal(c.parfait, 1);
+});
+
+test("recherche : ni le numéro « Étudiant·e 7 », ni l'identifiant, ni le surnom", () => {
+  const e = etudiant(`e-${"0a7b".repeat(8)}`, [], { repere: "Étudiant·e 7", surnom: "Lynx" });
+  for (const r of ["7", "Étudiant·e 7", "0a7b", "lynx", "chiffré"]) assert.ok(!correspond(e, r), r);
+  assert.ok(correspond(etudiant("1234567@x.ca", []), "34567"), "matricule");
 });
 
 // ── Statut et notions modifiés par un·e enseignant·e (écran 26) ──

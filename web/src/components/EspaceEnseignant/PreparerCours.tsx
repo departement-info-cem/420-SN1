@@ -4,6 +4,7 @@ import Link from "@docusaurus/Link";
 import { lienRencontre, titreRencontre } from "../EspaceEtudiant/accueil";
 import ex from "../Exercices/Exercices.module.css";
 import { libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
+import { NomOuChiffre } from "../MesGroupes/NomEtudiant";
 import type { ExerciceCatalogue } from "../Exercices/types";
 import { formaterDateCourte, formaterDateLongue } from "../MonGroupe";
 import { NOTIONS } from "../../data/notions";
@@ -99,7 +100,7 @@ export default function PreparerCours({ situations, choisie, choisir, etudiants,
         </p>
       ) : n === 0 ? (
         <p>
-          Aucun·e étudiant·e dans ce groupe. <Link to="/mon-espace/gestion-etudiants">Ajouter des étudiants</Link>
+          Aucun·e étudiant·e dans ce groupe. <Link to={`/mon-espace/gestion-etudiants?groupe=${encodeURIComponent(groupe)}`}>Ajouter des étudiants</Link>
         </p>
       ) : (
         <>
@@ -160,7 +161,7 @@ export default function PreparerCours({ situations, choisie, choisir, etudiants,
                   <ul className={styles.liste}>
                     {aVoir.slice(0, PERSONNES_MONTREES).map(({ etudiant, causes }) => (
                       <li key={etudiant.identifiant}>
-                        <strong className={styles.etire}>{libelleSuivi(etudiant)}</strong>
+                        <strong className={styles.etire}><NomOuChiffre e={etudiant} /></strong>
                         <span className={clsx(styles.discret, styles.cause)}>{causes.join(", ")}</span>
                       </li>
                     ))}
@@ -173,11 +174,11 @@ export default function PreparerCours({ situations, choisie, choisir, etudiants,
         </>
       )}
       <div className={styles.actions}>
-        <Link className="button button--primary" to={lien("carte-notions")}>
-          Carte des notions du groupe
-        </Link>
-        <Link className="button button--secondary" to={lien("suivi-exercices")}>
+        <Link className="button button--primary" to={lien("suivi-exercices")}>
           Suivi des exercices du groupe
+        </Link>
+        <Link className="button button--secondary" to={lien("carte-notions")}>
+          Carte des notions du groupe
         </Link>
       </div>
     </section>

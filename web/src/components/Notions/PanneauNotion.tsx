@@ -1,6 +1,7 @@
 import React, { useMemo, type JSX } from "react";
 import clsx from "clsx";
-import { comparerNom, iagEtudiant, libelleSuivi } from "../Exercices/groupe";
+import { comparerNom, iagEtudiant } from "../Exercices/groupe";
+import { NomOuChiffre } from "../MesGroupes/NomEtudiant";
 import { usePanneau } from "../Exercices/usePanneau";
 import ex from "../Exercices/Exercices.module.css";
 import styles from "./Notions.module.css";
@@ -109,7 +110,7 @@ export default function PanneauNotion({
                     {groupe.map(({ etudiant }) => (
                       <li key={etudiant.identifiant}>
                         <button type="button" className={ex.lien} onClick={() => ouvrirCase(etudiant.identifiant)}>
-                          {libelleSuivi(etudiant)}
+                          <NomOuChiffre e={etudiant} bouton={false} />
                         </button>
                       </li>
                     ))}

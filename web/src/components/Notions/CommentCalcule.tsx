@@ -15,6 +15,7 @@ export default function CommentCalcule(): JSX.Element {
   return (
     <details className={styles.calcul}>
       <summary>Comment c'est calculé</summary>
+      <p>La carte sert à repérer qui accompagner, pas à évaluer. Seul·es les enseignant·es du groupe la voient.</p>
       <h3>Les statuts possibles</h3>
       <div className={styles.defile}>
         <table>

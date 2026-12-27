@@ -17,6 +17,7 @@
 - Remarques à valider (écran 13, `/mon-espace/remarques-a-valider`) : `../Validation`, fonction `traiterRemarque`. Seul le texte publié est
   copié dans le document de l'exercice; les explications et justifications de l'IA restent réservées aux enseignant·es. Une relance remet
   une nouvelle remarque à valider.
+- Mise en page du suivi et de la carte (en-tête, groupe, rencontre, recherche, tri) : `../MesGroupes`.
 - Nom affiché dans l'aperçu, le suivi, la carte des notions et la validation (`libelleSuivi`, `groupe.ts`) : « Nom, Prénom » avec la clé; sans elle,
   « Étudiant·e 7 », jamais le surnom. Dans les tableaux du suivi et de la carte, « 🔒 chiffré » (`Identites/Chiffre.tsx`, un
   clic demande la clé) s'affiche au-dessus du numéro, comme dans « Étudiant·es ». Le numéro suit l'ordre des pseudonymes du groupe : un ajout ou un retrait peut le décaler.

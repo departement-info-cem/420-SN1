@@ -1,17 +1,23 @@
 import React, { useEffect, useMemo, useState, type JSX } from "react";
 import clsx from "clsx";
-import useBaseUrl, { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
-import { Redirect, useHistory, useLocation } from "@docusaurus/router";
+import useBaseUrl from "@docusaurus/useBaseUrl";
+import { Redirect } from "@docusaurus/router";
 import { usePluginData } from "@docusaurus/useGlobalData";
 import { useCompte } from "../Compte/CompteContext";
-import { telechargerXlsx } from "../Enseignant/xlsx";
-import Chiffre from "../Identites/Chiffre";
+import { SESSION, TOUS } from "../MesGroupes/choix";
+import EntetePage from "../MesGroupes/EntetePage";
+import { AucuneLigne, ChoixGroupeProgression, ChoixRencontre, Outils, TitreTableau } from "../MesGroupes/Filtres";
+import NomEtudiant from "../MesGroupes/NomEtudiant";
+import { OptionsTests } from "../MesGroupes/Options";
+import { EnTeteTri, useOrdre, type Ordre } from "../MesGroupes/tri";
+import { useChoix } from "../MesGroupes/useChoix";
+import { useRecherche } from "../MesGroupes/useRecherche";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import Comparaison from "../Exercices/Comparaison";
 import PanneauEvaluation from "../Exercices/PanneauEvaluation";
-import { BadgeTest, TOUS, useExclureTests } from "../Exercices/SuiviGroupe";
-import { lectureNotions } from "../Exercices/calculs";
-import { estChiffre, estCompteTest, iagEtudiant, libelleSuivi, reperesAvecGroupe, type EtudiantSuivi } from "../Exercices/groupe";
+import { useExclureTests } from "../Exercices/SuiviGroupe";
+import { comptesVides, lectureNotions, type Comptes } from "../Exercices/calculs";
+import { correspond, estCompteTest, iagEtudiant, libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue } from "../Exercices/types";
 import { useSuivi } from "../Exercices/useSuivi";
 import ex from "../Exercices/Exercices.module.css";
@@ -21,14 +27,23 @@ import IconeCarte from "./IconeCarte";
 import PanneauCase from "./PanneauCase";
 import PanneauNotion from "./PanneauNotion";
 import styles from "./Notions.module.css";
-import { calculerCarte, colonnesDe, LIBELLES_CARTE, rencontreParDefaut, type EtatCarte, type Maitrises, type Sources, type TriCarte } from "./carte";
-import { RENCONTRES, SESSION, TITRES } from "./rencontres";
+import { calculerCarte, colonnesDe, compterEtats, LIBELLES_CARTE, rencontreParDefaut, type ColonneCalculee, type EtatCarte, type LigneCarte, type Sources, type TriCarte } from "./carte";
+import { RENCONTRES, TITRES } from "./rencontres";
 import { useQuestionnaires } from "./useQuestionnaires";
 
-/** Colonnes affichées avant « Toutes les notions ». */
-const APERCU = 12;
+const SOURCES: Record<string, { nom: string; sources: Sources }> = {
+  toutes: { nom: "Questionnaires et exercices", sources: { questionnaires: true, exercices: true } },
+  questionnaires: { nom: "Questionnaires", sources: { questionnaires: true, exercices: false } },
+  exercices: { nom: "Exercices", sources: { questionnaires: false, exercices: true } },
+};
 
-const court = (r: number): string => `R${String(r).padStart(2, "0")}`;
+/** Mêmes couleurs que les icônes de la carte : maîtrisée (vert), fragile (jaune), à retravailler (rouge); le reste, pas encore vue. */
+const decrireNotions = (c: Comptes): string =>
+  c.total
+    ? `Notions : ${[[c.parfait, "maîtrisées"], [c["a-ameliorer"], "fragiles"], [c.erreur, "à retravailler"], [c["non-commence"], "pas encore vues"]]
+        .map(([n, nom]) => `${Math.round((100 * (n as number)) / c.total)} % ${nom}`)
+        .join(", ")}`
+    : "Aucune notion à montrer";
 
 type Ouvert =
   | { type: "case"; identifiant: string; notion: string }
@@ -37,55 +52,33 @@ type Ouvert =
   | { type: "code" | "modifier"; identifiant: string; notion: string; exercice: string };
 
 /** La carte et ses panneaux; les données viennent de la page. */
-export function VueCarte({
-  etudiants,
+function VueCarte({
+  colonnes,
+  lignes,
+  recherche,
+  ordre,
   catalogue,
-  maitrises,
-  rencontres,
   titre,
   periode,
   exclureTests,
   sources,
-  setSources,
-  nomFichier,
 }: {
-  etudiants: EtudiantSuivi[];
+  colonnes: ColonneCalculee[];
+  /** Tout le groupe : la recherche ne change que les lignes affichées, pas les pourcentages. */
+  lignes: LigneCarte[];
+  recherche: string;
+  ordre: Ordre<TriCarte>;
   catalogue: ExerciceCatalogue[];
-  maitrises: Maitrises;
-  rencontres: number[];
   titre: string;
   periode: string;
   exclureTests: boolean;
   sources: Sources;
-  setSources: (s: Sources) => void;
-  nomFichier: string;
 }): JSX.Element {
-  const [tri, setTri] = useState<TriCarte>("difficulte");
-  const [toutes, setToutes] = useState(false);
   const [ouvert, setOuvert] = useState<Ouvert | null>(null);
 
-  const colonnesBase = useMemo(() => colonnesDe(NOTIONS, rencontres, catalogue, sources), [rencontres, catalogue, sources]);
-  const { colonnes, lignes } = useMemo(
-    () => calculerCarte(etudiants, colonnesBase, maitrises, sources, tri, libelleSuivi, (e) => !exclureTests || !estCompteTest(e)),
-    [etudiants, colonnesBase, maitrises, sources, tri, exclureTests],
-  );
-  const visibles = toutes ? colonnes : colonnes.slice(0, APERCU);
+  const affichees = useMemo(() => lignes.filter((l) => correspond(l.etudiant, recherche)), [lignes, recherche]);
 
-  const basculer = (s: keyof Sources) => {
-    const suivant = { ...sources, [s]: !sources[s] };
-    if (suivant.exercices || suivant.questionnaires) setSources(suivant); // au moins une source
-  };
-  const exporter = () =>
-    telechargerXlsx(
-      nomFichier,
-      "Carte des notions",
-      [
-        ["Étudiant·e", "Groupe", "Notions à revoir", ...colonnes.map((c) => c.colonne.nom)],
-        ...lignes.map((l) => [libelleSuivi(l.etudiant), l.etudiant.groupe ?? "", String(l.aRevoir), ...l.cellules.map((c) => LIBELLES_CARTE[c.etat])]),
-        ["Fragile ou à retravailler (%)", "", "", ...colonnes.map((c) => (c.pourcent === null ? "" : String(c.pourcent)))],
-      ],
-      [2, ...colonnes.map((_, i) => i + 3)],
-    );
+  const vide = affichees.length === 0 || colonnes.length === 0;
 
   // Retrouvés par identifiant à chaque rendu : les panneaux suivent les données en temps réel.
   const indice = ouvert ? colonnes.findIndex((c) => c.colonne.id === ouvert.notion) : -1;
@@ -97,52 +90,34 @@ export function VueCarte({
 
   return (
     <>
-      <div className={styles.filtres}>
-        <div role="group" aria-label="Sources" className={styles.groupeFiltre}>
-          <span>Sources</span>
-          {(["questionnaires", "exercices"] as const).map((s) => (
-            <button key={s} type="button" className={clsx(ex.pastilleRencontre, styles.pastille, sources[s] && ex.pastilleRencontreChoisie)} aria-pressed={sources[s]} onClick={() => basculer(s)}>
-              {s === "exercices" ? "Exercices" : "Questionnaires"}
-            </button>
-          ))}
-        </div>
-        <label className={clsx(ex.triSuivi, styles.groupeFiltre)}>
-          <span>Tri</span>
-          <select value={tri} onChange={(e) => setTri(e.target.value as TriCarte)}>
-            <option value="difficulte">Plus de notions à revoir</option>
-            <option value="nom">Nom</option>
-          </select>
-        </label>
-        <span className={ex.espace} />
-        <button type="button" className="button button--sm button--secondary" onClick={exporter} disabled={lignes.length === 0 || colonnes.length === 0}>
-          Exporter (Excel)
-        </button>
-      </div>
+      <TitreTableau
+        titre={titre}
+        legende={
+          !vide && (
+            <ul className={ex.legendeIcones} aria-label="Légende">
+              {(Object.keys(LIBELLES_CARTE) as EtatCarte[]).map((e) => (
+                <li key={e}>
+                  <IconeCarte etat={e} taille={14} />
+                  {LIBELLES_CARTE[e]}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      />
 
-      <div className={styles.enteteCarte}>
-        <h2 className={ex.titreTableau}>{titre}</h2>
-        {colonnes.length > APERCU && (
-          <div role="group" aria-label="Notions affichées" className={styles.groupeFiltre}>
-            {[false, true].map((v) => (
-              <button key={String(v)} type="button" className={clsx(ex.pastilleRencontre, styles.pastille, toutes === v && ex.pastilleRencontreChoisie)} aria-pressed={toutes === v} onClick={() => setToutes(v)}>
-                {v ? `Toutes les notions (${colonnes.length})` : `Les ${APERCU} plus difficiles`}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <p className={styles.consigne}>Clique sur une case pour voir la cause du statut, ou sur le nom d'une notion pour voir les exercices qui la travaillent.</p>
-
-      {lignes.length === 0 || colonnes.length === 0 ? (
-        <p className={ex.note}>{lignes.length === 0 ? "Aucun·e étudiant·e n'est inscrit·e à ce groupe." : "Aucune notion pour ces sources dans cette rencontre."}</p>
+      {affichees.length === 0 ? (
+        <AucuneLigne recherche={recherche} />
+      ) : colonnes.length === 0 ? (
+        <p className={ex.note}>Aucune notion pour ces sources dans cette rencontre.</p>
       ) : (
         <div className={clsx(ex.tableauSuivi, styles.tableau)} tabIndex={0} role="region" aria-label="Carte des notions">
           <table>
             <caption className="sr-only">Statut de chaque notion par étudiant·e, {titre}</caption>
             <thead>
               <tr>
-                <th scope="col">Étudiant·e</th>
-                {visibles.map(({ colonne }) => (
+                <EnTeteTri ordre={ordre} par="nom">Étudiant·e</EnTeteTri>
+                {colonnes.map(({ colonne }) => (
                   <th scope="col" key={colonne.id}>
                     <button type="button" className={styles.boutonNotion} aria-haspopup="dialog" onClick={() => setOuvert({ type: "notion", notion: colonne.id })}>
                       {colonne.nom}
@@ -152,17 +127,12 @@ export function VueCarte({
               </tr>
             </thead>
             <tbody>
-              {lignes.map((l) => (
+              {affichees.map((l) => (
                 <tr key={l.etudiant.identifiant}>
                   <th scope="row">
-                    {estChiffre(l.etudiant) ? <Chiffre /> : libelleSuivi(l.etudiant)}
-                    <BadgeTest e={l.etudiant} />
-                    <span className={ex.depotEtudiant}>
-                      {estChiffre(l.etudiant) && `${libelleSuivi(l.etudiant)} · `}
-                      {l.aRevoir === 0 ? "Aucune notion à revoir" : `${l.aRevoir} notion${l.aRevoir > 1 ? "s" : ""} à revoir`}
-                    </span>
+                    <NomEtudiant e={l.etudiant} details={[l.aRevoir === 0 ? "rien à revoir" : `${l.aRevoir} à revoir`]} />
                   </th>
-                  {visibles.map(({ colonne }, i) => (
+                  {colonnes.map(({ colonne }, i) => (
                     <td key={colonne.id} className={ex.celluleStatut}>
                       <button
                         type="button"
@@ -184,7 +154,7 @@ export function VueCarte({
             <tfoot>
               <tr>
                 <th scope="row">Fragile ou à retravailler</th>
-                {visibles.map((c) => (
+                {colonnes.map((c) => (
                   <td key={c.colonne.id} className={ex.celluleStatut}>
                     {c.pourcent === null ? <span aria-label="Aucun résultat">—</span> : `${c.pourcent} %`}
                   </td>
@@ -194,19 +164,7 @@ export function VueCarte({
           </table>
         </div>
       )}
-      <ul className={ex.legendeIcones} aria-label="Légende">
-        {(Object.keys(LIBELLES_CARTE) as EtatCarte[]).map((e) => (
-          <li key={e}>
-            <IconeCarte etat={e} taille={14} />
-            {LIBELLES_CARTE[e]}
-          </li>
-        ))}
-      </ul>
-      <CommentCalcule />
-      <p className={ex.note}>
-        Les états sont calculés automatiquement à partir des réponses des étudiant·es. Ils servent à repérer qui accompagner, pas à évaluer. Les verdicts
-        des exercices comptent seulement pour les étudiant·es qui acceptent la rétroaction par IA. Seuls les enseignant·es du groupe voient cette page.
-      </p>
+      {!vide && <CommentCalcule />}
 
       {ouvert?.type === "case" && calculee && ligne && (
         <PanneauCase
@@ -283,73 +241,91 @@ export default function CarteNotions(): JSX.Element {
 }
 
 function PageCarte({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Element {
-  const { search } = useLocation();
-  const history = useHistory();
-  const { withBaseUrl } = useBaseUrlUtils();
   const donnees = (usePluginData("docusaurus-plugin-exercices") ?? {}) as { exercices?: ExerciceCatalogue[] };
   const catalogue = useMemo(() => donnees.exercices ?? [], [donnees.exercices]);
-  const { etats, reessayer } = useSuivi(prof, groupes);
+  const { etats, toutRecharger, reessayer } = useSuivi(prof, groupes);
   const [exclureTests, setExclureTests] = useExclureTests();
-  const [sources, setSources] = useState<Sources>({ exercices: true, questionnaires: true });
+  const [source, setSource] = useState("toutes");
+  const sources = SOURCES[source].sources;
+  const [recherche, setRecherche] = useRecherche();
+  const ordre = useOrdre<TriCarte>("nom");
 
-  const params = new URLSearchParams(search);
-  const demande = params.get("groupe");
-  const choix = demande === TOUS && groupes.length > 1 ? TOUS : demande && groupes.includes(demande) ? demande : groupes[0];
+  const { groupe: choix, rencontre: choisie, rencontreChoisie, choisirGroupe, choisirRencontre } = useChoix("carte-notions", groupes, RENCONTRES);
   const cleGroupes = (choix === TOUS ? groupes : [choix]).join(",");
   const groupesChoisis = useMemo(() => cleGroupes.split(","), [cleGroupes]);
-  const etudiants = useMemo(() => {
-    const liste = groupesChoisis.flatMap((g) => etats[g]?.etudiants ?? []);
-    return groupesChoisis.length > 1 ? reperesAvecGroupe(liste) : liste;
-  }, [etats, groupesChoisis]);
+  const etudiants = useMemo(() => groupesChoisis.flatMap((g) => etats[g]?.etudiants ?? []), [etats, groupesChoisis]);
   const pret = groupesChoisis.every((g) => etats[g]?.pret);
   const nbTests = etudiants.filter(estCompteTest).length;
 
-  const voulue = params.get("rencontre");
   const defaut = useMemo(() => rencontreParDefaut(etudiants, RENCONTRES), [etudiants]);
-  const rencontre = voulue === SESSION ? SESSION : RENCONTRES.includes(Number(voulue)) ? Number(voulue) : defaut;
+  const rencontre = rencontreChoisie ? choisie : defaut;
   const rencontres = useMemo(() => (rencontre === SESSION ? RENCONTRES : [rencontre as number]), [rencontre]);
-  const { maitrises, chargement, echecs, reessayer: relireQuestionnaires } = useQuestionnaires(etudiants, rencontres, pret && sources.questionnaires);
+  // Tous les groupes, pas seulement celui choisi : les barres de couleur les comparent, et changer de groupe ne relit rien.
+  const tousPrets = groupes.every((g) => etats[g]?.pret);
+  const tous = useMemo(() => groupes.flatMap((g) => etats[g]?.etudiants ?? []), [etats, groupes]);
+  const { maitrises, attendus, echecs, reessayer: relireQuestionnaires } = useQuestionnaires(tous, rencontres, tousPrets && sources.questionnaires);
+  const lus = (liste: readonly EtudiantSuivi[]) =>
+    !sources.questionnaires || (tousPrets && attendus !== null && !liste.some((e) => e.uid && attendus.has(e.uid)));
 
-  const aller = (groupe: string, r: number | string) =>
-    history.push(withBaseUrl(`/mon-espace/carte-notions?groupe=${encodeURIComponent(groupe)}&rencontre=${r}`));
-  const periode = rencontre === SESSION ? "Toute la session" : court(rencontre as number);
+  const colonnesBase = useMemo(() => colonnesDe(NOTIONS, rencontres, catalogue, sources), [rencontres, catalogue, sources]);
+  const { colonnes, lignes: calculees } = useMemo(
+    () => calculerCarte(etudiants, colonnesBase, maitrises, sources, ordre.tri, libelleSuivi, (e) => !exclureTests || !estCompteTest(e)),
+    [etudiants, colonnesBase, maitrises, sources, ordre.tri, exclureTests],
+  );
+  const lignes = useMemo(() => (ordre.inverse ? [...calculees].reverse() : calculees), [calculees, ordre.inverse]);
+
+  const parGroupe = useMemo(
+    () =>
+      new Map(
+        groupes.map((g) => [g, compterEtats((etats[g]?.etudiants ?? []).filter((e) => !exclureTests || !estCompteTest(e)), colonnesBase, maitrises, sources)]),
+      ),
+    [groupes, etats, exclureTests, colonnesBase, maitrises, sources],
+  );
+  const comptesDe = (g: string): Comptes | null => {
+    const gs = g === TOUS ? groupes : [g];
+    if (!gs.every((x) => etats[x]?.pret && lus(etats[x].etudiants))) return null;
+    const total = comptesVides();
+    for (const x of gs) {
+      const c = parGroupe.get(x);
+      if (!c) continue;
+      total.parfait += c.maitrisee;
+      total["a-ameliorer"] += c.fragile;
+      total.erreur += c["a-retravailler"];
+      total["non-commence"] += c["pas-vue"];
+      total.total += c.total;
+    }
+    return total;
+  };
+
+  const periode = rencontre === SESSION ? "Toute la session" : `R${rencontre}`;
   const titreGroupe = choix === TOUS ? "Tous mes groupes" : `Groupe ${choix}`;
+  const attente = !pret || !lus(etudiants);
 
   return (
     <div className={clsx(ex.carte, ex.pageSuivi)}>
-      <div className={ex.enteteSuivi}>
-        <div>
-          <h1>Carte des notions</h1>
-          <p className={ex.note}>
-            {titreGroupe} · {etudiants.length} étudiant·es · Mis à jour en temps réel
-          </p>
-        </div>
-      </div>
-
-      {groupes.length > 1 && (
-        <Pastilles
-          nom="Groupe"
-          choix={[...groupes.map((g) => ({ valeur: g, libelle: g })), { valeur: TOUS, libelle: "Tous mes groupes" }]}
-          valeur={choix}
-          choisir={(g) => aller(g, rencontre)}
-        />
-      )}
-      <Pastilles
-        nom="Rencontre"
-        choix={[...RENCONTRES.map((r) => ({ valeur: String(r), libelle: court(r) })), { valeur: SESSION, libelle: "Toute la session" }]}
-        valeur={String(rencontre)}
-        choisir={(r) => aller(choix, r)}
+      <EntetePage titre="Carte des notions" nb={etudiants.length} etats={etats} groupes={groupesChoisis} toutRecharger={toutRecharger} />
+      <ChoixGroupeProgression
+        groupes={groupes}
+        valeur={choix}
+        choisir={choisirGroupe}
+        comptes={comptesDe}
+        periode={rencontre === SESSION ? "toute la session" : `la rencontre ${rencontre}`}
+        decrire={decrireNotions}
       />
-
-      {nbTests > 0 && (
-        <div className={ex.ligneTests}>
-          <label className={ex.bascule} title="Les comptes de test restent toujours affichés; ce réglage décide seulement s'ils comptent dans les pourcentages.">
-            <input type="checkbox" role="switch" checked={!exclureTests} onChange={(e) => setExclureTests(!e.target.checked)} />
-            <span className={ex.basculeRail} aria-hidden="true" />
-            Compter {nbTests > 1 ? `les ${nbTests} comptes` : "le compte"} de test dans les %
-          </label>
-        </div>
-      )}
+      <ChoixRencontre rencontres={RENCONTRES} valeur={rencontre} choisir={choisirRencontre} />
+      <Outils recherche={recherche} chercher={setRecherche}>
+        <label className={ex.triSuivi}>
+          <span className="sr-only">Sources</span>
+          <select value={source} onChange={(e) => setSource(e.target.value)}>
+            {Object.entries(SOURCES).map(([v, s]) => (
+              <option key={v} value={v}>
+                {s.nom}
+              </option>
+            ))}
+          </select>
+        </label>
+        <OptionsTests nb={nbTests} exclure={exclureTests} changer={setExclureTests} />
+      </Outils>
       <BandeauSynchro etats={etats} groupes={groupesChoisis} reessayer={reessayer} />
       {echecs > 0 && (
         <p className={ex.alerteEvaluation} role="alert">
@@ -359,37 +335,23 @@ function PageCarte({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
           </button>
         </p>
       )}
-      {!pret || chargement ? (
+      {attente ? (
         <p className={ex.note} aria-live="polite">
           {pret ? "Lecture des questionnaires…" : `Chargement de ${titreGroupe.toLowerCase()}…`}
         </p>
       ) : (
         <VueCarte
-          etudiants={etudiants}
+          colonnes={colonnes}
+          lignes={lignes}
+          recherche={recherche}
+          ordre={ordre}
           catalogue={catalogue}
-          maitrises={maitrises}
-          rencontres={rencontres}
-          titre={rencontre === SESSION ? periode : `${[periode, TITRES[rencontre as number]].filter(Boolean).join(" · ")}`}
+          titre={rencontre === SESSION ? periode : [periode, TITRES[rencontre as number]].filter(Boolean).join(" · ")}
           periode={periode}
           exclureTests={exclureTests}
           sources={sources}
-          setSources={setSources}
-          nomFichier={`carte-notions-${choix === TOUS ? "tous-mes-groupes" : choix}-${rencontre === SESSION ? "session" : periode}.xlsx`}
         />
       )}
-    </div>
-  );
-}
-
-function Pastilles({ nom, choix, valeur, choisir }: { nom: string; choix: { valeur: string; libelle: string }[]; valeur: string; choisir: (v: string) => void }): JSX.Element {
-  return (
-    <div role="group" aria-label={nom} className={clsx(styles.groupeFiltre, styles.rangeePastilles)}>
-      <span>{nom}</span>
-      {choix.map((c) => (
-        <button key={c.valeur} type="button" className={clsx(ex.pastilleRencontre, styles.pastille, c.valeur === valeur && ex.pastilleRencontreChoisie)} aria-pressed={c.valeur === valeur} onClick={() => choisir(c.valeur)}>
-          {c.libelle}
-        </button>
-      ))}
     </div>
   );
 }

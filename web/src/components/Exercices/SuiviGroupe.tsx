@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import useBaseUrl, { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
-import { Redirect, useHistory, useLocation } from "@docusaurus/router";
+import { Redirect, useHistory } from "@docusaurus/router";
 import { usePluginData } from "@docusaurus/useGlobalData";
 import { useCompte } from "../Compte/CompteContext";
 import styles from "./Exercices.module.css";
@@ -10,7 +10,7 @@ import { BarreProgression } from "./BarreProgression";
 import Comparaison from "./Comparaison";
 import PanneauEvaluation from "./PanneauEvaluation";
 import FenetreRelance, { type ChoixRelance } from "./FenetreRelance";
-import { dateLisible, estRevise, LIBELLES, libelleExecution, lectureNotions, pourcentParfaits, rencontresDe, exercicesDeRencontre } from "./calculs";
+import { dateLisible, estRevise, LIBELLES, libelleExecution, lectureNotions, rencontresDe, exercicesDeRencontre } from "./calculs";
 import {
   comptesEtudiants,
   correspond,
@@ -18,9 +18,7 @@ import {
   urlDepot,
   estCompteTest,
   iagEtudiant,
-  estChiffre,
   libelleSuivi,
-  reperesAvecGroupe,
   peutModifierEvaluation,
   lignesGroupe,
   matriceRencontre,
@@ -34,11 +32,17 @@ import {
 import type { EtatGroupe } from "./suiviDonnees";
 import { useSuivi } from "./useSuivi";
 import Chiffre from "../Identites/Chiffre";
+import { adresseChoix, SESSION, TOUS } from "../MesGroupes/choix";
+import EntetePage from "../MesGroupes/EntetePage";
+import { AucuneLigne, ChoixGroupeProgression, ChoixRencontre, Outils, TitreTableau } from "../MesGroupes/Filtres";
+import NomEtudiant, { NomOuChiffre } from "../MesGroupes/NomEtudiant";
+import { OptionsTests } from "../MesGroupes/Options";
+import { EnTeteTri, useOrdre, type Ordre } from "../MesGroupes/tri";
+import { useChoix } from "../MesGroupes/useChoix";
+import { useRecherche } from "../MesGroupes/useRecherche";
+import { TITRES } from "../Notions/rencontres";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
-
-/** Valeur du paramètre « groupe » pour la carte « Tous mes groupes ». */
-export const TOUS = "tous";
 
 /** Préférence de ce poste : comptes de test exclus des pourcentages du suivi (par défaut : oui). */
 const CLE_EXCLURE_TESTS = "sn1-suivi-exclure-tests";
@@ -59,15 +63,6 @@ export function useExclureTests(): [boolean, (v: boolean) => void] {
     }
   };
   return [valeur, changer];
-}
-
-/** Badge jaune « Test » d'un compte de test (faux étudiant). */
-export function BadgeTest({ e }: { e: EtudiantSuivi }): JSX.Element | null {
-  return estCompteTest(e) ? <span className={styles.badgeTest}>Test</span> : null;
-}
-
-function lien(groupe: string, rencontre?: number): string {
-  return `/mon-espace/suivi-exercices?groupe=${encodeURIComponent(groupe)}${rencontre ? `&rencontre=${rencontre}` : ""}`;
 }
 
 const CLASSE_BADGE: Record<Statut, string> = {
@@ -180,59 +175,34 @@ function LegendeIcones({ presents, aValider, nouvelles = false }: { presents: Se
 // ── Données ──
 
 function etudiantsDe(etats: Record<string, EtatGroupe>, groupes: string[]): EtudiantSuivi[] {
-  const etudiants = groupes.flatMap((g) => etats[g]?.etudiants ?? []);
-  return groupes.length > 1 ? reperesAvecGroupe(etudiants) : etudiants;
+  return groupes.flatMap((g) => etats[g]?.etudiants ?? []);
 }
 
 // ── Écran 8 : sommaire d'un groupe ──
 
-function CarteGroupe({
-  titre,
-  etudiants,
-  catalogue,
-  choisi,
-  vers,
-  chargement,
-}: {
-  titre: string;
-  etudiants: EtudiantSuivi[];
-  catalogue: ExerciceCatalogue[];
-  choisi: boolean;
-  vers: string;
-  chargement: boolean;
-}): JSX.Element {
-  const comptes = useMemo(() => comptesEtudiants(catalogue, etudiants), [catalogue, etudiants]);
-  const pct = pourcentParfaits(comptes);
-  return (
-    <Link
-      to={vers}
-      className={clsx(styles.carteGroupe, choisi && styles.carteGroupeChoisie)}
-      aria-current={choisi ? "page" : undefined}
-      aria-label={`${titre}, ${chargement ? "chargement" : `${pct} % parfaits`}`}
-    >
-      <span className={styles.carteGroupeTitre}>{titre}</span>
-      <BarreProgression comptes={comptes} fine />
-      <span className={styles.carteGroupePct}>{chargement ? "…" : <><strong>{pct} %</strong> parfaits</>}</span>
-    </Link>
-  );
-}
+const enOrdre = <L,>(lignes: L[], { inverse }: Ordre<Tri>): L[] => (inverse ? [...lignes].reverse() : lignes);
+
+const enErreur = (n: number) => n > 0 && <span className={styles.compteErreurs}>{n} en erreur</span>;
 
 function Sommaire({
   etudiants,
   catalogue,
   titreGroupe,
   groupeParam,
+  recherche,
+  ordre,
 }: {
   etudiants: EtudiantSuivi[];
   catalogue: ExerciceCatalogue[];
   titreGroupe: string;
-  groupeParam: string;
+  /** Absent : aucun groupe choisi (valeur par défaut). */
+  groupeParam?: string;
+  recherche: string;
+  ordre: Ordre<Tri>;
 }): JSX.Element {
-  const [recherche, setRecherche] = useState("");
-  const [tri, setTri] = useState<Tri>("nom");
   const rencontres = useMemo(() => rencontresDe(catalogue), [catalogue]);
   const nbParRencontre = useMemo(() => Object.fromEntries(rencontres.map((r) => [r, exercicesDeRencontre(catalogue, r).length])), [catalogue, rencontres]);
-  const lignes = useMemo(() => lignesGroupe(catalogue, etudiants.filter((e) => correspond(e, recherche)), tri), [catalogue, etudiants, recherche, tri]);
+  const lignes = useMemo(() => enOrdre(lignesGroupe(catalogue, etudiants.filter((e) => correspond(e, recherche)), ordre.tri), ordre), [catalogue, etudiants, recherche, ordre.tri, ordre.inverse]);
   const presents = useMemo(() => {
     const p = new Set<Statut>();
     for (const l of lignes) for (const s of ["en-correction", "remis"] as Statut[]) if (l.global[s] > 0) p.add(s);
@@ -241,77 +211,41 @@ function Sommaire({
 
   return (
     <>
-      <div className={styles.outilsSuivi}>
-        <input
-          type="search"
-          className={styles.rechercheSuivi}
-          placeholder="Surnom, numéro ou dépôt GitHub"
-          aria-label="Rechercher un·e étudiant·e (surnom, numéro ou dépôt GitHub)"
-          value={recherche}
-          onChange={(e) => setRecherche(e.target.value)}
-        />
-        <label className={styles.triSuivi}>
-          <span className="sr-only">Trier par</span>
-          <select value={tri} onChange={(e) => setTri(e.target.value as Tri)}>
-            <option value="nom">Trier par : nom</option>
-            <option value="parfaits">Trier par : % parfaits (croissant)</option>
-            <option value="erreurs">Trier par : erreurs (décroissant)</option>
-          </select>
-        </label>
-        <span className={styles.espace} />
-        <LegendeIcones presents={presents} aValider={false} />
-      </div>
-
-      <h2 className={styles.titreTableau}>
-        {titreGroupe}
-        <span className={styles.soustitreTableau}>
-          {" "}
-          · {etudiants.length} étudiant·es · clique sur une rencontre pour voir le détail par exercice
-        </span>
-      </h2>
-
+      <TitreTableau
+        titre="Toute la session"
+        detail={`${catalogue.length} exercices`}
+        legende={lignes.length > 0 && <LegendeIcones presents={presents} aValider={false} />}
+      />
       {lignes.length === 0 ? (
-        <p className={styles.note}>{etudiants.length === 0 ? "Aucun·e étudiant·e n'est inscrit·e à ce groupe." : "Aucun·e étudiant·e ne correspond à la recherche."}</p>
+        <AucuneLigne recherche={recherche} />
       ) : (
         <div className={styles.tableauSuivi}>
           <table>
             <caption className="sr-only">Exercices parfaits par étudiant·e et par rencontre, {titreGroupe}</caption>
             <thead>
               <tr>
-                <th scope="col" aria-sort={tri === "nom" ? "ascending" : undefined}>Étudiant·e</th>
+                <EnTeteTri ordre={ordre} par="nom">Étudiant·e</EnTeteTri>
                 <th scope="col">Dépôt</th>
                 {rencontres.map((r) => (
                   <th scope="col" key={r} className={styles.colRencontre}>
-                    <Link to={lien(groupeParam, r)} aria-label={`Rencontre ${r} : détail par exercice`}>R{r}</Link>
+                    <Link to={adresseChoix("suivi-exercices", groupeParam, r)} aria-label={`Rencontre ${r} : détail par exercice`}>R{r}</Link>
                     <span className={styles.nbExercices}>{nbParRencontre[r]} ex.</span>
                   </th>
                 ))}
-                <th scope="col" className={styles.colRencontre}>Total</th>
+                <EnTeteTri ordre={ordre} par="parfaits" className={styles.colRencontre}>Total</EnTeteTri>
               </tr>
             </thead>
             <tbody>
               {lignes.map(({ etudiant, global, parRencontre }) => (
                 <tr key={etudiant.identifiant}>
                   <th scope="row">
-                    <span className={styles.nomEtudiant}>
-                      {estChiffre(etudiant) ? <Chiffre /> : libelleSuivi(etudiant)}
-                      <BadgeTest e={etudiant} />
-                      {global.erreur > 0 && (
-                        <span className={styles.compteErreurs} title={`${global.erreur} exercice${global.erreur > 1 ? "s" : ""} en erreur`}>
-                          <IconeStatut statut="erreur" taille={12} />
-                          <span className="sr-only">en erreur : </span>
-                          {global.erreur}
-                        </span>
-                      )}
-                    </span>
-                    <span className={styles.depotEtudiant}>
-                      {[
-                        estChiffre(etudiant) && libelleSuivi(etudiant),
+                    <NomEtudiant
+                      e={etudiant}
+                      details={[
+                        enErreur(global.erreur),
                         !etudiant.uid ? "jamais connecté·e" : !etudiant.depot && !etudiant.depotChiffre && !etudiant.exercices.size && "aucun exercice remis",
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
+                      ]}
+                    />
                   </th>
                   <td className={styles.celluleDepot}>
                     <LienDepot etudiant={etudiant} />
@@ -339,10 +273,12 @@ function Sommaire({
           </table>
         </div>
       )}
-      <p className={styles.note}>
-        Chaque case : exercices « Parfait » sur le nombre d'exercices de la rencontre. Un statut n'est compté que si l'étudiant·e a accepté la
-        rétroaction par IAG; sans consentement, ses exercices sont seulement « Remis », sans vérification.
-      </p>
+      {lignes.length > 0 && (
+        <p className={styles.note}>
+          Chaque case : exercices « Parfait » sur le nombre d'exercices de la rencontre. Un statut n'est compté que si l'étudiant·e a accepté la
+          rétroaction par IAG; sans consentement, ses exercices sont seulement « Remis », sans vérification.
+        </p>
+      )}
     </>
   );
 }
@@ -416,7 +352,7 @@ function FenetreCellule({
       tabIndex={-1}
       style={{ top: Math.min(ancre.bottom + 6, window.innerHeight - 220), left: gauche, width: largeur }}
     >
-      <div className={styles.fenetreCelluleNom}>{libelleSuivi(etudiant)}</div>
+      <div className={styles.fenetreCelluleNom}><NomOuChiffre e={etudiant} /></div>
       <div className={styles.fenetreCelluleSous}>
         {[depotCourt(etudiant.depot), exo.id].filter(Boolean).join(" · ")}
       </div>
@@ -478,21 +414,28 @@ function DetailRencontre({
   etudiants,
   catalogue,
   rencontre,
+  recherche,
+  ordre,
   ouvrirRelance,
   exclureTests,
 }: {
   etudiants: EtudiantSuivi[];
   catalogue: ExerciceCatalogue[];
   rencontre: number;
+  recherche: string;
+  ordre: Ordre<Tri>;
   ouvrirRelance: (choix: Partial<ChoixRelance>) => void;
   exclureTests: boolean;
 }): JSX.Element {
-  const { exercices, lignes } = useMemo(() => matriceRencontre(catalogue, etudiants, rencontre), [catalogue, etudiants, rencontre]);
+  const { exercices, lignes: toutes } = useMemo(() => matriceRencontre(catalogue, etudiants, rencontre, ordre.tri), [catalogue, etudiants, rencontre, ordre.tri]);
+  // La recherche ne change pas les pourcentages : ce sont ceux du groupe.
   const pourcents = useMemo(
-    () => pourcentsParExercice(exclureTests ? lignes.filter((l) => !estCompteTest(l.etudiant)) : lignes, exercices.length),
-    [lignes, exercices.length, exclureTests],
+    () => pourcentsParExercice(exclureTests ? toutes.filter((l) => !estCompteTest(l.etudiant)) : toutes, exercices.length),
+    [toutes, exercices.length, exclureTests],
   );
-  const [ouverte, setOuverte] = useState<{ ligne: number; colonne: number; ancre: DOMRect } | null>(null);
+  const lignes = useMemo(() => enOrdre(toutes.filter((l) => correspond(l.etudiant, recherche)), ordre), [toutes, recherche, ordre.inverse]);
+  // Par identifiants : une ligne peut changer de place (tri par résultats, données en temps réel) pendant que la fenêtre est ouverte.
+  const [ouverte, setOuverte] = useState<{ identifiant: string; exercice: string; ancre: DOMRect } | null>(null);
   const [comparaison, setComparaison] = useState<{ etudiant: EtudiantSuivi; exo: ExerciceCatalogue; doc: ExerciceDoc } | null>(null);
   // Écran 26 : par identifiants, pour que le panneau suive les données en temps réel.
   const [modifie, setModifie] = useState<{ identifiant: string; exercice: string } | null>(null);
@@ -503,25 +446,29 @@ function DetailRencontre({
 
   if (exercices.length === 0) return <p className={styles.note}>Aucun exercice de programmation dans cette rencontre.</p>;
 
-  const cellule = ouverte ? lignes[ouverte.ligne]?.cellules[ouverte.colonne] : undefined;
+  const ligneOuverte = ouverte ? lignes.find((l) => l.etudiant.identifiant === ouverte.identifiant) : undefined;
+  const colonneOuverte = ouverte ? exercices.findIndex((e) => e.id === ouverte.exercice) : -1;
+  const cellule = ligneOuverte?.cellules[colonneOuverte];
   const etudiantModifie = modifie ? lignes.find((l) => l.etudiant.identifiant === modifie.identifiant)?.etudiant : undefined;
   const exoModifie = modifie ? exercices.find((e) => e.id === modifie.exercice) : undefined;
   const docModifie = exoModifie && etudiantModifie?.exercices.get(exoModifie.id);
   return (
     <>
-      <div className={styles.outilsSuivi}>
-        <span className={styles.espace} />
-        <LegendeIcones presents={presents} aValider={aValider} nouvelles={nouvelles} />
-      </div>
+      <TitreTableau
+        titre={[`R${rencontre}`, TITRES[rencontre]].filter(Boolean).join(" · ")}
+        detail={`${exercices.length} exercice${exercices.length > 1 ? "s" : ""}`}
+        legende={lignes.length > 0 && <LegendeIcones presents={presents} aValider={aValider} nouvelles={nouvelles} />}
+      />
       {lignes.length === 0 ? (
-        <p className={styles.note}>Aucun·e étudiant·e n'est inscrit·e à ce groupe.</p>
+        <AucuneLigne recherche={recherche} />
       ) : (
         <div className={styles.tableauSuivi}>
           <table className={styles.matrice}>
             <caption className="sr-only">Statut de chaque exercice de la rencontre {rencontre} par étudiant·e</caption>
             <thead>
               <tr>
-                <th scope="col">Étudiant·e</th>
+                <EnTeteTri ordre={ordre} par="nom">Étudiant·e</EnTeteTri>
+                <EnTeteTri ordre={ordre} par="parfaits" className={styles.colRencontre}>Total</EnTeteTri>
                 {exercices.map((e) => (
                   <th scope="col" key={e.id} title={e.titre} className={styles.colExercice}>
                     <span className={styles.nomColonne}>{nomCourtExercice(e.id)}</span>
@@ -536,27 +483,30 @@ function DetailRencontre({
                     </button>
                   </th>
                 ))}
-                <th scope="col">Rencontre</th>
               </tr>
             </thead>
             <tbody>
-              {lignes.map(({ etudiant, cellules, comptes }, i) => (
+              {lignes.map(({ etudiant, cellules, comptes }) => (
                 <tr key={etudiant.identifiant}>
                   <th scope="row">
-                    {estChiffre(etudiant) ? <Chiffre /> : libelleSuivi(etudiant)}
-                    <BadgeTest e={etudiant} />
-                    {estChiffre(etudiant) && <span className={styles.depotEtudiant}>{libelleSuivi(etudiant)}</span>}
+                    <NomEtudiant e={etudiant} details={[enErreur(comptes.erreur), !etudiant.uid && "jamais connecté·e"]} />
                   </th>
+                  <td className={styles.celluleRencontre}>
+                    <BarreProgression comptes={comptes} fine iag={iagEtudiant(etudiant)} />
+                    <span className={styles.ratio}>
+                      <strong>{comptes.parfait}</strong>/{comptes.total}
+                    </span>
+                  </td>
                   {cellules.map((c, j) => (
                     <td key={exercices[j].id} className={styles.celluleStatut}>
                       <button
                         type="button"
                         className={styles.boutonCellule}
                         aria-haspopup="dialog"
-                        aria-expanded={ouverte?.ligne === i && ouverte?.colonne === j}
+                        aria-expanded={ligneOuverte?.etudiant === etudiant && colonneOuverte === j}
                         onClick={(ev) => {
                           const ancre = (ev.currentTarget as HTMLElement).getBoundingClientRect();
-                          setOuverte(ouverte?.ligne === i && ouverte?.colonne === j ? null : { ligne: i, colonne: j, ancre });
+                          setOuverte(ligneOuverte?.etudiant === etudiant && colonneOuverte === j ? null : { identifiant: etudiant.identifiant, exercice: exercices[j].id, ancre });
                         }}
                       >
                         <IconeStatut statut={c.statut} />
@@ -570,52 +520,46 @@ function DetailRencontre({
                       </button>
                     </td>
                   ))}
-                  <td className={styles.celluleTotal}>
-                    <BarreProgression comptes={comptes} fine iag={iagEtudiant(etudiant)} />
-                    <span className={styles.ratio}>
-                      {comptes.parfait}/{comptes.total}
-                    </span>
-                  </td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
               <tr>
                 <th scope="row">% parfaits (groupe)</th>
+                <td />
                 {pourcents.map((p, j) => (
                   <td key={exercices[j].id} className={clsx(styles.celluleStatut, p < SEUIL_A_REVOIR && styles.aRevoir)}>
                     {p} %{p < SEUIL_A_REVOIR && <span className={styles.aRevoirMention}>à revoir</span>}
                   </td>
                 ))}
-                <td />
               </tr>
             </tfoot>
           </table>
         </div>
       )}
-      {ouverte && cellule && (
+      {ouverte && ligneOuverte && cellule && (
         <FenetreCellule
-          etudiant={lignes[ouverte.ligne].etudiant}
-          exo={exercices[ouverte.colonne]}
+          etudiant={ligneOuverte.etudiant}
+          exo={exercices[colonneOuverte]}
           cellule={cellule}
           ancre={ouverte.ancre}
           fermer={fermer}
           ouvrirCode={() => {
-            if (cellule.doc) setComparaison({ etudiant: lignes[ouverte.ligne].etudiant, exo: exercices[ouverte.colonne], doc: cellule.doc });
+            if (cellule.doc) setComparaison({ etudiant: ligneOuverte.etudiant, exo: exercices[colonneOuverte], doc: cellule.doc });
             setOuverte(null);
           }}
           modifier={
-            lignes[ouverte.ligne].etudiant.uid && peutModifierEvaluation(lignes[ouverte.ligne].etudiant, cellule.doc)
+            ligneOuverte.etudiant.uid && peutModifierEvaluation(ligneOuverte.etudiant, cellule.doc)
               ? () => {
-                  setModifie({ identifiant: lignes[ouverte.ligne].etudiant.identifiant, exercice: exercices[ouverte.colonne].id });
+                  setModifie({ identifiant: ligneOuverte.etudiant.identifiant, exercice: exercices[colonneOuverte].id });
                   setOuverte(null);
                 }
               : undefined
           }
           relancer={() => {
-            const e = lignes[ouverte.ligne].etudiant;
+            const e = ligneOuverte.etudiant;
             setOuverte(null);
-            if (e.uid && e.groupe) ouvrirRelance({ groupe: e.groupe, uid: e.uid, rencontre, exercice: exercices[ouverte.colonne].id });
+            if (e.uid && e.groupe) ouvrirRelance({ groupe: e.groupe, uid: e.uid, rencontre, exercice: exercices[colonneOuverte].id });
           }}
         />
       )}
@@ -647,9 +591,11 @@ function DetailRencontre({
           onClose={() => setComparaison(null)}
         />
       )}
-      <p className={styles.note}>
-        Clique sur une case pour le détail. « à revoir » : moins de {SEUIL_A_REVOIR} % du groupe a réussi l'exercice (statut « Parfait »).
-      </p>
+      {lignes.length > 0 && (
+        <p className={styles.note}>
+          « à revoir » : moins de {SEUIL_A_REVOIR} % du groupe a réussi l'exercice (statut « Parfait »).
+        </p>
+      )}
     </>
   );
 }
@@ -657,7 +603,7 @@ function DetailRencontre({
 // ── Page ──
 
 /**
- * Écrans 8 (sommaire d'un groupe) et 9 (détail d'une rencontre) : /mon-espace/suivi-exercices?groupe=…[&rencontre=N].
+ * Écrans 8 (sommaire d'un groupe) et 9 (détail d'une rencontre) : /mon-espace/suivi-exercices?groupe=…[&rencontre=N|session].
  * Réservée aux enseignant·es; firestore.rules limite aussi la lecture aux enseignants du groupe de chaque étudiant.
  * Les données viennent de suiviDonnees.ts : cache local, puis seulement le delta des changements.
  */
@@ -687,31 +633,28 @@ export default function SuiviGroupe(): JSX.Element {
 }
 
 function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Element {
-  const { search } = useLocation();
-  const history = useHistory();
-  // history.push n'ajoute pas le préfixe du site (/420-SN1/), contrairement à <Link> : on l'ajoute nous-mêmes.
-  const { withBaseUrl } = useBaseUrlUtils();
   const donnees = (usePluginData("docusaurus-plugin-exercices") ?? {}) as { exercices?: ExerciceCatalogue[] };
   const catalogue = useMemo(() => donnees.exercices ?? [], [donnees.exercices]);
   const rencontres = useMemo(() => rencontresDe(catalogue), [catalogue]);
   const { etats, toutRecharger, reessayer } = useSuivi(prof, groupes);
   const [relance, setRelance] = useState<ChoixRelance | null>(null);
   const [exclureTests, setExclureTests] = useExclureTests();
-  const sansTests = (liste: EtudiantSuivi[]) => (exclureTests ? liste.filter((e) => !estCompteTest(e)) : liste);
 
-  const params = new URLSearchParams(search);
-  const demande = params.get("groupe");
-  const choix = demande === TOUS && groupes.length > 1 ? TOUS : demande && groupes.includes(demande) ? demande : groupes[0];
+  const [recherche, setRecherche] = useRecherche();
+  const ordre = useOrdre<Tri>("nom");
+  const { groupe: choix, groupeChoisi, rencontre, choisirGroupe, choisirRencontre } = useChoix("suivi-exercices", groupes, rencontres);
   const groupesChoisis = choix === TOUS ? groupes : [choix];
-  const n = Number(params.get("rencontre"));
-  const rencontre = Number.isInteger(n) && rencontres.includes(n) ? n : null;
 
   const etudiants = useMemo(() => etudiantsDe(etats, groupesChoisis), [etats, groupesChoisis.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   const nbTests = etudiants.filter(estCompteTest).length;
-  const tousLesEtudiants = useMemo(() => etudiantsDe(etats, groupes), [etats, groupes]);
   const pret = groupesChoisis.every((g) => etats[g]?.pret);
-  const synchro = Math.max(0, ...groupesChoisis.map((g) => etats[g]?.synchroLe ?? 0));
-  const sansIndex = groupesChoisis.some((g) => etats[g]?.sansIndex);
+  // Progression de chaque groupe, pour la rencontre choisie ou toute la session.
+  const progressions = useMemo(() => {
+    const choisis = rencontre === SESSION ? catalogue : exercicesDeRencontre(catalogue, rencontre);
+    const comptes = (gs: string[]) =>
+      gs.every((g) => etats[g]?.pret) ? comptesEtudiants(choisis, gs.flatMap((g) => etats[g].etudiants).filter((e) => !exclureTests || !estCompteTest(e))) : null;
+    return new Map([[TOUS, comptes(groupes)], ...groupes.map((g) => [g, comptes([g])] as const)]);
+  }, [etats, groupes, catalogue, rencontre, exclureTests]);
   const titreGroupe = choix === TOUS ? "Tous mes groupes" : `Groupe ${choix}`;
 
   // Une erreur n'efface plus le contenu : BandeauSynchro l'explique au-dessus des données gardées.
@@ -725,120 +668,39 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
   const ouvrirRelance = (c: Partial<ChoixRelance>) =>
     setRelance({ groupe: choix === TOUS ? "tous" : choix, rencontre: null, exercice: null, uid: null, ...c });
 
-  const entete = (
-    <div className={styles.enteteSuivi}>
-      <div>
-        {rencontre === null ? (
-          <h1>Suivi des exercices</h1>
-        ) : (
-          <>
-            <nav aria-label="Fil d'Ariane" className={styles.filAriane}>
-              <Link to={lien(choix)}>Suivi des exercices</Link> › <Link to={lien(choix)}>{titreGroupe}</Link> › Rencontre {rencontre}
-            </nav>
-            <h1>
-              {titreGroupe} · Rencontre {rencontre}
-              <span className={styles.soustitreTableau}> · {exercicesDeRencontre(catalogue, rencontre).length} exercices</span>
-            </h1>
-          </>
-        )}
-        {rencontre === null && <p className={styles.note}>Vois où en est chaque étudiant·e et repère les exercices à retravailler.</p>}
-        <p className={styles.note}>
-          {sansIndex ? "Mise à jour en temps réel indisponible" : "Mis à jour en temps réel"}
-          {synchro > 0 && <> - Dernière synchronisation : {new Date(synchro).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })}</>}
-          {/* Sans temps réel seulement : c'est alors la seule façon de voir les nouvelles remises. */}
-          {sansIndex && (
-            <>
-              {" "}
-              <button type="button" className="button button--sm button--secondary" onClick={toutRecharger}>
-                Recharger
-              </button>
-            </>
-          )}
-        </p>
-      </div>
-      <div className={styles.actionsSuivi}>
-        {rencontre !== null && groupes.length > 1 && (
-          <label>
-            <span className="sr-only">Groupe</span>
-            <select value={choix} onChange={(e) => history.push(withBaseUrl(lien(e.target.value, rencontre)))}>
-              <option value={TOUS}>Tous mes groupes</option>
-              {groupes.map((g) => (
-                <option key={g} value={g}>
-                  Groupe {g}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <button
-          type="button"
-          className="button button--sm button--secondary"
-          onClick={() => ouvrirRelance({ rencontre })}
-        >
-          ↻ {rencontre === null ? "Relancer la correction…" : `Relancer la rencontre ${rencontre}`}
-        </button>
-      </div>
-    </div>
-  );
-
   return (
     <div className={clsx(styles.carte, styles.pageSuivi)}>
-      {entete}
-
-      {rencontre === null ? (
-        <nav aria-label="Choisir un groupe" className={styles.cartesGroupes}>
-          {groupes.length > 1 && (
-            <CarteGroupe
-              titre="Tous mes groupes"
-              etudiants={sansTests(tousLesEtudiants)}
-              catalogue={catalogue}
-              choisi={choix === TOUS}
-              vers={lien(TOUS)}
-              chargement={!groupes.every((g) => etats[g]?.pret)}
-            />
-          )}
-          {groupes.map((g) => (
-            <CarteGroupe
-              key={g}
-              titre={g}
-              etudiants={sansTests(etats[g]?.etudiants ?? [])}
-              catalogue={catalogue}
-              choisi={choix === g}
-              vers={lien(g)}
-              chargement={!etats[g]?.pret}
-            />
-          ))}
-        </nav>
-      ) : (
-        <nav aria-label="Choisir une rencontre" className={styles.pastillesRencontres}>
-          {rencontres.map((r) => (
-            <Link key={r} to={lien(choix, r)} className={clsx(styles.pastilleRencontre, r === rencontre && styles.pastilleRencontreChoisie)} aria-current={r === rencontre ? "page" : undefined}>
-              R{r}
-            </Link>
-          ))}
-        </nav>
-      )}
-
-      {nbTests > 0 && (
-        <div className={styles.ligneTests}>
-          <label className={styles.bascule} title="Les comptes de test restent toujours affichés; ce réglage décide seulement s'ils comptent dans les pourcentages.">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={!exclureTests}
-              onChange={(e) => setExclureTests(!e.target.checked)}
-            />
-            <span className={styles.basculeRail} aria-hidden="true" />
-            Compter {nbTests > 1 ? `les ${nbTests} comptes` : "le compte"} de test dans les %
-          </label>
-        </div>
-      )}
+      <EntetePage titre="Suivi des exercices" nb={etudiants.length} etats={etats} groupes={groupesChoisis} toutRecharger={toutRecharger}>
+        <button type="button" className="button button--sm button--secondary" onClick={() => ouvrirRelance({ rencontre: rencontre === SESSION ? null : rencontre })}>
+          ↻ Relancer la correction…
+        </button>
+      </EntetePage>
+      <ChoixGroupeProgression
+        groupes={groupes}
+        valeur={choix}
+        choisir={choisirGroupe}
+        comptes={(g) => progressions.get(g) ?? null}
+        periode={rencontre === SESSION ? "toute la session" : `la rencontre ${rencontre}`}
+      />
+      <ChoixRencontre rencontres={rencontres} valeur={rencontre} choisir={choisirRencontre} />
+      <Outils recherche={recherche} chercher={setRecherche}>
+        <OptionsTests nb={nbTests} exclure={exclureTests} changer={setExclureTests} />
+      </Outils>
       <BandeauSynchro etats={etats} groupes={groupesChoisis} reessayer={reessayer} />
       {etat ??
-        (rencontre === null ? (
-          <Sommaire etudiants={etudiants} catalogue={catalogue} titreGroupe={titreGroupe} groupeParam={choix} />
+        (rencontre === SESSION ? (
+          <Sommaire etudiants={etudiants} catalogue={catalogue} titreGroupe={titreGroupe} groupeParam={groupeChoisi ? choix : undefined} recherche={recherche} ordre={ordre} />
         ) : (
-          <DetailRencontre etudiants={etudiants} catalogue={catalogue} rencontre={rencontre} ouvrirRelance={ouvrirRelance} exclureTests={exclureTests} />
+          <DetailRencontre
+            key={rencontre}
+            etudiants={etudiants}
+            catalogue={catalogue}
+            rencontre={rencontre}
+            recherche={recherche}
+            ordre={ordre}
+            ouvrirRelance={ouvrirRelance}
+            exclureTests={exclureTests}
+          />
         ))}
       {relance && <FenetreRelance prof={prof} groupes={groupes} initial={relance} fermer={() => setRelance(null)} />}
     </div>

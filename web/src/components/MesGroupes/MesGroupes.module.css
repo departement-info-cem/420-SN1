@@ -1,0 +1,58 @@
+/* Éléments communs aux pages de « Mes groupes »; couleurs et tableaux dans ../Exercices/Exercices.module.css (.carte). */
+.rangee { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin: 0 0 0.75rem; font-size: 0.8125rem; }
+.nomRangee { min-width: 4.75rem; margin-right: 0.25rem; font-weight: 700; }
+.pastille { padding: 0.2rem 0.8rem; border-radius: 999px; border: 1px solid var(--ex-bord); background: transparent; color: inherit; font: inherit; font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; cursor: pointer; }
+.pastille:hover { border-color: var(--ifm-color-primary); }
+.pastille:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 2px; }
+.pastilleChoisie { background: var(--ifm-color-primary); border-color: var(--ifm-color-primary); color: var(--ifm-font-color-base-inverse); }
+/* Suivi et Carte : une pastille plus grande, avec la progression du groupe en couleur. Fond pâle si choisie, pour garder les couleurs lisibles.
+   Tous les groupes restent sur une même ligne : ils rétrécissent, puis (très petit écran, beaucoup de groupes) la ligne défile. */
+.rangeeGroupes { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.75rem; overflow-x: auto; font-size: 0.8125rem; container-type: inline-size; }
+.rangeeGroupes .nomRangee { flex: none; }
+.pastilleGroupe { flex: 0 1 10.5rem; min-width: 3.75rem; padding: 0.4rem 0.7rem 0.5rem; border-radius: 10px; border: 1px solid var(--ex-bord); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.pastilleGroupe:hover { border-color: var(--ifm-color-primary); }
+.pastilleGroupe:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: -3px; }
+.pastilleGroupeChoisie { border-color: var(--ifm-color-primary); box-shadow: inset 0 0 0 1px var(--ifm-color-primary); background: color-mix(in srgb, var(--ifm-color-primary) 10%, var(--ex-fond)); }
+.lignePastille { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.3rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.pourcent { font-weight: 700; font-variant-numeric: tabular-nums; }
+@container (max-width: 960px) {
+  .siPlace { display: none; }
+}
+@container (max-width: 600px) {
+  .rangeeGroupes .nomRangee { display: none; }
+  .pastilleGroupe { flex: 1 1 0; padding: 0.35rem 0.45rem 0.45rem; }
+  .lignePastille { flex-direction: column; gap: 0; }
+}
+
+.titre { display: flex; align-items: center; gap: 0.5rem 1.25rem; flex-wrap: wrap; margin: 0 0 0.6rem; }
+.titre h2 { margin: 0; }
+.titre .rangee { margin: 0; }
+.titre .nomRangee { min-width: 0; }
+.titre > ul { margin-left: auto; }
+
+/* En-têtes qui trient */
+.boutonTri { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.boutonTri:hover { text-decoration: underline; }
+.boutonTri:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 2px; }
+.boutonTriActif { font-weight: 700; }
+.fleche { font-size: 0.625rem; opacity: 0.55; }
+.boutonTriActif .fleche { opacity: 1; }
+
+.rechercheVerrouillee { text-align: left; color: var(--ifm-color-emphasis-700); cursor: pointer; }
+.rechercheVerrouillee:hover { border-color: var(--ifm-color-primary); }
+.rechercheVerrouillee:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 2px; }
+
+/* Menu « Options » */
+.options { position: relative; margin-left: auto; }
+.boutonOptions { padding: 0.4rem 0.7rem; border-radius: 6px; border: 1px solid var(--ex-bord); background: transparent; color: inherit; font: inherit; font-size: 0.875rem; cursor: pointer; }
+.boutonOptions:hover, .boutonOptions[aria-expanded="true"] { border-color: var(--ifm-color-primary); }
+.boutonOptions:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 2px; }
+.boutonOptionsActif { border-color: var(--ifm-color-primary); font-weight: 600; }
+.menuOptions { position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 20; width: min(22rem, calc(100vw - 2.5rem)); padding: 0.8rem 0.9rem; border-radius: 8px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-background-color)); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
+.interrupteur { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0; font-size: 0.8125rem; font-weight: 600; }
+.noteOption { display: block; margin-top: 0.15rem; font-weight: 400; color: var(--ifm-color-emphasis-700); }
+@media (max-width: 600px) {
+  /* Menu sur toute la largeur, sous les outils (.outilsSuivi). */
+  .options { position: static; margin-left: 0; }
+  .menuOptions { left: 0; width: auto; }
+}

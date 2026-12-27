@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { chargerServices } from "../Compte/CompteContext";
 import { normaliser, type Retroaction } from "./donnees";
 import { identiteDe, useCleDeverrouillee, useVersionIdentites } from "../Identites/magasin";
-import { estPseudonyme, numeroDe } from "../Identites/numeros";
+import { estAliasTest, estPseudonyme, numeroDe } from "../Identites/numeros";
+
+const estChiffrable = (identifiant: string): boolean => estPseudonyme(identifiant) || estAliasTest(identifiant);
 
 export interface EtatRetroactions {
   retroactions: Retroaction[];
@@ -75,18 +77,18 @@ export function useRetroactions(): EtatRetroactions {
     };
   }, [rechargement, actualiser]);
 
-  // Auteur affiché : « Nom, Prénom (N°) » une fois la clé saisie, sinon le début du pseudonyme. Les identités ne sont
+  // Auteur affiché : « Nom, Prénom (N°) » une fois la clé saisie, sinon « 🔒 chiffré », jamais l'identifiant. Les identités ne sont
   // lues qu'à ce moment (une lecture par auteur).
   const cle = useCleDeverrouillee();
   const version = useVersionIdentites();
-  const pseudos = [...new Set(etat.retroactions.map((r) => r.identifiant).filter(estPseudonyme))].sort().join(",");
+  const pseudos = [...new Set(etat.retroactions.map((r) => r.identifiant).filter(estChiffrable))].sort().join(",");
   useEffect(() => {
     if (cle && pseudos) void chargerServices().then((s) => s.lireIdentitesEtudiants(pseudos.split(",")));
   }, [cle, pseudos]);
   const retroactions = useMemo(
     () =>
       etat.retroactions.map((r) => {
-        if (!estPseudonyme(r.identifiant)) return r;
+        if (!estChiffrable(r.identifiant)) return r;
         const i = identiteDe(r.identifiant);
         return { ...r, auteur: i ? `${i.nom}, ${i.prenom} (${numeroDe(r.identifiant)})` : numeroDe(r.identifiant) };
       }),

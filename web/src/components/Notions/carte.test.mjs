@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculerCarte, calculerCellule, cleQuestionnaire, colonnesDe, difficultesDe, etatDe, raisonDe, rencontreParDefaut } from "./carte.ts";
+import { calculerCarte, calculerCellule, cleQuestionnaire, colonnesDe, compterEtats, difficultesDe, etatDe, raisonDe, rencontreParDefaut } from "./carte.ts";
 
 const TOUT = { exercices: true, questionnaires: true };
 const catalogue = [
@@ -79,6 +79,12 @@ test("carte : tri des colonnes et des lignes, pourcentages parmi ceux qui ont un
   assert.deepEqual(carte.lignes[1].cellules.map((c) => c.etat), ["fragile", "maitrisee"]);
   const vide = calculerCarte([etudiant("C")], cols(), new Map(), TOUT, "nom", (e) => e.surnom);
   assert.equal(vide.colonnes[0].pourcent, null);
+});
+
+test("barre d'un groupe : tous les statuts, y compris « pas encore vue »", () => {
+  const groupe = [etudiant("A", { r05_b: doc(5, { x1: "acquise", y: "a-revoir" }) }), etudiant("B")];
+  assert.deepEqual(compterEtats(groupe, cols(), new Map(), TOUT), { maitrisee: 1, fragile: 1, "a-retravailler": 0, "pas-vue": 2, total: 4 });
+  assert.equal(compterEtats([], cols(), new Map(), TOUT).total, 0);
 });
 
 test("difficultés d'une notion : exercices et questions, les plus ratés d'abord", () => {

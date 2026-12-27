@@ -166,20 +166,10 @@
 .actionsSuivi select, .triSuivi select { color-scheme: light; }
 [data-theme="dark"] .actionsSuivi select, [data-theme="dark"] .triSuivi select { color-scheme: dark; }
 .actionsSuivi select option, .triSuivi select option { background-color: var(--ifm-background-surface-color, var(--ifm-background-color)); color: var(--ifm-font-color-base); }
-.filAriane { font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); margin-bottom: 0.35rem; }
-
-/* Cartes des groupes (écran 8) */
-.cartesGroupes { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; margin: 0 0 1.25rem; }
-.carteGroupe { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.55rem 0.6rem; border-radius: 8px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-color-emphasis-100)); color: inherit; text-decoration: none; }
-.carteGroupe:hover { color: inherit; text-decoration: none; border-color: var(--ifm-color-primary); }
-.carteGroupeChoisie { border: 2px solid var(--ifm-color-primary); padding: calc(0.55rem - 1px) calc(0.6rem - 1px); background: color-mix(in srgb, var(--ifm-color-primary) 10%, var(--ifm-background-surface-color, var(--ifm-background-color))); }
-.carteGroupeTitre { font-weight: 700; line-height: 1.2; }
-.carteGroupePct { font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
-.carteGroupePct strong { color: var(--ifm-font-color-base); }
 
 /* Barre d'outils : recherche, tri, légende */
-.outilsSuivi { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 1rem; }
-.rechercheSuivi { font: inherit; font-size: 0.875rem; width: min(260px, 100%); padding: 0.45rem 0.7rem; border-radius: 6px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: inherit; }
+.outilsSuivi { position: relative; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.rechercheSuivi { font: inherit; font-size: 0.875rem; width: min(258px, 100%); padding: 0.45rem 0.7rem; border-radius: 6px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-background-color)); color: inherit; }
 .legendeIcones { display: flex; gap: 0.35rem 1rem; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; font-size: 0.8125rem; color: var(--ifm-color-emphasis-800); }
 .legendeIcones li { display: inline-flex; align-items: center; gap: 0.35rem; }
 .iconeStatut { flex: none; vertical-align: middle; }
@@ -190,10 +180,14 @@
 
 /* Tableaux (écrans 8 et 9) : lignes séparées par un filet, sans grille */
 .tableauSuivi { position: relative; overflow-x: auto; margin: 0 0 0.75rem; }
-.tableauSuivi table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; display: table; border: 0; }
+/* « separate » : avec « collapse », les filets ne suivent pas la colonne fixe. */
+.tableauSuivi table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8125rem; display: table; border: 0; }
 .tableauSuivi tr { background: transparent !important; border: 0; }
 .tableauSuivi th, .tableauSuivi td { padding: 0.5rem 0.55rem; border: 0; border-bottom: 1px solid var(--ex-bord); text-align: left; vertical-align: middle; }
-.tableauSuivi thead th { font-weight: 600; vertical-align: bottom; white-space: nowrap; }
+.tableauSuivi thead th { font-weight: 600; vertical-align: bottom; white-space: nowrap; background: var(--ifm-color-emphasis-200); }
+/* La colonne des noms reste visible pendant le défilement horizontal. */
+.tableauSuivi th:first-child { position: sticky; left: -1px; z-index: 1; }
+.tableauSuivi tbody th:first-child, .tableauSuivi tfoot th:first-child { background: var(--ex-fond); }
 .tableauSuivi tbody th { font-weight: 600; white-space: nowrap; }
 .tableauSuivi tfoot th, .tableauSuivi tfoot td { font-weight: 700; border-bottom: 0; }
 .colRencontre { text-align: center !important; }
@@ -205,8 +199,6 @@
 .celluleDepot { font-size: 0.75rem; white-space: nowrap; }
 .celluleRencontre { min-width: 4.25rem; text-align: center !important; }
 .celluleRencontre > div { margin: 0 auto 0.25rem; }
-.celluleTotal { min-width: 8.5rem; white-space: nowrap; }
-.celluleTotal > div { display: inline-flex; width: 5.5rem; vertical-align: middle; margin-right: 0.4rem; }
 .ratio { font-size: 0.75rem; color: var(--ifm-color-emphasis-800); font-variant-numeric: tabular-nums; }
 
 /* Matrice d'une rencontre (écran 9) */
@@ -220,7 +212,6 @@
 .boutonCellule:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 1px; }
 .aRevoir { color: var(--ex-erreur); }
 .aRevoirMention { display: block; font-size: 0.6875rem; font-weight: 400; }
-.pastillesRencontres { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0 0 1rem; }
 .pastilleRencontre { display: inline-flex; align-items: center; padding: 0.2rem 0.8rem; border-radius: 999px; border: 1px solid var(--ex-bord); font-size: 0.8125rem; font-weight: 600; color: inherit; text-decoration: none; }
 .pastilleRencontre:hover { color: inherit; text-decoration: none; border-color: var(--ifm-color-primary); }
 .pastilleRencontreChoisie { background: var(--ifm-color-primary); border-color: var(--ifm-color-primary); color: var(--ifm-font-color-base-inverse) !important; }
@@ -265,8 +256,7 @@
 /* Comptes de test dans le suivi (même jaune que l'écran 10) */
 .badgeTest { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.4rem; border-radius: 4px; font-size: 0.6875rem; font-weight: 700; vertical-align: 1px; background: #fdf0d2; color: #6b4600; }
 [data-theme="dark"] .badgeTest { background: #3d300f; color: #f2c15c; }
-/* Ligne des comptes de test, sous les cartes : bascule « Compter les X comptes de test dans les % », à droite. */
-.ligneTests { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem; font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); }
+/* Interrupteur des réglages (menu « Options »). */
 .bascule { display: inline-flex; align-items: center; gap: 0.45rem; margin-left: auto; cursor: pointer; color: var(--ifm-color-emphasis-800); }
 .bascule input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .basculeRail { position: relative; width: 2.1rem; height: 1.2rem; border-radius: 999px; background: var(--ifm-color-emphasis-300); transition: background 0.15s; flex: none; }

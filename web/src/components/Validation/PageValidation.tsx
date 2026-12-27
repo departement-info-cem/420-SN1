@@ -6,7 +6,9 @@ import { usePluginData } from "@docusaurus/useGlobalData";
 import { useCompte } from "../Compte/CompteContext";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import PanneauEvaluation from "../Exercices/PanneauEvaluation";
-import { BadgeTest, IconeStatut, TOUS } from "../Exercices/SuiviGroupe";
+import { IconeStatut } from "../Exercices/SuiviGroupe";
+import { TOUS } from "../MesGroupes/choix";
+import { NomOuChiffre } from "../MesGroupes/NomEtudiant";
 import { exercicesDeRencontre, LIBELLES, rencontresDe } from "../Exercices/calculs";
 import { libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue, ExerciceDoc, StatutIag } from "../Exercices/types";
@@ -175,8 +177,7 @@ export function VueValidation({
                     {i.doc.statut && <IconeStatut statut={i.doc.statut} />}
                     <span className={styles.itemTexte}>
                       <strong>
-                        {libelleSuivi(i.etudiant)}
-                        <BadgeTest e={i.etudiant} />
+                        <NomOuChiffre e={i.etudiant} bouton={false} />
                       </strong>
                       <span>
                         {i.exo.id} · {i.etudiant.groupe}

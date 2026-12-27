@@ -5,7 +5,10 @@ import { chargerServices } from "../Compte/CompteContext";
 import type { ModificationRegles } from "../Compte/services";
 import styles from "./Exercices.module.css";
 import { exercicesDeRencontre, rencontresDe } from "./calculs";
-import { comparerNom, libelleSuivi } from "./groupe";
+import { comparerNom } from "./groupe";
+import { demanderCle } from "../Identites/demandeCle";
+import { useCleDeverrouillee } from "../Identites/magasin";
+import { useNomTexte } from "../MesGroupes/NomEtudiant";
 import { useSuivi } from "./useSuivi";
 import type { ExerciceCatalogue } from "./types";
 
@@ -70,6 +73,9 @@ export default function FenetreRelance({
   const [regles, setRegles] = useState<ModificationRegles | null | undefined>(undefined);
   const [envoi, setEnvoi] = useState<"pret" | "envoi" | { corrections: number } | { erreur: string }>("pret");
   const titre = useRef<HTMLHeadingElement>(null);
+  const boite = useRef<HTMLDivElement>(null);
+  const cle = useCleDeverrouillee();
+  const nomDe = useNomTexte();
   // La page parente passe une nouvelle fonction à chaque rendu : on garde la dernière sans relancer la mise en place.
   const fermerRef = useRef(fermer);
   fermerRef.current = fermer;
@@ -77,7 +83,9 @@ export default function FenetreRelance({
   useEffect(() => {
     const precedent = document.activeElement as HTMLElement | null;
     titre.current?.focus();
-    const touche = (e: KeyboardEvent) => e.key === "Escape" && fermerRef.current();
+    // Échap dans la fenêtre de la clé, ouverte par-dessus : ne ferme pas celle-ci.
+    const ailleurs = () => document.activeElement !== document.body && !boite.current?.contains(document.activeElement);
+    const touche = (e: KeyboardEvent) => e.key === "Escape" && !ailleurs() && fermerRef.current();
     document.addEventListener("keydown", touche);
     document.body.style.overflow = "hidden";
     lireInfoRegles().then(setRegles, () => setRegles(null));
@@ -97,7 +105,7 @@ export default function FenetreRelance({
   // Seulement les exercices déjà corrigés au moins une fois (un exercice jamais remis n'a rien à relancer).
   const corrections = etudiantsVises.reduce((n, e) => n + exercicesVises.filter((x) => e.exercices.get(x.id)?.corrige).length, 0);
   const pret = groupesVises.every((g) => etats[g]?.pret);
-  const nomEtudiant = choix.uid ? etudiantsVises[0] && libelleSuivi(etudiantsVises[0]) : null;
+  const nomEtudiant = choix.uid ? etudiantsVises[0] && nomDe(etudiantsVises[0]) : null;
 
   const resume = !pret
     ? "Calcul du nombre de corrections…"
@@ -126,7 +134,7 @@ export default function FenetreRelance({
   const fini = typeof envoi === "object" && "corrections" in envoi;
   return (
     <div className={`${styles.carte} ${styles.fondRelance}`} onClick={fermer}>
-      <div className={styles.dialogueRelance} role="dialog" aria-modal="true" aria-labelledby="titre-relance" onClick={(e) => e.stopPropagation()}>
+      <div ref={boite} className={styles.dialogueRelance} role="dialog" aria-modal="true" aria-labelledby="titre-relance" onClick={(e) => e.stopPropagation()}>
         <div className={styles.dialogueEntete}>
           <h2 id="titre-relance" ref={titre} tabIndex={-1}>
             Relancer la correction
@@ -191,12 +199,12 @@ export default function FenetreRelance({
                       e.uid ? (
                         <option key={e.uid} value={`u:${g}:${e.uid}`}>
                           {"\u00a0\u00a0"}
-                          {libelleSuivi(e)}
+                          {nomDe(e)}
                         </option>
                       ) : (
                         <option key={e.identifiant} disabled>
                           {"\u00a0\u00a0"}
-                          {libelleSuivi(e)} (jamais connecté·e)
+                          {nomDe(e)} (jamais connecté·e)
                         </option>
                       ),
                     )}
@@ -204,7 +212,17 @@ export default function FenetreRelance({
                 );
               })}
             </select>
-            <small>Seuls tes groupes sont proposés.</small>
+            <small>
+              Seuls tes groupes sont proposés.
+              {!cle && (
+                <>
+                  {" "}
+                  <button type="button" className={styles.lien} onClick={() => demanderCle("afficher les noms des étudiant·es")}>
+                    🔒 Afficher les noms
+                  </button>
+                </>
+              )}
+            </small>
           </label>
         </div>
 

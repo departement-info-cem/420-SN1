@@ -47,10 +47,10 @@ function texteComptes(comptes: Comptes, iag: boolean): string {
   return `${parties.join(", ")} sur ${comptes.total}`;
 }
 
-/** Barre segmentée (le reste, non commencé, est le fond). */
-export function BarreProgression({ comptes, fine = false, iag = true }: { comptes: Comptes; fine?: boolean; iag?: boolean }): JSX.Element {
+/** Barre segmentée (le reste, non commencé, est le fond). `description` remplace le texte des statuts d'exercices. */
+export function BarreProgression({ comptes, fine = false, iag = true, description }: { comptes: Comptes; fine?: boolean; iag?: boolean; description?: string }): JSX.Element {
   const part = (n: number) => (comptes.total ? `${(n / comptes.total) * 100}%` : "0%");
-  const texte = texteComptes(comptes, iag);
+  const texte = description ?? texteComptes(comptes, iag);
   return (
     <div className={clsx(styles.barre, fine && styles.barreFine)} role="img" aria-label={texte} title={texte}>
       {SEGMENTS.filter(({ cle }) => iag || !STATUTS_IAG.includes(cle)).map(({ cle, classe }) => (

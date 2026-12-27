@@ -4,8 +4,7 @@ import { NOTIONS } from "../../data/notions";
 export const RENCONTRES = Object.keys(NOTIONS)
   .map(Number)
   .sort((a, b) => a - b);
-/** Valeur du paramètre « rencontre » pour toutes les rencontres. */
-export const SESSION = "session";
+export { SESSION } from "../MesGroupes/choix";
 /** Sujets des rencontres (mêmes que les titres des questionnaires, src/data/validations). */
 export const TITRES: Record<number, string> = {
   1: "Variables, types et affichage",
