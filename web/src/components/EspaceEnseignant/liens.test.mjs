@@ -7,7 +7,7 @@ const section = (cle) => SECTIONS.find((s) => s.cle === cle);
 test("outilActif : l'onglet de l'adresse, sinon le premier de la page", () => {
   assert.equal(outilActif("administration", "?onglet=erreurs").nom, "Erreurs récentes");
   assert.equal(outilActif("administration", "").nom, "Enseignants");
-  assert.equal(outilActif("evaluations", "?onglet=inconnu").nom, "Séance en classe");
+  assert.equal(outilActif("evaluations", "?onglet=inconnu").nom, "Lancer une évaluation");
   assert.equal(outilActif("notions", "?groupe=1090").nom, "Carte des notions");
   assert.equal(outilActif("cle", ""), undefined, "« Ma clé » est seulement dans le menu de l'avatar");
 });

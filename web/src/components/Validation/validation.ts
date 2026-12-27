@@ -50,12 +50,15 @@ export interface Item {
   etat: EtatValidation;
 }
 
+/** « exercice » : les remarques d'un même exercice se suivent, pour garder la même solution en tête. */
+export type Ordre = "exercice" | "recentes" | "anciennes";
+
 export interface Filtres {
   etat: EtatValidation;
   rencontre: number | null;
   exercice: string | null;
   statut: StatutIag | null;
-  ancienneDAbord: boolean;
+  ordre: Ordre;
 }
 
 /** Toutes les remarques (à valider, publiées ou non) des étudiant·es qui acceptent la rétroaction par IAG. */
@@ -74,10 +77,11 @@ export function itemsDe(etudiants: readonly EtudiantSuivi[], catalogue: readonly
 
 /** Sans le filtre du statut : sert aussi aux nombres affichés sur chaque pastille. */
 export function filtrer(items: readonly Item[], f: Omit<Filtres, "statut">): Item[] {
-  const sens = f.ancienneDAbord ? 1 : -1;
+  const parDate = (a: Item, b: Item) => (f.ordre === "anciennes" ? 1 : -1) * (a.doc.retroactionLe - b.doc.retroactionLe) || a.cle.localeCompare(b.cle);
+  const parExercice = (a: Item, b: Item) => a.exo.rencontre - b.exo.rencontre || a.exo.id.localeCompare(b.exo.id);
   return items
     .filter((i) => i.etat === f.etat && (f.rencontre === null || i.exo.rencontre === f.rencontre) && (f.exercice === null || i.exo.id === f.exercice))
-    .sort((a, b) => sens * (a.doc.retroactionLe - b.doc.retroactionLe) || a.cle.localeCompare(b.cle));
+    .sort((a, b) => (f.ordre === "exercice" ? parExercice(a, b) : 0) || parDate(a, b));
 }
 
 /** Remarque à ouvrir après celle-ci : la suivante, sinon la précédente; null s'il n'en reste pas. */

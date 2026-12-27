@@ -1,7 +1,7 @@
 /**
  * Espace enseignant · Évaluations (/mon-espace/evaluations) : ?onglet=…, choisi dans le menu latéral
  * (maquettes 1 à 5 et 11 à 14).
- *  - Séance en classe : lancer une évaluation, code, machines, clôture (en classe seulement);
+ *  - Lancer une évaluation : groupe, évaluation, puis code, machines, clôture (en classe seulement);
  *  - Éditeur : contenu des évaluations (import et export JSON);
  *  - Résultats : déchiffrement, correction, export pour LÉA.
  * À la première visite, l'enseignant·e crée sa clé de chiffrement (../Cle/ModaleCle.tsx).
@@ -15,6 +15,7 @@ import { useClePubliee } from "../Cle/clePubliee";
 import ModaleCle from "../Cle/ModaleCle";
 import { contexteCourant } from "./contexte";
 import { chargerEvaluations } from "./local";
+import Entete from "./Entete";
 import OngletSeance from "./Seance";
 import OngletEditeur from "./Editeur";
 import OngletResultats from "./Resultats";
@@ -24,7 +25,7 @@ import styles from "./Evaluations.module.css";
 type Services = Awaited<ReturnType<typeof chargerEvaluations>>;
 type Onglet = "seance" | "editeur" | "resultats";
 /** Mêmes noms que dans le menu latéral (../EspaceEnseignant/liens.ts). */
-const TITRES: Record<Onglet, string> = { seance: "Séance en classe", editeur: "Éditeur", resultats: "Résultats" };
+const TITRES: Record<Onglet, string> = { seance: "Lancer une évaluation", editeur: "Éditeur", resultats: "Résultats" };
 
 export interface PropsOnglet {
   services: Services;
@@ -67,16 +68,15 @@ function Evaluations({ identifiant, groupes, admin }: { identifiant: string; gro
 
   return (
     <div className={styles.page}>
-      <div className={clsx(styles.entete, styles.entetePage)}>
-        <div>
-          <div className={styles.surtitre}>Évaluations</div>
-          <h1>{TITRES[onglet]}</h1>
-        </div>
-        <span className={clsx(styles.pastilleContexte, enClasse && styles.pastilleEnClasse)}>
-          <span aria-hidden className={styles.pointContexte} />
-          {enClasse ? `En classe · ${window.location.origin}` : "Site public"}
-        </span>
-      </div>
+      {/* La page « Lancer une évaluation » a son propre en-tête : il change pendant la séance. */}
+      {!(onglet === "seance" && services && cle) && (
+        <Entete titre={TITRES[onglet]}>
+          <span className={clsx(styles.pastilleContexte, enClasse && styles.pastilleEnClasse)}>
+            <span aria-hidden className={styles.pointContexte} />
+            {enClasse ? `En classe · ${window.location.origin}` : "Site public"}
+          </span>
+        </Entete>
+      )}
       {erreur && (
         <p className={styles.erreurBloc} role="alert">
           {erreur}

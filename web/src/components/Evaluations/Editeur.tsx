@@ -9,7 +9,7 @@ import Apercu from "./Apercu";
 import { ecrireEvaluation, lireEvaluation, type EvaluationComplete } from "./importation";
 import type { PropsOnglet } from "./PageEnseignant";
 import { libelleGenre } from "./Saisie";
-import { EtiquetteNature } from "./Seance";
+import { EtiquetteNature } from "./Entete";
 import {
   CATEGORIES,
   ID_EVALUATION,

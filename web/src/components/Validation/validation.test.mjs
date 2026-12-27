@@ -6,7 +6,7 @@ import { normaliserExercice } from "../Exercices/normaliser.ts";
 const catalogue = [{ id: "r05_a", rencontre: 5, titre: "A", notions: [] }, { id: "r09_b", rencontre: 9, titre: "B", notions: [] }];
 const doc = (remarqueEtat, le = 0, plus = {}) => ({ commitSha: "a1", remarqueEtat, retroactionLe: le, statut: "erreur", ...plus });
 const etudiant = (uid, exercices, plus = {}) => ({ identifiant: `e-${uid}`, uid, iag: true, exercices: new Map(Object.entries(exercices)), ...plus });
-const F = { etat: "en-attente", rencontre: null, exercice: null, ancienneDAbord: false };
+const F = { etat: "en-attente", rencontre: null, exercice: null, ordre: "recentes" };
 
 test("liste : seulement avec une remarque, un consentement et un exercice connu", () => {
   const items = itemsDe(
@@ -25,7 +25,8 @@ test("filtres et ordre", () => {
   const items = itemsDe([etudiant("u1", { r05_a: doc("en-attente", 1), r09_b: doc("en-attente", 3) }), etudiant("u2", { r05_a: doc("en-attente", 2), r09_b: doc("validee", 4) })], catalogue);
   const cles = (f) => filtrer(items, { ...F, ...f }).map((i) => i.cle.slice(0, 8));
   assert.deepEqual(cles({}), ["u1/r09_b", "u2/r05_a", "u1/r05_a"]);
-  assert.deepEqual(cles({ ancienneDAbord: true, rencontre: 5 }), ["u1/r05_a", "u2/r05_a"]);
+  assert.deepEqual(cles({ ordre: "anciennes", rencontre: 5 }), ["u1/r05_a", "u2/r05_a"]);
+  assert.deepEqual(cles({ ordre: "exercice" }), ["u2/r05_a", "u1/r05_a", "u1/r09_b"]);
   assert.deepEqual(cles({ exercice: "r09_b" }), ["u1/r09_b"]);
   assert.deepEqual(cles({ etat: "validee" }), ["u2/r09_b"]);
 });

@@ -31,7 +31,6 @@
 .carte h2 { margin: 0; font-size: 1.2rem; }
 .carte h3 { margin: 0; font-size: 1.05rem; }
 .carte p { margin: 0; }
-.carteAccent { border-left: 4px solid var(--ifm-color-primary); background: color-mix(in srgb, var(--ifm-color-primary) 8%, var(--ifm-background-surface-color, var(--ifm-background-color))); }
 .carteAttention { border-left: 4px solid #e0a800; }
 .carteACorriger { border: 2px solid #e0a800; }
 .carteAjustee { border-left: 4px solid var(--ifm-color-info, #4cb3d4); }
@@ -64,24 +63,51 @@
 .pastilleActive { border-color: var(--ifm-color-primary); background: color-mix(in srgb, var(--ifm-color-primary) 18%, transparent); font-weight: 700; }
 .deuxColonnes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .deuxColonnesLarge { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
-.groupeChoix { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.groupeChoix legend { margin-bottom: 0.4rem; }
-.optionEval { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; gap: 0.75rem; align-items: center; padding: 0.6rem 0.75rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 6px; cursor: pointer; }
-.optionEval input { accent-color: var(--ifm-color-primary); }
-.optionEvalChoisie { border: 2px solid var(--ifm-color-primary); background: color-mix(in srgb, var(--ifm-color-primary) 8%, transparent); }
-.piedCarte { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; border-top: 1px solid var(--ifm-color-emphasis-300); padding-top: 0.75rem; }
 .listeEtapes { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; }
+/* Lancer une évaluation */
+.titreEtape { margin: 0 0 0.6rem; font-size: 1.1rem; }
+.pret { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; color: #1b7a3d; }
+[data-theme="dark"] .pret { color: #5fd18e; }
+.boutonGroupe { padding: 0.5rem 1.25rem; border-radius: 8px; border: 1px solid var(--ifm-color-emphasis-400); background: none; color: inherit; font: inherit; cursor: pointer; }
+.boutonGroupe:hover { border-color: var(--ifm-color-primary); }
+.boutonGroupe:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 2px; }
+.boutonGroupeActif { border-color: var(--ifm-color-primary); background: color-mix(in srgb, var(--ifm-color-primary) 18%, transparent); font-weight: 700; }
+.listeEvaluations { border: 1px solid var(--ifm-color-emphasis-300); border-radius: 8px; overflow: hidden; }
+.optionEval { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr) auto; gap: 0.9rem; align-items: center; padding: 0.55rem 1rem; cursor: pointer; }
+.optionEval + .optionEval { border-top: 1px solid var(--ifm-color-emphasis-300); }
+.optionEval:hover { background: var(--ifm-color-emphasis-100); }
+.optionEval:focus-within { outline: 2px solid var(--ifm-color-primary); outline-offset: -2px; }
+.optionEval input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--ifm-color-primary); }
+.optionEvalChoisie, .optionEvalChoisie:hover { background: color-mix(in srgb, var(--ifm-color-primary) 14%, transparent); }
+.detailEval { display: block; font-size: 0.875rem; color: var(--ifm-color-emphasis-700); }
+.boutonLancer { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.replis { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.5rem 2rem; }
+.replis > [open] { flex-basis: 100%; }
+.pastille:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 2px; }
+.barreLancement { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 0.5rem; padding: 0.9rem 1.15rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 8px; background: var(--ifm-background-surface-color, var(--ifm-background-color)); }
+.barreLancement > div { flex: 1 1 300px; min-width: 0; }
+.barreLancement .rattrapage { white-space: normal; }
+.repli { font-size: 0.9rem; }
+.repli summary { cursor: pointer; color: var(--ifm-color-emphasis-800); }
+.repli > :not(summary) { margin: 0.5rem 0 0; }
+.sousTitrePage { margin: 0.2rem 0 0; color: var(--ifm-color-emphasis-700); }
+/* Séance en cours */
+.tempsEcoule { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.barreEtats { display: flex; height: 0.75rem; border-radius: 6px; overflow: hidden; background: var(--ifm-color-emphasis-200); }
+.barreEtats > span { flex: 0 0 0; }
+.barre_vert { background: #2e9d5b; }
+.barre_bleu { background: var(--ifm-color-info, #4cb3d4); }
+.barre_jaune { background: #e0a800; }
+.legendeEtats { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; margin: 0; padding: 0; list-style: none; font-size: 0.9rem; }
+.legendeEtats li { margin: 0; }
+.legendeEtats strong { font-size: 1.2rem; }
 .bandeauSeance { display: flex; align-items: center; justify-content: center; gap: 0.6rem; padding: 0.55rem 1rem; border-radius: 6px; border: 1px solid var(--ifm-color-primary); background: color-mix(in srgb, var(--ifm-color-primary) 14%, transparent); font-weight: 600; font-size: 0.9rem; }
 .bandeauCloture { border-color: #e0a800; background: color-mix(in srgb, #e0a800 12%, transparent); }
 .pointActif { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--ifm-color-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ifm-color-primary) 30%, transparent); }
 .carteCode { align-items: center; text-align: center; border-top: 3px solid var(--ifm-color-primary); }
 .codeGeant { font-family: var(--ifm-font-family-monospace); font-size: clamp(3rem, 7vw, 6rem); font-weight: 700; letter-spacing: 0.2em; padding-left: 0.2em; line-height: 1.1; }
-.grilleStats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 .grilleStats4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
 .stat { border: 1px solid var(--ifm-color-emphasis-300); border-top-width: 3px; border-radius: 8px; padding: 0.75rem 1rem; background: var(--ifm-background-surface-color, var(--ifm-background-color)); }
-.stat_vert { border-top: 3px solid #2e9d5b; }
-.stat_bleu { border-top: 3px solid var(--ifm-color-info, #4cb3d4); }
-.stat_jaune { border-top: 3px solid #e0a800; }
 .statValeur { font-size: 1.75rem; font-weight: 700; line-height: 1.15; }
 .statTitre { font-weight: 600; font-size: 0.9rem; }
 .tableauDefilant { overflow-x: auto; max-width: 100%; }

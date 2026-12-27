@@ -7,12 +7,12 @@ Contrôles notés, intra et final (partie sans PyCharm), passés **en classe** s
 
 | Qui | Où | Quoi |
 |---|---|---|
-| Enseignant·e | `/mon-espace/evaluations` (section « Évaluations » du menu) | **Séance en classe** : lancer une évaluation (code de 5 caractères généré), projeter le code, machines connectées, « faire quitter », clôturer puis terminer la séance. **Éditeur** : import/export JSON, modification, versions des questions, **aperçu étudiant·e** (version par version, avec ou sans les réponses attendues). **Résultats** : coller la clé privée, déchiffrer, corriger, exporter pour LÉA. |
+| Enseignant·e | `/mon-espace/evaluations` (section « Évaluations » du menu) | **Lancer une évaluation** : groupe, évaluation, lancement (code de 5 caractères généré), projeter le code, machines connectées, « faire quitter », clôturer puis terminer la séance. **Éditeur** : import/export JSON, modification, versions des questions, **aperçu étudiant·e** (version par version, avec ou sans les réponses attendues). **Résultats** : coller la clé privée, déchiffrer, corriger, exporter pour LÉA. |
 | Étudiant·e | `/evaluation` (plein écran, sans navigation) | Connexion GitHub → code → réponses (sauvegardées sur la machine) → soumission chiffrée → réponses attendues (contrôles) ou accusé de réception. |
 | Toute machine du local | toutes les pages | `PorteEvaluation` (monté dans `src/theme/Root.tsx`) redirige vers `/evaluation` pendant une séance active qui concerne la machine (voir « Séances simultanées »). |
 
 Le mode évaluation n'existe **qu'en classe** : site ouvert sur `localhost` ou une adresse IP (`contexte.ts`). Sur le site
-public (nom de domaine), la porte ne fait rien et la page « Séance en classe » explique pourquoi.
+public (nom de domaine), la porte ne fait rien et la page « Lancer une évaluation » explique pourquoi.
 
 ## Fichiers
 
@@ -112,7 +112,7 @@ Voir l'en-tête de `importation.ts`. Les éléments sont de type `question` (ré
    de confiance », ou accepter l'avertissement du navigateur à la première visite.
 4. **Sur un 2ᵉ poste**, ouvrir l'adresse : la console du navigateur doit répondre `true` à `window.isSecureContext`.
 5. **Parcours** (avec l'évaluation « exemple », `web/src/components/Evaluations/exemple-controle.json`) :
-   - enseignant·e : Mon espace → Évaluations → Séance en classe → lancer; projeter le code;
+   - enseignant·e : Mon espace → Évaluations → Lancer une évaluation → lancer; projeter le code;
    - 2ᵉ poste : ouvrir l'accueil → redirection vers l'évaluation → connexion GitHub → code → répondre;
    - fermer l'onglet du 2ᵉ poste puis rouvrir : retaper le code, les réponses reviennent;
    - « Faire quitter » la machine, vérifier qu'elle revient au cours, puis « Réintégrer »;

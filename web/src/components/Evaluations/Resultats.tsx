@@ -14,7 +14,7 @@ import { bilan, detailNotes, formaterNote, lireNote, type Bilan } from "./correc
 import { LectureElement } from "./Lecture";
 import type { PropsOnglet } from "./PageEnseignant";
 import { libelleGenre, texteMd } from "./Saisie";
-import { EtiquetteNature } from "./Seance";
+import { EtiquetteNature } from "./Entete";
 import { elementVu, matriculeDe, nombreVersions, type ContenuEvaluation, type CorrectionElement, type Corrige, type DonneesSoumission, type Soumission } from "./types";
 import styles from "./Evaluations.module.css";
 

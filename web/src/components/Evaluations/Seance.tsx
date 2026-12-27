@@ -1,27 +1,31 @@
 /**
- * Onglet « Séance en classe » (maquettes 1, 2, 4 et 5) : lancer une évaluation (le code est généré), projeter le
- * code, suivre les machines connectées et les soumissions, faire quitter une machine, clôturer, puis fermer la séance.
+ * Page « Lancer une évaluation », en deux écrans. Avant : le groupe, l'évaluation, « Lancer ». Pendant : projeter le code,
+ * suivre les machines connectées et les soumissions, faire quitter une machine, clôturer, puis fermer la séance.
  * Visible seulement en classe (localhost ou adresse IP) : sur le site public, un message explique pourquoi.
  */
 import Link from "@docusaurus/Link";
+import Chiffre from "../Identites/Chiffre";
+import { CHIFFRE } from "../Identites/numeros";
 import { identiteDe, useVersionIdentites } from "../Identites/magasin";
 import React, { useEffect, useMemo, useRef, useState, type JSX } from "react";
 import clsx from "clsx";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { chiffrementDisponible } from "./chiffrement";
+import Entete from "./Entete";
 import type { PropsOnglet } from "./PageEnseignant";
 import { adresseInconnue } from "./seances";
 import { INACTIVE_APRES } from "./suivi";
-import { CATEGORIES, NATURES, matriculeDe, totalPoints, type ContenuEvaluation, type Machine, type Session, type Soumission } from "./types";
+import { NATURES, matriculeDe, totalPoints, type ContenuEvaluation, type Machine, type Session, type Soumission } from "./types";
 import styles from "./Evaluations.module.css";
 
 const heure = (ms: number) => new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date(ms));
+const majuscule = (t: string) => t.replace(/^./, (l) => l.toUpperCase());
+/** « 18 min », « 1 h 05 ». */
+const duree = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")}`);
 /** « 1 trace », « 2 traces » (0 et 1 au singulier, comme en français). */
 const nombre = (n: number, singulier: string, pluriel = `${singulier}s`) => `${n} ${n >= 2 ? pluriel : singulier}`;
 
-export function EtiquetteNature({ nature }: { nature: ContenuEvaluation["nature"] }): JSX.Element {
-  return <span className={nature === "sommative" ? styles.etiquetteSommatif : styles.etiquetteFormatif}>{NATURES[nature]}</span>;
-}
+const TITRE = "Lancer une évaluation";
 
 export default function OngletSeance(props: PropsOnglet & { enClasse: boolean; hote: string }): JSX.Element {
   const { services, identifiant, enClasse, hote } = props;
@@ -30,20 +34,35 @@ export default function OngletSeance(props: PropsOnglet & { enClasse: boolean; h
 
   if (!enClasse) {
     return (
-      <section className={clsx(styles.carte, styles.carteAttention)} aria-labelledby="indispo-titre">
-        <h2 id="indispo-titre">Le mode évaluation ne peut pas être activé à partir de ce domaine</h2>
-        <p>
-          Tu consultes le site public : <code>{hote}</code>. Le mode évaluation ne s'active qu'en classe, depuis le serveur du local.
-        </p>
-        <p>
-          <strong>Pour lancer une évaluation</strong>, ouvre le site depuis le serveur du local, en HTTPS sur le port 3443 (par exemple{" "}
-          <code>https://10.0.12.5:3443</code>), puis reviens dans cet onglet.
-        </p>
-        <p className={styles.discret}>Tu peux quand même préparer le contenu dans l'Éditeur et consulter les Résultats d'ici.</p>
-      </section>
+      <>
+        <Entete titre={TITRE}>
+          <span className={styles.pastilleContexte}>
+            <span aria-hidden className={styles.pointContexte} />
+            Site public
+          </span>
+        </Entete>
+        <section className={clsx(styles.carte, styles.carteAttention)} aria-labelledby="indispo-titre">
+          <h2 id="indispo-titre">Le mode évaluation ne peut pas être activé à partir de ce domaine</h2>
+          <p>
+            Tu consultes le site public : <code>{hote}</code>. Le mode évaluation ne s'active qu'en classe, depuis le serveur du local.
+          </p>
+          <p>
+            <strong>Pour lancer une évaluation</strong>, ouvre le site depuis le serveur du local, en HTTPS sur le port 3443 (par exemple{" "}
+            <code>https://10.0.12.5:3443</code>), puis reviens sur cette page.
+          </p>
+          <p className={styles.discret}>Tu peux quand même préparer le contenu dans l'Éditeur et consulter les Résultats d'ici.</p>
+        </section>
+      </>
     );
   }
-  if (sessions === undefined) return <p>Chargement…</p>;
+  if (sessions === undefined) {
+    return (
+      <>
+        <Entete titre={TITRE} />
+        <p>Chargement…</p>
+      </>
+    );
+  }
   const session = sessions.find((s) => s.par === identifiant);
   if (session) return <SeanceEnCours {...props} session={session} />;
   return <Lancement {...props} autres={sessions} />;
@@ -52,12 +71,20 @@ export default function OngletSeance(props: PropsOnglet & { enClasse: boolean; h
 /** « groupe 1010 », « groupes 1010 et 1020 » ou « rattrapage ». */
 const libelleGroupes = (g: string[]) => (g.length ? `groupe${g.length > 1 ? "s" : ""} ${new Intl.ListFormat("fr-CA").format(g)}` : "rattrapage");
 
-function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cle, autres }: PropsOnglet & { hote: string; autres: Session[] }): JSX.Element {
+/** « Noté · 10 éléments · 20 points · 30 min ». */
+const detailDe = (c: ContenuEvaluation) =>
+  [c.nature === "sommative" ? "Noté" : NATURES.formative, nombre(c.elements.length, "élément"), nombre(totalPoints(c.elements), "point"), c.dureeMin && `${c.dureeMin} min`]
+    .filter(Boolean)
+    .join(" · ");
+
+function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, autres }: PropsOnglet & { hote: string; autres: Session[] }): JSX.Element {
   // Un seul groupe : déjà choisi. Sinon, un choix est demandé (jamais tous les groupes par oubli).
   const [groupesVises, setGroupesVises] = useState<string[]>(mesGroupes.length === 1 ? mesGroupes : []);
   const [rattrapage, setRattrapage] = useState(false);
   const [aFermer, setAFermer] = useState<Session | null>(null);
   const visee = rattrapage || groupesVises.length > 0;
+  /** Rappel après un clic sur « Lancer » trop tôt. */
+  const [manque, setManque] = useState(false);
   const [liste, setListe] = useState<{ id: string; contenu: ContenuEvaluation }[] | null>(null);
   const [comptes, setComptes] = useState<Map<string, number>>(new Map());
   const [choix, setChoix] = useState<string | null>(null);
@@ -69,16 +96,25 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cl
       .listerContenus()
       .then(async (l) => {
         const ordre = { controle: 0, intra: 1, final: 2 } as const;
-        l.sort((a, b) => ordre[a.contenu.categorie] - ordre[b.contenu.categorie] || a.id.localeCompare(b.id, "fr", { numeric: true }));
+        const n = await services.compterSoumissions(identifiant, l.map((x) => x.id));
+        // Contrôles, puis intra et final; à l'intérieur, ce qui n'a jamais été lancé d'abord.
+        const dejaLancee = (id: string) => Number((n.get(id) ?? 0) > 0);
+        l.sort(
+          (a, b) =>
+            ordre[a.contenu.categorie] - ordre[b.contenu.categorie] || dejaLancee(a.id) - dejaLancee(b.id) || a.id.localeCompare(b.id, "fr", { numeric: true }),
+        );
+        setComptes(n);
         setListe(l);
-        setComptes(await services.compterSoumissions(identifiant, l.map((x) => x.id)));
       })
       .catch((e) => setErreur(e instanceof Error ? e.message : String(e)));
   }, [services, identifiant]);
 
   const choisie = liste?.find((x) => x.id === choix);
   const lancer = async () => {
-    if (!choix || !visee) return;
+    if (!choix || !visee) {
+      setManque(true);
+      return;
+    }
     setEnCours(true);
     setErreur(null);
     try {
@@ -89,48 +125,46 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cl
     }
   };
 
-  const groupes: [string, (c: ContenuEvaluation) => boolean][] = [
-    ["Contrôles notés", (c) => c.categorie === "controle"],
-    ["Intra et final · partie sans PyCharm", (c) => c.categorie !== "controle"],
-  ];
+  const alertes = [
+    !chiffrementDisponible() && <>Le chiffrement est indisponible : ouvre le site en HTTPS.</>,
+    adresseInconnue(hote) && (
+      <>
+        Tu es sur <code>{hote}</code> : ouvre plutôt le site par son adresse IP, sinon les postes n'auront pas la bonne adresse et les machines d'un autre
+        local pourraient être redirigées.
+      </>
+    ),
+  ].filter(Boolean);
+  const cible = rattrapage ? "rattrapage" : groupesVises.length ? libelleGroupes(groupesVises) : null;
+  const n = choisie ? (comptes.get(choisie.id) ?? 0) : 0;
+  const boutonGroupe = (actif: boolean) => clsx(styles.boutonGroupe, actif && styles.boutonGroupeActif);
 
   return (
-    <div className={styles.deuxColonnesLarge}>
-      <section className={styles.carte} aria-labelledby="choix-titre">
-        <h2 id="choix-titre">Choisis l'évaluation à lancer</h2>
-        <p className={styles.discret}>Un code de connexion sera généré. Les machines des groupes choisis passeront en mode évaluation.</p>
-        {liste === null && !erreur && <p>Chargement…</p>}
-        {liste?.length === 0 && <p>Aucune évaluation pour l'instant : importe-les dans l'Éditeur.</p>}
-        {liste &&
-          groupes.map(([titre, filtre]) => {
-            const items = liste.filter((x) => filtre(x.contenu));
-            if (!items.length) return null;
-            return (
-              <fieldset key={titre} className={styles.groupeChoix}>
-                <legend className={styles.surtitre}>{titre}</legend>
-                {items.map(({ id, contenu }) => {
-                  const n = comptes.get(id) ?? 0;
-                  const types = ["question", "trace", "code"].map((t) => contenu.elements.filter((e) => e.type === t).length);
-                  return (
-                    <label key={id} className={clsx(styles.optionEval, choix === id && styles.optionEvalChoisie)}>
-                      <input type="radio" name="evaluation" checked={choix === id} onChange={() => setChoix(id)} />
-                      <span>
-                        <strong>{contenu.titre}</strong> <EtiquetteNature nature={contenu.nature} />
-                        <br />
-                        <span className={styles.discret}>
-                          {nombre(contenu.elements.length, "élément")} · {nombre(types[0], "question")}, {nombre(types[1], "trace")}, {nombre(types[2], "code", "codes")} à écrire · {nombre(totalPoints(contenu.elements), "point")}
-                          {contenu.dureeMin ? ` · durée prévue ${contenu.dureeMin} min` : ""}
-                        </span>
-                      </span>
-                      <span className={n ? styles.rattrapage : styles.discret}>{n ? `${n} soumis · rattrapage` : "Jamais lancée"}</span>
-                    </label>
-                  );
-                })}
-              </fieldset>
-            );
-          })}
-        <fieldset className={styles.groupeChoix}>
-          <legend className={styles.surtitre}>Pour qui ?</legend>
+    <>
+      <Entete titre={TITRE}>
+        {alertes.length === 0 ? (
+          <span className={styles.pret}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+            </svg>
+            Prêt à lancer · en classe
+          </span>
+        ) : (
+          <span className={styles.pastilleContexte}>
+            <span aria-hidden className={styles.pointContexte} />À vérifier · {window.location.origin}
+          </span>
+        )}
+      </Entete>
+      <div className={styles.pile}>
+        {alertes.map((a, i) => (
+          <p key={i} className={styles.bandeauAttention}>
+            {a}
+          </p>
+        ))}
+        <div role="group" aria-labelledby="choix-groupe">
+          <h2 id="choix-groupe" className={styles.titreEtape}>
+            1. Pour qui?
+          </h2>
           <div className={styles.pastilles}>
             {[...mesGroupes].sort().map((g) => {
               const actif = !rattrapage && groupesVises.includes(g);
@@ -139,21 +173,23 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cl
                   key={g}
                   type="button"
                   aria-pressed={actif}
-                  className={clsx(styles.pastille, actif && styles.pastilleActive)}
+                  className={boutonGroupe(actif)}
                   onClick={() => {
+                    setManque(false);
                     setRattrapage(false);
                     setGroupesVises((v) => (actif ? v.filter((x) => x !== g) : [...(rattrapage ? [] : v), g].sort()));
                   }}
                 >
-                  Groupe {g}
+                  {g}
                 </button>
               );
             })}
             <button
               type="button"
               aria-pressed={rattrapage}
-              className={clsx(styles.pastille, rattrapage && styles.pastilleActive)}
+              className={boutonGroupe(rattrapage)}
               onClick={() => {
+                setManque(false);
                 setRattrapage(!rattrapage);
                 setGroupesVises([]);
               }}
@@ -161,76 +197,108 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cl
               Rattrapage
             </button>
           </div>
-          <p className={styles.discret}>
-            {rattrapage
-              ? "Aucun groupe n'est dérangé : l'étudiant·e ouvre l'adresse affichée au lancement et tape le code."
-              : "Les étudiant·es des autres groupes ne sont pas dérangé·es. Une personne d'un autre groupe peut quand même entrer avec le code."}
+        </div>
+        <div role="radiogroup" aria-labelledby="choix-evaluation">
+          <h2 id="choix-evaluation" className={styles.titreEtape}>
+            2. Quelle évaluation?
+          </h2>
+          {liste === null ? (
+            !erreur && <span className={styles.discret}>Chargement…</span>
+          ) : liste.length === 0 ? (
+            <span className={styles.discret}>
+              Aucune évaluation pour l'instant : <Link to="/mon-espace/evaluations?onglet=editeur">importe-les dans l'Éditeur</Link>.
+            </span>
+          ) : (
+            <div className={styles.listeEvaluations}>
+              {liste.map(({ id, contenu }) => {
+                const soumises = comptes.get(id) ?? 0;
+                return (
+                  <label key={id} className={clsx(styles.optionEval, choix === id && styles.optionEvalChoisie)}>
+                    <input
+                      type="radio"
+                      name="evaluation"
+                      checked={choix === id}
+                      onChange={() => {
+                        setManque(false);
+                        setChoix(id);
+                      }}
+                    />
+                    <span>
+                      <strong>{contenu.titre}</strong>
+                      <span className={styles.detailEval}>{detailDe(contenu)}</span>
+                    </span>
+                    <span className={styles.discret}>{soumises ? `${soumises} soumis` : "Jamais lancé"}</span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        <div className={styles.barreLancement}>
+          <div aria-live="polite">
+            <strong>
+              {choisie && cible
+                ? `${choisie.contenu.titre} · ${cible}`
+                : choisie
+                  ? `${choisie.contenu.titre} · choisis un groupe`
+                  : cible
+                    ? `Choisis une évaluation · ${cible}`
+                    : "Choisis un groupe et une évaluation"}
+            </strong>
+            {n > 0 && !rattrapage && <div className={styles.rattrapage}>Déjà {n} soumis : ce sera un rattrapage ou un autre groupe.</div>}
+            <div className={styles.discret}>
+              {rattrapage
+                ? "Aucun groupe n'est dérangé : l'étudiant·e ouvre l'adresse affichée au lancement et tape le code."
+                : "Un code s'affichera, à projeter au tableau. C'est toi qui clôtures."}
+            </div>
+          </div>
+          <button type="button" className={clsx("button button--lg", styles.boutonLancer, choix && visee ? "button--primary" : styles.boutonContour)} disabled={enCours} onClick={() => void lancer()}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 4v16l13-8z" />
+            </svg>
+            {enCours ? "Lancement…" : "Lancer"}
+          </button>
+        </div>
+        {manque && (
+          <p className={styles.erreurBloc} role="alert">
+            {!visee && !choix ? "Choisis d'abord un groupe et une évaluation." : !visee ? "Choisis d'abord un groupe, ou « Rattrapage »." : "Choisis d'abord une évaluation."}
           </p>
-        </fieldset>
+        )}
         {erreur && (
           <p className={styles.erreurBloc} role="alert">
             {erreur}
           </p>
         )}
-        <div className={styles.piedCarte}>
-          <span className={styles.discret}>Pas de minuterie : c'est toi qui clôtures, une fois la durée prévue écoulée.</span>
-          <button type="button" className="button button--primary" disabled={!choix || !visee || enCours} onClick={() => void lancer()}>
-            {enCours ? "Lancement…" : !choisie ? "Choisis une évaluation" : !visee ? "Choisis un groupe" : `Lancer « ${choisie.contenu.titre} » · ${libelleGroupes(rattrapage ? [] : groupesVises)}`}
-          </button>
-        </div>
-      </section>
-      <div className={styles.pile}>
-        <section className={clsx(styles.carte, styles.carteAccent)}>
-          <h2>Comment se déroule la séance</h2>
-          <ol className={styles.listeEtapes}>
-            <li>Tu lances : un code à 5 caractères s'affiche, à projeter au tableau.</li>
-            <li>Les machines du local tombent sur l'évaluation. L'étudiant·e se connecte avec GitHub et tape le code.</li>
-            <li>Tu suis les machines connectées et les soumissions en direct.</li>
-            <li>Tu clôtures : ce qui a été saisi est soumis et tout le monde revient au cours.</li>
-          </ol>
-        </section>
-        <section className={styles.carte}>
-          <h2>Ta clé de chiffrement</h2>
-          <p>✓ Clé publique publiée le {new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium" }).format(new Date(cle.creeLe))}</p>
-          <p className={styles.discret}>
-            Empreinte <code>{cle.empreinte}</code>
-          </p>
-          <p className={styles.discret}>Garde la clé privée dans ton gestionnaire de mots de passe : elle sert à lire les résultats.</p>
-          <Link className="button button--sm button--secondary" to="/mon-espace/cle">
-            Gérer ma clé
-          </Link>
-        </section>
-        <section className={styles.carte}>
-          <h2>Vérifications</h2>
-          <p>{chiffrementDisponible() ? "✓ Connexion sécurisée : chiffrement disponible" : "✗ Chiffrement indisponible : ouvre le site en HTTPS"}</p>
-          {adresseInconnue(hote) ? (
-            <p className={styles.texteAttention}>
-              ⚠ Tu es sur <code>{hote}</code> : ouvre plutôt le site par son adresse IP avant de lancer, sinon les postes n'auront pas la bonne adresse et
-              les machines d'un autre local pourraient être redirigées.
-            </p>
-          ) : (
-            <p>✓ Adresse du local détectée ({hote})</p>
+        <div className={styles.replis}>
+          <details className={styles.repli}>
+            <summary>Comment ça se passe?</summary>
+            <ol className={styles.listeEtapes}>
+              <li>Tu lances : un code à 5 caractères s'affiche, à projeter au tableau.</li>
+              <li>Les machines du local tombent sur l'évaluation. L'étudiant·e se connecte avec GitHub et tape le code.</li>
+              <li>Tu suis les machines connectées et les soumissions en direct.</li>
+              <li>Tu clôtures : ce qui a été saisi est soumis et tout le monde revient au cours.</li>
+            </ol>
+            <p className={styles.discret}>Les étudiant·es des autres groupes ne sont pas dérangé·es. Une personne d'un autre groupe peut quand même entrer avec le code.</p>
+          </details>
+          {autres.length > 0 && (
+            <details className={styles.repli}>
+              <summary>{autres.length > 1 ? `${autres.length} séances de tes collègues en cours` : "1 séance d'un·e collègue en cours"}</summary>
+              <p className={styles.discret}>{autres.length > 1 ? "Elles ne t'empêchent" : "Elle ne t'empêche"} pas de lancer la tienne.</p>
+              {autres.map((s) => (
+                <div key={s.par} className={styles.entete}>
+                  <span>
+                    <strong>{s.par.split("@")[0]}</strong> · {libelleGroupes(s.groupes)} · {s.statut === "cloture" ? "clôture en cours" : `depuis ${heure(s.lanceLe)}`}
+                  </span>
+                  {admin && (
+                    <button type="button" className="button button--sm button--outline button--danger" onClick={() => setAFermer(s)}>
+                      Fermer…
+                    </button>
+                  )}
+                </div>
+              ))}
+            </details>
           )}
-          <p>✓ Tu n'as aucune séance en cours</p>
-        </section>
-        {autres.length > 0 && (
-          <section className={styles.carte}>
-            <h2>Séances de tes collègues</h2>
-            <p className={styles.discret}>Elles ne t'empêchent pas de lancer la tienne.</p>
-            {autres.map((s) => (
-              <div key={s.par} className={styles.entete}>
-                <span>
-                  <strong>{s.par.split("@")[0]}</strong> · {libelleGroupes(s.groupes)} · {s.statut === "cloture" ? "clôture en cours" : `depuis ${heure(s.lanceLe)}`}
-                </span>
-                {admin && (
-                  <button type="button" className="button button--sm button--outline button--danger" onClick={() => setAFermer(s)}>
-                    Fermer…
-                  </button>
-                )}
-              </div>
-            ))}
-          </section>
-        )}
+        </div>
       </div>
       {aFermer && (
         <div className={styles.fondModal} role="presentation">
@@ -259,7 +327,7 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, cl
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -312,16 +380,20 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
   const soumisPar = new Set(soumissions.map((s) => s.identifiant));
   const etatDe = (m: Machine): Filtre => (m.exclue ? "exclues" : soumisPar.has(m.identifiant) || m.etat === "soumis" ? "soumis" : m.etat === "en-cours" ? "en-cours" : "attente-code");
   const compte = (f: Filtre) => machines.filter((m) => etatDe(m) === f).length;
-  const visibles = machines
-    .filter((m) => filtre === "toutes" || etatDe(m) === filtre)
-    .sort((a, b) => matriculeDe(a.identifiant).localeCompare(matriculeDe(b.identifiant)));
+  /** « Nom, Prénom », sinon le matricule, sinon « 🔒 chiffré » (sans la clé). */
   const nomDe = (c: string) => {
     const i = identiteDe(c) ?? identites.get(c);
-    return i?.nom ? `${i.nom}, ${i.prenom ?? ""}` : "—";
+    return i?.nom ? [i.nom, i.prenom].filter(Boolean).join(", ") : matriculeDe(c);
   };
+  const visibles = machines
+    .filter((m) => filtre === "toutes" || etatDe(m) === filtre)
+    .sort((a, b) => nomDe(a.identifiant).localeCompare(nomDe(b.identifiant), "fr") || a.identifiant.localeCompare(b.identifiant));
   const enCours = compte("en-cours");
   const enAttente = compte("attente-code");
+  const exclues = compte("exclues");
   const enCloture = session.statut === "cloture";
+  const ecoule = Math.max(0, Math.floor((maintenant - session.lanceLe) / 60_000));
+  const depasse = !!contenu?.dureeMin && ecoule > contenu.dureeMin;
 
   const action = async (f: () => Promise<void>) => {
     setErreur(null);
@@ -334,14 +406,7 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
 
   return (
     <div className={styles.pile}>
-      <div className={clsx(styles.bandeauSeance, enCloture && styles.bandeauCloture)} role="status">
-        <span className={styles.pointActif} aria-hidden />
-        {enCloture
-          ? `Clôture en cours · ${contenu?.titre ?? session.evaluation} · ${enCours ? `${enCours} machine${enCours > 1 ? "s" : ""} encore en train de soumettre` : "toutes les saisies sont reçues"}`
-          : `Mode évaluation actif · ${contenu?.titre ?? session.evaluation} · ${libelleGroupes(session.groupes)} · lancé à ${heure(session.lanceLe)}`}
-      </div>
-      <div className={styles.entete}>
-        <h2 className={styles.titreSection}>{enCloture ? "Clôture de la séance" : "Séance en cours"}</h2>
+      <Entete titre={contenu?.titre ?? session.evaluation} sousTitre={`${majuscule(libelleGroupes(session.groupes))} · lancée à ${heure(session.lanceLe)}`}>
         {enCloture ? (
           <button type="button" className="button button--primary" onClick={() => void action(() => services.terminerSeance(session))}>
             Terminer la séance{enCours ? ` (${enCours} sans réponse reçue)` : ""}
@@ -351,7 +416,13 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
             Clôturer l'évaluation…
           </button>
         )}
-      </div>
+      </Entete>
+      {enCloture && (
+        <div className={clsx(styles.bandeauSeance, styles.bandeauCloture)} role="status">
+          <span className={styles.pointActif} aria-hidden />
+          Clôture en cours · {enCours ? `${nombre(enCours, "machine")} encore en train de soumettre` : "toutes les saisies sont reçues"}
+        </div>
+      )}
       {erreur && (
         <p className={styles.erreurBloc} role="alert">
           {erreur}
@@ -359,9 +430,9 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
       )}
       <div className={styles.deuxColonnesLarge}>
         <section className={clsx(styles.carte, styles.carteCode)} aria-labelledby="code-titre">
-          <h3 id="code-titre" className={styles.surtitre}>
+          <h2 id="code-titre" className={styles.surtitre}>
             Code de connexion
-          </h3>
+          </h2>
           <div className={styles.codeGeant}>{code ?? "·····"}</div>
           <div>
             À taper sur <strong>{adresse}</strong>
@@ -375,30 +446,52 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
             </button>
           </div>
         </section>
-        <div className={styles.grilleStats}>
-          <Stat valeur={soumissions.length} titre="Soumis" detail="Soumission enregistrée" ton="vert" />
-          <Stat valeur={enCours} titre="En cours" detail="Code accepté, réponses en cours" ton="bleu" />
-          <Stat valeur={compte("attente-code")} titre="En attente du code" detail="Connectées, code non saisi" ton="jaune" />
-          <Stat valeur={machines.length} titre="Machines" detail="Connectées depuis le lancement" />
-        </div>
+        <section className={styles.carte} aria-labelledby="avancement-titre">
+          <h2 id="avancement-titre" className={styles.surtitre}>
+            Temps écoulé
+          </h2>
+          <div>
+            <span className={styles.tempsEcoule}>{duree(ecoule)}</span>
+            {!!contenu?.dureeMin && <span className={styles.discret}> sur {duree(contenu.dureeMin)} prévues</span>}
+            {depasse && !enCloture && <div className={styles.rattrapage}>Durée prévue écoulée : c'est toi qui clôtures.</div>}
+          </div>
+          <div className={styles.barreEtats} aria-hidden="true">
+            <span className={styles.barre_vert} style={{ flexGrow: soumissions.length }} />
+            <span className={styles.barre_bleu} style={{ flexGrow: enCours }} />
+            <span className={styles.barre_jaune} style={{ flexGrow: enAttente }} />
+          </div>
+          <ul className={styles.legendeEtats}>
+            <li className={styles.chiffre_vert}>
+              <strong>{soumissions.length}</strong> soumis
+            </li>
+            <li className={styles.chiffre_bleu}>
+              <strong>{enCours}</strong> en cours
+            </li>
+            <li className={styles.chiffre_jaune}>
+              <strong>{enAttente}</strong> sans code
+            </li>
+          </ul>
+        </section>
       </div>
       <section className={styles.carte} aria-labelledby="machines-titre">
         <div className={styles.entete}>
-          <h3 id="machines-titre">Machines connectées</h3>
+          <h2 id="machines-titre">{machines.length ? nombre(machines.length, "machine") : "Machines"}</h2>
           <div className={styles.pastilles} role="group" aria-label="Filtrer par état">
             {(
               [
-                ["toutes", `Toutes (${machines.length})`],
+                ["toutes", "Toutes"],
                 ["en-cours", `En cours (${enCours})`],
-                ["attente-code", `En attente (${compte("attente-code")})`],
+                ["attente-code", `Sans code (${enAttente})`],
                 ["soumis", `Soumis (${compte("soumis")})`],
-                ["exclues", `Exclues (${compte("exclues")})`],
+                ["exclues", `Exclues (${exclues})`],
               ] as const
-            ).map(([f, libelle]) => (
-              <button key={f} type="button" aria-pressed={filtre === f} className={clsx(styles.pastille, filtre === f && styles.pastilleActive)} onClick={() => setFiltre(f)}>
-                {libelle}
-              </button>
-            ))}
+            )
+              .filter(([f]) => f !== "exclues" || exclues > 0 || filtre === "exclues")
+              .map(([f, libelle]) => (
+                <button key={f} type="button" aria-pressed={filtre === f} className={clsx(styles.pastille, filtre === f && styles.pastilleActive)} onClick={() => setFiltre(f)}>
+                  {libelle}
+                </button>
+              ))}
           </div>
         </div>
         <p className={styles.discret}>Une machine apparaît dès que l'étudiant·e s'est connecté·e avec GitHub.</p>
@@ -406,8 +499,7 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
           <table className={styles.tableau}>
             <thead>
               <tr>
-                <th>N° étudiant</th>
-                <th>Nom, prénom</th>
+                <th>Étudiant·e</th>
                 <th>Groupe</th>
                 <th>État</th>
                 <th>Progression</th>
@@ -423,8 +515,9 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
                 const inactive = e === "en-cours" && maintenant - m.vuLe > INACTIVE_APRES;
                 return (
                   <tr key={m.id}>
-                    <td className={styles.mono}>{matriculeDe(m.identifiant)}</td>
-                    <td>{nomDe(m.identifiant)}</td>
+                    <td>
+                      <Personne nom={nomDe(m.identifiant)} matricule={matriculeDe(m.identifiant)} />
+                    </td>
                     <td>{identites.get(m.identifiant)?.groupe ?? ""}</td>
                     <td>
                       <EtatMachine etat={e} />
@@ -450,7 +543,7 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
               })}
               {!visibles.length && (
                 <tr>
-                  <td colSpan={7} className={styles.discret}>
+                  <td colSpan={6} className={styles.discret}>
                     Aucune machine{filtre === "toutes" ? " pour l'instant" : " dans cet état"}.
                   </td>
                 </tr>
@@ -475,7 +568,9 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
           <div role="dialog" aria-modal="true" aria-labelledby="quitter-titre" className={clsx(styles.modal, styles.modalEtroit)}>
             <h2 id="quitter-titre" className={styles.titreModalEtroit}>Faire quitter cette machine du mode évaluation ?</h2>
             <p>
-              Machine de <strong>{nomDe(aQuitter.identifiant)}</strong> ({matriculeDe(aQuitter.identifiant)}). Elle revient au cours et{" "}
+              Machine de <strong>{nomDe(aQuitter.identifiant)}</strong>
+              {identites.get(aQuitter.identifiant)?.groupe && `, groupe ${identites.get(aQuitter.identifiant)?.groupe}`}
+              {aQuitter.total ? `, ${aQuitter.repondus} / ${aQuitter.total} éléments` : ""}. Elle revient au cours et{" "}
               <strong>ne sera plus redirigée</strong> vers l'évaluation pendant cette séance, même avec le code.
             </p>
             <p className={styles.discret}>Utile pour une machine qui ne passe pas l'évaluation : poste de démonstration, étudiant·e d'un autre cours, machine en panne. Tu peux la réintégrer depuis la liste.</p>
@@ -555,17 +650,18 @@ function LigneCloture({ valeur, ton, children }: { valeur: number; ton: "vert" |
   );
 }
 
-function Stat({ valeur, titre, detail, ton }: { valeur: number; titre: string; detail: string; ton?: "vert" | "bleu" | "jaune" }): JSX.Element {
+/** Nom, puis matricule en petit; sans la clé, « 🔒 chiffré », qui la demande. */
+function Personne({ nom, matricule }: { nom: string; matricule: string }): JSX.Element {
+  if (nom === CHIFFRE) return <Chiffre />;
   return (
-    <div className={clsx(styles.stat, ton && styles[`stat_${ton}`])}>
-      <div className={styles.statValeur}>{valeur}</div>
-      <div className={styles.statTitre}>{titre}</div>
-      <div className={styles.discret}>{detail}</div>
-    </div>
+    <>
+      {nom}
+      {matricule !== nom && matricule !== CHIFFRE && <div className={clsx(styles.discret, styles.mono)}>{matricule}</div>}
+    </>
   );
 }
 
 function EtatMachine({ etat }: { etat: Filtre }): JSX.Element {
-  const libelle = { "en-cours": "En cours", "attente-code": "En attente du code", soumis: "Soumis", exclues: "Exclue du mode évaluation", toutes: "" }[etat];
+  const libelle = { "en-cours": "En cours", "attente-code": "Sans code", soumis: "Soumis", exclues: "Exclue du mode évaluation", toutes: "" }[etat];
   return <span className={clsx(styles.etat, styles[`etat_${etat.replace("-", "_")}`])}>{libelle}</span>;
 }

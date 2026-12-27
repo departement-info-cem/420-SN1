@@ -20,6 +20,7 @@ export default function DetailRemarque({
   texte,
   setTexte,
   traitee,
+  resteApres,
   modifierStatut,
 }: {
   item: Item;
@@ -28,6 +29,8 @@ export default function DetailRemarque({
   setTexte: (cle: string, texte: string | null) => void;
   /** La remarque a changé d'état (publiée ou non). */
   traitee: (etat: EtatValidation) => void;
+  /** Une autre remarque s'ouvrira après celle-ci. */
+  resteApres: boolean;
   modifierStatut: () => void;
 }): JSX.Element {
   const { cle, uid, etudiant, exo, doc, etat } = item;
@@ -218,7 +221,7 @@ export default function DetailRemarque({
             </p>
             <div className={ex.actionsPanneau}>
               <button type="button" className="button button--primary" disabled={occupe !== null || vide || (etat === "validee" && doc.remarque === valeur.trim())} onClick={() => void agir("publier")}>
-                {occupe === "publier" ? "Publication…" : etat === "validee" ? "Publier les changements" : "Valider et publier"}
+                {occupe === "publier" ? "Publication…" : etat === "validee" ? "Publier les changements" : resteApres ? "Publier et passer à la suivante" : "Valider et publier"}
               </button>
               <button type="button" className="button button--secondary" disabled={occupe !== null || vide || !modifie} onClick={() => void agir("brouillon")}>
                 {occupe === "brouillon" ? "Enregistrement…" : "Enregistrer le brouillon"}

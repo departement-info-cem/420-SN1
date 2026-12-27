@@ -54,7 +54,7 @@ export const SECTIONS: SectionEnseignant[] = [
     cle: "evaluations",
     titre: "Évaluations",
     outils: onglets("evaluations", EVALUATIONS.vers, [
-      ["seance", "Séance en classe", "M4 5h16v11H4zM9 20h6M12 16v4"],
+      ["seance", "Lancer une évaluation", "M4 5h16v11H4zM9 20h6M12 16v4"],
       ["editeur", "Éditeur", "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"],
       ["resultats", "Résultats", "M6 3h9l4 4v14H6zM9 13.500l2.200 2.200 4.300-4.700"],
     ]),

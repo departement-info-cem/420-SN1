@@ -3,8 +3,8 @@ import clsx from "clsx";
 import ex from "../Exercices/Exercices.module.css";
 import styles from "./MesGroupes.module.css";
 
-/** Réglages qui changent rarement, dans un petit menu. `actif` : réglage inhabituel en cours, écrit sur le bouton pour rester visible. */
-export default function Options({ actif, children }: { actif?: string | false; children: ReactNode }): JSX.Element {
+/** Réglages qui changent rarement, dans un petit menu. `actif` : réglage inhabituel en cours, écrit sur le bouton pour rester visible. `nom` : texte du bouton. */
+export default function Options({ nom = "Options", actif, children }: { nom?: string; actif?: string | false; children: ReactNode }): JSX.Element {
   const boite = useRef<HTMLDivElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
   const [ouvert, setOuvert] = useState(false);
@@ -30,7 +30,7 @@ export default function Options({ actif, children }: { actif?: string | false; c
   return (
     <div ref={boite} className={styles.options}>
       <button ref={bouton} type="button" className={clsx(styles.boutonOptions, actif && styles.boutonOptionsActif)} aria-expanded={ouvert} onClick={() => setOuvert(!ouvert)}>
-        Options{actif && ` : ${actif}`} <span aria-hidden="true">▾</span>
+        {nom}{actif && ` : ${actif}`} <span aria-hidden="true">▾</span>
       </button>
       {ouvert && <div className={styles.menuOptions}>{children}</div>}
     </div>
