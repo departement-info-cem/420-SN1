@@ -114,7 +114,7 @@ export function lireEvaluation(json: string): EvaluationComplete {
       if (!portesOk) erreurs.push(`${ou} (${eid}) : « portees » doit être une liste de { nom, variables: [ … ] }.`);
       const etapes = e.etapes;
       const etapesOk = Array.isArray(etapes) && etapes.length > 0 && etapes.every((x) => estObjet(x) && Number.isInteger(x.ligne) && typeof x.contexte === "string" && estObjet(x.valeurs));
-      if (!etapesOk) erreurs.push(`${ou} (${eid}) : « etapes » doit être une liste de { ligne, contexte, valeurs, affichage? }.`);
+      if (!etapesOk) erreurs.push(`${ou} (${eid}) : « etapes » doit être une liste de { ligne, contexte, valeurs, affichage? } (dans l'éditeur : ouvre la trace et attends le calcul de la solution).`);
       const penalites = estObjet(e.penalites) ? (e.penalites as unknown as { oubliee?: number; enTrop?: number; malPlacee?: number }) : undefined;
       elements.push({
         type: "trace",
@@ -123,7 +123,6 @@ export function lireEvaluation(json: string): EvaluationComplete {
         code: code ?? "",
         ...(enonce ? { enonce } : {}),
         ...(texte(e.titre) ? { titre: texte(e.titre) } : {}),
-        ...(typeof e.seuil === "number" ? { seuil: e.seuil } : {}),
         ...(penalites ? { penalites } : {}),
       });
       corrige[eid] = {

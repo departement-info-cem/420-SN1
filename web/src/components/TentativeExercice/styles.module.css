@@ -41,6 +41,40 @@
   overflow-x: auto;
 }
 
+/* Coloration (éditeur des enseignant·es) : le code coloré sous une zone de saisie au texte transparent, mêmes métriques. */
+.pile {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.couche {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0.6rem 0.75rem 0.6rem 0.25rem;
+  overflow: hidden;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  white-space: pre;
+  tab-size: 4;
+  pointer-events: none;
+}
+
+.couche div {
+  min-height: 1lh;
+}
+
+.pile .zoneColoree {
+  position: relative;
+  color: transparent;
+  caret-color: var(--ifm-font-color-base);
+}
+
 .boutons {
   display: flex;
   flex-wrap: wrap;

@@ -112,7 +112,7 @@ export default function Root({children}: { children: ReactNode }): JSX.Element {
                         {/* Fenêtre de consentement IAG, superposée à la page courante (ouvrirConsentement). */}
                         <FenetreConsentement/>
                         <AnnoncesErreurs/>
-                        {/* Évaluations en classe : envoie les machines du local vers /evaluation pendant une séance. */}
+                        {/* Évaluations en classe : envoie les étudiant·es visés vers /evaluation pendant une séance. */}
                         <PorteEvaluation/>
                     </AideMemoireProvider>
                 </ExercicesProvider>

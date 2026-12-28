@@ -12,7 +12,6 @@ import useBaseUrl from "@docusaurus/useBaseUrl";
 import BoutonTheme from "../BoutonTheme";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
 import { chiffrer, chiffrementDisponible } from "./chiffrement";
-import { contexteCourant } from "./contexte";
 import { chargerEvaluations, ecrireReponses, effacerReponses, idMachine, lireReponses, lireSeanceChoisie, noterSeanceChoisie, noterSortie } from "./local";
 import { IconeAlerte, IconeCadenas, IconeCloturee, IconeCoche, IconeGitHub, IconeHorloge, IconeInfo, IconeSauvegarde, IconeSortie, IconeSoumise, LogoEval } from "./Icones";
 import { bilan } from "./correction";
@@ -75,7 +74,6 @@ export default function PageEtudiant(): JSX.Element {
   const compte = useCompte();
   const accueil = useBaseUrl("/");
   const espaceEval = useBaseUrl("/mon-espace/evaluations");
-  const [{ enClasse, hote }] = useState(contexteCourant);
   const [services, setServices] = useState<Services | null>(null);
   const [sessions, setSessions] = useState<Session[] | undefined>(undefined);
   const [, setChoix] = useState(0); // relit la séance rejointe (local.ts)
@@ -95,22 +93,7 @@ export default function PageEtudiant(): JSX.Element {
     return (
       <Cadre titre="SN1 · Évaluation">
         <Carte ton="neutre" titre="Pas d'évaluation hors ligne">
-          <p>Les évaluations se font en classe, sur le site du local.</p>
-        </Carte>
-      </Cadre>
-    );
-  }
-  if (!enClasse) {
-    return (
-      <Cadre titre="SN1 · Évaluation">
-        <Carte ton="neutre" titre="Les évaluations se font en classe">
-          <p>
-            Tu consultes le site public (<code>{hote}</code>). Les évaluations s'ouvrent seulement sur le site du local, à l'adresse donnée par
-            ton enseignant·e.
-          </p>
-          <Link className="button button--primary" to={accueil}>
-            Retourner au cours
-          </Link>
+          <p>Les évaluations se passent sur le site en ligne.</p>
         </Carte>
       </Cadre>
     );

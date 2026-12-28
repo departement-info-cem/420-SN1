@@ -88,9 +88,12 @@ export function outilActif(cle: CleOutilEnseignant, search: string): OutilEnseig
   return outils.find((o) => o.onglet === onglet) ?? outils[0];
 }
 
-/** La section de la page affichée est toujours ouverte; les autres suivent le dernier choix. */
-export const sectionOuverte = (s: SectionEnseignant, choix: Record<string, boolean>, courant?: OutilEnseignant): boolean =>
-  (!!courant && s.outils.includes(courant)) || (choix[s.cle] ?? !s.fermee);
+/**
+ * La section de la page affichée est ouverte, sauf si on vient de la fermer sur cette page (fermeeSur : son adresse);
+ * les autres suivent le dernier choix.
+ */
+export const sectionOuverte = (s: SectionEnseignant, choix: Record<string, boolean>, courant?: OutilEnseignant, fermeeSur?: string): boolean =>
+  courant && s.outils.includes(courant) ? fermeeSur !== courant.vers : (choix[s.cle] ?? !s.fermee);
 
 /** Menu de l'avatar : les outils de tous les jours; les autres sont dans le menu latéral. */
 export const MENU: OutilEnseignant[] = [{ ...ACCUEIL, nom: "Mon espace" }, VALIDATION, SUIVI, NOTIONS, EVALUATIONS];

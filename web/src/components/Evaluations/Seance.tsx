@@ -1,7 +1,7 @@
 /**
  * Page « Lancer une évaluation », en deux écrans. Avant : le groupe, l'évaluation, « Lancer ». Pendant : projeter le code,
  * suivre les machines connectées et les soumissions, faire quitter une machine, clôturer, puis fermer la séance.
- * Visible seulement en classe (localhost ou adresse IP) : sur le site public, un message explique pourquoi.
+ * Fonctionne sur le site public comme sur un serveur local (contexte.ts).
  */
 import Link from "@docusaurus/Link";
 import Chiffre from "../Identites/Chiffre";
@@ -11,11 +11,12 @@ import React, { useEffect, useMemo, useRef, useState, type JSX } from "react";
 import clsx from "clsx";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { chiffrementDisponible } from "./chiffrement";
+import { estEnClasse } from "./contexte";
 import Entete from "./Entete";
 import type { PropsOnglet } from "./PageEnseignant";
 import { adresseInconnue } from "./seances";
 import { INACTIVE_APRES } from "./suivi";
-import { NATURES, matriculeDe, totalPoints, type ContenuEvaluation, type Machine, type Session, type Soumission } from "./types";
+import { NATURES, matriculeDe, totalPoints, trierEvaluations, type ContenuEvaluation, type Machine, type Session, type Soumission } from "./types";
 import styles from "./Evaluations.module.css";
 
 const heure = (ms: number) => new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" }).format(new Date(ms));
@@ -27,34 +28,11 @@ const nombre = (n: number, singulier: string, pluriel = `${singulier}s`) => `${n
 
 const TITRE = "Lancer une évaluation";
 
-export default function OngletSeance(props: PropsOnglet & { enClasse: boolean; hote: string }): JSX.Element {
-  const { services, identifiant, enClasse, hote } = props;
+export default function OngletSeance(props: PropsOnglet & { hote: string }): JSX.Element {
+  const { services, identifiant, hote } = props;
   const [sessions, setSessions] = useState<Session[] | undefined>(undefined);
-  useEffect(() => (enClasse ? services.ecouterSessions(setSessions, () => setSessions([])) : undefined), [services, enClasse]);
+  useEffect(() => services.ecouterSessions(setSessions, () => setSessions([])), [services]);
 
-  if (!enClasse) {
-    return (
-      <>
-        <Entete titre={TITRE}>
-          <span className={styles.pastilleContexte}>
-            <span aria-hidden className={styles.pointContexte} />
-            Site public
-          </span>
-        </Entete>
-        <section className={clsx(styles.carte, styles.carteAttention)} aria-labelledby="indispo-titre">
-          <h2 id="indispo-titre">Le mode évaluation ne peut pas être activé à partir de ce domaine</h2>
-          <p>
-            Tu consultes le site public : <code>{hote}</code>. Le mode évaluation ne s'active qu'en classe, depuis le serveur du local.
-          </p>
-          <p>
-            <strong>Pour lancer une évaluation</strong>, ouvre le site depuis le serveur du local, en HTTPS sur le port 3443 (par exemple{" "}
-            <code>https://10.0.12.5:3443</code>), puis reviens sur cette page.
-          </p>
-          <p className={styles.discret}>Tu peux quand même préparer le contenu dans l'Éditeur et consulter les Résultats d'ici.</p>
-        </section>
-      </>
-    );
-  }
   if (sessions === undefined) {
     return (
       <>
@@ -95,16 +73,9 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, au
     void services
       .listerContenus()
       .then(async (l) => {
-        const ordre = { controle: 0, intra: 1, final: 2 } as const;
         const n = await services.compterSoumissions(identifiant, l.map((x) => x.id));
-        // Contrôles, puis intra et final; à l'intérieur, ce qui n'a jamais été lancé d'abord.
-        const dejaLancee = (id: string) => Number((n.get(id) ?? 0) > 0);
-        l.sort(
-          (a, b) =>
-            ordre[a.contenu.categorie] - ordre[b.contenu.categorie] || dejaLancee(a.id) - dejaLancee(b.id) || a.id.localeCompare(b.id, "fr", { numeric: true }),
-        );
         setComptes(n);
-        setListe(l);
+        setListe(trierEvaluations(l, n));
       })
       .catch((e) => setErreur(e instanceof Error ? e.message : String(e)));
   }, [services, identifiant]);
@@ -129,8 +100,7 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, au
     !chiffrementDisponible() && <>Le chiffrement est indisponible : ouvre le site en HTTPS.</>,
     adresseInconnue(hote) && (
       <>
-        Tu es sur <code>{hote}</code> : ouvre plutôt le site par son adresse IP, sinon les postes n'auront pas la bonne adresse et les machines d'un autre
-        local pourraient être redirigées.
+        Tu es sur <code>{hote}</code> : lance plutôt la séance depuis le site en ligne, sinon les postes ne pourront pas ouvrir l'adresse affichée.
       </>
     ),
   ].filter(Boolean);
@@ -147,7 +117,7 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, au
               <circle cx="12" cy="12" r="9" />
               <path d="m8.5 12.5 2.5 2.5 4.5-5" />
             </svg>
-            Prêt à lancer · en classe
+            Prêt à lancer
           </span>
         ) : (
           <span className={styles.pastilleContexte}>
@@ -274,7 +244,7 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, au
             <summary>Comment ça se passe?</summary>
             <ol className={styles.listeEtapes}>
               <li>Tu lances : un code à 5 caractères s'affiche, à projeter au tableau.</li>
-              <li>Les machines du local tombent sur l'évaluation. L'étudiant·e se connecte avec GitHub et tape le code.</li>
+              <li>L'étudiant·e se connecte avec GitHub : les groupes visés tombent sur l'évaluation. Chaque personne tape le code.</li>
               <li>Tu suis les machines connectées et les soumissions en direct.</li>
               <li>Tu clôtures : ce qui a été saisi est soumis et tout le monde revient au cours.</li>
             </ol>
@@ -335,9 +305,10 @@ type Filtre = "toutes" | "en-cours" | "attente-code" | "soumis" | "exclues";
 
 function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { session: Session }): JSX.Element {
   const [code, setCode] = useState<string | null>(null);
-  // Rattrapage : aucun groupe n'est redirigé, l'adresse mène donc directement à la page d'évaluation.
+  // Site public ou rattrapage : une machine sans compte connecté n'est pas redirigée, l'adresse mène donc
+  // directement à la page d'évaluation.
   const pageEval = useBaseUrl("/evaluation");
-  const adresse = window.location.origin + (session.groupes.length ? "" : pageEval);
+  const adresse = window.location.origin + (session.groupes.length && estEnClasse(window.location.hostname) ? "" : pageEval);
   const [contenu, setContenu] = useState<ContenuEvaluation | null>(null);
   const [machines, setMachines] = useState<Machine[]>([]);
   const [soumissions, setSoumissions] = useState<Soumission[]>([]);

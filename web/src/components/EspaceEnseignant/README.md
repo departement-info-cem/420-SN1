@@ -18,7 +18,7 @@ Accueil de `/mon-espace` pour les enseignant·es, menu latéral de tous leurs é
 - **Deux niveaux** : un titre ouvre ou ferme sa section; un sous-élément ouvre une page. « Aperçu » est un lien direct.
 - **Onglets** : les pages Évaluations et Administration ont un sous-élément par onglet (`?onglet=`) et n'affichent plus d'onglets.
 - **Ouverture** : tout est ouvert au départ, sauf Administration (administrateurs seulement). Le choix est gardé dans
-  `localStorage` (`sn1-menu-enseignant`). La section de la page affichée reste toujours ouverte.
+  `localStorage` (`sn1-menu-enseignant`). La section de la page affichée est ouverte à l'arrivée, et peut être fermée comme les autres.
 - **Menu réduit** : « Réduire le menu », en bas, ne laisse que les icônes (grand écran seulement), même celles des sections
   fermées. Le nom s'affiche au survol ou au clavier. Choix gardé dans `localStorage` (`sn1-menu-enseignant-reduit`).
 - **Fenêtre basse** : les lignes et les marges se resserrent (à la souris seulement); le menu défile en dernier recours. Les

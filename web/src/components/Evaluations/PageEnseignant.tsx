@@ -1,7 +1,7 @@
 /**
  * Espace enseignant · Évaluations (/mon-espace/evaluations) : ?onglet=…, choisi dans le menu latéral
  * (maquettes 1 à 5 et 11 à 14).
- *  - Lancer une évaluation : groupe, évaluation, puis code, machines, clôture (en classe seulement);
+ *  - Lancer une évaluation : groupe, évaluation, puis code, machines, clôture;
  *  - Éditeur : contenu des évaluations (import et export JSON);
  *  - Résultats : déchiffrement, correction, export pour LÉA.
  * À la première visite, l'enseignant·e crée sa clé de chiffrement (../Cle/ModaleCle.tsx).
@@ -71,10 +71,12 @@ function Evaluations({ identifiant, groupes, admin }: { identifiant: string; gro
       {/* La page « Lancer une évaluation » a son propre en-tête : il change pendant la séance. */}
       {!(onglet === "seance" && services && cle) && (
         <Entete titre={TITRES[onglet]}>
-          <span className={clsx(styles.pastilleContexte, enClasse && styles.pastilleEnClasse)}>
-            <span aria-hidden className={styles.pointContexte} />
-            {enClasse ? `En classe · ${window.location.origin}` : "Site public"}
-          </span>
+          {enClasse && (
+            <span className={clsx(styles.pastilleContexte, styles.pastilleEnClasse)}>
+              <span aria-hidden className={styles.pointContexte} />
+              Serveur local · {window.location.origin}
+            </span>
+          )}
         </Entete>
       )}
       {erreur && (
@@ -88,7 +90,7 @@ function Evaluations({ identifiant, groupes, admin }: { identifiant: string; gro
         ) : onglet === "resultats" ? (
           <OngletResultats services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} />
         ) : (
-          <OngletSeance services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} enClasse={enClasse} hote={hote} />
+          <OngletSeance services={services} identifiant={identifiant} groupes={groupes} admin={admin} cle={cle} hote={hote} />
         )
       ) : (
         !erreur && cle !== null && <p>Chargement…</p>

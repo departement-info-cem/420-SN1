@@ -62,7 +62,6 @@ export default function Apercu({ contenu, corrige, onFermer }: { contenu: Conten
             <p className={styles.discret}>
               {contenu.dureeMin ? `Durée prévue : environ ${contenu.dureeMin} min. ` : ""}C'est ton enseignant·e qui met fin à l'évaluation. Total :{" "}
               {totalPoints(contenu.elements)} points.
-              {versions > 1 ? ` Version ${variante + 1} sur ${versions} (chaque étudiant·e en reçoit une, tirée de son compte).` : ""}
             </p>
             {attendues && !contenu.revelerReponses && (
               <p className={styles.bandeauAttention}>Cette évaluation ne montre pas les réponses attendues aux étudiant·es après la soumission.</p>

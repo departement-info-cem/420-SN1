@@ -1,13 +1,16 @@
 /**
  * Porte d'évaluation (PLAN-EVALUATIONS.md § 5), montée sur toutes les pages (src/theme/Root.tsx).
  *
- * En classe seulement (localhost ou adresse IP : contexte.ts) : pendant une séance active, une machine qui ouvre le
- * site est envoyée vers la page d'évaluation (/evaluation). Plusieurs séances peuvent être en cours (seances.ts) :
- * avant la connexion, compte celle lancée depuis le même site; ensuite, celle du groupe de l'étudiant·e. Exceptions :
+ * Pendant une séance active, une machine qui ouvre le site est envoyée vers la page d'évaluation (/evaluation).
+ * Plusieurs séances peuvent être en cours (seances.ts).
+ *  - Site public : seul·e un·e étudiant·e connecté·e est envoyé·e, vers la séance de son groupe. Un visiteur sans
+ *    compte ne charge pas Firebase et ne lit rien.
+ *  - Serveur local (localhost ou adresse IP : contexte.ts) : avant la connexion aussi, la machine suit la séance
+ *    lancée depuis la même adresse.
+ * Exceptions :
  *  - un·e enseignant·e;
  *  - une machine exclue par l'enseignant·e (« faire quitter »);
  *  - un·e étudiant·e qui a déjà soumis cette évaluation.
- * Sur le site public (nom de domaine), la porte ne fait rien : aucune redirection, Firebase n'est pas chargé.
  */
 import { useEffect, useState } from "react";
 import useBaseUrl from "@docusaurus/useBaseUrl";
@@ -29,10 +32,14 @@ export default function PorteEvaluation(): null {
   const [soumis, setSoumis] = useState(false);
   const [sortie, setSortie] = useState(0);
 
-  // Charge Firebase et écoute la séance (en classe seulement).
+  const etudiant = compte.statut === "connecte" && compte.role === "etudiant";
+  // Sur le site public, on n'écoute que pour un·e étudiant·e connecté·e.
+  const ecouter = !compte.horsLigne && (enClasse || etudiant);
+
+  // Charge Firebase et écoute la séance.
   useEffect(() => {
-    if (!enClasse || compte.horsLigne) return undefined;
-    compte.demarrer();
+    if (!ecouter) return undefined;
+    if (enClasse) compte.demarrer();
     let arreter: (() => void) | undefined;
     let annule = false;
     void chargerEvaluations().then((s) => {
@@ -46,11 +53,9 @@ export default function PorteEvaluation(): null {
       window.removeEventListener("sn1-eval-sortie", relire);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enClasse, compte.horsLigne]);
+  }, [ecouter]);
 
-  const etudiant = compte.statut === "connecte" && compte.role === "etudiant";
-
-  const session = etudiant ? seancePourEtudiant(sessions, compte.groupe, lireSeanceChoisie(compte.uid)) : seanceDuLocal(sessions, hote);
+  const session = etudiant ? seancePourEtudiant(sessions, compte.groupe, lireSeanceChoisie(compte.uid)) : enClasse ? seanceDuLocal(sessions, hote) : null;
 
   // Machine exclue ?
   useEffect(() => {

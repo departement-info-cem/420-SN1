@@ -1,5 +1,7 @@
 import React, { JSX, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import { Highlight } from "prism-react-renderer";
+import { usePrismTheme } from "@docusaurus/theme-common";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { useProgression, VoileProgression } from "../Progression";
 import { PanneauCode } from "../TraceInteractive/partage";
@@ -390,19 +392,24 @@ function Pourquoi(): JSX.Element {
 }
 
 /** Boîte de saisie en texte brut : police à chasse fixe, numéros de ligne, Tab = 4 espaces. */
-function Editeur({
+export function Editeur({
   titre,
   valeur,
   onChange,
   etiquette,
   numeros,
+  colore,
 }: {
   titre: string;
   valeur: string;
   onChange: (texte: string) => void;
   etiquette: string;
   numeros: boolean;
+  /** Coloration syntaxique Python (éditeur des enseignant·es; les exercices restent en texte brut, comme sur papier). */
+  colore?: boolean;
 }): JSX.Element {
+  const theme = usePrismTheme();
+  const couche = useRef<HTMLPreElement>(null);
   const zone = useRef<HTMLTextAreaElement>(null);
   const lignes = nettoyerFrappe(valeur).split("\n").length;
   const changer = (texte: string) => onChange(nettoyerFrappe(texte).slice(0, TAILLE_MAX));
@@ -482,22 +489,40 @@ function Editeur({
             ))}
           </div>
         )}
-        <textarea
-          ref={zone}
-          className={clsx(es.zoneTexte, styles.zoneTexte)}
-          value={valeur}
-          onChange={(e) => changer(e.target.value)}
-          onKeyDown={touche}
-          onPaste={coller}
-          onBlur={(e) => delete e.currentTarget.dataset.sortie}
-          rows={Math.max(6, lignes + 1)}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoComplete="off"
-          autoCorrect="off"
-          wrap="off"
-          aria-label={etiquette}
-        />
+        <div className={styles.pile}>
+          {colore && (
+            <Highlight theme={theme} code={valeur} language="python">
+              {({ tokens, getTokenProps }) => (
+                <pre ref={couche} className={styles.couche} aria-hidden style={{ color: theme.plain.color }}>
+                  {tokens.map((jetons, i) => (
+                    <div key={i}>
+                      {jetons.map((token, k) => (
+                        <span key={k} {...getTokenProps({ token })} />
+                      ))}
+                                          </div>
+                  ))}
+                </pre>
+              )}
+            </Highlight>
+          )}
+          <textarea
+            ref={zone}
+            className={clsx(es.zoneTexte, styles.zoneTexte, colore && styles.zoneColoree)}
+            onScroll={(e) => couche.current && (couche.current.scrollLeft = e.currentTarget.scrollLeft)}
+            value={valeur}
+            onChange={(e) => changer(e.target.value)}
+            onKeyDown={touche}
+            onPaste={coller}
+            onBlur={(e) => delete e.currentTarget.dataset.sortie}
+            rows={Math.max(6, lignes + 1)}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoComplete="off"
+            autoCorrect="off"
+            wrap="off"
+            aria-label={etiquette}
+          />
+        </div>
       </div>
       <div className={es.barreEdition}>
         <span className={es.astuce}>

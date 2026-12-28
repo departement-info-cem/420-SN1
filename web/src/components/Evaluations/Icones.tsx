@@ -1,5 +1,6 @@
 /** Icônes des évaluations (maquettes 5 et 6). Décoratives : le texte à côté dit toujours la même chose. */
 import React, { type JSX } from "react";
+import useBaseUrl from "@docusaurus/useBaseUrl";
 
 const trait = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -11,12 +12,9 @@ function Icone({ taille = 20, children }: { taille?: number; children: React.Rea
   );
 }
 
+/** Logo du site, comme dans la barre du haut. */
 export function LogoEval(): JSX.Element {
-  return (
-    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <path d="M4 22 L14 6 L16 10 L8 22Z M12 24 L22 8 L24 12 L16 24Z M20 26 L28 12 L30 16 L24 26Z" fill="currentColor" />
-    </svg>
-  );
+  return <img src={useBaseUrl("img/logo.svg")} width={32} height={32} alt="" />;
 }
 
 export const IconeCoche = (): JSX.Element => (

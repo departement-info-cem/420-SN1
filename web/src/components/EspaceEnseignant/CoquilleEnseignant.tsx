@@ -103,7 +103,13 @@ function Menu({ actif, admin, reduit, basculerReduit }: { actif: CleOutilEnseign
     });
 
   const courant = outilActif(actif, search);
-  const basculer = (s: SectionEnseignant) => setChoix((avant) => ({ ...avant, [s.cle]: !sectionOuverte(s, avant, courant) }));
+  // Section de la page affichée fermée à la main : seulement pour cette page (en arrivant sur une autre, elle est ouverte).
+  const [fermeeSur, setFermeeSur] = useState<string>();
+  const basculer = (s: SectionEnseignant) => {
+    const ouvrir = !sectionOuverte(s, choix, courant, fermeeSur);
+    setChoix((avant) => ({ ...avant, [s.cle]: ouvrir }));
+    if (courant && s.outils.includes(courant)) setFermeeSur(ouvrir ? undefined : courant.vers);
+  };
   useEffect(() => {
     try {
       localStorage.setItem(MEMOIRE, JSON.stringify(choix));
@@ -130,15 +136,13 @@ function Menu({ actif, admin, reduit, basculerReduit }: { actif: CleOutilEnseign
       <div id={id} className={clsx(styles.sections, deplie && styles.sectionsOuvertes)} onScroll={placerNom}>
         {lien(ACCUEIL)}
         {SECTIONS.filter((s) => !s.admin || admin).map((s) => {
-          const ouverte = sectionOuverte(s, choix, courant);
-          const fixe = !!courant && s.outils.includes(courant);
+          const ouverte = sectionOuverte(s, choix, courant, fermeeSur);
           return (
             <div key={s.cle} className={styles.section}>
-              {/* La section de la page affichée reste ouverte : son titre ne la ferme pas. */}
-              <button type="button" className={styles.titre} aria-expanded={ouverte} aria-disabled={fixe || undefined} aria-controls={`${id}-${s.cle}`} onClick={fixe ? undefined : () => basculer(s)}>
+              <button type="button" className={styles.titre} aria-expanded={ouverte} aria-controls={`${id}-${s.cle}`} onClick={() => basculer(s)}>
                 <span className={styles.nom}>{s.titre}</span>
                 {!ouverte && s.outils.map(compteurDe)}
-                {!fixe && <Fleche />}
+                <Fleche />
               </button>
               <ul id={`${id}-${s.cle}`} hidden={!ouverte}>
                 {s.outils.map((o) => (

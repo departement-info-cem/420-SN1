@@ -15,7 +15,7 @@ import type { EtapeTrace, Portee } from "../TraceInteractive/types";
 export type Categorie = "controle" | "intra" | "final";
 export type Nature = "formative" | "sommative";
 
-export const CATEGORIES: Record<Categorie, string> = { controle: "Petit contrôle", intra: "Intra", final: "Final" };
+export const CATEGORIES: Record<Categorie, string> = { controle: "Contrôle", intra: "Intra", final: "Final" };
 export const NATURES: Record<Nature, string> = { formative: "Formatif", sommative: "Sommatif" };
 
 // ── Contenu (sans réponses) ────────────────────────────────────────────────────
@@ -55,8 +55,6 @@ export interface ElementTrace extends ElementBase {
   type: "trace";
   titre?: string;
   code: string;
-  /** Seuil du point « contexte, variables, affichage » (%) et pénalités : voir TraceInteractive/types.ts. */
-  seuil?: number;
   penalites?: { oubliee?: number; enTrop?: number; malPlacee?: number };
 }
 
@@ -243,4 +241,18 @@ export function elementVu(e: Element, variante = 0): Element {
 
 export function totalPoints(elements: Element[]): number {
   return elements.reduce((s, e) => s + (Number.isFinite(e.points) ? e.points : 0), 0);
+}
+
+const ORDRE_CATEGORIES: Record<Categorie, number> = { controle: 0, intra: 1, final: 2 };
+
+/**
+ * Ordre des listes d'évaluations (Lancer et Éditeur) : contrôles, puis intra et final; à l'intérieur, ce que
+ * l'enseignant·e n'a jamais lancé d'abord (`comptes` : soumissions par évaluation), puis par identifiant.
+ */
+export function trierEvaluations<T extends { id: string; contenu: { categorie: Categorie } }>(liste: T[], comptes: Map<string, number>): T[] {
+  const lancee = (id: string) => Number((comptes.get(id) ?? 0) > 0);
+  return [...liste].sort(
+    (a, b) =>
+      ORDRE_CATEGORIES[a.contenu.categorie] - ORDRE_CATEGORIES[b.contenu.categorie] || lancee(a.id) - lancee(b.id) || a.id.localeCompare(b.id, "fr", { numeric: true }),
+  );
 }

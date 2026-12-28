@@ -8,12 +8,17 @@ import clsx from "clsx";
 import Apercu from "./Apercu";
 import { ecrireEvaluation, lireEvaluation, type EvaluationComplete } from "./importation";
 import type { PropsOnglet } from "./PageEnseignant";
-import { libelleGenre } from "./Saisie";
+import { libelleGenre, texteMd } from "./Saisie";
+import { memeSolution, solutionDepuis } from "./traceAuto";
+import { executerPython } from "../ExecutionPasAPas/moteur";
+import { nettoyerCode } from "../TraceInteractive/correction";
+import { Editeur as EditeurCode } from "../TentativeExercice";
 import { EtiquetteNature } from "./Entete";
 import {
   CATEGORIES,
   ID_EVALUATION,
   NATURES,
+  trierEvaluations,
   totalPoints,
   type Categorie,
   type ContenuEvaluation,
@@ -55,7 +60,7 @@ export default function OngletEditeur({ services, identifiant }: PropsOnglet): J
   const rafraichir = () =>
     services
       .listerContenus()
-      .then((l) => setListe(l.sort((a, b) => a.id.localeCompare(b.id, "fr", { numeric: true }))))
+      .then(async (l) => setListe(trierEvaluations(l, await services.compterSoumissions(identifiant, l.map((x) => x.id)))))
       .catch((e) => setMessage({ type: "erreur", texte: String(e) }));
   useEffect(() => void rafraichir(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -286,7 +291,7 @@ export default function OngletEditeur({ services, identifiant }: PropsOnglet): J
               <span>
                 Montrer les réponses attendues après la soumission
                 <br />
-                <span className={styles.discret}>Conseillé pour un petit contrôle ; décoché d'habitude pour l'intra et le final.</span>
+                <span className={styles.discret}>Conseillé pour un contrôle ; décoché d'habitude pour l'intra et le final.</span>
               </span>
             </label>
             <p className={styles.discret}>
@@ -402,6 +407,37 @@ export default function OngletEditeur({ services, identifiant }: PropsOnglet): J
   );
 }
 
+/** Code Python : la même fenêtre que les exercices (numéros de ligne, Tab = 4 espaces). */
+function ChampCode({ libelle, valeur, onChange }: { libelle: string; valeur: string; onChange: (texte: string) => void }): JSX.Element {
+  return (
+    // Pas .champ : ses styles de textarea décaleraient le texte par rapport aux numéros de ligne.
+    <div className={styles.champEditeur}>
+      <span className={styles.libelle}>{libelle}</span>
+      <EditeurCode titre="Python" etiquette={libelle} valeur={valeur} onChange={onChange} numeros colore />
+    </div>
+  );
+}
+
+/** Texte en Markdown, avec bascule vers le rendu que verra l'étudiant·e. */
+function ChampMarkdown({ libelle, valeur, onChange }: { libelle: string; valeur: string; onChange: (texte: string) => void }): JSX.Element {
+  const [apercu, setApercu] = useState(false);
+  return (
+    <div className={styles.champ}>
+      <span className={styles.actionsLigne}>
+        <span className={styles.libelle}>{libelle}</span>
+        <button type="button" className="button button--sm button--secondary" aria-pressed={apercu} onClick={() => setApercu(!apercu)}>
+          {apercu ? "Modifier" : "Aperçu"}
+        </button>
+      </span>
+      {apercu ? (
+        <div className={styles.enonce}>{valeur.trim() ? texteMd(valeur) : <span className={styles.discret}>Rien à afficher.</span>}</div>
+      ) : (
+        <textarea aria-label={libelle} rows={3} value={valeur} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </div>
+  );
+}
+
 function EditionElement({
   element,
   corrige,
@@ -446,13 +482,18 @@ function EditionElement({
         <label className={styles.champ}>
           <span className={styles.libelle}>Points</span>
           <input
-            inputMode="decimal"
+            type="number"
+            min={0.25}
+            max={100}
+            step={0.25}
             value={points}
             onChange={(e) => {
               setPoints(e.target.value);
-              const n = Number(e.target.value.replace(",", "."));
-              if (n > 0) onChange({ points: n });
+              const n = Number(e.target.value);
+              if (n > 0 && n <= 100) onChange({ points: n });
             }}
+            // Saisie vide ou hors limites : on réaffiche la valeur conservée.
+            onBlur={() => setPoints(String(element.points))}
           />
         </label>
         {element.type === "trace" && (
@@ -462,17 +503,11 @@ function EditionElement({
           </label>
         )}
       </div>
-      <label className={styles.champ}>
-        <span className={styles.libelle}>Énoncé (markdown){element.type === "code" ? "" : " · optionnel"}</span>
-        <textarea rows={3} value={element.enonce ?? ""} onChange={(e) => onChange({ enonce: e.target.value })} />
-      </label>
+      <ChampMarkdown libelle={`Énoncé (markdown)${element.type === "code" ? "" : " · optionnel"}`} valeur={element.enonce ?? ""} onChange={(enonce) => onChange({ enonce })} />
       {element.type === "question" && <EditionQuestion element={element} corrige={(corrige ?? { reponse: "" }) as CorrigeQuestion} onChange={onChange} />}
       {element.type === "trace" && <EditionTrace element={element} corrige={(corrige ?? { portees: [], etapes: [] }) as CorrigeTrace} onChange={onChange} />}
       {element.type === "code" && (
-        <label className={styles.champ}>
-          <span className={styles.libelle}>Code de départ (optionnel, déjà inscrit dans la zone de l'étudiant·e)</span>
-          <textarea className={styles.zoneCode} rows={3} spellCheck={false} value={element.depart ?? ""} onChange={(e) => onChange({ depart: e.target.value || undefined })} />
-        </label>
+        <ChampCode libelle="Code de départ (optionnel, déjà inscrit dans la zone de l'étudiant·e)" valeur={element.depart ?? ""} onChange={(depart) => onChange({ depart: depart || undefined })} />
       )}
       {element.type === "code" && <EditionCode corrige={(corrige ?? {}) as CorrigeCode} onChange={onChange} />}
     </section>
@@ -538,14 +573,12 @@ function EditionQuestion({ element, corrige, onChange }: { element: Extract<Elem
         )}
       </div>
       {versions > 0 && <p className={styles.discret}>Chaque étudiant·e reçoit une version (la même pour toutes les questions), tirée de son compte.</p>}
-      <label className={styles.champ}>
-        <span className={styles.libelle}>Code Python {versions ? `(version ${v + 1})` : "(optionnel)"}</span>
-        <textarea className={styles.zoneCode} rows={8} spellCheck={false} value={vue.code ?? ""} onChange={(e) => majVue({ code: e.target.value })} />
-      </label>
-      <label className={styles.champ}>
-        <span className={styles.libelle}>Code préalable (optionnel : données communes déjà montrées dans les consignes, préparées avant le pas à pas)</span>
-        <textarea className={styles.zoneCode} rows={2} spellCheck={false} value={element.prealable ?? ""} onChange={(e) => onChange({ prealable: e.target.value || undefined })} />
-      </label>
+      <ChampCode key={`code-${v}`} libelle={`Code Python ${versions ? `(version ${v + 1})` : "(optionnel)"}`} valeur={vue.code ?? ""} onChange={(code) => majVue({ code })} />
+      <ChampCode
+        libelle="Code exécuté avant, sans être affiché (optionnel) : données déjà présentées dans les consignes, nécessaires au pas à pas"
+        valeur={element.prealable ?? ""}
+        onChange={(prealable) => onChange({ prealable: prealable || undefined })}
+      />
       <label className={styles.champ}>
         <span className={styles.libelle}>Choix de réponse (un par ligne ; vide = réponse à écrire)</span>
         <textarea
@@ -585,42 +618,86 @@ function EditionQuestion({ element, corrige, onChange }: { element: Extract<Elem
 }
 
 function EditionTrace({ element, corrige, onChange }: { element: Extract<Element, { type: "trace" }>; corrige: CorrigeTrace; onChange: (e: Partial<Element>, c?: object) => void }): JSX.Element {
-  const initial = useMemo(() => JSON.stringify({ portees: corrige.portees, etapes: corrige.etapes }, null, 2), []); // eslint-disable-line react-hooks/exhaustive-deps
-  const [solution, setSolution] = useState(initial);
-  const [erreur, setErreur] = useState<string | null>(null);
+  const [etat, setEtat] = useState<"calcul" | "pret" | "erreur">("pret");
+  const [erreur, setErreur] = useState("");
+  // Valeurs du dernier rendu : le calcul se termine après d'autres modifications (points, explication…).
+  const actuel = useRef({ corrige, onChange });
+  actuel.current = { corrige, onChange };
+
+  // La solution suit le code : recalculée après une courte pause dans la frappe, et à l'ouverture de l'élément.
+  useEffect(() => {
+    const code = nettoyerCode(element.code);
+    if (!code.trim()) return setEtat("pret");
+    let annule = false;
+    setEtat("calcul");
+    const minuterie = window.setTimeout(() => {
+      const echouer = (e: unknown) => {
+        setErreur(e instanceof Error ? e.message : String(e));
+        setEtat("erreur");
+      };
+      executerPython({ code }).then(
+        (brut) => {
+          if (annule) return;
+          try {
+            const solution = solutionDepuis(brut);
+            if (!memeSolution(solution, actuel.current.corrige)) actuel.current.onChange({}, solution);
+            setEtat("pret");
+          } catch (e) {
+            // Programme en erreur : aucune solution ne vaut pour ce code.
+            actuel.current.onChange({}, { portees: [], etapes: [] });
+            echouer(e);
+          }
+        },
+        // Python indisponible (hors ligne…) : la solution déjà enregistrée reste.
+        (e) => !annule && echouer(e),
+      );
+    }, 800);
+    return () => {
+      annule = true;
+      window.clearTimeout(minuterie);
+    };
+  }, [element.code]);
+
+  const colonnes = corrige.portees.flatMap((p) => p.variables.map((v, i) => ({ portee: p.nom, variable: v, i })));
   return (
     <>
-      <label className={styles.champ}>
-        <span className={styles.libelle}>Code Python de la trace</span>
-        <textarea className={styles.zoneCode} rows={8} spellCheck={false} value={element.code} onChange={(e) => onChange({ code: e.target.value })} />
-      </label>
-      <label className={styles.champ}>
-        <span className={styles.libelle}>Solution : portées et étapes (JSON, même format que TraceInteractive)</span>
-        <textarea
-          className={styles.zoneCode}
-          rows={10}
-          spellCheck={false}
-          value={solution}
-          aria-invalid={!!erreur}
-          onChange={(e) => {
-            setSolution(e.target.value);
-            try {
-              const s = JSON.parse(e.target.value) as CorrigeTrace;
-              if (!Array.isArray(s.portees) || !Array.isArray(s.etapes)) throw new Error("il faut « portees » et « etapes » (des listes).");
-              setErreur(null);
-              onChange({}, { portees: s.portees, etapes: s.etapes });
-            } catch (err) {
-              setErreur(err instanceof Error ? err.message : String(err));
-            }
-          }}
-        />
-        {erreur && <span className={styles.erreurTexte}>JSON invalide : {erreur}</span>}
-      </label>
-      <div className={styles.grilleConfig}>
-        <label className={styles.champ}>
-          <span className={styles.libelle}>Seuil (%) · optionnel, 50 par défaut</span>
-          <input inputMode="numeric" value={element.seuil ?? ""} onChange={(e) => onChange({ seuil: e.target.value ? Number(e.target.value) : undefined })} />
-        </label>
+      {/* Code modifié : l'ancienne solution est retirée tout de suite, pour ne jamais être enregistrée avec lui. */}
+      <ChampCode libelle="Code Python de la trace" valeur={element.code} onChange={(code) => onChange({ code }, { portees: [], etapes: [] })} />
+      <div className={styles.champ}>
+        <span className={styles.libelle}>Solution (calculée à partir du code)</span>
+        <span role="status" className={etat === "erreur" ? styles.erreurTexte : styles.discret}>
+          {etat === "calcul" ? "Calcul en cours… (le premier charge Python, environ 10 Mo)" : etat === "erreur" ? `Impossible de calculer la trace : ${erreur}` : ""}
+        </span>
+        {corrige.etapes.length > 0 && (
+          <div className={styles.tableauDefilant}>
+            <table className={styles.tableau}>
+              <thead>
+                <tr>
+                  <th># ligne</th>
+                  <th>contexte</th>
+                  {colonnes.map((c) => (
+                    <th key={`${c.portee}.${c.variable}`}>{c.portee === "globale" ? c.variable : `${c.portee} · ${c.variable}`}</th>
+                  ))}
+                  <th>affichage</th>
+                </tr>
+              </thead>
+              <tbody>
+                {corrige.etapes.map((e, k) => (
+                  <tr key={k}>
+                    <td>{e.ligne}</td>
+                    <td>{e.contexte}</td>
+                    {colonnes.map((c) => (
+                      <td key={`${c.portee}.${c.variable}`}>
+                        <code>{e.valeurs[c.portee]?.[c.i] ?? "/"}</code>
+                      </td>
+                    ))}
+                    <td style={{ whiteSpace: "pre-wrap" }}>{e.affichage}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
       <label className={styles.champ}>
         <span className={styles.libelle}>Explication (montrée après la soumission si l'option est cochée)</span>
@@ -633,10 +710,7 @@ function EditionTrace({ element, corrige, onChange }: { element: Extract<Element
 function EditionCode({ corrige, onChange }: { corrige: CorrigeCode; onChange: (e: Partial<Element>, c?: object) => void }): JSX.Element {
   return (
     <>
-      <label className={styles.champ}>
-        <span className={styles.libelle}>Solution possible</span>
-        <textarea className={styles.zoneCode} rows={8} spellCheck={false} value={corrige.solution ?? ""} onChange={(e) => onChange({}, { solution: e.target.value })} />
-      </label>
+      <ChampCode libelle="Solution possible" valeur={corrige.solution ?? ""} onChange={(solution) => onChange({}, { solution })} />
       <label className={styles.champ}>
         <span className={styles.libelle}>Grille de correction (pour toi seulement)</span>
         <textarea rows={3} value={corrige.grille ?? ""} onChange={(e) => onChange({}, { grille: e.target.value })} />

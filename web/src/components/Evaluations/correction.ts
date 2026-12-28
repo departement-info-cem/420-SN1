@@ -56,7 +56,6 @@ export function traceExercice(element: ElementTrace, corrige: CorrigeTrace): Tra
     code: element.code,
     portees: corrige.portees,
     etapes: corrige.etapes,
-    seuil: element.seuil,
     penalites: element.penalites,
   };
 }

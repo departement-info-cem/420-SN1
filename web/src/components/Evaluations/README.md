@@ -9,10 +9,13 @@ Contrôles notés, intra et final (partie sans PyCharm), passés **en classe** s
 |---|---|---|
 | Enseignant·e | `/mon-espace/evaluations` (section « Évaluations » du menu) | **Lancer une évaluation** : groupe, évaluation, lancement (code de 5 caractères généré), projeter le code, machines connectées, « faire quitter », clôturer puis terminer la séance. **Éditeur** : import/export JSON, modification, versions des questions, **aperçu étudiant·e** (version par version, avec ou sans les réponses attendues). **Résultats** : coller la clé privée, déchiffrer, corriger, exporter pour LÉA. |
 | Étudiant·e | `/evaluation` (plein écran, sans navigation) | Connexion GitHub → code → réponses (sauvegardées sur la machine) → soumission chiffrée → réponses attendues (contrôles) ou accusé de réception. |
-| Toute machine du local | toutes les pages | `PorteEvaluation` (monté dans `src/theme/Root.tsx`) redirige vers `/evaluation` pendant une séance active qui concerne la machine (voir « Séances simultanées »). |
+| Toute machine | toutes les pages | `PorteEvaluation` (monté dans `src/theme/Root.tsx`) redirige vers `/evaluation` pendant une séance active qui concerne l'étudiant·e connecté·e (voir « Séances simultanées »). |
 
-Le mode évaluation n'existe **qu'en classe** : site ouvert sur `localhost` ou une adresse IP (`contexte.ts`). Sur le site
-public (nom de domaine), la porte ne fait rien et la page « Lancer une évaluation » explique pourquoi.
+Les évaluations se passent **sur le site public** : aucun serveur à faire rouler en classe. La présence en classe n'est
+pas vérifiée par le site : il faut le code de connexion, et l'enseignant·e compare la liste des machines connectées avec
+les personnes dans le local. Sur le site public, un visiteur sans compte n'est jamais redirigé : il ouvre
+`/evaluation` (adresse affichée pendant la séance). **Terminer la séance** après l'évaluation : tant qu'elle est active,
+les groupes visés y sont envoyés, même de la maison.
 
 ## Fichiers
 
@@ -23,11 +26,11 @@ public (nom de domaine), la porte ne fait rien et la page « Lancer une évaluat
 | `correction.ts` | Notes automatiques (réutilise `estCorrecte` de ValidationConnaissances et `corriger` de TraceInteractive), notes manuelles, total. |
 | `../TraceInteractive/evaluation.tsx` | Trace à remplir et trace corrigée : les mêmes que dans les pages du cours, sans ce qui donnerait la réponse pendant l'évaluation. |
 | `chiffrement.ts` | Web Crypto : couple RSA-OAEP 2048 par enseignant·e, chiffrement hybride AES-GCM 256, clé privée PEM. |
-| `contexte.ts` | En classe (localhost, IP) ou site public. |
+| `contexte.ts` | Serveur local (localhost, IP) ou site public. |
 | `local.ts` | Identifiant de machine, sauvegarde automatique des réponses (localStorage, effacée à la soumission), sortie du mode. |
 | `services.ts` | Accès Firestore (chargé à la demande). |
 | `seances.ts` | Choix de la séance d'une machine ou d'un·e étudiant·e parmi celles en cours. |
-| `PorteEvaluation.tsx` | Redirection des machines du local pendant une séance. |
+| `PorteEvaluation.tsx` | Redirection vers l'évaluation pendant une séance. |
 | `PageEtudiant.tsx`, `Saisie.tsx`, `Lecture.tsx` | Parcours étudiant·e ; saisie et lecture des trois genres d'éléments. |
 | `PageEnseignant.tsx`, `Seance.tsx`, `Editeur.tsx`, `Apercu.tsx`, `Resultats.tsx` | Espace enseignant. |
 
@@ -52,7 +55,7 @@ Voir l'en-tête de la section « Évaluations » de `firestore.rules`. Points cl
 
 Une séance par enseignant·e (`evalSession/{courriel}`, `evalCodes/{courriel}`), lancée pour un ou plusieurs de ses groupes :
 
-- **avant la connexion**, une machine suit la séance lancée depuis la même adresse (`hote`); si elle a été lancée depuis
+- **avant la connexion** (serveur local seulement), une machine suit la séance lancée depuis la même adresse (`hote`); si elle a été lancée depuis
   `localhost`, l'adresse du local est inconnue et toutes les machines la suivent;
 - **après la connexion**, l'étudiant·e suit la séance de son groupe; celle d'un autre groupe ne la ou le dérange pas;
 - **le code** est essayé dans sa séance, puis dans les autres : un rattrapage avec un autre groupe est possible. La séance
@@ -93,15 +96,17 @@ Les questions d'affichage valent tout ou rien (correction automatique) : ajuster
 ## Format d'import
 
 Voir l'en-tête de `importation.ts`. Les éléments sont de type `question` (réponse simple ou choix), `trace` (code,
-`portees` et `etapes` comme `TraceInteractive`) ou `code` (énoncé, `depart` optionnel pré-rempli dans la zone de l'étudiant·e, solution possible, grille).
+`portees` et `etapes` comme `TraceInteractive`; dans l'éditeur, elles sont toujours calculées à partir du code, et le seuil est celui des exercices, 50 %) ou `code` (énoncé, `depart` optionnel pré-rempli dans la zone de l'étudiant·e, solution possible, grille).
 
-## Serveur en classe
+## Serveur local (facultatif)
+
+Plus nécessaire : le site public suffit. Le serveur local redirige en plus les machines pas encore connectées.
 
 `npm run serveur-https` (ou `serveur-https.bat`) : construit le site au besoin, gère les certificats
 (`scripts/certificat-classe.mjs`) et sert en HTTPS sur le port 3443 — `crypto.subtle` exige HTTPS sur les postes.
 `npm run certificat-https` crée ou renouvelle seulement les certificats.
 
-## Avant la première séance dans le local (démonstration)
+## Démonstration avec le serveur local (facultatif)
 
 1. **Adresse IP du PC du local** : la noter (`ipconfig`), puis vérifier qu'elle figure dans la console Firebase,
    Authentication → Paramètres → Domaines autorisés (déjà présentes : `192.168.2.90`, `192.168.2.10`). Sans elle, la

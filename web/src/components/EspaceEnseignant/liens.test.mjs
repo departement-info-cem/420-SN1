@@ -13,8 +13,11 @@ test("outilActif : l'onglet de l'adresse, sinon le premier de la page", () => {
   assert.equal(outilActif("cle", ""), undefined, "« Ma clé » est seulement dans le menu de l'avatar");
 });
 
-test("sectionOuverte : fermée au départ pour Administration seulement, et toujours ouverte pour la page affichée", () => {
+test("sectionOuverte : fermée au départ pour Administration seulement, et ouverte à l'arrivée sur une de ses pages", () => {
   assert.deepEqual(SECTIONS.filter((s) => !sectionOuverte(s, {})).map((s) => s.cle), ["administration"]);
   assert.equal(sectionOuverte(section("correction"), { correction: false }), false);
   assert.equal(sectionOuverte(section("administration"), { administration: false }, outilActif("administration", "")), true);
+  const courant = outilActif("administration", "");
+  assert.equal(sectionOuverte(section("administration"), {}, courant, courant.vers), false, "fermée à la main sur cette page");
+  assert.equal(sectionOuverte(section("administration"), {}, outilActif("administration", "?onglet=groupes"), courant.vers), true);
 });

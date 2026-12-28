@@ -75,7 +75,7 @@ export default function CarteEvaluations({ identifiant, situations }: { identifi
           ) : (
             <p>Aucun contrôle au prochain cours.</p>
           )}
-          <p className={styles.discret}>La séance se lance en classe, depuis le serveur du local. Son code de connexion s'affichera ici.</p>
+          <p className={styles.discret}>Lance la séance quand le groupe est en classe. Son code de connexion s'affichera ici.</p>
           <div className={styles.actions}>
             <Link className="button button--secondary" to={`${page}?onglet=editeur`}>
               Préparer une évaluation

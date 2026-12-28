@@ -19,6 +19,7 @@
 .champ [aria-invalid="true"] { border-color: #d33; }
 .caseLigne { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
 .caseLigne input { width: 1.1rem; height: 1.1rem; margin-top: 0.2rem; accent-color: var(--ifm-color-primary); }
+.champEditeur { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
 .actionsLigne { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
 .mini { min-width: 1.75rem; min-height: 1.75rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 4px; background: none; color: inherit; cursor: pointer; font-size: 0.8rem; line-height: 1; }
 .mini:hover:not(:disabled) { border-color: var(--ifm-color-primary); }
@@ -183,6 +184,8 @@
 
 /* Aperçu étudiant·e (Éditeur) : même rendu que la page d'évaluation, par-dessus le site */
 .apercu { position: fixed; inset: 0; z-index: 450; overflow: auto; background: var(--ifm-background-color); color: var(--ifm-font-color-base); }
+/* En mode clair, --ifm-background-color est transparent : la page recouverte paraîtrait à travers. */
+[data-theme="light"] .apercu, [data-theme="light"] .projection, [data-theme="light"] .pleinEcran { background: #fff; }
 .apercu .barreEval { position: sticky; top: 0; }
 
 /* Page d'évaluation plein écran (étudiant·e) */
