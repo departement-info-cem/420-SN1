@@ -670,18 +670,8 @@ html.mdx-page .main-wrapper > main {
   color: var(--remise-tp-font-color);
 }
 
-.remise-tp2-partielle::after {
-  content: "Remise partielle TP2 (10%)";
-  text-align: center;
-  width: 100%;
-  display: block;
-  background: var(--remise-tp-bg);
-  font-size: 0.75em;
-  color: var(--remise-tp-font-color);
-}
-
-.remise-tp2-finale::after {
-  content: "Remise partielle TP2 (15%)";
+.remise-tp2::after {
+  content: "Remise TP2 (10%)";
   text-align: center;
   width: 100%;
   display: block;
@@ -691,7 +681,7 @@ html.mdx-page .main-wrapper > main {
 }
 
 .remise-tp3::after {
-  content: "Remise TP3";
+  content: "Remise TP3 (15%)";
   text-align: center;
   width: 100%;
   display: block;

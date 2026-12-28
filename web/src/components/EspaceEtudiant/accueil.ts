@@ -19,15 +19,15 @@ const AUTRES_TITRES: Record<number, string> = {
   6: "TP1",
   7: "Examen intra formatif",
   8: "Examen intra",
-  12: "TP2 et IA",
+  12: "TP2 et TP3",
   13: "Examen final formatif",
   14: "Examen final",
-  15: "Remise du TP2",
+  15: "Remise du TP3",
 };
 /** Une ou deux syllabes utiles : place limitée dans la frise de la session. */
 const COURTS: Record<number, string> = {
   1: "Intro", 2: "Listes", 3: "Fonctions", 4: "If, while", 5: "For, dict", 6: "TP1", 7: "Formatif", 8: "Intra",
-  9: "Fichiers", 10: "NumPy", 11: "Pandas", 12: "TP2 et IA", 13: "Formatif", 14: "Final", 15: "TP2",
+  9: "Fichiers", 10: "NumPy", 11: "Pandas", 12: "TP2, TP3", 13: "Formatif", 14: "Final", 15: "TP3",
 };
 export const titreRencontre = (n: number): string => TITRES[n] ?? AUTRES_TITRES[n] ?? "";
 export const titreCourt = (n: number): string => COURTS[n] ?? "";
@@ -56,8 +56,8 @@ export interface Seance {
 /** Travaux annoncés par le className des rencontres. `jours` : délai de remise après la rencontre (voir les énoncés, docs/02-tp). */
 const REMISES: Record<string, Omit<Remise, "date"> & { jours: number }> = {
   "remise-tp1": { nom: "TP1", lien: "/tp/tp1", jours: 6 },
-  "remise-tp2-partielle": { nom: "TP2, partie 1", lien: "/tp/tp2-partie1", jours: 6 },
-  "remise-tp2-finale": { nom: "TP2, partie 2", lien: "/tp/tp2-partie2", jours: 0 },
+  "remise-tp2": { nom: "TP2", lien: "/tp/tp2", jours: 6 },
+  "remise-tp3": { nom: "TP3", lien: "/tp/tp3", jours: 0 },
 };
 /** Examens formatifs : même préparation qu'un examen, mais aucun className dans sidebars.js. */
 const FORMATIFS = [7, 13];

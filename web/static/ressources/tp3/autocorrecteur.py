@@ -1,7 +1,7 @@
 VERSION = "1.0.9"
 
 """
-autocorrection.py — Validation automatique du TP2 : Analyse de données
+autocorrection.py — Validation automatique du TP3 : Analyse de données
 Section validée   : questions d'analyse
 Référence         : Arbres répertoriés dans la Ville de Québec
 """
@@ -37,7 +37,7 @@ except Exception as e:
 # ════════════════════════════════════════════════════════════════════════════════
 
 #URL_MISE_A_JOUR  = "https://REMPLACER_PAR_URL_REELLE/autocorrection.py"  # ← Configurer ici
-URL_MISE_A_JOUR  = "https://raw.githubusercontent.com/departement-info-cem/420-SN1/refs/heads/main/web/static/ressources/tp2/autocorrecteur.py"  # ← Configurer ici
+URL_MISE_A_JOUR  = "https://raw.githubusercontent.com/departement-info-cem/420-SN1/refs/heads/main/web/static/ressources/tp3/autocorrecteur.py"  # ← Configurer ici
 SCRIPT_TELECHARGEMENT_CSV = "telecharger_arbres_csv.py"  # relancé après chaque mise à jour
 
 # Fonctions de analyse.py validées par l'autocorrecteur, avec leurs paramètres.
@@ -1165,7 +1165,7 @@ def etape_2_validation_questions():
 
 print()
 print("*+*" * 26 + "*")
-print(f"  SCRIPT D'AUTOCORRECTION — TP2 : Analyse de données ({VERSION})")
+print(f"  SCRIPT D'AUTOCORRECTION — TP3 : Analyse de données ({VERSION})")
 print("  Section validée : ÉLÉMENTS À ANALYSER (question1 à question6)")
 print("*+*" * 26 + "*")
 print()

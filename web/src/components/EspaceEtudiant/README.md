@@ -20,7 +20,7 @@ Accueil de `/mon-espace` pour les étudiant·es, onglets de l'espace et menu de 
 - **Questionnaire fait** : la dernière tentative complète atteint `seuilReussite`. **Trace faite** : validée au moins une fois.
 - **Dates** : calendriers de `sidebars.js` pour le groupe. Un groupe absent des calendriers voit la rencontre qui suit la
   dernière où il a travaillé, sans dates.
-- **Remises** : `REMISES` (`accueil.ts`) donne le délai après la rencontre (6 jours pour le TP1 et la partie 1 du TP2). À
+- **Remises** : `REMISES` (`accueil.ts`) donne le délai après la rencontre (6 jours pour le TP1 et le TP2, le jour même pour le TP3). À
   garder pareil que les énoncés de `docs/02-tp`. Les titres des rencontres sans notions sont aussi dans ce fichier.
 
 ## Lectures Firestore

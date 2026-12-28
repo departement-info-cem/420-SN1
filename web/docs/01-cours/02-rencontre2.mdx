@@ -330,7 +330,8 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         | **Contrôles** en début de cours | 10 % | Les questionnaires d'auto-validation et les traces à la maison |
         | **TP1** | 15 % | Les exercices de programmation des rencontres 2 à 5 |
         | **Examen intra** | 20 % | Les traces, les exercices sur papier et ceux dans PyCharm |
-        | **TP2** (remise partielle et finale) | 25 % | Les exercices des rencontres 9 à 11 |
+        | **TP2** | 10 % | Les exercices de simulation de la rencontre 10 |
+        | **TP3** | 15 % | Les exercices des rencontres 9 à 11 |
         | **Examen final** | 30 % | Tout ce que vous aurez pratiqué pendant la session |
         :::
 
@@ -2395,10 +2396,10 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                 1. **Déclarez une variable** pour le nom de l'étudiant et **quatre listes parallèles** :
                     ```python
                     nom_etudiant = "Nicola Tesla"
-                    evaluations  = ["TP1",  "TP2",  "Examen 1", "Examen 2", "Contrôles"]
-                    notes        = [8,      9,      90,         95,         9          ]
-                    sur          = [10,     10,     100,        100,        10         ]
-                    ponderations = [0.15,   0.25,   0.20,       0.30,       0.10       ]
+                    evaluations  = ["TP1",  "TP2",  "TP3",  "Examen 1", "Examen 2", "Contrôles"]
+                    notes        = [8,      9,      9,      90,         95,         9          ]
+                    sur          = [10,     10,     10,     100,        100,        10         ]
+                    ponderations = [0.15,   0.10,   0.15,   0.20,       0.30,       0.10       ]
                     ```
 
                 ::::note 💡 Comment lire des listes parallèles
@@ -2407,10 +2408,11 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                 | index `i` | `evaluations[i]` | `notes[i]` | `sur[i]` | `ponderations[i]` |
                 |-----------|------------------|------------|----------|-------------------|
                 | `0`       | "TP1"            | 8          | 10       | 0.15              |
-                | `1`       | "TP2"            | 9          | 10       | 0.25              |
-                | `2`       | "Examen 1"       | 90         | 100      | 0.20              |
-                | `3`       | "Examen 2"       | 95         | 100      | 0.30              |
-                | `4`       | "Contrôles"      | 9          | 10       | 0.10              |
+                | `1`       | "TP2"            | 9          | 10       | 0.10              |
+                | `2`       | "TP3"            | 9          | 10       | 0.15              |
+                | `3`       | "Examen 1"       | 90         | 100      | 0.20              |
+                | `4`       | "Examen 2"       | 95         | 100      | 0.30              |
+                | `5`       | "Contrôles"      | 9          | 10       | 0.10              |
 
                 👉 Pour « tout savoir sur le TP1 », on lit la même position dans les quatre listes.
 
@@ -2450,7 +2452,8 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                 Étudiant : Nicola Tesla
 
                 TP1         (15%) : 8/10
-                TP2         (25%) : 9/10
+                TP2         (10%) : 9/10
+                TP3         (15%) : 9/10
                 Examen 1    (20%) : 90/100
                 Examen 2    (30%) : 95/100
                 Contrôles   (10%) : 9/10

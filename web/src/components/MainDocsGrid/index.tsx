@@ -204,18 +204,15 @@ export default function MainDocsGrid() {
               <p>{doc?.description || ""}</p>
             </div>
             <div>
-              {typeof doc?._sidebarProps?.avancement === "number" && (
-
-                <ProgressBar value={doc._sidebarProps.avancement} />
-              )}
-              <p className={styles.avancement}>
-                {typeof doc?._sidebarProps?.avancementLabel === "string" && doc._sidebarProps.avancementLabel}
-                {/* Rythme suggéré, pas l'avancement réel de l'étudiant */}
-                {typeof doc?._sidebarProps?.avancement === "number" && (
-                  <> · viser {Math.round(doc._sidebarProps.avancement * 100)} %</>)}
-              </p>
-
-
+              {/* Rythme suggéré, pas l'avancement réel de l'étudiant (customProps.avancements dans sidebars.js) */}
+              {(doc?._sidebarProps?.avancements ?? []).map((a: { nom: string; cible: number }) => (
+                <div key={a.nom}>
+                  <ProgressBar value={a.cible} />
+                  <p className={styles.avancement}>
+                    {a.nom} · viser {Math.round(a.cible * 100)} %
+                  </p>
+                </div>
+              ))}
             </div>
             {hoveredIndex === i && calendrier && (
               <div
