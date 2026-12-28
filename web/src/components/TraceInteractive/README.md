@@ -15,7 +15,7 @@ pendant que son tableau est corrigé au fur et à mesure.
 - Les conventions sont celles de la recette [Produire une trace](/recettes/produire-une-trace)
   et des solutionnaires PDF (cases barrées, ligne d'appel notée deux fois, etc.).
 - Rencontres déjà couvertes (activités à faire à la maison) : **R01** (`src/data/traces/r01.ts`, 2 traces + l'exemple
-  de l'onglet Variables), **R02** (`r02.ts`, 1), **R03** (`r03.ts`, 2), **R04** (`r04.ts`, 4) et **R05** (`r05.ts`, 3).
+  de l'onglet Variables), **R02** (`r02.ts`, 1 + l'exercice de l'onglet Trace), **R03** (`r03.ts`, 2), **R04** (`r04.ts`, 4) et **R05** (`r05.ts`, 3).
   Les solutionnaires PDF de ces traces restent sur le site (`static/pdf`), mais ne sont plus liés dans les pages :
   la correction se fait dans le composant.
 

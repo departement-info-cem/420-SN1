@@ -18,7 +18,7 @@ import Feedback from "../../src/components/Feedback";
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import validationR02 from "@site/src/data/validations/r02";
 import TraceInteractive from "@site/src/components/TraceInteractive";
-import { traceSimple } from "@site/src/data/traces/r02";
+import { tracePremierScript, traceSimple } from "@site/src/data/traces/r02";
 import TentativeExercice from "@site/src/components/TentativeExercice";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
@@ -161,7 +161,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         :::tip Qu'est-ce que c'est?
         **Mon aide-mémoire** est votre feuille de notes personnelle, intégrée au site. Vous y rassemblez les blocs importants des rencontres (explications, syntaxe, exemples), vous les classez par thème et vous y ajoutez vos propres notes.
 
-        Vous aurez accès à cette feuille pendant la **partie sur ordinateur** des examens.
+        Vous aurez accès à cette feuille pendant la **partie dans PyCharm** des examens.
         :::
 
         :::info 🧠 Pourquoi le bâtir vous-même?
@@ -200,7 +200,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         :::warning ⚖️ Un bon aide-mémoire est court
         - **N'épinglez pas tout.** Une feuille trop longue vous fera perdre du temps à l'examen.
         - **Bâtissez-le chaque semaine**, pas la veille de l'examen.
-        - **Il ne remplace pas la pratique.** Vous n'y aurez pas accès pendant les contrôles ni pendant la partie papier des examens : la syntaxe de base doit être connue par cœur.
+        - **Il ne remplace pas la pratique.** Vous n'y aurez pas accès pendant les contrôles ni pendant la partie en ligne des examens (sans PyCharm ni documentation) : la syntaxe de base doit être connue par cœur.
         :::
 
         ---
@@ -279,7 +279,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         - 🔮 **Prédisez, puis vérifiez.** Une prédiction fausse vous montre exactement quoi revoir.
         - 🔎 **Lisez les messages d'erreur.** La dernière ligne nomme l'erreur, et Python indique la ligne de code en cause.
         - 🐞 **Sortez le débogueur au premier doute** : placez un point d'arrêt et observez vos variables au lieu de deviner.
-        - ✏️ **Exercez-vous sur papier.** Une partie des examens se fait sans ordinateur ni documentation.
+        - ✏️ **Exercez-vous sur papier.** Une partie des examens se fait en ligne, sans PyCharm ni documentation : vous y écrivez du code sans pouvoir l'exécuter.
         - ☁️ **Faites un *Commit and Push*** à la fin de chaque séance de travail.
         :::
 
@@ -329,7 +329,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         | :--- | :---: | :--- |
         | **Contrôles** en début de cours | 10 % | Les questionnaires d'auto-validation et les traces à la maison |
         | **TP1** | 15 % | Les exercices de programmation des rencontres 2 à 5 |
-        | **Examen intra** | 20 % | Les traces, les exercices sur papier et ceux sur ordinateur |
+        | **Examen intra** | 20 % | Les traces, les exercices sur papier et ceux dans PyCharm |
         | **TP2** (remise partielle et finale) | 25 % | Les exercices des rencontres 9 à 11 |
         | **Examen final** | 30 % | Tout ce que vous aurez pratiqué pendant la session |
         :::
@@ -647,96 +647,27 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ::::info Création d'une trace
 
         Lisez la recette [Produire une trace](/recettes/produire-une-trace?recette-activite=Exemple+simple) pour apprendre à rédiger une trace. \
-        À l'examen intra, la trace se fait **sur papier**, sur cette [feuille de trace](/pdf/Traces_recto_verso.pdf) : jetez-y un coup d'œil pour vous familiariser avec ses colonnes.
+        À l'examen intra, la trace se fait **à l'écran**, dans le même tableau que les **traces interactives** des activités à la maison, mais sans indice ni validation.
 
-        Ensuite, avec un crayon et du papier, comme à l'examen intra, générez la trace (en tableau) pour le script Python créé à la section [Script](/cours/rencontre2?onglet=script), montré ci-bas.
+        Remplissez ensuite la **trace interactive** ci-dessous, pour le script Python créé à la section [Script](/cours/rencontre2?onglet=script). Cliquez sur **Valider ma trace** : votre tableau est corrigé automatiquement.
 
-        Une fois votre trace faite, vous allez exécuter le code pour valider qu'elle est correcte, en suivant ces étapes :
+        Une fois votre trace validée, observez la même exécution dans PyCharm, avec le débogueur :
         - Placez un point d'arrêt sur la **ligne 3**, la première ligne qui s'exécute (les lignes 1 et 2 sont des commentaires, que Python ignore).
         - Lancez l'exécution en mode débogage.
         - Avancez de ligne en ligne avec le bouton **Step Over** <img src={require('/img/icons/stepover.png').default} alt="Step Over" width="24" style={{ verticalAlign: 'middle' }} /> (`F8`) et comparez avec votre trace (valeurs des variables, instructions exécutées, affichage).
 
         :::warning ATTENTION
-        Il faut d'abord faire la trace à la main, sans regarder le débogueur, pour que ce soit un véritable exercice de compréhension du code. C'est seulement après avoir fait votre propre trace que vous devez utiliser le débogueur pour vérifier votre travail. À l'examen, vous n'aurez pas accès au débogueur, donc il est important de s'entraîner à faire des traces à la main.
+        Il faut d'abord faire la trace par vous-même, sans regarder le débogueur, pour que ce soit un véritable exercice de compréhension du code. C'est seulement après avoir fait votre propre trace que vous devez utiliser le débogueur pour vérifier votre travail. À l'examen, vous n'aurez pas accès au débogueur, donc il est important de s'entraîner à faire des traces sans lui.
         :::
-
-        <Row>
-            <Column>
-
-                ```python showLineNumbers
-                # ceci est un commentaire, cette ligne est pour les humains
-                # l'ordinateur va l'ignorer car elle commence par un "#"
-                print("bonjour bonjour cher maitre humain")
-                6 / 2 * (1 + 2)
-                print("Ca va aujourd'hui?")
-                print(4 / 5 * (9 + 6))
-                x = 6
-                y = 7
-                resultat = x * y
-                x = 0
-                y = resultat
-                ```
-            </Column>
-            <Column>
-
-                <details>
-                    <summary>Vous devriez normalement obtenir cette trace :</summary>
-
-                    <table>
-                        <thead>
-                        <tr>
-                            <th colspan="2"></th>
-                            <th colspan="3">portée globale</th>
-                            <th></th>
-                        </tr>
-                        <tr>
-                            <th>#ligne</th>
-                            <th>contexte</th>
-                            <th>x</th>
-                            <th>y</th>
-                            <th>resultat</th>
-                            <th>affichage</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr>
-                            <td>3</td><td>globale</td><td></td><td></td><td></td><td>bonjour bonjour cher maitre humain</td>
-                        </tr>
-                        <tr>
-                            <td>4</td><td>globale</td><td></td><td></td><td></td><td></td>
-                        </tr>
-                        <tr>
-                            <td>5</td><td>globale</td><td></td><td></td><td></td><td>Ca va aujourd'hui?</td>
-                        </tr>
-                        <tr>
-                            <td>6</td><td>globale</td><td></td><td></td><td></td><td>12.0</td>
-                        </tr>
-                        <tr>
-                            <td>7</td><td>globale</td><td>6</td><td></td><td></td><td></td>
-                        </tr>
-                        <tr>
-                            <td>8</td><td>globale</td><td>6</td><td>7</td><td></td><td></td>
-                        </tr>
-                        <tr>
-                            <td>9</td><td>globale</td><td>6</td><td>7</td><td>42</td><td></td>
-                        </tr>
-                        <tr>
-                            <td>10</td><td>globale</td><td>0</td><td>7</td><td>42</td><td></td>
-                        </tr>
-                        <tr>
-                            <td>11</td><td>globale</td><td>0</td><td>42</td><td>42</td><td></td>
-                        </tr>
-                        </tbody>
-                    </table>
-
-                </details>
-
-            </Column>
-        </Row>
 
         ::::
 
+        <TraceInteractive trace={tracePremierScript} />
+
         ---
+
+        <details>
+        <summary>À lire après avoir validé votre trace</summary>
 
         :::note 🔎 Comprendre la solution
         - **Pourquoi la trace commence-t-elle à la ligne 3?** Les lignes 1 et 2 sont des commentaires : Python les ignore, elles n'apparaissent donc pas dans la trace.
@@ -744,6 +675,8 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         - **Pourquoi `12.0` et non `12` à la ligne 6?** La division `/` donne **toujours** un nombre à virgule (`float`), même quand le résultat tombe juste.
         - **Pourquoi `resultat` vaut-il encore `42` aux lignes 10 et 11?** À la ligne 9, Python calcule `6 * 7` et range **la valeur** `42` dans `resultat`. La variable ne reste pas « reliée » à `x` et `y` : changer `x` ensuite ne recalcule rien!
         :::
+
+        </details>
 
 
         <Feedback surveyId="Rencontre #2 - Trace" />

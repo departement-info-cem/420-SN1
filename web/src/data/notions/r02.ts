@@ -1,13 +1,13 @@
 import type { NotionRegroupee } from "./types";
 
-/** Rencontre 2 : 25 notions d'exercices, 15 questions et 5 notions de traces, en 13 notions. */
+/** Rencontre 2 : 25 notions d'exercices, 15 questions et 8 notions de traces, en 13 notions. */
 const notions: NotionRegroupee[] = [
   {
     id: "variables",
     nom: "Variables et affectation",
     exercices: ["variables", "calculs-et-affectation", "variables-intermediaires"],
     questions: ["trace-script", "reaffectation-fstring"],
-    traces: ["Variables", "Réaffectation"],
+    traces: ["Variables", "Réaffectation", "Ordre d'exécution", "Commentaires"],
   },
   {
     id: "calculs",
@@ -43,7 +43,7 @@ const notions: NotionRegroupee[] = [
     nom: "Affichage (print, f-string)",
     exercices: ["f-strings"],
     questions: ["fstring-expression"],
-    traces: ["f-string"],
+    traces: ["f-string", "Affichage"],
   },
   {
     id: "index-liste",

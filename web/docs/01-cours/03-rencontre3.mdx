@@ -1362,7 +1362,7 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
         ---
 
         :::info 🕵️ La portée dans vos traces
-        Vous vous demandiez à quoi servent les colonnes *contexte* et *portée* de la feuille de trace? Les voici!
+        Vous vous demandiez à quoi servent les colonnes *contexte* et *portée* du tableau de trace? Les voici!
         - Chaque fonction a **son propre groupe de colonnes** de variables : c'est sa **portée**. Les variables globales ont aussi le leur (*globale*).
         - La colonne ***contexte*** indique **où se trouve l'exécution** : `globale`, ou le **nom de la fonction** en cours d'exécution.
         - À la fin d'un appel, les variables locales de la fonction **disparaissent** : leurs colonnes se vident.
@@ -2330,7 +2330,7 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
         Dans une trace, la colonne *contexte* correspond à la fonction **au sommet de la pile** (`globale` pour `<module>`). \
         Pour le reste de la méthode, relisez l'encadré « La portée dans vos traces » de l'onglet [Portée](/cours/rencontre3?onglet=portee) et l'[exemple de trace avec fonctions](/recettes/produire-une-trace?recette-activite=Avec+fonction).
 
-        Le débogueur est alors le meilleur outil pour valider votre trace... sauf pour le volet papier de l'examen intra!
+        Le débogueur est alors le meilleur outil pour valider votre trace... sauf à l'examen intra, où la trace se fait sans PyCharm!
 
         :::
 
@@ -2342,9 +2342,13 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
 
         ## 🕵️‍♂️ Trace d'exécution avec des fonctions
 
-        Voici un exemple de trace d'exécution contenant des appels de fonctions. \
-        Pour la méthode complète, consultez la recette [Produire une trace](/recettes/produire-une-trace). \
-        À l'examen intra, la trace se fait **sur papier**, sur cette [feuille de trace](/pdf/Traces_recto_verso.pdf) : jetez-y un coup d'œil pour vous familiariser avec ses colonnes.
+        Voici la trace d'un programme qui appelle des fonctions. Surveillez la colonne *contexte* : elle change à chaque appel et à chaque retour.
+
+        :::tip-nt
+        - 📖 **La méthode complète** se trouve dans la recette [Produire une trace](/recettes/produire-une-trace?recette-activite=Avec+fonction).
+        - ✍️ **Pour vous exercer**, faites les **traces interactives** des activités à la maison : votre tableau y est corrigé automatiquement.
+        - 🎓 **À l'examen intra**, vous remplirez le même tableau à l'écran, mais sans indice ni validation.
+        :::
 
         <TraceFonction />
 

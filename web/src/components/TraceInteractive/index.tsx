@@ -925,7 +925,7 @@ function Regles({ trace }: { trace: TraceExercice }): JSX.Element {
         </li>
         <li>
           <strong>Laissez vide</strong> une variable qui n'existe pas encore ou qui n'est pas accessible : la case
-          apparaît <span className={styles.exempleBarre}>barrée</span>, comme sur la feuille de trace.
+          apparaît <span className={styles.exempleBarre}>barrée</span>, comme dans les exemples de trace.
         </li>
         <li>
           Pour une chaîne, les guillemets sont facultatifs. <code>4</code> et <code>4.0</code> sont acceptés tous
