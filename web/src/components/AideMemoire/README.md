@@ -102,7 +102,7 @@ Le plugin local [`plugins/aide-memoire`](../../../plugins/aide-memoire) (déclar
 - `ids.js` calcule un **identifiant stable** pour chaque bloc épinglable : `<page>/<onglet>/<bloc>`, par
   exemple `rencontre5/for/info-structure-de-la-boucle-for` (slug du titre de l'admonition, sinon empreinte du
   contenu; suffixe `-2`, `-3`… pour les doublons). Les onglets d'exercices, d'activités, de solutions et
-  administratifs sont exclus (`ONGLETS_EXCLUS`) : le formatif ne doit pas se retrouver sur un aide-mémoire.
+  administratifs ou de conseils sont exclus (`ONGLETS_EXCLUS`) : le formatif ne doit pas se retrouver sur un aide-mémoire.
 - `remark.js` ajoute cet identifiant aux blocs des pages de cours (prop `amId` des admonitions, option
   `amid=` des blocs de code), lu par les composants surchargés `src/theme/Admonition` et `src/theme/CodeBlock`,
   qui enveloppent le bloc dans `BoutonEpingler`.

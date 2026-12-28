@@ -35,8 +35,11 @@ function ScrollToHashAfterTabs(): null {
             if (window.location.hash !== hash) return;
             const element = document.getElementById(id);
             if (!element) return;
-            // Laisse de l'espace pour la barre de navigation collante.
-            element.style.scrollMarginTop = 'calc(var(--ifm-navbar-height) + 0.5rem)';
+            // Laisse de l'espace pour la barre de navigation et, s'il y a lieu, pour la barre d'onglets collante.
+            const onglets = document.querySelector<HTMLElement>('.tabs-collants');
+            const hauteurOnglets =
+                onglets?.parentElement?.contains(element) && getComputedStyle(onglets).position === 'sticky' ? onglets.offsetHeight : 0;
+            element.style.scrollMarginTop = `calc(var(--ifm-navbar-height) + ${hauteurOnglets}px + 0.5rem)`;
             element.scrollIntoView();
         }, 150);
         return () => window.clearTimeout(timer);

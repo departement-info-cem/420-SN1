@@ -20,10 +20,10 @@ const ADMONITIONS = [
 
 /**
  * Onglets dont les blocs ne peuvent pas être épinglés : exercices, activités, solutions
- * (le formatif ne doit pas se retrouver sur un aide-mémoire d'examen) et onglets administratifs.
+ * (le formatif ne doit pas se retrouver sur un aide-mémoire d'examen) et onglets administratifs ou de conseils (« Réussir le cours »).
  * Testé sur la valeur de chaque TabItem englobant (onglets imbriqués compris).
  */
-const ONGLETS_EXCLUS = /activit|exercice|solution|admin|^tp\d*$/i;
+const ONGLETS_EXCLUS = /activit|exercice|solution|admin|reussir|^tp\d*$/i;
 
 /** Dossier des pages de cours, relatif à la racine du site. */
 const DOSSIER_COURS = path.join("docs", "01-cours");

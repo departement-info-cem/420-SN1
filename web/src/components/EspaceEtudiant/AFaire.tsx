@@ -119,7 +119,7 @@ export default function AFaire({ seance, seances, aujourdhui, notions }: { seanc
       </div>
       <p>
         Rencontre {rencontre} : <Link to={lienRencontre(rencontre)}>{titreRencontre(rencontre)}</Link>.
-        {aUnQuestionnaire(rencontre) && " Un contrôle noté, très semblable au questionnaire, t'attend dès ton arrivée en classe."}
+        {aUnQuestionnaire(rencontre) && " Un contrôle noté (questions semblables au questionnaire et une trace) t'attend dès ton arrivée en classe."}
       </p>
       {!toutes && !echec && (
         <p className={styles.discret} role="status">

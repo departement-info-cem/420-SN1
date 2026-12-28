@@ -1,6 +1,6 @@
 ---
 title: 2 - 📚 Scripts, listes et f-strings
-description: Script, Débogueur, Trace, Fonctions, f-strings, Modules, Bibliothèques, Liste (list), Précision des flottants
+description: Réussir le cours, Script, Débogueur, Trace, Fonctions, f-strings, Modules, Bibliothèques, Liste (list), Précision des flottants
 hide_table_of_contents: true
 ---
 
@@ -26,7 +26,333 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
 <Tabs className="tabs-collants" queryString="onglet">
 
-    <TabItem value="script" label="Script" default>
+    <TabItem value="reussir" label="Réussir" default>
+
+        :::info 👋 Votre première préparation à la maison
+        À partir de cette rencontre, le cours fonctionne en **classe inversée** : vous découvrez la matière **avant** le cours, puis vous programmez **en classe**, avec votre enseignant·e à côté de vous.
+
+        Prévoyez environ **2 heures** de préparation par rencontre. Cet onglet (5 à 10 minutes de lecture) vous montre comment bien vous préparer et quels outils peuvent vous aider.
+
+        🌱 Aucune expérience en programmation n'est nécessaire. Ce qui compte, c'est de pratiquer **régulièrement**.
+        :::
+
+        ---
+
+        ## 🗺️ Préparer une rencontre en 5 étapes
+
+        ::::info La même méthode chaque semaine
+        1. 📖 **Lisez les onglets dans l'ordre**, de gauche à droite. Ceux dont le titre est entre étoiles (ex. : *Matplotlib*) sont facultatifs.
+        2. ▶️ **Exécutez les exemples, puis modifiez-les.** Avant chaque exécution, essayez de **prédire** ce qui va s'afficher.
+            - **Sur le site** : passez la souris sur l'exemple, puis cliquez sur **▶ Exécuter pas à pas** pour le voir s'exécuter ligne par ligne. Cliquez ensuite sur **✏️ Modifier**, changez une valeur ou une ligne, et relancez-le pour voir l'effet. L'exécution est offerte seulement pour les exemples **complets** : un extrait de code ne peut pas s'exécuter seul.
+            - **Dans PyCharm** : recopiez l'exemple dans un [script Python](/recettes/creer-python), exécutez-le, puis changez le code et recommencez. Si c'est un extrait, ajoutez d'abord ce qui manque, par exemple la création des variables.
+        3. 🕵️ **Faites les exercices « 🏠 à la maison »** de l'onglet [Activités](/cours/rencontre2?onglet=Activités), comme les traces d'exécution.
+        4. 🧠 **Faites le questionnaire d'auto-validation**, au même endroit. Relisez la matière des questions ratées, puis recommencez jusqu'à tout réussir.
+        5. 💬 **Posez vos questions sur Teams** à votre enseignant·e, dès qu'elles se présentent. N'attendez pas le prochain cours!
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-activites.png').default} alt="Onglet Activités de la rencontre 2, avec les sous-onglets « Activités à faire à la maison » et « Activités à faire en classe »" />
+
+        Les exercices « 🏫 en classe » se font pendant le cours : vous n'avez pas à les faire d'avance.
+        ::::
+
+        ---
+
+        :::tip 📅 Comment répartir ses 2 heures?
+        Trois courtes séances valent mieux qu'une longue soirée la veille du cours. Voici un exemple :
+
+        | Séance | Durée | Quoi faire |
+        | :--- | :--- | :--- |
+        | **1** | 45 min | Lire les onglets et exécuter les exemples |
+        | **2** | 45 min | Terminer la lecture, faire les traces et poser ses questions sur Teams |
+        | **3** | 30 min | Faire le questionnaire, revoir les notions ratées, recommencer |
+
+        Bloquez ces moments dans votre horaire dès maintenant. Pas d'ordinateur à la maison? Consultez les [laboratoires disponibles](https://info.cegepmontpetit.ca/locaux/#horaire-laboratoires) au Cégep.
+        :::
+
+        ---
+
+        :::warning ⛄ Attention à l'effet boule de neige
+        En programmation, chaque notion sert à construire la suivante : les **variables** servent dans les **listes**, les listes dans les **fonctions**, puis tout cela revient dans les **conditions** et les **boucles**. Une petite incompréhension cette semaine peut donc rendre les prochaines rencontres beaucoup plus difficiles.
+
+        La bonne nouvelle : une difficulté repérée tôt se règle souvent en quelques minutes.
+
+        - 🔍 **Repérez-la vite.** Une question ratée au questionnaire vous montre quoi revoir avant de passer à la suite.
+        - 💬 **Écrivez à votre enseignant·e sur Teams dès que vous en ressentez le besoin.** Inutile d'attendre d'être en classe, d'avoir tout essayé ou de savoir formuler la question parfaite.
+        - 🧗 **Vous avez pris du retard?** C'est rattrapable. Commencez par la plus ancienne notion mal comprise, car les autres en dépendent, et demandez de l'aide pour établir vos priorités.
+        :::
+
+        ---
+
+        ## ⏱️ Le contrôle en début de cours
+
+        ::::warning Dès la rencontre 2, le cours commence par un court contrôle noté
+        - 📝 **5 questions** et **une trace d'exécution**, en **20 minutes**, sans documentation.
+        - 🎯 Les questions portent sur les **mêmes notions** que le questionnaire d'auto-validation et ont le **même format**.
+        - 🕵️ Pour la trace, exercez-vous avec celles des activités à la maison et la recette [Produire une trace](/recettes/produire-une-trace?recette-activite=Exemple+simple).
+        - 🚪 Arrivez **quelques minutes à l'avance** pour vous connecter : aucun temps n'est ajouté en cas de retard.
+
+        Le questionnaire et les traces sont donc votre meilleure préparation. Après chaque tentative, le questionnaire vous dit ce qui est réussi et ce qui est à revoir. Vous pouvez le refaire autant de fois que vous le voulez.
+
+        **🧠 Le questionnaire** : le résultat d'une tentative et les notions à revoir.
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-questionnaire.png').default} alt="Résultats d'une tentative du questionnaire d'auto-validation de la rencontre 2, avec le score obtenu et les notions à revoir" />
+
+        **🕵️ La trace d'exécution** : pour chaque ligne exécutée, vous notez la valeur des variables et ce qui est affiché. Voici une trace de la rencontre 1, complétée puis corrigée avec le bouton **✅ Valider ma trace** : le tableau montre en vert ce qui est exact et, s'il y a lieu, en rouge ce qui est à corriger.
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-trace.png').default} alt="Trace d'exécution complétée et validée, avec la note de 2 sur 2 : le code Python et un tableau de cinq lignes avec le numéro de ligne, le contexte, la valeur des variables n1, n2 et n3 et l'affichage" />
+        ::::
+
+        ---
+
+        ## 🧰 Vos outils
+
+        :::tip Le bon outil au bon moment
+        Cinq outils vous aideront toute la session. **Chacun est expliqué juste après ce tableau, avec des images.** Poursuivez simplement votre lecture, ou cliquez sur un outil pour aller directement à son explication.
+
+        | | Je veux… | Outil expliqué plus bas |
+        | :---: | :--- | :--- |
+        | **1** | voir ce que fait un exemple, ligne par ligne | [⬇️ Exécuter pas à pas](/cours/rencontre2?onglet=reussir#outil-pas-a-pas) |
+        | **2** | savoir quoi faire cette semaine | [⬇️ Mon espace](/cours/rencontre2?onglet=reussir#outil-mon-espace) |
+        | **3** | savoir quelles notions revoir | [⬇️ Mes notions](/cours/rencontre2?onglet=reussir#outil-mes-notions) |
+        | **4** | garder l'essentiel de la matière à portée de main | [⬇️ Mon aide-mémoire](/cours/rencontre2?onglet=reussir#outil-aide-memoire) |
+        | **5** | comprendre pourquoi mon programme ne fonctionne pas | [⬇️ Le débogueur de PyCharm](/cours/rencontre2?onglet=reussir#outil-debogueur) |
+
+        🔑 **Connectez-vous au site** avec votre compte GitHub : votre progression est enregistrée, et les outils 2, 3 et 4 deviennent disponibles.
+        :::
+
+        ---
+
+        ### Outil 1 : ▶ Exécuter pas à pas {/* #outil-pas-a-pas */}
+
+        ::::note Voir un exemple s'exécuter
+        1. **Survolez** un exemple de code : le bouton **▶ Exécuter pas à pas** apparaît si l'exemple est complet.
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-executer.png').default} alt="Bouton « Exécuter pas à pas » encadré en rouge, affiché au survol d'un exemple de code" />
+
+        2. **Cliquez** sur le bouton. Le programme avance une ligne à la fois et vous voyez les variables changer.
+        3. **Modifiez** le code avec le bouton **✏️ Modifier**, puis cliquez sur **▶ Exécuter**. Vos changements ne sont pas conservés : vous pouvez tout essayer sans rien briser.
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-pas-a-pas.png').default} alt="Exécution pas à pas d'un exemple : la ligne en cours est surlignée, la valeur des variables et la console sont affichées" />
+        ::::
+
+        ---
+
+        ### Outil 2 : 🏠 Mon espace {/* #outil-mon-espace */}
+
+        ::::note Savoir quoi faire cette semaine
+        Votre point de départ chaque semaine : ce qu'il reste à faire avant le prochain cours et vos prochaines dates importantes. Pour l'ouvrir, cliquez sur votre avatar, en haut à droite du site, puis sur [Mon espace](/mon-espace).
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-mon-espace.png').default} alt="Page d'accueil de Mon espace : liste des choses à faire avant le prochain cours et prochaines dates" />
+        ::::
+
+        ---
+
+        ### Outil 3 : 🧠 Mes notions {/* #outil-mes-notions */}
+
+        ::::note Savoir quoi revoir
+        La liste des notions réussies et de celles à revoir, selon vos questionnaires et vos exercices. Ce n'est pas une note : servez-vous-en pour choisir quoi étudier en premier. Pour l'ouvrir, cliquez sur votre avatar, puis sur [Mes notions](/mon-espace/mes-notions?rencontre=session).
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-mes-notions.png').default} alt="Page Mes notions : notions à revoir et notions réussies" />
+        ::::
+
+        ---
+
+        ### Outil 4 : 📌 Mon aide-mémoire, votre résumé du cours {/* #outil-aide-memoire */}
+
+        :::tip Qu'est-ce que c'est?
+        **Mon aide-mémoire** est votre feuille de notes personnelle, intégrée au site. Vous y rassemblez les blocs importants des rencontres (explications, syntaxe, exemples), vous les classez par thème et vous y ajoutez vos propres notes.
+
+        Vous aurez accès à cette feuille pendant la **partie sur ordinateur** des examens.
+        :::
+
+        :::info 🧠 Pourquoi le bâtir vous-même?
+        Le construire, c'est déjà étudier :
+
+        - 🔍 **Choisir** un bloc vous oblige à distinguer l'essentiel du détail.
+        - 🗂️ **Classer** vos blocs vous aide à voir les liens entre les notions.
+        - ✍️ **Ajouter une note** dans vos mots, comme un truc ou une erreur fréquente.
+        - 🔁 **Y revenir chaque semaine** vous fait revoir la matière un peu à la fois, ce qui aide à la retenir.
+
+        À l'examen, vous trouverez vite ce que vous cherchez, parce que vous l'aurez rangé vous-même.
+        :::
+
+        ::::note Comment l'utiliser? L'exemple d'Alex
+        Alex prépare la rencontre 2 et découvre `append()`, qui ajoute un élément à une liste. En faisant un exercice, Alex écrit `notes = notes.append(85)`... et sa liste devient `None`! Voici comment ne plus refaire cette erreur.
+
+        **1. 📌 Épingler le bloc.** Alex se connecte au site, passe la souris sur le bloc qui explique `append()`, puis clique sur **📌**.
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-epingler.png').default} alt="Bloc « Ajouter des éléments », qui explique la méthode append(), avec le bouton 📌 entouré en rouge dans le coin supérieur droit" />
+
+        **2. 📂 Ouvrir son aide-mémoire.** Alex clique sur **Aide-mémoire** dans le menu en haut du site, ou sur son avatar, puis sur [Mon aide-mémoire](/aidememoire/mon-aide-memoire).
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-acces-aide-memoire.png').default} alt="Les deux accès à l'aide-mémoire, encadrés en rouge : « Aide-mémoire » dans le menu du haut et « Mon aide-mémoire » dans le menu de l'avatar" />
+
+        **3. ✏️ Organiser le bloc.** Alex clique sur **✏️ Organiser**, puis :
+        - 🗂️ classe le bloc dans la section **Listes et tuples**;
+        - ✂️ masque les exemples dont il n'est pas nécessaire de se souvenir;
+        - 📝 ajoute une note avec son erreur et la bonne façon de faire.
+
+        **4. 🎓 S'en servir à l'examen.** Alex hésite sur `append()`? La syntaxe, un exemple et son propre piège à éviter sont au même endroit :
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-aide-memoire.png').default} alt="Mon aide-mémoire d'Alex : le bloc sur append() dans la section Listes et tuples et, entourée en rouge, sa note personnelle : « Mon erreur : j'avais écrit notes = notes.append(85) et ma liste est devenue None! append() modifie déjà la liste. J'écris seulement : notes.append(85) »" />
+
+        ::::
+
+        :::warning ⚖️ Un bon aide-mémoire est court
+        - **N'épinglez pas tout.** Une feuille trop longue vous fera perdre du temps à l'examen.
+        - **Bâtissez-le chaque semaine**, pas la veille de l'examen.
+        - **Il ne remplace pas la pratique.** Vous n'y aurez pas accès pendant les contrôles ni pendant la partie papier des examens : la syntaxe de base doit être connue par cœur.
+        :::
+
+        ---
+
+        ### Outil 5 : 🐞 Le débogueur, à maîtriser en priorité {/* #outil-debogueur */}
+
+        ::::danger Apprenez à l'utiliser dès maintenant, pas quand vous serez bloqué
+        Vos programmes ne feront pas toujours ce que vous voulez : c'est normal, même pour les programmeurs d'expérience. Relire son code ou changer des lignes au hasard fait perdre beaucoup de temps. Le débogueur, lui, vous **montre** ce qui se passe réellement.
+
+        Avec lui, vous pouvez :
+        - ⏸️ **arrêter le programme** sur la ligne de votre choix, grâce à un **point d'arrêt**;
+        - 👣 **avancer une ligne à la fois**;
+        - 👀 **voir la valeur de chaque variable** à chaque étape;
+        - 🎯 **trouver la ligne exacte** où le résultat n'est plus celui que vous attendiez.
+
+        C'est aussi le meilleur moyen de **valider vos traces d'exécution**.
+
+        🎓 **À l'examen, ce sera votre seul allié pour trouver vos erreurs.** Pendant la partie de programmation dans PyCharm, vous n'aurez ni IA, ni Internet, ni aide de votre enseignant·e, et l'exécution pas à pas du site ne sera pas disponible. Si votre code ne fonctionne pas, c'est avec le débogueur que vous trouverez pourquoi. Cette habileté se développe avec la pratique : commencez dès cette semaine.
+        ::::
+
+        ::::info À quoi ça ressemble?
+        1. 🔴 **Placez un point d'arrêt** : cliquez dans la marge, à gauche d'une ligne de code. Un point rouge apparaît.
+        2. <img src={require('/img/icons/debug.png').default} alt="Debug" width="20" style={{ verticalAlign: 'middle' }} /> **Lancez le programme avec Debug**, et non avec ▶ Run. Il s'arrête au point d'arrêt.
+
+        <img className="capture-ecran" src={require('/img/cours/r01-pycharm-debug-lancer.png').default} alt="Point d'arrêt rouge sur la ligne 1 d'un script dans PyCharm et curseur sur le bouton Debug" />
+
+        3. <img src={require('/img/icons/stepover.png').default} alt="Step Over" width="20" style={{ verticalAlign: 'middle' }} /> **Avancez avec Step Over** (`F8`), une ligne à la fois. Avant chaque clic, prédisez ce qui va changer.
+        4. 👀 **Observez les variables** et comparez-les à ce que vous aviez prévu.
+
+        <img className="capture-ecran" src={require('/img/cours/r01-pycharm-debug-variables.png').default} alt="Débogueur de PyCharm : la variable prenom contient la chaîne Alex" />
+
+        🌱 **Tout n'est pas clair? C'est normal.** Vous apprendrez ces notions étape par étape dans l'onglet [Débogueur](/cours/rencontre2?onglet=debug) de cette rencontre. D'autres s'ajouteront plus tard, comme entrer dans une fonction. Vous pourrez aussi revoir la recette [Déboguer](/recettes/deboguer-point-arret) à tout moment.
+        ::::
+
+        :::tip 💪 Votre défi pour la session
+        Utilisez le débogueur **chaque semaine**, même quand votre programme fonctionne. Le jour de l'examen, l'utiliser sera devenu un réflexe.
+        :::
+
+        ---
+
+        ### 📎 Aussi utiles, au besoin
+
+        Ces pages se consultent au moment où vous en avez besoin : vous n'avez pas à les lire d'avance.
+
+        :::info 📚 Les aide-mémoire : « Comment ça s'écrit, déjà? »
+        Des résumés déjà préparés, un par thème, avec la syntaxe et de courts exemples. Ils sont pratiques quand vous avez compris une notion, mais que vous avez oublié comment l'écrire.
+
+        **Pour y accéder** : cliquez sur **Aide-mémoire** dans le menu en haut du site, puis choisissez un thème dans le menu de gauche.
+
+        Pour les rencontres 1 et 2, commencez par ceux-ci :
+
+        - 🍱 [Types de données](/aidememoire/types) : `int`, `float`, `str`, etc.
+        - 🧮 [Opérateurs](/aidememoire/operateurs) : les calculs, comme `+`, `*` ou `**`.
+        - ⌨️ [Symboles au clavier](/aidememoire/clavier) : comment taper un symbole comme `{` ou `\`.
+
+        👉 À ne pas confondre avec **Mon aide-mémoire** (outil 4), que vous bâtissez vous-même.
+        :::
+
+        :::info 🧑‍🍳 Les recettes : « Comment on fait, déjà? »
+        Les étapes d'une manipulation, dans l'ordre et avec des images.
+
+        **Pour y accéder** : cliquez sur **Recettes** dans le menu en haut du site, puis choisissez une recette dans le menu de gauche. Par exemple :
+
+        - 🐙 [Git avec PyCharm](/recettes/enclasse_pycharm) : cloner un dépôt et envoyer votre travail sur GitHub.
+        - 🐍 [Fichier Python](/recettes/creer-python) : créer un script et l'exécuter.
+        - 🕵️ [Trace d'exécution](/recettes/produire-une-trace) : remplir une trace, étape par étape.
+        - 🐞 [Déboguer](/recettes/deboguer-point-arret) : placer un point d'arrêt et observer les variables.
+        :::
+
+        ---
+
+        ## 💡 Les habitudes qui font la différence
+
+        :::tip À faire
+        - ⌨️ **Tapez le code** vous-même au lieu de le copier-coller : c'est ainsi que la syntaxe s'apprend.
+        - 🔮 **Prédisez, puis vérifiez.** Une prédiction fausse vous montre exactement quoi revoir.
+        - 🔎 **Lisez les messages d'erreur.** La dernière ligne nomme l'erreur, et Python indique la ligne de code en cause.
+        - 🐞 **Sortez le débogueur au premier doute** : placez un point d'arrêt et observez vos variables au lieu de deviner.
+        - ✏️ **Exercez-vous sur papier.** Une partie des examens se fait sans ordinateur ni documentation.
+        - ☁️ **Faites un *Commit and Push*** à la fin de chaque séance de travail.
+        :::
+
+        :::danger À éviter
+        - 👀 **Lire sans programmer.** Comprendre une solution ne veut pas dire savoir l'écrire.
+        - 📺 **Consulter la solution trop vite.** Essayez vraiment d'abord.
+        :::
+
+        ---
+
+        ## 🆘 Vous êtes bloqué?
+
+        ::::info C'est normal, et ça arrive à tout le monde
+        **Écrivez à votre enseignant·e sur Teams dès que vous en ressentez le besoin**, même le soir où vous préparez votre cours : pas besoin d'attendre d'être en classe. Aucune question n'est trop petite. Décrivez ce que vous essayez de faire et joignez votre code et le message d'erreur.
+
+        Voici aussi des pistes pour avancer par vous-même, avant d'écrire ou en attendant la réponse :
+
+        1. 📖 Relisez l'énoncé, puis l'onglet qui présente la notion.
+        2. 🐞 Placez un **point d'arrêt** au début de votre code, avancez ligne par ligne avec le débogueur et trouvez la première ligne qui ne fait pas ce que vous attendiez.
+        3. 📚 Consultez l'aide-mémoire et les recettes.
+        4. 📺 Après avoir vraiment essayé, regardez la **solution guidée** de l'exercice, puis refaites-le sans la regarder.
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-bloque.png').default} alt="Encadré « Bloqué sur un exercice? » à la fin des activités, avec le bouton vers les solutions guidées" />
+
+        Vous trouverez cet encadré à la fin des activités en classe, dans les rencontres qui ont des exercices.
+        ::::
+
+        ---
+
+        :::warning 🤖 IA et entraide : comprendre, oui; faire faire, non
+        - Faites les exercices **sans IA**. Vous n'y aurez pas accès aux examens.
+        - Vous pouvez demander à l'IA d'**expliquer** une notion ou un message d'erreur lorsque vous êtes bloqué.
+        - Entre camarades, **expliquez, dessinez, reformulez**, mais ne partagez pas votre code.
+
+        Les règles complètes sont dans l'onglet [Plan de cours](/cours/rencontre1?onglet=admin) de la rencontre 1.
+        :::
+
+        ---
+
+        ## 🎯 Où mènent vos efforts?
+
+        Votre préparation ne sert pas seulement à réussir le contrôle du prochain cours. Les notions s'additionnent : ce que vous pratiquez cette semaine vous servira dans les travaux pratiques, puis aux examens. Le tableau suivant montre ce qui vous prépare à chaque évaluation.
+
+        :::note La préparation de chaque semaine sert à toutes les évaluations
+
+        | Évaluation | Pondération | Ce qui vous y prépare |
+        | :--- | :---: | :--- |
+        | **Contrôles** en début de cours | 10 % | Les questionnaires d'auto-validation et les traces à la maison |
+        | **TP1** | 15 % | Les exercices de programmation des rencontres 2 à 5 |
+        | **Examen intra** | 20 % | Les traces, les exercices sur papier et ceux sur ordinateur |
+        | **TP2** (remise partielle et finale) | 25 % | Les exercices des rencontres 9 à 11 |
+        | **Examen final** | 30 % | Tout ce que vous aurez pratiqué pendant la session |
+        :::
+
+        ---
+
+        ## ✅ Prêt pour le cours?
+
+        :::tip Avant d'arriver en classe, assurez-vous de pouvoir dire :
+        - J'ai lu les onglets de la rencontre et exécuté les exemples.
+        - J'ai fait la trace d'exécution **à la main**, puis je l'ai validée.
+        - J'ai placé un **point d'arrêt** et avancé ligne par ligne avec le **débogueur**.
+        - J'ai réussi le questionnaire d'auto-validation **sans documentation**.
+        - J'ai épinglé les blocs importants dans mon aide-mémoire.
+        - J'ai posé mes questions sur Teams, sans attendre le cours.
+
+        👉 **C'est parti!** Commencez par l'onglet [Script](/cours/rencontre2?onglet=script).
+        :::
+
+        <Feedback surveyId="Rencontre #2 - Réussir le cours" />
+    </TabItem>
+
+    <TabItem value="script" label="Script">
 
         :::warning Retour sur le mode interactif
 
@@ -1791,10 +2117,10 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 ## 🧠 Auto-validation des connaissances
 
-                Ce questionnaire sert à vérifier votre compréhension des éléments les plus importants de la rencontre R02. Faites-le **lorsque vous vous sentez en très bonne maîtrise de la matière**. En classe, dès votre arrivée, vous aurez un **questionnaire très similaire**, évalué **sommativement**, à compléter sans accès à **aucune documentation**.
+                Ce questionnaire sert à vérifier votre compréhension des éléments les plus importants de la rencontre R02. Faites-le **lorsque vous vous sentez en très bonne maîtrise de la matière**. En classe, dès votre arrivée, vous aurez un **contrôle de 20 minutes**, évalué **sommativement** et sans accès à **aucune documentation** : 5 questions **très similaires** à celles de ce questionnaire et **une trace d'exécution**.
 
                 ::::warning
-                Ne pas faire ce questionnaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. Assurez-vous de bien comprendre toutes les notions derrière chaque question : lisez les explications, puis refaites le questionnaire (les questions changent à chaque tentative) jusqu'à obtenir un résultat parfait.
+                Ne pas faire ce questionnaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. Assurez-vous de bien comprendre toutes les notions derrière chaque question : lisez les explications, puis refaites le questionnaire (les questions changent à chaque tentative) jusqu'à obtenir un résultat parfait. Pour la trace, faites aussi celle qui se trouve plus bas.
                 ::::
 
                 <ValidationConnaissances questionnaire={validationR02} />

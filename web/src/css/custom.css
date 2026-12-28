@@ -890,3 +890,13 @@ html.am-badge-pulse :is(.navbar__link, .menu__link)[href$="/aidememoire/mon-aide
   white-space: nowrap;
   border: 0;
 }
+
+/* Captures d'écran du site dans les pages de cours : bordure pour les détacher de la page */
+.capture-ecran {
+  display: block;
+  max-width: min(100%, 820px);
+  height: auto;
+  margin: 1rem 0;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+}
