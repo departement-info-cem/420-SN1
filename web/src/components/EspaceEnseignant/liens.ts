@@ -75,6 +75,7 @@ export const SECTIONS: SectionEnseignant[] = [
     outils: onglets("administration", "/mon-espace/administration", [
       ["enseignants", "Enseignants", "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"],
       ["groupes", "Groupes", "M4 10h16v10H4zM6 7h12M8 4h8"],
+      ["serveurs", "Serveurs de correction", "M4 5h16v6H4zM4 13h16v6H4zM8 8v.3M8 16v.3M12 8h4M12 16h4"],
       ["erreurs", "Erreurs récentes", "M12 4l9 16H3zM12 10v4M12 17v.3"],
     ]),
   },

@@ -1,0 +1,50 @@
+/* Serveurs de correction (écrans 28 et 28a); couleurs d'état dans ../Exercices/Exercices.module.css (.carte). */
+.discret { font-size: 0.875rem; color: var(--ifm-color-emphasis-700); }
+.picto { flex: none; display: block; }
+
+.comptes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.compte { display: flex; align-items: center; gap: 0.9rem; padding: 0.8rem 1rem; border: 1px solid var(--ex-bord); border-radius: 8px; background: var(--ifm-background-surface-color, var(--ifm-background-color)); }
+.compte strong { display: block; font-size: 1.6rem; line-height: 1.15; }
+.compte span { font-size: 0.875rem; color: var(--ifm-color-emphasis-700); }
+
+.avertissement { margin: 0 0 1rem; padding: 0.65rem 1rem; border-left: 4px solid var(--ex-revoir-icone); border-radius: 4px; background: var(--ex-ameliorer-fond); font-size: 0.9375rem; }
+
+.carte { margin-bottom: 1rem; border: 1px solid var(--ex-bord); border-radius: 8px; overflow: hidden; background: var(--ifm-background-surface-color, var(--ifm-background-color)); }
+.vide { margin: 0; padding: 1rem; }
+.enteteMachine { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.75rem; padding: 0.7rem 1rem; }
+.enteteMachine h2 { margin: 0; font-size: 1.125rem; }
+.droite { margin-left: auto; }
+
+.tableau { margin: 0; border-top: 1px solid var(--ex-bord); }
+.tableau table { min-width: 44rem; margin: 0; font-size: 0.875rem; }
+.tableau :is(th, td) { padding: 0.6rem 0.5rem; }
+.tableau :is(th, td):first-child { padding-left: 1rem; }
+.tableau :is(th, td):last-child { padding-right: 1rem; text-align: right; }
+.tableau tbody tr:last-child > * { border-bottom: 0; }
+.tableau th:first-child { width: 6rem; }
+.tableau th:nth-child(n + 3) { width: 8rem; }
+.tableau th:last-child { width: 6rem; }
+.etat { display: flex; align-items: center; gap: 0.5rem; font-weight: 600; }
+.ia { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.versionAutre { color: var(--ex-ameliorer); font-weight: 700; }
+.lien { padding: 0.25rem 0; border: 0; background: none; color: var(--ifm-link-color); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+.tableau td.celluleDetail:last-child { padding: 0 1rem 0.9rem; text-align: left; }
+.detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem 1.25rem; margin: 0; padding: 0.75rem 1rem; border-radius: 6px; background: var(--ifm-color-emphasis-100); }
+.detail dt { font-size: 0.8125rem; font-weight: 400; color: var(--ifm-color-emphasis-700); }
+.detail dd { margin: 0; }
+.pleine { grid-column: 1 / -1; padding-top: 0.6rem; border-top: 1px solid var(--ex-bord); }
+
+.legende { padding: 0.9rem 1.1rem; }
+.legende h2 { margin: 0 0 0.5rem; font-size: 1.0625rem; }
+.legende ul { margin: 0 0 0.6rem; padding: 0; list-style: none; }
+.legende li { display: grid; grid-template-columns: 16px 11rem minmax(0, 1fr); gap: 0.6rem; align-items: center; margin: 0; padding: 0.2rem 0; font-size: 0.875rem; }
+.legende p { margin: 0; font-size: 0.8125rem; }
+@media (max-width: 600px) {
+  .legende li { grid-template-columns: 16px minmax(0, 1fr); }
+  .legende li > span { grid-column: 2; }
+}
+
+/* Avis de l'accueil */
+.avis { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; padding: 0.8rem 1rem; border-left: 4px solid var(--ex-erreur); border-radius: 4px; background: var(--ex-erreur-fond); }
+.avis > div { flex: 1 1 14rem; min-width: 0; font-size: 0.9375rem; }

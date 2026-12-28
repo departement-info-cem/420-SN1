@@ -8,6 +8,7 @@ import { COURRIEL_CEGEP, dateVersMs, echeanceDestruction, estEchu, initiale, msV
 import { nomPropre } from "./etudiants";
 import { definirEchus } from "../EspaceEnseignant/echus";
 import styles from "./Enseignant.module.css";
+import Serveurs from "../Serveurs/Serveurs";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 
 /**
@@ -33,7 +34,7 @@ type Donnees = { enseignants: Enseignant[]; fiches: FicheGroupe[]; nbEtudiants: 
 function Console({ moi }: { moi: string }): JSX.Element {
   const { search } = useLocation();
   const demande = new URLSearchParams(search).get("onglet");
-  const onglet = demande === "groupes" || demande === "erreurs" ? demande : "enseignants";
+  const onglet = demande === "groupes" || demande === "erreurs" || demande === "serveurs" ? demande : "enseignants";
   const [donnees, setDonnees] = useState<Donnees | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [annonce, setAnnonce] = useState<string | null>(null);
@@ -69,6 +70,8 @@ function Console({ moi }: { moi: string }): JSX.Element {
     <div className={styles.page}>
       {onglet === "erreurs" ? (
         <ErreursRecentes />
+      ) : onglet === "serveurs" ? (
+        <Serveurs />
       ) : erreur ? (
         <p role="alert">
           {erreur}{" "}

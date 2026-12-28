@@ -1136,6 +1136,32 @@ await cas("A lit le journal", REFUSE, async () => {
 });
 await cas("A modifie une erreur", REFUSE, async () => updateDoc(doc(db(etudiantA), "erreursSite", await avecErreur()), { message: "x" }));
 
+// ── Serveurs de correction ────────────────────────────────────────────────────
+
+groupe("Serveurs de correction", "état écrit par les correcteurs seulement; lu, retiré et vérifié sur demande par les administrateurs");
+{
+  const instance = (p) => doc(db(p), "serveursCorrection", "SERVEUR-A__1");
+  const demande = (p) => doc(db(p), "serveursDemande", "verification");
+  const verification = (plus = {}) => ({ id: "demande-0001", le: serverTimestamp(), ...plus });
+  await cas("un administrateur liste les instances", PERMIS, () => getDocs(collection(db(profGroupe1010), "serveursCorrection")));
+  await cas("un enseignant (pas administrateur) les liste", REFUSE, () => getDocs(collection(db(profGroupe2020), "serveursCorrection")));
+  await cas("A lit une instance", REFUSE, () => getDoc(instance(etudiantA)));
+  await cas("un administrateur modifie une instance", REFUSE, () => setDoc(instance(profGroupe1010), { machine: "X" }));
+  await cas("A retire une instance", REFUSE, () => deleteDoc(instance(etudiantA)));
+  await cas("un administrateur retire une instance", PERMIS, () => deleteDoc(instance(profGroupe1010)));
+  await cas("un administrateur demande une vérification", PERMIS, () => setDoc(demande(profGroupe1010), verification()));
+  await cas("un administrateur la redemande", PERMIS, async () => {
+    await assertSucceeds(setDoc(demande(profGroupe1010), verification()));
+    return setDoc(demande(profGroupe1010), verification({ id: "demande-0002" }));
+  });
+  await cas("un administrateur lit la demande", PERMIS, () => getDoc(demande(profGroupe1010)));
+  await cas("demande avec un champ de plus", REFUSE, () => setDoc(demande(profGroupe1010), verification({ par: "x" })));
+  await cas("demande datée par le client", REFUSE, () => setDoc(demande(profGroupe1010), verification({ le: heureClient() })));
+  await cas("un enseignant (pas administrateur) demande une vérification", REFUSE, () => setDoc(demande(profGroupe2020), verification()));
+  await cas("A demande une vérification", REFUSE, () => setDoc(demande(etudiantA), verification()));
+  await cas("un administrateur écrit un autre document de demande", REFUSE, () => setDoc(doc(db(profGroupe1010), "serveursDemande", "autre"), verification()));
+}
+
 // ── profils (non-régression seulement) ────────────────────────────────────────
 
 groupe("Profils", "non-régression des règles existantes");

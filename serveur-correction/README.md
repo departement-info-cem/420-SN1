@@ -29,6 +29,8 @@ pendant un traitement, Pub/Sub relivre le message à un autre. Un commit déjà 
 |---|---|
 | `correcteur.py` | Programme principal (Pub/Sub, GitHub, Qwen, Firestore) |
 | `evaluation.py` | Exécution, message à Qwen, validation et encadrement de son statut (sans dépendance) |
+| `presence.py` | Signes de vie de l'instance, pour la page **Administration → Serveurs de correction** du site |
+| `test_presence.py` | Tests de `presence.py` : `python -m unittest test_presence` |
 | `test_evaluation.py` | Tests de `evaluation.py` : `python -m unittest test_evaluation` |
 | `catalogue.json` | Exercices et sujets des rencontres, **généré** (pas dans le dépôt). **Régénéré à chaque démarrage du correcteur** à partir des pages du cours (`CATALOGUE_AUTO=oui`, Node requis, correcteur placé dans une copie du dépôt `420-SN1`); sinon le fichier existant sert. À la main : `node serveur-correction/exporter-catalogue.cjs` depuis `420-SN1` |
 | `420-SN1-prof/exercices/code_solution/regles-correction.md` | Règles de correction communes aux enseignants (générales, par rencontre, par exercice), **relues avant chaque correction** et transmises à Qwen avec les notions vues jusqu'à la rencontre de l'exercice |
@@ -61,7 +63,7 @@ Prérequis : Python 3.10+, Docker (l'utilisateur du service doit pouvoir lancer 
 
 ```bash
 sudo mkdir -p /opt/sn1-correcteur && sudo chown $USER /opt/sn1-correcteur
-# copier : correcteur.py evaluation.py test_evaluation.py verifier.py remplir-solutions.py requirements.txt
+# copier : correcteur.py evaluation.py presence.py test_evaluation.py verifier.py remplir-solutions.py requirements.txt
 #          exporter-catalogue.cjs correcteur.env.exemple
 #          catalogue.json : régénéré au démarrage si le serveur a une copie du dépôt 420-SN1 et Node
 #          (le plus simple : git clone du dépôt, puis git pull avant chaque redémarrage); sinon le copier
@@ -98,6 +100,18 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload && sudo systemctl enable --now sn1-correcteur
 journalctl -u sn1-correcteur -f
 ```
+
+## Voir les serveurs en ligne
+
+Site → Administration → **Serveurs de correction** : une ligne par instance (état, IA, corrections, version du code).
+
+- **Écritures** : au démarrage, à l'arrêt, à chaque vérification demandée depuis la page, sinon toutes les 30 minutes
+  (48 par jour et par instance). Rien au début ni à la fin d'une correction.
+- **Plusieurs instances sur une machine** : lancer simplement `correcteur.py` plusieurs fois. Chacune prend le premier
+  numéro libre (fichiers `sn1-correcteur-….verrou` du dossier temporaire). Elles partagent la même IA locale.
+- **Deux machines du même nom** (ou Windows et WSL) : donner un `NOM_SERVEUR` à chacune dans `correcteur.env`.
+- **Données** : `serveursCorrection/{machine}__{numéro}`, sans nom d'étudiant ni de dépôt. Le compte de service a déjà
+  le droit d'y écrire (Cloud Datastore User).
 
 ## Mise à jour des exercices
 

@@ -16,6 +16,7 @@ import { formaterDateLongue } from "../MonGroupe";
 import { dateDuJour } from "../NavigationRapide/navigationRapide";
 import { RENCONTRES } from "../Notions/rencontres";
 import LienSolutions from "../SolutionsGuidees/LienSolutions";
+import AvisServeurs from "../Serveurs/AvisServeurs";
 import { ilYA } from "../Validation/validation";
 import CarteEvaluations from "./CarteEvaluations";
 import ComparerGroupes from "./ComparerGroupes";
@@ -163,6 +164,7 @@ function Attente({ prof, groupes, jamais }: { prof: string; groupes: string[]; j
   return (
     <section className={styles.bloc} aria-labelledby="h-attente">
       <h2 id="h-attente">Ça attend après toi</h2>
+      <AvisServeurs />
       {taches.length > 0 && <ul className={styles.taches}>{taches}</ul>}
       {!valider || !jamais ? (
         <p className={styles.discret} role="status">

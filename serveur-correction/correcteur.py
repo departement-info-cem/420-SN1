@@ -18,6 +18,7 @@ Pour chaque message (publié par functions/relais-github.js) et chaque fichier .
   6. marque « reçu » du relais (« En correction » dès le push) retirée : au résultat, ou si le fichier est ignoré.
 Un message avec relance: true (functions/enseignants.js, écrans 15 et 16) corrige de nouveau un commit déjà corrigé.
 Un commit plus ancien que celui déjà corrigé est ignoré (Pub/Sub peut livrer dans le désordre ou en double).
+Chaque instance donne signe de vie dans serveursCorrection (presence.py) : page « Serveurs de correction » du site.
 """
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ from google.api_core import exceptions as gexc
 from google.cloud import firestore, pubsub_v1
 
 import evaluation as ev
+from presence import Presence
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 journal = logging.getLogger("correcteur")
@@ -478,6 +480,8 @@ def generer_catalogue(cfg: Config) -> None:
 
 
 class Correcteur:
+    presence: Presence | None = None  # signes de vie (principal); None dans les outils et les tests
+
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
         self.db = firestore.Client(project=cfg.projet)
@@ -580,10 +584,13 @@ class Correcteur:
                 self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
                 continue
 
+            if self.presence:
+                self.presence.commence(exercice_id)
             # Avec consentement : exécution (preuve pour Qwen), puis statut par Qwen; une seule fois par fichier, même
             # pour une équipe. Sans consentement : « remis », sans aucune vérification (ni exécution, ni IAG).
             execution: ev.ResultatExecution | None = None
             iag_calcule, iag, panne_ici = False, None, False
+            nouveau = False
             for e in etudiants:
                 retro, en_attente, consenti = None, False, consentement_iag(self.db, e["uid"])
                 if consenti:
@@ -623,12 +630,16 @@ class Correcteur:
                 brouillon = ev.champs_brouillon(sha, retro) if retro else None
                 champs["chemin"] = chemin  # chemin du fichier dans le dépôt : utile pour une relance
                 ecrit = ecrire_resultat(self.db, e["uid"], e["identifiant"], exercice_id, champs, brouillon, commit_le, relance)
+                nouveau = nouveau or (ecrit is True and not en_attente)
                 if ecrit:  # True ou « marque » : le document a changé
                     signaler_suivi(self.db, e["groupe"], e["uid"], depot_chiffre)
                 etat = (f"statut {retro['statut']} (IAG)" if retro else
                         "en correction (Qwen injoignable)" if en_attente else
                         "remis (réponse de Qwen inutilisable)" if consenti else "remis, sans vérification (pas de consentement)")
                 journal.info("  %s : %s, %s", e["identifiant"], "écrit" if ecrit is True else "ignoré (commit déjà corrigé ou plus ancien)", etat)
+
+            if nouveau and self.presence:
+                self.presence.corrige(exercice_id)
 
         if qwen_en_panne:
             # L'exécution est écrite; le message est relivré plus tard pour ajouter le statut et la rétroaction IAG.
@@ -648,6 +659,12 @@ def principal() -> None:
     if cfg.mode_execution == "local":
         journal.warning("MODE_EXECUTION=local : le code des étudiants s'exécute SANS isolation (développement seulement)")
     correcteur = Correcteur(cfg)
+    try:
+        presence = correcteur.presence = Presence(correcteur.db, cfg.qwen_url, cfg.paralleles)
+        presence.demarrer()
+    except Exception as e:  # noqa: BLE001
+        presence = correcteur.presence = None
+        journal.warning("Cette instance ne sera pas visible sur le site : %s", e)
 
     abonne = pubsub_v1.SubscriberClient()
     chemin = abonne.subscription_path(cfg.projet, cfg.abonnement)
@@ -661,6 +678,8 @@ def principal() -> None:
         try:
             traiter_message(message)
         finally:
+            if presence:
+                presence.libre()
             with verrou:
                 en_cours[0] -= 1
                 derniere_activite[0] = time.monotonic()
@@ -678,9 +697,13 @@ def principal() -> None:
             message.ack()
         except Temporaire as e:
             journal.warning("Livraison %s reportée : %s", livraison, e)
+            if presence:
+                presence.erreur(e)
             message.nack()  # relivré plus tard, à ce serveur ou à un autre
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
             journal.exception("Livraison %s : erreur inattendue, reportée", livraison)
+            if presence:
+                presence.erreur(e)
             message.nack()
 
     controle = pubsub_v1.types.FlowControl(max_messages=cfg.paralleles)
@@ -691,6 +714,7 @@ def principal() -> None:
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: arret.set())
 
+    normal = False
     with abonne:
         try:
             while not arret.is_set():
@@ -706,12 +730,19 @@ def principal() -> None:
                 if args.une_fois and inactif:
                     break
                 arret.wait(1)
+            normal = True
+        except BaseException as e:
+            if presence:
+                presence.erreur(e)
+            raise
         finally:
             futur.cancel()
             try:
                 futur.result(timeout=30)
             except Exception:  # noqa: BLE001
                 pass
+            if presence:
+                presence.arreter(normal)
     journal.info("Arrêt.")
 
 

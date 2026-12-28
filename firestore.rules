@@ -95,6 +95,13 @@ rules_version = '2';
 //   administrateurs (Administration → « Erreurs récentes »). { contexte, code, message, page, role, quand: timestamp }
 //   Créé par toute personne autorisée (une entrée par sorte d'erreur et par visite), sans uid ni courriel; lu et
 //   supprimé par les administrateurs seulement; jamais modifié.
+// serveursCorrection/{machine}__{numéro} : état de chaque instance du correcteur (Administration → « Serveurs de correction »)
+//   { machine, numero, version, paralleles, demarreLe, vuLe: timestamp, arret: bool, demande: string|null, ia: bool|null,
+//     enCours: [exercice], corrections: int, derniereCorrection: { exercice, le }|null, derniereErreur: { message, le }|null }
+//   ÉCRIT PAR LE SERVEUR SEULEMENT (serveur-correction/presence.py), sans nom d'étudiant ni de dépôt. Lu par les
+//   administrateurs, qui peuvent retirer une machine de la liste.
+// serveursDemande/verification : { id: string, le: timestamp }. Écrit par un administrateur pour demander à toutes les
+//   instances de se signaler maintenant; chacune recopie « id » dans son champ « demande ».
 // comptesGithub/{gh-…} et depots/{d-…} : réservés au serveur (functions/relais-github.js), AUCUNE règle :
 //   tout client est refusé (contiennent uid et courriel). Voir l'en-tête de functions/relais-github.js.
 // comptesTest/{gh-…} : alias de test « test-… » d'un compte GitHub sans adresse du Cégep,
@@ -262,6 +269,19 @@ service cloud.firestore {
         && request.resource.data.role == get(cheminAutorisation()).data.role
         && request.resource.data.quand == request.time;
       allow get, list, delete: if admin();
+    }
+
+    // Serveurs de correction (écran 28) : état écrit par les correcteurs (SDK Admin), lu et retiré par les administrateurs.
+    match /serveursCorrection/{instance} {
+      allow get, list, delete: if admin();
+    }
+    match /serveursDemande/verification {
+      allow get: if admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['id', 'le'])
+        && request.resource.data.keys().hasAll(['id', 'le'])
+        && request.resource.data.id is string && request.resource.data.id.matches('^[A-Za-z0-9-]{8,40}$')
+        && request.resource.data.le == request.time;
     }
 
     // Fiches des groupes (écran 19) : lues par les enseignants, écrites par les administrateurs. La suppression d'un
