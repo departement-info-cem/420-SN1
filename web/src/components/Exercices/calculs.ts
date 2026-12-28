@@ -2,6 +2,7 @@
  * Calculs purs sur les exercices (aucune dépendance au navigateur ni à Firebase) : testés par calculs.test.mjs.
  */
 import type { EtatExecution, ExerciceCatalogue, ExerciceDoc, LectureNotion, LigneSignalee, Statut } from "./types";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 export const STATUTS: Statut[] = ["parfait", "a-ameliorer", "erreur", "en-correction", "remis", "non-commence"];
 
@@ -166,7 +167,7 @@ export function peutComparer(doc: ExerciceDoc | undefined, iagAutorise = true): 
 /** Date lisible en français (« 14 octobre 2026 à 10 h 42 »); null si inconnue. */
 export function dateLisible(ms: number): string | null {
   if (!ms) return null;
-  return new Intl.DateTimeFormat("fr-CA", { dateStyle: "long", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(ms));
+  return premierDuMois(new Intl.DateTimeFormat("fr-CA", { dateStyle: "long", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(ms)));
 }
 
 /** Lignes du code, numérotées, avec les signalements de chacune (pour l'affichage). */

@@ -16,6 +16,7 @@ import {
   type TriRetroactions,
 } from "./donnees";
 import styles from "./styles.module.css";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 /** Préférence d'affichage gardée dans le navigateur (aucune donnée des rétroactions). */
 function usePreference<T>(cle: string, defaut: T): [T, (valeur: T) => void] {
@@ -279,8 +280,8 @@ export default function Visionneuse({
         <div className={styles.carteEntete}>
           <div>
             <span className={styles.periode}>
-              Du {new Date(debut).toLocaleDateString("fr-CA", { day: "numeric", month: "long" })} au{" "}
-              {new Date(fin).toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" })}
+              Du {premierDuMois(new Date(debut).toLocaleDateString("fr-CA", { day: "numeric", month: "long" }))} au{" "}
+              {premierDuMois(new Date(fin).toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" }))}
             </span>
             <span className={styles.resume}>
               {jours} jours · {dansPeriode.length} rétroactions · note moyenne{" "}

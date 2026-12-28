@@ -10,11 +10,12 @@ import type { ModificationRegles, Regles } from "../Compte/services";
 import FenetreRelance from "../Exercices/FenetreRelance";
 import { debutDeLigne, ligneDe, sectionDe, titresDe } from "./regles";
 import styles from "./Enseignant.module.css";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 /** « 28 oct. 2026, 14:12 » (heure de Montréal). */
 export function dateCourte(iso: string | null | undefined): string {
   if (!iso) return "date inconnue";
-  return new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(iso));
+  return premierDuMois(new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(iso)));
 }
 
 /**

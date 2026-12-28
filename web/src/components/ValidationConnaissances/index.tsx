@@ -21,6 +21,7 @@ import {
   type Tentative,
 } from "./correction";
 import styles from "./styles.module.css";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 const ENONCE_PAR_DEFAUT = "Qu'affiche ce code dans la console ?";
 
@@ -611,7 +612,7 @@ function Historique({ historique }: { historique: EntreeHistorique[] }): JSX.Ele
       <div className={styles.graphique} role="list">
         {completes.map((h, i) => {
           const pct = Math.round((100 * h.bonnes) / h.total);
-          const date = new Date(h.date).toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" });
+          const date = premierDuMois(new Date(h.date).toLocaleString("fr-CA", { dateStyle: "medium", timeStyle: "short" }));
           return (
             <div
               key={h.date}

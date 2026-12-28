@@ -6,15 +6,17 @@ import { signalerErreur } from "../Erreurs/signalerErreur";
 import { useAideMemoire } from "../AideMemoire/AideMemoireContext";
 import { IconeStatut } from "../Exercices/SuiviGroupe";
 import ex from "../Exercices/Exercices.module.css";
+import { useExercices } from "../Exercices/ExercicesContext";
 import { formaterDateLongue } from "../MonGroupe/monGroupe";
 import { lienQuestionnaire, type MesNotions } from "../Notions/mesNotions";
 import { aUnQuestionnaire, questionnaireDe, tracesDe } from "../Notions/sources";
 import { useSauvegardes } from "../Progression/useSauvegardes";
 import type { TraceExercice } from "../TraceInteractive/types";
 import type { Questionnaire } from "../ValidationConnaissances/types";
-import { delai, etapeQuestionnaire, etapeTrace, lienRencontre, remisesAVenir, titreAFaire, titreRencontre, type Etape, type Seance } from "./accueil";
+import { delai, etapeQuestionnaire, etapesDevoirs, etapeTrace, lienRencontre, remisesAVenir, titreAFaire, titreRencontre, type Etape, type Seance } from "./accueil";
 import { LIEN_NOTIONS } from "./liens";
 import { useAClasser } from "./useAClasser";
+import { useCoches } from "./useCoches";
 import styles from "./Accueil.module.css";
 
 interface Contenu {
@@ -77,6 +79,9 @@ export default function AFaire({ seance, seances, aujourdhui, notions }: { seanc
   const { etapes, echec, reessayer } = useEtapesRencontre(rencontre);
   const { pret, nombre } = useAideMemoire();
   const aClasser = useAClasser();
+  const { exercices } = useExercices();
+  const { uid } = useCompte();
+  const { coches, basculer } = useCoches(uid);
   const aRevoir = notions?.aRevoir.length ?? 0;
 
   const remises = date
@@ -108,7 +113,7 @@ export default function AFaire({ seance, seances, aujourdhui, notions }: { seanc
     seance.remise && !remises.some((r) => r.cle === seance.remise?.nom)
       ? [{ cle: "enonce", titre: `Lire l'énoncé : ${seance.remise.nom}`, fait: false, detail: seance.remise.date ? `À remettre le ${formaterDateLongue(seance.remise.date)}` : "Travail à remettre", action: "Ouvrir l'énoncé", vers: seance.remise.lien }]
       : [];
-  const toutes = etapes && [...remises, ...etapes, ...enonce, ...revision];
+  const toutes = etapes && [...remises, ...etapes, ...etapesDevoirs(rencontre, exercices, coches), ...enonce, ...revision];
   const premiere = toutes?.find((e) => !e.fait)?.cle;
 
   return (
@@ -138,6 +143,12 @@ export default function AFaire({ seance, seances, aujourdhui, notions }: { seanc
                   {e.fait && <span className="sr-only"> (fait)</span>}
                 </strong>
                 <span className={styles.discret}>{e.detail}</span>
+                {e.aCocher && (
+                  <label className={styles.caseFait}>
+                    <input type="checkbox" checked={e.fait} onChange={() => basculer(e.cle)} />
+                    C'est fait<span className="sr-only"> : {e.titre}</span>
+                  </label>
+                )}
               </div>
               <Link className={clsx("button button--sm", e.cle === premiere ? "button--primary" : "button--secondary")} to={e.vers} aria-label={`${e.action} : ${e.titre}`}>
                 {e.action}

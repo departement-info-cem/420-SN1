@@ -11,6 +11,7 @@ import { useCleDeverrouillee } from "../Identites/magasin";
 import { useNomTexte } from "../MesGroupes/NomEtudiant";
 import { useSuivi } from "./useSuivi";
 import type { ExerciceCatalogue } from "./types";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 /** Choix de départ (écran 15 : une rencontre et un groupe; écran 16 : un exercice et un·e étudiant·e). */
 export interface ChoixRelance {
@@ -32,7 +33,7 @@ function lireInfoRegles(): Promise<ModificationRegles | null> {
 
 function dateLongue(iso: string | null | undefined): string | null {
   if (!iso) return null;
-  return new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(iso));
+  return premierDuMois(new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(iso)));
 }
 
 /** Valeur de la liste « Étudiants » : « tous », « g:<groupe> » ou « u:<groupe>:<uid> ». */

@@ -11,6 +11,7 @@ import type { AccesGroupe } from "../Compte/services";
 import { useClePubliee } from "./clePubliee";
 import ModaleCle from "./ModaleCle";
 import styles from "./Cle.module.css";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 export default function PageCle(): JSX.Element {
   const { statut, role, identifiant, groupes, horsLigne, demarrer, rafraichirAutorisation } = useCompte();
@@ -93,7 +94,7 @@ function MaCle({ identifiant, groupes }: { identifiant: string; groupes: string[
               </div>
               <div>
                 <dt>Créée le</dt>
-                <dd>{new Intl.DateTimeFormat("fr-CA", { dateStyle: "long" }).format(new Date(publiee.creeLe))}</dd>
+                <dd>{premierDuMois(new Intl.DateTimeFormat("fr-CA", { dateStyle: "long" }).format(new Date(publiee.creeLe)))}</dd>
               </div>
               <div>
                 <dt>Noms accessibles pour les groupes</dt>

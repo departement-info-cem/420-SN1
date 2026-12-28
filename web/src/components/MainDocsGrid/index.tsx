@@ -9,6 +9,7 @@ import ProgressBar from "./ProgressBar";
 import ResumeGlobal from "../Exercices/ResumeGlobal";
 import { useMonGroupe, formaterDateLongue, formaterDateCourte } from "../MonGroupe";
 import { dateDuJour } from "../NavigationRapide/navigationRapide";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 // useLayoutEffect ne s'exécute pas au rendu serveur (build) : useEffect évite l'avertissement
 const useIsomorphicLayoutEffect =
@@ -100,10 +101,10 @@ export default function MainDocsGrid() {
     if (!dateStr) return "";
     const [year, month, day] = dateStr.split("-").map(Number);
     const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString("fr-FR", {
+    return premierDuMois(date.toLocaleDateString("fr-FR", {
       month: "long",
       day: "numeric",
-    });
+    }));
   };
 
   const resolveDocTitle = (doc: any): string => {

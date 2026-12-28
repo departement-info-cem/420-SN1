@@ -8,10 +8,10 @@ import { useExercices } from "../Exercices/ExercicesContext";
 import ex from "../Exercices/Exercices.module.css";
 import { formaterDateLongue } from "../MonGroupe/monGroupe";
 import { lienExercice } from "../Notions/mesNotions";
-import { exercicesRestants, lienRencontre, rencontreChoisie, rencontresPassees, titreCourt, titreRencontre, type Seance } from "./accueil";
+import { etatsExercices, lienRencontre, rencontreChoisie, rencontresPassees, titreCourt, titreRencontre, type Seance } from "./accueil";
 import styles from "./Accueil.module.css";
 
-/** « Ta session » : les rencontres et l'avancement des exercices; un clic montre ce qui reste à faire. */
+/** « Ta session » : les rencontres et l'avancement des exercices; un clic montre ses exercices, dans l'ordre de la page. */
 export default function MaSession({ seances, aujourdhui }: { seances: readonly Seance[]; aujourdhui: string }): JSX.Element {
   const { catalogue, exercices, consentement, chargement, erreur } = useExercices();
   const [voulue, setVoulue] = useState<number | null>(null);
@@ -22,7 +22,8 @@ export default function MaSession({ seances, aujourdhui }: { seances: readonly S
 
   const donnes = compter(catalogue.filter((e) => passees.includes(e.rencontre)), exercices, iag);
   const liste = choix ? exercicesDeRencontre(catalogue, choix) : [];
-  const restants = exercicesRestants(liste, exercices, iag);
+  const etats = etatsExercices(liste, exercices, iag);
+  const restants = etats.filter((e) => e.restant).length;
   const comptes = compter(liste, exercices, iag);
   const reussis = iag ? comptes.parfait : comptes.remis;
   const mot = (n: number) => (iag ? (n > 1 ? "parfaits" : "parfait") : "remis");
@@ -72,11 +73,11 @@ export default function MaSession({ seances, aujourdhui }: { seances: readonly S
                 {seance?.date && seance.date >= aujourdhui && `Prévue le ${formaterDateLongue(seance.date)}. `}
                 {comptes.total === 0
                   ? "Aucun exercice de programmation à remettre."
-                  : `${reussis} ${mot(reussis)} sur ${comptes.total}. ${restants.length ? (iag ? "À reprendre ou à faire :" : "À faire :") : iag ? "Rien à reprendre." : "Tout est remis."}`}
+                  : `${reussis} ${mot(reussis)} sur ${comptes.total}. ${restants ? `${restants} ${iag ? "à reprendre ou à faire" : "à faire"}.` : iag ? "Rien à reprendre." : "Tout est remis."}`}
               </p>
-              {restants.length > 0 && (
+              {etats.length > 0 && (
                 <ul className={styles.restants}>
-                  {restants.map(({ exo, statut }) => (
+                  {etats.map(({ exo, statut }) => (
                     <li key={exo.id}>
                       <Link to={lienExercice(exo)}>{exo.titre}</Link>
                       <span className={clsx(ex.badge, CLASSE_BADGE[statut])}>{LIBELLES[statut]}</span>

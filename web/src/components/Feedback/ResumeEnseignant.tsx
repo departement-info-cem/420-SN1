@@ -3,6 +3,7 @@ import Link from "@docusaurus/Link";
 import { chargerServices } from "../Compte/CompteContext";
 import type { ResumeSondage } from "../Compte/services";
 import styles from "./styles.module.css";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 const COULEURS = ["#e5484d", "#f18a3c", "#e8b923", "#9bc53d", "#3fb27f"];
 
@@ -60,7 +61,7 @@ export default function ResumeEnseignant({ surveyId }: { surveyId: string }): JS
             {resume.nombre} réponse{resume.nombre > 1 ? "s" : ""} · {resume.commentaires} commentaire
             {resume.commentaires > 1 ? "s" : ""}
             {resume.derniere &&
-              ` · dernière le ${new Date(resume.derniere).toLocaleDateString("fr-CA", { day: "numeric", month: "long" })}`}
+              ` · dernière le ${premierDuMois(new Date(resume.derniere).toLocaleDateString("fr-CA", { day: "numeric", month: "long" }))}`}
           </span>
         </div>
       )}

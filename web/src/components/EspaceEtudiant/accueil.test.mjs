@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  delai, derniereRetroaction, etapeQuestionnaire, etapeTrace, exercicesRestants, joursEntre, prochainesDates, prochainesSeances, rencontreChoisie, rencontresPassees,
+  delai, derniereRetroaction, etapeQuestionnaire, etapesDevoirs, etapeTrace, etatsExercices, joursEntre, prochainesDates, prochainesSeances, rencontreChoisie, rencontresPassees,
   remisesAVenir, rencontresUtiles, seancesDe, titreAFaire,
 } from "./accueil.ts";
+import { formaterDateCourte, formaterDateLongue } from "../MonGroupe/monGroupe.ts";
+import { premierDuMois } from "../../utils/premierDuMois.ts";
 
 const entrees = [
   { id: "cours/rencontre1" }, { id: "autre" }, { id: "cours/rencontre2" }, { id: "cours/rencontre6", className: "remise-tp1" }, { id: "cours/rencontre8", className: "examen" },
@@ -88,13 +90,36 @@ test("rencontres passées et rencontre ouverte au départ", () => {
 const catalogue = ["a", "b", "c", "d"].map((id) => ({ id, rencontre: 2, titre: id, notions: [] }));
 const docs = new Map([["a", doc({ statut: "parfait" })], ["b", doc({ statut: "a-ameliorer", remarqueEtat: "validee", remarque: "B", retroactionLe: 1 })], ["c", doc({ statut: "erreur", remarqueEtat: "validee", remarque: "C", retroactionLe: 2 })]]);
 
-test("exercices restants : les plus urgents d'abord; sans consentement, seulement les non commencés", () => {
-  assert.deepEqual(exercicesRestants(catalogue, docs, true).map((r) => [r.exo.id, r.statut]), [["c", "erreur"], ["b", "a-ameliorer"], ["d", "non-commence"]]);
-  assert.deepEqual(exercicesRestants(catalogue, docs, false).map((r) => r.exo.id), ["d"]);
+test("exercices d'une rencontre : dans l'ordre de la page, peu importe leur état", () => {
+  assert.deepEqual(etatsExercices(catalogue, docs, true).map((r) => [r.exo.id, r.statut, r.restant]), [
+    ["a", "parfait", false], ["b", "a-ameliorer", true], ["c", "erreur", true], ["d", "non-commence", true],
+  ]);
+  assert.deepEqual(etatsExercices(catalogue, docs, false).map((r) => [r.exo.id, r.statut, r.restant]), [
+    ["a", "remis", false], ["b", "remis", false], ["c", "remis", false], ["d", "non-commence", true],
+  ]);
+});
+
+test("dates : « 1er » pour le premier du mois seulement", () => {
+  assert.equal(formaterDateLongue("2027-02-01"), "lundi 1er février");
+  assert.equal(formaterDateCourte("2027-04-01"), "jeu. 1er avr.");
+  assert.deepEqual([formaterDateLongue("2027-02-11"), formaterDateLongue("2027-03-31")], ["jeudi 11 février", "mercredi 31 mars"]);
+  assert.equal(premierDuMois("1 mars 2027 à 1 h 05"), "1er mars 2027 à 1 h 05");
 });
 
 test("rétroaction : la plus récente, validée, et jamais sans consentement", () => {
   assert.equal(derniereRetroaction(catalogue, docs, { retroactionIag: true }).remarque, "C");
   for (const c of [{ retroactionIag: false }, null, undefined]) assert.equal(derniereRetroaction(catalogue, docs, c), null);
   assert.equal(derniereRetroaction(catalogue, new Map([["a", doc({ remarqueEtat: "en-attente", remarque: "non" })]]), { retroactionIag: true }), null);
+});
+
+test("devoirs à la maison : GitHub toujours fait et PyCharm à cocher à la rencontre 1; exercice du catalogue remis; aucun ailleurs", () => {
+  const r1 = etapesDevoirs(1, new Map(), new Set());
+  assert.deepEqual(r1.map((e) => [e.titre, e.fait, e.vers]), [
+    ["Créer ton compte GitHub", true, "/cours/rencontre1?onglet=Activités"], ["Installer PyCharm", false, "/recettes/installer-pyCharm"],
+  ]);
+  assert.deepEqual(etapesDevoirs(1, new Map(), new Set([r1[1].cle])).map((e) => e.fait), [true, true]);
+  assert.equal(etapesDevoirs(9, new Map(), new Set(["devoirs/9-1"]))[0].fait, false); // pas une case à cocher
+  const remis = etapesDevoirs(9, new Map([["r09_virus_liste_simple", doc({ rencontre: 9 })]]), new Set())[0];
+  assert.deepEqual([remis.fait, remis.detail], [true, "Remis"]);
+  assert.deepEqual(etapesDevoirs(2, new Map(), new Set()), []);
 });

@@ -17,8 +17,9 @@ import { libelleGenre, texteMd } from "./Saisie";
 import { EtiquetteNature } from "./Entete";
 import { elementVu, matriculeDe, nombreVersions, type ContenuEvaluation, type CorrectionElement, type Corrige, type DonneesSoumission, type Soumission } from "./types";
 import styles from "./Evaluations.module.css";
+import { premierDuMois } from "../../utils/premierDuMois";
 
-const dateHeure = (ms: number) => new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms));
+const dateHeure = (ms: number) => premierDuMois(new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short" }).format(new Date(ms)));
 
 interface Copie {
   soumission: Soumission;

@@ -145,6 +145,8 @@ export interface Etape {
   detail: string;
   action: string;
   vers: string;
+  /** Le site ne peut pas le vérifier : l'étudiant·e coche « C'est fait » (gardé dans ce navigateur, useCoches.ts). */
+  aCocher?: boolean;
 }
 
 const pluriel = (n: number, un: string, plusieurs = `${un}s`): string => `${n} ${n > 1 ? plusieurs : un}`;
@@ -183,6 +185,28 @@ export function etapeTrace(trace: Pick<TraceExercice, "id" | "titre">, brut: str
   };
 }
 
+/**
+ * Devoirs de l'onglet « Activités à faire à la maison » qui ne sont ni un questionnaire ni une trace (docs/01-cours).
+ * Indicateur « fait » : `exercice` (identifiant du catalogue) remis, `fait` toujours vrai, ou `aCocher` par l'étudiant·e.
+ */
+const DEVOIRS: Record<number, (Omit<Etape, "cle" | "fait" | "vers"> & { fait?: boolean; vers?: string; exercice?: string })[]> = {
+  1: [
+    // Toujours fait : la connexion au site passe par GitHub.
+    { titre: "Créer ton compte GitHub", fait: true, detail: "Tu te connectes ici avec GitHub. Envoie aussi ton nom d'utilisateur avec le formulaire.", action: "Voir le devoir" },
+    { titre: "Installer PyCharm", detail: "Facultatif : seulement pour travailler sur ton ordinateur", action: "Voir la recette", vers: "/recettes/installer-pyCharm", aCocher: true },
+  ],
+  3: [{ titre: "Portée des variables", detail: "Exercice de compréhension, sur papier ou dans ton dépôt", action: "Voir l'exercice", exercice: "r03_portee_variables" }],
+  9: [{ titre: "Affichage des virus - liste simple", detail: "Révision : listes et boucles", action: "Voir l'exercice", exercice: "r09_virus_liste_simple" }],
+};
+
+export function etapesDevoirs(rencontre: number, exercices: Exercices, coches: ReadonlySet<string>): Etape[] {
+  return (DEVOIRS[rencontre] ?? []).map(({ exercice, vers, ...d }, i) => {
+    const cle = `devoirs/${rencontre}-${i + 1}`;
+    const remis = !!exercice && exercices.has(exercice);
+    return { ...d, cle, fait: !!d.fait || remis || (!!d.aCocher && coches.has(cle)), detail: remis ? "Remis" : d.detail, vers: vers ?? `${lienRencontre(rencontre)}?onglet=Activités` };
+  });
+}
+
 /* ── Session et exercices ── */
 
 /** Questionnaires utiles à l'accueil : rencontres commencées, la prochaine, et celles où l'étudiant·e a déjà travaillé. */
@@ -205,14 +229,11 @@ export function rencontreChoisie(passees: readonly number[], avecExercices: read
   return [...passees].reverse().find((r) => avecExercices.includes(r)) ?? avecExercices[0];
 }
 
-const ORDRE: Statut[] = ["erreur", "a-ameliorer", "en-correction", "remis", "non-commence"];
-
-/** Exercices à reprendre ou à faire. Sans consentement à l'IAG, un exercice remis n'a plus rien à reprendre. */
-export function exercicesRestants(liste: readonly ExerciceCatalogue[], exercices: Exercices, iag: boolean): { exo: ExerciceCatalogue; statut: Statut }[] {
+/** État des exercices, dans l'ordre de la page de la rencontre. `restant` : à reprendre ou à faire. Sans consentement à l'IAG, un exercice remis n'a plus rien à reprendre. */
+export function etatsExercices(liste: readonly ExerciceCatalogue[], exercices: Exercices, iag: boolean): { exo: ExerciceCatalogue; statut: Statut; restant: boolean }[] {
   return liste
     .map((exo) => ({ exo, statut: statutDe(exercices.get(exo.id), iag) }))
-    .filter(({ statut }) => (iag ? statut !== "parfait" && statut !== "remis" : statut === "non-commence"))
-    .sort((a, b) => ORDRE.indexOf(a.statut) - ORDRE.indexOf(b.statut));
+    .map((e) => ({ ...e, restant: e.statut !== "parfait" && e.statut !== "remis" }));
 }
 
 /** Rétroaction validée de l'exercice remis le plus récemment; jamais sans consentement. */

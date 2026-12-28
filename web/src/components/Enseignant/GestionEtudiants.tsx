@@ -35,6 +35,7 @@ import {
 } from "./etudiants";
 import { telechargerXlsx } from "./xlsx";
 import styles from "./Enseignant.module.css";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 /**
  * Écran 10 — Étudiant·es (/mon-espace/gestion-etudiants) : la liste des étudiant·es des groupes de
@@ -663,7 +664,7 @@ const LIBELLE_DECISION: Record<LigneHistoriqueConsentement["decision"], string> 
 
 function dateHeure(ms: number): string {
   if (!ms) return "date inconnue";
-  return new Intl.DateTimeFormat("fr-CA", { dateStyle: "long", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(ms));
+  return premierDuMois(new Intl.DateTimeFormat("fr-CA", { dateStyle: "long", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(ms)));
 }
 
 /** Écran 12 — Consentements IAG d'un étudiant (lecture seule) : état actuel et historique des décisions. */

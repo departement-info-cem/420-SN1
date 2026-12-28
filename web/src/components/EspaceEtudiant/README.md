@@ -18,6 +18,9 @@ Accueil de `/mon-espace` pour les étudiant·es, onglets de l'espace et menu de 
 - **Sans consentement à la rétroaction IAG**, aucun statut IAG : seulement « Remis » et « Non commencé », et les notions
   viennent des questionnaires.
 - **Questionnaire fait** : la dernière tentative complète atteint `seuilReussite`. **Trace faite** : validée au moins une fois.
+- **Devoirs** : `DEVOIRS` (`accueil.ts`) liste ce qui est à faire à la maison sans être un questionnaire ni une trace (R1, R3 et R9).
+  À garder pareil que les onglets « Activités à faire à la maison ». Fait : exercice du catalogue remis; compte GitHub, toujours (on se
+  connecte avec GitHub); PyCharm, case cochée par l'étudiant·e (`useCoches.ts`, gardée dans le navigateur, jamais dans Firestore).
 - **Dates** : calendriers de `sidebars.js` pour le groupe. Un groupe absent des calendriers voit la rencontre qui suit la
   dernière où il a travaillé, sans dates.
 - **Remises** : `REMISES` (`accueil.ts`) donne le délai après la rencontre (6 jours pour le TP1 et le TP2, le jour même pour le TP3). À

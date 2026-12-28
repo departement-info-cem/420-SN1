@@ -7,6 +7,7 @@ import { ilYA } from "../Validation/validation";
 import { enLigne, parMachine, resumeMachine, versionsDifferentes, type EtatInstance, type Ligne, type MachineServeur } from "./etat";
 import { useServeurs, type EtatServeurs } from "./useServeurs";
 import styles from "./Serveurs.module.css";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 const LIBELLES: Record<EtatInstance, { nom: string; aide: string }> = {
   corrige: { nom: "Corrige", aide: "Un exercice était en correction au dernier signe." },
@@ -59,7 +60,7 @@ export const Pictogramme = ({ etat, taille = 16 }: { etat: EtatInstance; taille?
 
 const heure = new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit", timeZone: "America/Toronto" });
 const complet = new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" });
-const quand = (ms: number): string => (ms ? complet.format(new Date(ms)) : "—");
+const quand = (ms: number): string => (ms ? premierDuMois(complet.format(new Date(ms))) : "—");
 const depuis = (ms: number): string => (!ms ? "—" : Date.now() - ms < 60_000 ? "À l'instant" : `Il y a ${ilYA(ms, Date.now())}`);
 
 /** Écran 28 : Administration → « Serveurs de correction ». */

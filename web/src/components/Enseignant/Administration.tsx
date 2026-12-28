@@ -10,6 +10,7 @@ import { definirEchus } from "../EspaceEnseignant/echus";
 import styles from "./Enseignant.module.css";
 import Serveurs from "../Serveurs/Serveurs";
 import { signalerErreur } from "../Erreurs/signalerErreur";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 /**
  * Écrans 18 (enseignants et leurs groupes) et 19 (groupes, loi 25) : /mon-espace/administration?onglet=…, choisi dans le menu latéral
@@ -429,7 +430,7 @@ function ErreursRecentes(): JSX.Element {
   }
 
   const quand = (ms: number) =>
-    ms ? new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(ms)) : "—";
+    ms ? premierDuMois(new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(ms))) : "—";
   return (
     <>
       <div className={styles.entete}>
@@ -511,7 +512,7 @@ function ErreursRecentes(): JSX.Element {
 
 function dateFr(ms: number): string {
   if (!ms) return "—";
-  return new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeZone: "America/Toronto" }).format(new Date(ms));
+  return premierDuMois(new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeZone: "America/Toronto" }).format(new Date(ms)));
 }
 
 function Groupes({

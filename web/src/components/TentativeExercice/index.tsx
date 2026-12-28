@@ -17,6 +17,7 @@ import {
   type Version,
 } from "./donnees";
 import styles from "./styles.module.css";
+import { premierDuMois } from "../../utils/premierDuMois";
 
 const ExecutionDirecte = lazy(() => import("../ExecutionPasAPas/ExecutionDirecte"));
 
@@ -75,7 +76,7 @@ const LIBELLES: Record<Genre, { saisie: string; consigne: React.ReactNode; consi
 };
 
 function dateLisible(ms: number): string {
-  return new Date(ms).toLocaleString("fr-CA", { dateStyle: "long", timeStyle: "short" });
+  return premierDuMois(new Date(ms).toLocaleString("fr-CA", { dateStyle: "long", timeStyle: "short" }));
 }
 
 /** « Tentative initiale » pour la première version, « Version 2 », « Version 3 »… pour les suivantes. */

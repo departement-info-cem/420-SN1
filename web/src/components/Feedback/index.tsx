@@ -4,6 +4,7 @@ import type { FeedbackConfig } from './FeedbackContext';
 import { useFeedbackConfig } from './FeedbackContext';
 import { chargerServices, useCompte } from '../Compte/CompteContext';
 import ResumeEnseignant from './ResumeEnseignant';
+import { premierDuMois } from "../../utils/premierDuMois";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -224,7 +225,7 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
 
             <p className={styles.thanksBody}>
               {previousDate !== null
-                ? `Envoyée le ${new Date(previousDate).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}. Tu peux la modifier en tout temps.`
+                ? `Envoyée le ${premierDuMois(new Date(previousDate).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' }))}. Tu peux la modifier en tout temps.`
                 : ratingFeedback[rating]}
             </p>
 

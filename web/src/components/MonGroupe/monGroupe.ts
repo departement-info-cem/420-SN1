@@ -1,3 +1,5 @@
+import { premierDuMois } from "../../utils/premierDuMois";
+
 // Calendrier d'un groupe à partir des calendriers de sidebars.js (voir sidebarDocs.js, généré au build).
 // Chaque cours y liste, par enseignant, les groupes et leur date : { "Kevin": [{ "1090": "2026-09-17" }, …] }.
 
@@ -55,19 +57,19 @@ export function situationDuGroupe(entrees: EntreeCalendrier[], groupe: string, a
 /** « jeudi 17 septembre » */
 export function formaterDateLongue(date: string): string {
   const [annee, mois, jour] = date.split("-").map(Number);
-  return new Date(annee, mois - 1, jour).toLocaleDateString("fr-CA", {
+  return premierDuMois(new Date(annee, mois - 1, jour).toLocaleDateString("fr-CA", {
     weekday: "long",
     day: "numeric",
     month: "long",
-  });
+  }));
 }
 
 /** « lun. 7 déc. » */
 export function formaterDateCourte(date: string): string {
   const [annee, mois, jour] = date.split("-").map(Number);
-  return new Date(annee, mois - 1, jour).toLocaleDateString("fr-CA", {
+  return premierDuMois(new Date(annee, mois - 1, jour).toLocaleDateString("fr-CA", {
     weekday: "short",
     day: "numeric",
     month: "short",
-  });
+  }));
 }
