@@ -1737,7 +1737,13 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         pandas==2.3.3
         ```
 
-        Quand vous avez cloné votre dépôt (onglet [GitHub](/cours/rencontre1?onglet=github)), vous avez cliqué sur **Create a virtual environment using requirements.txt** : PyCharm a créé l'environnement virtuel et y a installé les bibliothèques de `requirements.txt`. Vérifions que tout est en place :
+        Quand vous avez cloné votre dépôt (onglet [GitHub](/cours/rencontre1?onglet=github)), vous avez cliqué sur **Create a virtual environment using requirements.txt** : PyCharm a créé l'environnement virtuel et y a installé les bibliothèques de `requirements.txt`.
+
+        <p align="left">
+            <img src={require('/img/cours/r01-venv-bandeau.png').default} alt="Bandeau jaune No Python interpreter configured dans PyCharm, avec le lien Create a virtual environment using requirements.txt encadré en rouge" width="65%" />
+        </p>
+
+        Vérifions que tout est en place :
 
         1. En bas à droite, PyCharm affiche **`.venv`** suivi de la version de Python entre crochets (par exemple `.venv [3.14.6]`).
 
@@ -1746,14 +1752,6 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         </p>
 
         2. Exécutez la démo `R01/r01_demo8_numpy.py` (voir l'onglet [Aperçu](/cours/rencontre1?onglet=apercu)) : elle doit afficher les notes, sans erreur.
-
-        :::tip-nt
-        💡 Le bandeau jaune a disparu sans que vous cliquiez sur le lien? Ouvrez un **fichier Python** du dépôt (par exemple `R01/r01_demo8_numpy.py`). S'il manque des bibliothèques, un bandeau *Package requirements … are not satisfied* apparaît en haut du fichier. Cliquez sur **Sync project**, puis patientez pendant l'installation (la progression s'affiche en bas de PyCharm).
-        :::
-
-        <p align="left">
-            <img src={require('/img/cours/r01-venv-install-requirements.png').default} alt="Fichier r01_demo8_numpy.py ouvert dans PyCharm : bandeau Package requirements avec le lien Sync project encadré en rouge" width="65%" />
-        </p>
 
         Sur un autre ordinateur (par exemple après avoir recloné le dépôt), le bandeau jaune réapparaîtra : cliquez de nouveau sur **Create a virtual environment using requirements.txt**.
 
@@ -1778,7 +1776,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         🔎 La dernière ligne donne le nom de la bibliothèque manquante (ici `numpy`) : elle est **absente de la trousse** de ce projet. Python ne la trouve donc pas, même si elle est peut-être installée dans un autre projet.
 
         **Pour corriger :**
-        - dans votre dépôt des exercices, installez les bibliothèques de `requirements.txt` (le lien **Sync project** du bandeau, en haut d'un fichier Python, voir ci-dessus);
+        - dans votre dépôt des exercices, installez les bibliothèques de `requirements.txt` (le lien **Sync project** du bandeau, en haut d'un fichier Python);
         - dans un autre projet (comme `MonPremierProjet`), qui n'a pas de `requirements.txt`, installez la bibliothèque en suivant la recette [Ajouter une bibliothèque](/recettes/ajouter-librairie).
         :::
 
