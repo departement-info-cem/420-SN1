@@ -5,6 +5,7 @@ import ts from "../TraceInteractive/styles.module.css";
 import { MAX_ETAPES, executerPython, pyodideCharge } from "./moteur";
 import { construireTrace, type TraceDemo } from "./trace";
 import { collerNettoye, nettoyerCollage, nettoyerFrappe } from "./collage";
+import ZoneColoree from "./ZoneColoree";
 import styles from "./styles.module.css";
 
 /**
@@ -353,9 +354,8 @@ export default function ExecutionPasAPas({
                             <div key={i}>{i + 1}</div>
                           ))}
                         </div>
-                        <textarea
+                        <ZoneColoree
                           ref={editeur}
-                          className={styles.zoneTexte}
                           value={brouillon}
                           onChange={(e) => setBrouillon(nettoyerFrappe(e.target.value))}
                           onKeyDown={toucheEditeur}
@@ -364,7 +364,6 @@ export default function ExecutionPasAPas({
                           spellCheck={false}
                           autoCapitalize="off"
                           autoComplete="off"
-                          wrap="off"
                           aria-label="Code Python à modifier"
                         />
                       </div>

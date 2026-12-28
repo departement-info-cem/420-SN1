@@ -5,6 +5,7 @@ import { PanneauCode } from "../TraceInteractive/partage";
 import ts from "../TraceInteractive/styles.module.css";
 import { executerDirect, pyodideCharge, type ResultatDirect } from "./moteur";
 import { collerNettoye, nettoyerCollage, nettoyerFrappe } from "./collage";
+import ZoneColoree from "./ZoneColoree";
 import styles from "./styles.module.css";
 
 type Etat = "chargement" | "paquets" | "execution" | "pret" | "echec";
@@ -187,9 +188,8 @@ export default function ExecutionDirecte({
                 <div key={i}>{i + 1}</div>
               ))}
             </div>
-            <textarea
+            <ZoneColoree
               ref={editeur}
-              className={styles.zoneTexte}
               value={brouillon}
               onChange={(e) => setBrouillon(nettoyerFrappe(e.target.value))}
               onKeyDown={toucheEditeur}
@@ -198,7 +198,6 @@ export default function ExecutionDirecte({
               spellCheck={false}
               autoCapitalize="off"
               autoComplete="off"
-              wrap="off"
               aria-label="Code Python à modifier"
             />
           </div>

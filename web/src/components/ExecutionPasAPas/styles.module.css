@@ -209,6 +209,7 @@
 }
 
 .zoneTexte {
+  position: relative;
   flex: 1;
   min-width: 0;
   border: none;
@@ -216,12 +217,40 @@
   resize: none;
   padding: 0.6rem 0.75rem 0.6rem 0.25rem;
   background: transparent;
-  color: inherit;
+  color: transparent;
+  caret-color: var(--ifm-font-color-base);
   font: inherit;
   line-height: inherit;
   white-space: pre;
   overflow: hidden;
   tab-size: 4;
+}
+
+/* Coloration : la couche colorée occupe exactement la place de la zone de texte, transparente, placée dessus. */
+.pile {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.couche {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0.6rem 0.75rem 0.6rem 0.25rem;
+  overflow: hidden;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  line-height: inherit;
+  white-space: pre;
+  tab-size: 4;
+  pointer-events: none;
+}
+
+.couche div {
+  min-height: 1lh;
 }
 
 .barreEdition {
