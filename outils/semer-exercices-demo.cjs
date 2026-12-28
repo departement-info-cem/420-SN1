@@ -156,7 +156,7 @@ async function main() {
   const fiche = db.collection("progression").doc(uid);
   if (!(await fiche.get()).exists) await fiche.set({ identifiant, majLe: FieldValue.serverTimestamp() });
   const lot = db.batch();
-  for (const { id, doc } of docs) lot.set(ref.doc(id), doc);
+  for (const { id, doc } of docs) lot.set(ref.doc(id), { ...doc, majLe: FieldValue.serverTimestamp() });
   await lot.commit();
   console.log(`${docs.length} documents écrits. Recharge le site pour les voir.`);
 }

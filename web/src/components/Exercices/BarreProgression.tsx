@@ -11,9 +11,9 @@ import type { Statut } from "./types";
 
 /** Segments de la barre, dans l'ordre (non commencé est le fond). */
 const SEGMENTS: { cle: Statut; classe: string; couleur: string }[] = [
-  { cle: "parfait", classe: styles.segParfait, couleur: "var(--ex-parfait)" },
-  { cle: "a-ameliorer", classe: styles.segAmeliorer, couleur: "var(--ex-ameliorer)" },
-  { cle: "erreur", classe: styles.segErreur, couleur: "var(--ex-erreur)" },
+  { cle: "parfait", classe: styles.segParfait, couleur: "var(--ex-parfait-plein)" },
+  { cle: "a-ameliorer", classe: styles.segAmeliorer, couleur: "var(--ex-ameliorer-plein)" },
+  { cle: "erreur", classe: styles.segErreur, couleur: "var(--ex-erreur-plein)" },
   { cle: "en-correction", classe: styles.segCorrection, couleur: "var(--ex-correction)" },
   { cle: "remis", classe: styles.segRemis, couleur: "var(--ex-remis)" },
 ];

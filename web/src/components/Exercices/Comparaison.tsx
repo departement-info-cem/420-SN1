@@ -31,7 +31,7 @@ export function IconeNotion({ etat }: { etat: LectureNotion["etat"] }): JSX.Elem
   if (etat === "acquise") {
     return (
       <svg {...commun}>
-        <circle cx="8" cy="8" r="7" fill="var(--ex-parfait)" />
+        <circle cx="8" cy="8" r="7" fill="var(--ex-parfait-plein)" />
         <path d="M4.5 8.3l2.3 2.3 4.7-4.9" fill="none" stroke="var(--ex-fond)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );

@@ -42,6 +42,7 @@ import {
 } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { normaliserExercice } from "../Exercices/normaliser";
+import { ecouterDelta, type CopieExercices } from "../Exercices/ecouteDelta";
 import { noterIdentite } from "../Identites/magasin";
 import { chiffrerIdentite, estIdentiteChiffree, partagerIdentite, type Destinataire, type Identite, type IdentiteChiffree } from "../Identites/chiffrement";
 import type { Consentement, EtatNotion, ExerciceDoc, RemarqueEtat, StatutIag } from "../Exercices/types";
@@ -453,9 +454,37 @@ export function ecouterExercices(
   rappel: (exercices: Map<string, ExerciceDoc>) => void,
   erreur: (erreur: unknown) => void,
 ): () => void {
-  return onSnapshot(
-    collection(db, "progression", uid, "exercices"),
-    (snap) => rappel(exercicesDe(snap.docs)),
+  const exercices = collection(db, "progression", uid, "exercices");
+  const cle = `sn1-exercices-v1-${uid}`;
+  return ecouterDelta(
+    {
+      lireCopie: () => {
+        try {
+          const c = JSON.parse(window.localStorage.getItem(cle) ?? "null") as CopieExercices | null;
+          return c && Array.isArray(c.ids) && typeof c.vu === "number" && typeof c.completeLe === "number" ? c : null;
+        } catch {
+          return null;
+        }
+      },
+      ecrireCopie: (copie) => {
+        try {
+          window.localStorage.setItem(cle, JSON.stringify(copie));
+        } catch {
+          /* localStorage indisponible : lecture complète à la prochaine visite */
+        }
+      },
+      lireCache: async () => (await getDocsFromCache(exercices)).docs,
+      ecouter: (depuis, recevoir, echec) =>
+        onSnapshot(
+          depuis === null ? exercices : query(exercices, where("majLe", ">", Timestamp.fromMillis(depuis))),
+          { includeMetadataChanges: true },
+          (snap) => recevoir(snap.docChanges(), !snap.metadata.fromCache),
+          echec,
+        ),
+      maintenant: () => Date.now(),
+    },
+    normaliserExercice,
+    rappel,
     erreur,
   );
 }

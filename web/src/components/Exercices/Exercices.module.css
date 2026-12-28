@@ -6,6 +6,10 @@
   --ex-ameliorer-fond: #fdf0d2;
   --ex-erreur: #b3261e;
   --ex-erreur-fond: #fbe4e2;
+  /* Aplats (barres, pastilles, icônes) : plus clairs que les couleurs du texte ci-dessus, qui doivent rester lisibles. */
+  --ex-parfait-plein: #2fa65a;
+  --ex-ameliorer-plein: #eaa800;
+  --ex-erreur-plein: #e5484d;
   --ex-neutre: #5b6068;
   --ex-neutre-fond: #e8eaed;
   --ex-acquise: #1b7a3d;
@@ -26,6 +30,9 @@
   --ex-ameliorer-fond: #3d300f;
   --ex-erreur: #ff8a80;
   --ex-erreur-fond: #451b18;
+  --ex-parfait-plein: #6fd18f;
+  --ex-ameliorer-plein: #f2c15c;
+  --ex-erreur-plein: #ff8a80;
   --ex-neutre: #b4b9c2;
   --ex-neutre-fond: #2c2f36;
   --ex-acquise: #6fd18f;
@@ -46,9 +53,9 @@
 }
 .barreFine { height: 6px; border-radius: 3px; }
 .seg { height: 100%; }
-.segParfait { background: var(--ex-parfait); }
-.segAmeliorer { background: var(--ex-ameliorer); }
-.segErreur { background: var(--ex-erreur); }
+.segParfait { background: var(--ex-parfait-plein); }
+.segAmeliorer { background: var(--ex-ameliorer-plein); }
+.segErreur { background: var(--ex-erreur-plein); }
 .segCorrection { background: var(--ex-correction); }
 .segRemis { background: var(--ex-remis); }
 
