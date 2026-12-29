@@ -9,7 +9,7 @@
  *   "consignes": "…", "dureeMin": 15, "revelerReponses": true,
  *   "elements": [
  *     { "type": "question", "id": "q1", "points": 1, "enonce": "Qu'affiche ce code ?", "code": "print(1 + 1)",
- *       "choix": ["1", "2"], "reponse": "2", "acceptees": [], "explication": "…" },
+ *       "reponse": "2", "acceptees": [], "explication": "…" },
  *     { "type": "question", "id": "q2", "points": 1,           ← plusieurs versions (même notion, code différent)
  *       "variantes": [{ "code": "…", "reponse": "…" }, { "code": "…", "reponse": "…" }, { "code": "…", "reponse": "…" }] },
  *       (« prealable », facultatif : code des données communes, déjà dans les consignes, préparé avant le pas à pas)
@@ -79,17 +79,15 @@ export function lireEvaluation(json: string): EvaluationComplete {
     const enonce = texte(e.enonce);
     const prealable = texte(e.prealable)?.trim() ? { prealable: texte(e.prealable) } : {};
     if (e.type === "question") {
-      // Une question simple, ou plusieurs versions (« variantes ») : chacune a son code, ses choix et sa réponse.
+      // Une question simple, ou plusieurs versions (« variantes ») : chacune a son code et sa réponse.
       const lireVariante = (v: Objet, ou2: string) => {
         const reponse = texte(v.reponse);
         if (reponse === undefined || reponse.trim() === "") erreurs.push(`${ou2} : « reponse » obligatoire.`);
-        const choix = v.choix === undefined ? undefined : listeTextes(v.choix);
-        if (v.choix !== undefined && (!choix || choix.length < 2)) erreurs.push(`${ou2} : « choix » doit être une liste d'au moins 2 textes.`);
-        if (choix && reponse !== undefined && !choix.includes(reponse)) erreurs.push(`${ou2} : la réponse doit être exactement l'un des choix.`);
+        if (v.choix !== undefined) erreurs.push(`${ou2} : les questions à choix n'existent plus; retire « choix » (la réponse s'écrit).`);
         const acceptees = v.acceptees === undefined ? undefined : listeTextes(v.acceptees);
         if (v.acceptees !== undefined && !acceptees) erreurs.push(`${ou2} : « acceptees » doit être une liste de textes.`);
         return {
-          vue: { ...(texte(v.code) ? { code: texte(v.code) } : {}), ...(texte(v.enonce) && v !== e ? { enonce: texte(v.enonce) } : {}), ...(choix ? { choix } : {}) },
+          vue: { ...(texte(v.code) ? { code: texte(v.code) } : {}), ...(texte(v.enonce) && v !== e ? { enonce: texte(v.enonce) } : {}) },
           corrige: { reponse: reponse ?? "", ...(acceptees?.length ? { acceptees } : {}), ...(texte(v.explication) ? { explication: texte(v.explication) } : {}) },
         };
       };
@@ -148,6 +146,9 @@ export function lireEvaluation(json: string): EvaluationComplete {
 }
 
 /** Recompose le fichier JSON d'échange (contenu + corrigé) : exporter, ou relire après une modification. */
+/** Une évaluation enregistrée avant le retrait des questions à choix s'ouvre et s'enregistre sans eux. */
+const sansChoix = <T extends object>({ choix, ...reste }: T & { choix?: unknown }) => reste;
+
 export function ecrireEvaluation(e: EvaluationComplete): string {
   const { titre, categorie, nature, consignes, dureeMin, revelerReponses } = e.contenu;
   return JSON.stringify(
@@ -163,9 +164,9 @@ export function ecrireEvaluation(e: EvaluationComplete): string {
         const c = (e.corrige.elements[el.id] ?? {}) as { variantes?: object[] };
         if (el.type === "question" && el.variantes?.length) {
           const { variantes, ...base } = el;
-          return { ...base, variantes: variantes.map((v, i) => ({ ...v, ...(c.variantes?.[i] ?? {}) })) };
+          return { ...sansChoix(base), variantes: variantes.map((v, i) => ({ ...sansChoix(v), ...(c.variantes?.[i] ?? {}) })) };
         }
-        return { ...el, ...c };
+        return { ...sansChoix(el), ...c };
       }),
     },
     null,

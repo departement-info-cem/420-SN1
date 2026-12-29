@@ -136,19 +136,17 @@ Chaque question du fichier possède plusieurs **variantes** : même notion éval
 
 ### Correction des réponses
 
-- La réponse doit être **identique** à la réponse attendue : les espaces internes et les
-  majuscules comptent, comme dans la console.
-- Seules les espaces au tout début et à la toute fin sont ignorées (ainsi que l'espace
-  laissée par `end=" "`).
+- La comparaison ignore la casse, les espaces répétées (`2  5` = `2 5`), les espaces au début et à la
+  fin, un `.0` inutile (`5` = `5.0`) et accepte la virgule décimale (`2,5` = `2.5`). Une espace manquante
+  (`25` pour `2 5`) reste une erreur, tout comme un retour à la ligne oublié.
+  Avec `casse: true` sur une variante (questions sur `upper()`, `capitalize()`), la casse compte.
 - `acceptees` permet d'accepter d'autres réponses pour une variante (rarement utile).
 - Une réponse fausse mais « presque juste » reste **fausse**, mais affiche un indice ciblé :
 
 | Erreur détectée | Indice affiché |
 |---|---|
 | Bonnes valeurs, mauvais espacement | Vérifiez le paramètre `end=" "` et les espaces |
-| Seule la casse diffère | Python distingue majuscules et minuscules |
 | Guillemets en trop | `print()` n'affiche pas les guillemets d'une chaîne |
-| `3` au lieu de `3.0`, ou l'inverse | Le résultat est un `float` / un `int` |
 
 ### Maîtrise d'une notion
 
@@ -261,8 +259,13 @@ de vérification évalue `expression` (ex. `"obtenir_dataframe()"`) avec Pandas 
 différence entre le tableau et le vrai DataFrame. Exemple : `r11.ts`.
 
 Une **variante** contient `code`, `reponse` et `explication`. Elle peut aussi avoir
-`acceptees` (autres réponses valides), `enonce` (énoncé propre à la variante), ou
-`choix` (liste de choix pour une question à choix multiples, `reponse` étant l'un d'eux).
+`acceptees` (autres réponses valides) ou `enonce` (énoncé propre à la variante).
+
+### Versions d'un questionnaire (mêmes données partout)
+
+Quand toutes les questions portent sur les mêmes données (ex. R11), on remplace `preambule` par `versions`
+(un préambule par version) et on marque chaque question `parVersion: true`. La variante n° i de chaque
+question porte sur la version n° i ; une tentative utilise une seule version, puis en change à la suivante.
 
 ### Conseils de rédaction
 

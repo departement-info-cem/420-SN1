@@ -521,14 +521,12 @@ function EditionQuestion({ element, corrige, onChange }: { element: Extract<Elem
   const [v, setV] = useState(0);
   const vue = versions ? element.variantes![v] ?? {} : element;
   const cor = (versions ? corrige.variantes?.[v] : corrige) ?? { reponse: "" };
-  const [choix, setChoix] = useState((vue.choix ?? []).join("\n"));
   const [acceptees, setAcceptees] = useState((cor.acceptees ?? []).join("\n"));
   useEffect(() => {
-    setChoix((vue.choix ?? []).join("\n"));
     setAcceptees((cor.acceptees ?? []).join("\n"));
   }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const majVue = (x: { code?: string; choix?: string[] }) => {
+  const majVue = (x: { code?: string }) => {
     if (!versions) return onChange(x);
     onChange({ variantes: element.variantes!.map((y, i) => (i === v ? { ...y, ...x } : y)) });
   };
@@ -539,9 +537,9 @@ function EditionQuestion({ element, corrige, onChange }: { element: Extract<Elem
     onChange({}, { variantes: liste, reponse: liste[0].reponse });
   };
   const ajouterVersion = () => {
-    const vues = versions ? element.variantes! : [{ ...(element.code ? { code: element.code } : {}), ...(element.choix ? { choix: element.choix } : {}) }];
+    const vues = versions ? element.variantes! : [{ ...(element.code ? { code: element.code } : {}) }];
     const cors = versions ? Array.from({ length: versions }, (_, i) => corrige.variantes?.[i] ?? { reponse: "" }) : [{ reponse: corrige.reponse, acceptees: corrige.acceptees, explication: corrige.explication }];
-    onChange({ variantes: [...vues, { ...vues[vues.length - 1] }], code: undefined, choix: undefined }, { variantes: [...cors, { ...cors[cors.length - 1] }] });
+    onChange({ variantes: [...vues, { ...vues[vues.length - 1] }], code: undefined }, { variantes: [...cors, { ...cors[cors.length - 1] }] });
     setV(vues.length);
   };
   const retirerVersion = () => {
@@ -579,18 +577,6 @@ function EditionQuestion({ element, corrige, onChange }: { element: Extract<Elem
         valeur={element.prealable ?? ""}
         onChange={(prealable) => onChange({ prealable: prealable || undefined })}
       />
-      <label className={styles.champ}>
-        <span className={styles.libelle}>Choix de réponse (un par ligne ; vide = réponse à écrire)</span>
-        <textarea
-          rows={3}
-          value={choix}
-          onChange={(e) => {
-            setChoix(e.target.value);
-            const l = lignes(e.target.value);
-            majVue({ choix: l.length ? l : undefined });
-          }}
-        />
-      </label>
       <div className={styles.deuxColonnes}>
         <label className={styles.champ}>
           <span className={styles.libelle}>Réponse attendue</span>

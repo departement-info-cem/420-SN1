@@ -677,38 +677,6 @@ kbd {
   color: var(--ifm-color-emphasis-600);
 }
 
-.choix {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.choixBouton {
-  text-align: left;
-  padding: 0.65rem 0.95rem;
-  border-radius: 10px;
-  border: 2px solid var(--vc-bord);
-  background: var(--vc-surface);
-  color: var(--ifm-font-color-base);
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.choixBouton:hover {
-  transform: translateX(3px);
-  border-color: var(--vc-accent);
-}
-
-.choixBouton p {
-  margin: 0;
-}
-
-.choixSelectionne {
-  border-color: var(--vc-accent);
-  background: var(--vc-accent-doux);
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;

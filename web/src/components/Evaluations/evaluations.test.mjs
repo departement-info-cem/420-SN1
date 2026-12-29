@@ -21,7 +21,7 @@ const fichier = {
   dureeMin: 15,
   elements: [
     { type: "question", id: "q1", points: 1, enonce: "Qu'affiche ce code ?", code: "print('B')", reponse: "B", acceptees: ["b"], explication: "…" },
-    { type: "question", id: "q2", points: 1, choix: ["True", "False"], reponse: "True" },
+    { type: "question", id: "q2", points: 1, reponse: "True" },
     {
       type: "trace",
       id: "t1",
@@ -152,7 +152,7 @@ test("import : erreurs lisibles et toutes listées", () => {
     return true;
   });
   assert.throws(() => lireEvaluation("{ pas du json"), /JSON valide/);
-  assert.throws(() => lireEvaluation(JSON.stringify({ ...fichier, elements: [{ ...fichier.elements[1], reponse: "Vrai" }] })), /l'un des choix/);
+  assert.throws(() => lireEvaluation(JSON.stringify({ ...fichier, elements: [{ ...fichier.elements[1], choix: ["True", "False"] }] })), /à choix/);
 });
 
 const portees = [{ id: "p", nom: "globale", variables: [{ id: "va", nom: "a" }, { id: "vb", nom: "b" }] }];

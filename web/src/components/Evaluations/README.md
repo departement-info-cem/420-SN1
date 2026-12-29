@@ -95,7 +95,7 @@ Les questions d'affichage valent tout ou rien (correction automatique) : ajuster
 
 ## Format d'import
 
-Voir l'en-tête de `importation.ts`. Les éléments sont de type `question` (réponse simple ou choix), `trace` (code,
+Voir l'en-tête de `importation.ts`. Les éléments sont de type `question` (réponse à écrire), `trace` (code,
 `portees` et `etapes` comme `TraceInteractive`; dans l'éditeur, elles sont toujours calculées à partir du code, et le seuil est celui des exercices, 50 %) ou `code` (énoncé, `depart` optionnel pré-rempli dans la zone de l'étudiant·e, solution possible, grille).
 
 ## Serveur local (facultatif)

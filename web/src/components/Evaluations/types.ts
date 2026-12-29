@@ -3,7 +3,7 @@
  * « Évaluations ») et firestore-tests/evaluations.test.mjs.
  *
  * Le contenu d'une évaluation est séparé en deux documents :
- *  - evalContenus/{id} : ce que voit l'étudiant·e (énoncés, code, choix), SANS aucune réponse;
+ *  - evalContenus/{id} : ce que voit l'étudiant·e (énoncés, code), SANS aucune réponse;
  *  - evalCorriges/{id} : réponses attendues, solution des traces, solution possible des codes à écrire.
  * Les dates sont des millisecondes (epoch) : services.ts convertit les horodatages Firestore.
  */
@@ -31,7 +31,6 @@ interface ElementBase {
 export interface VarianteQuestion {
   code?: string;
   enonce?: string;
-  choix?: string[];
 }
 
 /** Question à réponse simple (même logique que ValidationConnaissances). */
@@ -41,10 +40,8 @@ export interface ElementQuestion extends ElementBase {
   code?: string;
   /** Code déjà montré dans les consignes (ex. données communes) : préparé avant l'exécution pas à pas du code. */
   prealable?: string;
-  /** Choix de réponse : question à choix multiples. */
-  choix?: string[];
   /**
-   * Versions de la question (ex. versions 1, 2 et 3 d'un contrôle) : remplacent code, énoncé et choix. Chaque
+   * Versions de la question (ex. versions 1, 2 et 3 d'un contrôle) : remplacent code et énoncé. Chaque
    * étudiant·e reçoit la même version pour toutes les questions (versionPour), enregistrée dans sa soumission.
    */
   variantes?: VarianteQuestion[];
@@ -225,7 +222,7 @@ export function versionPour(uid: string, evaluation: string, nombre: number): nu
 /** La question telle que la voit l'étudiant·e qui a cette version. */
 export function questionVue(e: ElementQuestion, variante = 0): ElementQuestion {
   const v = e.variantes?.length ? e.variantes[variante % e.variantes.length] : undefined;
-  return v ? { ...e, code: v.code ?? e.code, enonce: v.enonce ?? e.enonce, choix: v.choix ?? e.choix } : e;
+  return v ? { ...e, code: v.code ?? e.code, enonce: v.enonce ?? e.enonce } : e;
 }
 
 /** Le corrigé de la version de l'étudiant·e. */

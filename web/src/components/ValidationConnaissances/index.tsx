@@ -203,8 +203,8 @@ function niveau(pct: number, seuil: number): { emoji: string; titre: string } {
  * d'un tableau de données, le tableau est toujours visible et le code est replié dessous ;
  * sinon, seul le code est affiché, replié.
  */
-function Preambule({ questionnaire }: { questionnaire: Questionnaire }): JSX.Element | null {
-  const p = questionnaire.preambule;
+function Preambule({ questionnaire, variante }: { questionnaire: Questionnaire; variante: number }): JSX.Element | null {
+  const p = questionnaire.versions?.[variante] ?? questionnaire.preambule;
   if (!p) return null;
   const code = (
     <CodeBlock language="python" showLineNumbers>
@@ -307,7 +307,7 @@ function Accueil({
 }): JSX.Element {
   const questions = questionnaire.questions;
   const notions = questions.filter((q) => !q.defi);
-  const nbDefis = questions.length - notions.length;
+  const nbDefis = totalQuestions(questions.filter((q) => q.defi));
   const nbVariantes = questions.reduce((n, q) => n + q.variantes.length, 0);
   /** Vrai si au moins une question a plusieurs variantes (les tentatives diffèrent alors). */
   const avecVariantes = nbVariantes > questions.length;
@@ -769,7 +769,7 @@ function Passation({
           <EtiquetteNotion question={question} />
         </div>
 
-        <Preambule questionnaire={questionnaire} />
+        <Preambule questionnaire={questionnaire} variante={question.variantes.indexOf(variante)} />
         <div className={styles.enonce}>
           <QuestionText texte={variante.enonce ?? question.enonce ?? ENONCE_PAR_DEFAUT} />
         </div>
@@ -779,56 +779,40 @@ function Passation({
           </CodeBlock>
         )}
 
-        {variante.choix ? (
-          <div className={styles.choix} role="radiogroup" aria-label="Choix de réponse">
-            {variante.choix.map((choix) => (
-              <button
-                key={choix}
-                type="button"
-                role="radio"
-                aria-checked={reponse === choix}
-                className={clsx(styles.choixBouton, reponse === choix && styles.choixSelectionne)}
-                onClick={() => repondre(reponse === choix ? "" : choix)}
-              >
-                <QuestionText texte={choix} compact />
-              </button>
-            ))}
+        <div className={clsx(styles.console, reponse.trim() && styles.consoleRemplie)}>
+          <div className={styles.consoleBarre} aria-hidden="true">
+            <span className={styles.consolePoints}>
+              <i />
+              <i />
+              <i />
+            </span>
+            <span>Console — votre réponse</span>
           </div>
-        ) : (
-          <div className={clsx(styles.console, reponse.trim() && styles.consoleRemplie)}>
-            <div className={styles.consoleBarre} aria-hidden="true">
-              <span className={styles.consolePoints}>
-                <i />
-                <i />
-                <i />
-              </span>
-              <span>Console — votre réponse</span>
-            </div>
-            <label className={styles.consoleLigne}>
-              <span className={styles.srOnly}>Votre réponse : exactement ce qui s'affiche dans la console</span>
-              <span className={styles.consoleInvite} aria-hidden="true">
-                ›
-              </span>
-              <input
-                ref={champ}
-                type="text"
-                value={reponse}
-                onChange={(e) => repondre(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    derniere ? terminer() : allerA(position + 1);
-                  }
-                }}
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                placeholder="Écrivez exactement ce qui s'affiche…"
-              />
-            </label>
-          </div>
-        )}
+          <label className={styles.consoleLigne}>
+            <span className={styles.srOnly}>Votre réponse : exactement ce qui s'affiche dans la console</span>
+            <span className={styles.consoleInvite} aria-hidden="true">
+              ›
+            </span>
+            <input
+              ref={champ}
+              type="text"
+              value={reponse}
+              onChange={(e) => repondre(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  derniere ? terminer() : allerA(position + 1);
+                }
+              }}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              placeholder="Écrivez exactement ce qui s'affiche…"
+            />
+          </label>
+        </div>
+        {variante.casse && <p className={styles.astuce}>Pour cette question, les majuscules et les minuscules comptent.</p>}
         <p className={styles.astuce}>
           <kbd>Entrée</kbd> {derniere ? "pour terminer" : "pour passer à la suivante"}
         </p>
@@ -1251,7 +1235,7 @@ function CorrectionQuestion({
         <EtiquetteNotion question={question} />
       </div>
 
-      <Preambule questionnaire={questionnaire} />
+      <Preambule questionnaire={questionnaire} variante={question.variantes.indexOf(variante)} />
       <div className={styles.enonce}>
         <QuestionText texte={variante.enonce ?? question.enonce ?? ENONCE_PAR_DEFAUT} />
       </div>

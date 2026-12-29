@@ -20,8 +20,8 @@
       "type": "question",
       "id": "q2",
       "points": 1,
-      "enonce": "Que vaut `not (x > 3 and y == 0)` si `x = 5` et `y = 2` ?",
-      "choix": ["True", "False"],
+      "enonce": "Qu'affiche ce code dans la console ?",
+      "code": "x = 5\ny = 2\nprint(not (x > 3 and y == 0))",
       "reponse": "True",
       "explication": "`y == 0` est faux, donc le `and` est faux et sa négation vaut `True`."
     },
