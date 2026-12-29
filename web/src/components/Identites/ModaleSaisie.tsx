@@ -3,6 +3,7 @@ import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import Fenetre from "../Cle/Fenetre";
 import cle from "../Cle/Cle.module.css";
+import { cleSembleEntiere } from "../Evaluations/chiffrement";
 import { CleDifferente, ouvrirAvecCle } from "./deverrouillage";
 import { verrouiller } from "./magasin";
 
@@ -118,7 +119,7 @@ export default function ModaleSaisie({
                 setSaisie(v);
                 setErreur(null);
                 // Une clé entière (collée ou remplie par le gestionnaire) s'ouvre sans autre clic.
-                if (v.includes("END PRIVATE KEY-----") && !enCours) void valider(v);
+                if (cleSembleEntiere(v) && !enCours) void valider(v);
               }}
             />
           </label>

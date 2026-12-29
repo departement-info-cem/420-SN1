@@ -49,6 +49,8 @@ export interface CoupleCles {
   jwkPublique: string;
   /** Clé privée PEM (PKCS#8), à remettre à l'enseignant·e. */
   pemPrive: string;
+  /** La même clé privée en 346 caractères sur une ligne, pour les gestionnaires de mots de passe (voir cleCourte). */
+  cleCourte: string;
   /** Empreinte de la clé publique, « 7F3A · 91C2 · 0B6E ». */
   empreinte: string;
 }
@@ -59,7 +61,7 @@ export async function genererCouple(): Promise<CoupleCles> {
   const jwk = await subtil().exportKey("jwk", paire.publicKey);
   const pkcs8 = await subtil().exportKey("pkcs8", paire.privateKey);
   const jwkPublique = jwkCanonique(jwk);
-  return { jwkPublique, pemPrive: versPem(pkcs8), empreinte: await empreinteDe(jwkPublique) };
+  return { jwkPublique, pemPrive: versPem(pkcs8), cleCourte: await cleCourte(paire.privateKey), empreinte: await empreinteDe(jwkPublique) };
 }
 
 /** JWK publique réduite à ses champs essentiels, dans un ordre fixe (même empreinte partout). */
@@ -83,18 +85,143 @@ function versPem(pkcs8: ArrayBuffer): string {
 /** Erreur lisible, pour une clé collée invalide ou qui ne correspond pas. */
 export class ErreurCle extends Error {}
 
-/** Lit une clé privée PEM collée par l'enseignant·e (espaces et retours de ligne tolérés). */
+// ── Clé courte ─────────────────────────────────────────────────────────────────
+// Un PEM fait environ 1 680 caractères, et certains gestionnaires intégrés aux navigateurs n'en gardent qu'une partie.
+// Les deux nombres premiers de la clé RSA suffisent à la reconstruire : « SN1- » + base64url(p ‖ q), 346 caractères.
+const PREFIXE_COURT = "SN1-";
+const OCTETS_PREMIER = 128;
+const LONGUEUR_COURTE = PREFIXE_COURT.length + Math.ceil((2 * OCTETS_PREMIER * 4) / 3);
+const EXPOSANT = BigInt(65537);
+const ZERO = BigInt(0);
+const UN = BigInt(1);
+
+const versBase64Url = (o: Uint8Array): string => versBase64(o).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const depuisBase64Url = (t: string): Uint8Array => depuisBase64(t.replace(/-/g, "+").replace(/_/g, "/"));
+const versEntier = (o: Uint8Array): bigint => BigInt(`0x${[...o].map((b) => b.toString(16).padStart(2, "0")).join("") || "0"}`);
+function entierUrl(n: bigint): string {
+  const hex = n.toString(16);
+  const paire = hex.length % 2 ? `0${hex}` : hex;
+  return versBase64Url(Uint8Array.from(paire.match(/../g) ?? [], (h) => parseInt(h, 16)));
+}
+
+/** Inverse de a modulo m (Euclide étendu). */
+function inverse(a: bigint, m: bigint): bigint {
+  let [r0, r1, s0, s1] = [m, a % m, ZERO, UN];
+  while (r1 !== ZERO) {
+    const quotient = r0 / r1;
+    [r0, r1] = [r1, r0 - quotient * r1];
+    [s0, s1] = [s1, s0 - quotient * s1];
+  }
+  if (r0 !== UN) throw new Error("Nombre non inversible");
+  return s0 < ZERO ? s0 + m : s0;
+}
+
+/** Clé privée complète à partir de ses deux nombres premiers. */
+function depuisPremiers(p: bigint, q: bigint): Promise<CryptoKey> {
+  const d = inverse(EXPOSANT, (p - UN) * (q - UN));
+  const jwk: JsonWebKey = {
+    kty: "RSA",
+    alg: "RSA-OAEP-256",
+    ext: true,
+    n: entierUrl(p * q),
+    e: entierUrl(EXPOSANT),
+    d: entierUrl(d),
+    p: entierUrl(p),
+    q: entierUrl(q),
+    dp: entierUrl(d % (p - UN)),
+    dq: entierUrl(d % (q - UN)),
+    qi: entierUrl(inverse(q, p)),
+  };
+  return subtil().importKey("jwk", jwk, RSA, true, ["decrypt"]);
+}
+
+/** Forme courte d'une clé privée. Aussi secrète que le PEM. */
+export async function cleCourte(cle: CryptoKey): Promise<string> {
+  const jwk = await subtil().exportKey("jwk", cle);
+  const octets = new Uint8Array(2 * OCTETS_PREMIER);
+  octets.set(depuisBase64Url(jwk.p!), 0);
+  octets.set(depuisBase64Url(jwk.q!), OCTETS_PREMIER);
+  return PREFIXE_COURT + versBase64Url(octets);
+}
+
+/** true si le texte a tout ce qu'il faut pour être une clé entière (courte ou PEM) : inutile d'attendre un clic. */
+export function cleSembleEntiere(texte: string): boolean {
+  const t = texte.trim();
+  return t.startsWith(PREFIXE_COURT) ? t.length === LONGUEUR_COURTE : t.includes("END PRIVATE KEY-----");
+}
+
+/**
+ * Reconstruit une clé PEM dont la fin a été coupée. Une clé PKCS#8 contient dans l'ordre n, e, d, p, q… : tant que n
+ * et p sont entiers (environ les 950 premiers caractères), q = n / p et rien n'est perdu. null : trop court ou abîmé.
+ */
+function premiersDuPemCoupe(corps: string): [bigint, bigint] | null {
+  try {
+    const o = depuisBase64(corps.replace(/=+$/, "").slice(0, Math.floor(corps.replace(/=+$/, "").length / 4) * 4));
+    let i = 0;
+    /** Lit l'en-tête DER d'un élément du type attendu; retourne la longueur de son contenu. */
+    const entete = (type: number): number => {
+      if (o[i++] !== type) throw new Error("DER inattendu");
+      let longueur = o[i++];
+      if (longueur >= 0x80) {
+        let n = longueur - 0x80;
+        for (longueur = 0; n > 0; n--) longueur = longueur * 256 + o[i++];
+      }
+      return longueur;
+    };
+    const entier = (): bigint => {
+      const fin = entete(0x02) + i;
+      if (!(fin <= o.length)) throw new Error("Coupé");
+      const valeur = versEntier(o.subarray(i, fin));
+      i = fin;
+      return valeur;
+    };
+    entete(0x30); // PrivateKeyInfo
+    entier(); // version
+    const algorithme = entete(0x30);
+    i += algorithme;
+    entete(0x04);
+    entete(0x30); // RSAPrivateKey
+    entier(); // version
+    const n = entier();
+    const e = entier();
+    entier(); // d
+    const p = entier();
+    return e === EXPOSANT && p > UN && n % p === ZERO ? [p, n / p] : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lit une clé privée collée par l'enseignant·e : forme courte ou PEM (espaces et retours de ligne tolérés, fin coupée
+ * réparée si possible).
+ */
 export async function importerClePrivee(pem: string): Promise<CryptoKey> {
-  const corps = pem
-    .replace(/-----BEGIN PRIVATE KEY-----/, "")
-    .replace(/-----END PRIVATE KEY-----/, "")
-    .replace(/\s+/g, "");
+  const compact = pem.replace(/\s+/g, "");
+  if (compact.startsWith(PREFIXE_COURT)) {
+    if (compact.length !== LONGUEUR_COURTE) {
+      throw new ErreurCle(`Cette clé a ${compact.length} caractères au lieu de ${LONGUEUR_COURTE} : vérifie que tu l'as copiée en entier.`);
+    }
+    try {
+      const octets = depuisBase64Url(compact.slice(PREFIXE_COURT.length));
+      return await depuisPremiers(versEntier(octets.subarray(0, OCTETS_PREMIER)), versEntier(octets.subarray(OCTETS_PREMIER)));
+    } catch {
+      throw new ErreurCle("Cette clé privée est abîmée : vérifie que tu l'as copiée sans la modifier.");
+    }
+  }
+  // Le pied (« -----END… ») peut lui-même être coupé : tout ce qui suit le premier tiret est ignoré.
+  const corps = compact.replace(/^-----BEGINPRIVATEKEY-----/, "").replace(/-.*$/, "");
   if (!corps || !/^[A-Za-z0-9+/=]+$/.test(corps)) {
-    throw new ErreurCle("Ce texte n'est pas une clé privée : colle tout le bloc, de « -----BEGIN PRIVATE KEY----- » à la fin.");
+    throw new ErreurCle("Ce texte n'est pas une clé privée : colle-la en entier (elle commence par « SN1- » ou par « -----BEGIN PRIVATE KEY----- »).");
   }
   try {
     return await subtil().importKey("pkcs8", depuisBase64(corps), RSA, true, ["decrypt"]);
   } catch {
+    const premiers = premiersDuPemCoupe(corps);
+    if (premiers) {
+      const reparee = await depuisPremiers(...premiers).catch(() => null);
+      if (reparee) return reparee;
+    }
     throw new ErreurCle("Cette clé privée est incomplète ou abîmée : vérifie que tu l'as copiée en entier.");
   }
 }

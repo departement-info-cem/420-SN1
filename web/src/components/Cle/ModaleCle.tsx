@@ -38,8 +38,6 @@ export default function ModaleCle({ regeneration = false, fermer }: { regenerati
   const [saisie, setSaisie] = useState("");
   const [verif, setVerif] = useState<"ok" | "autre" | "illisible" | null>(null);
   const [enCours, setEnCours] = useState(false);
-  // Une seule ligne : un champ « mot de passe » ne garde pas les retours à la ligne.
-  const cleUneLigne = couple?.pemPrive.replace(/\r?\n/g, "") ?? "";
 
   useEffect(() => {
     genererCouple()
@@ -119,7 +117,7 @@ export default function ModaleCle({ regeneration = false, fermer }: { regenerati
                 administrateur ne peuvent te la redonner.
               </Point>
               <Point icone="🗄️" titre="Il te faut un gestionnaire de mots de passe.">
-                Bitwarden, par exemple. Ouvre-le avant de commencer : la clé est affichée une seule fois, et tu devras l'y enregistrer tout de suite.
+                Bitwarden ou celui de ton navigateur, par exemple. Ouvre-le avant de commencer : la clé est affichée une seule fois, et tu devras l'y enregistrer tout de suite.
               </Point>
             </div>
             <div className={clsx(styles.carte, styles.carteRisque)}>
@@ -154,14 +152,14 @@ export default function ModaleCle({ regeneration = false, fermer }: { regenerati
             <div className={styles.carte}>
               <div className={styles.champBouton}>
                 <label className={styles.champ}>
-                  Mot de passe (ta clé privée, sur une ligne)
-                  <input type="password" readOnly value={cleUneLigne} autoComplete="off" />
+                  Mot de passe (ta clé privée)
+                  <input type="password" readOnly value={couple.cleCourte} autoComplete="off" />
                 </label>
                 <button
                   type="button"
                   className="button button--primary"
                   onClick={() =>
-                    void navigator.clipboard.writeText(cleUneLigne).then(
+                    void navigator.clipboard.writeText(couple.cleCourte).then(
                       () => setCopiee(true),
                       () => setErreur("La copie a échoué : télécharge le fichier à la place."),
                     )

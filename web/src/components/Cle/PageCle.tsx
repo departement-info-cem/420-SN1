@@ -5,7 +5,7 @@ import { Redirect } from "@docusaurus/router";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
 import { signalerErreur } from "../Erreurs/signalerErreur";
-import { empreinteClePrivee, importerClePrivee } from "../Evaluations/chiffrement";
+import { cleCourte, empreinteClePrivee, importerClePrivee } from "../Evaluations/chiffrement";
 import { useCleDeverrouillee } from "../Identites/magasin";
 import type { AccesGroupe } from "../Compte/services";
 import { useClePubliee } from "./clePubliee";
@@ -31,6 +31,9 @@ function MaCle({ identifiant, groupes }: { identifiant: string; groupes: string[
   const deverrouillee = useCleDeverrouillee();
   const [acces, setAcces] = useState<AccesGroupe[] | null>(null);
   const [essai, setEssai] = useState<string | null>(null);
+  /** Forme courte de la clé testée, si elle a été collée sous une autre forme (PEM, parfois coupé). */
+  const [courte, setCourte] = useState<string | null>(null);
+  const [copie, setCopie] = useState<"ok" | "echec" | null>(null);
   // Fermé par défaut : un seul champ de clé à la fois pour le gestionnaire de mots de passe.
   const [tester, setTester] = useState(false);
   const [garde, setGarde] = useState(false);
@@ -51,9 +54,14 @@ function MaCle({ identifiant, groupes }: { identifiant: string; groupes: string[
   }, [identifiant, empreinte, listeGroupes, deverrouillee]);
 
   const essayer = async (texte: string) => {
+    setCourte(null);
+    setCopie(null);
     if (!texte.trim()) return setEssai(null);
     try {
-      const e = await empreinteClePrivee(await importerClePrivee(texte));
+      const cle = await importerClePrivee(texte);
+      const e = await empreinteClePrivee(cle);
+      const forme = await cleCourte(cle);
+      if (e === empreinte && forme !== texte.trim()) setCourte(forme);
       setEssai(e === empreinte ? "ok" : `✕ Ce n'est pas ta clé actuelle (empreinte ${e}).`);
     } catch (e) {
       setEssai(`✕ ${e instanceof Error ? e.message : String(e)}`);
@@ -109,6 +117,8 @@ function MaCle({ identifiant, groupes }: { identifiant: string; groupes: string[
                 onClick={() => {
                   setTester(!tester);
                   setEssai(null);
+                  setCourte(null);
+                  setCopie(null);
                 }}
               >
                 Tester ma clé
@@ -123,6 +133,25 @@ function MaCle({ identifiant, groupes }: { identifiant: string; groupes: string[
               <span role="status">
                 {essai === "ok" ? <strong className={styles.bon}>✓ C'est la bonne clé.</strong> : essai && <strong className={styles.mauvais}>{essai}</strong>}
               </span>
+              {courte && (
+                <div>
+                  <p>
+                    Il existe une version courte de cette même clé. Remplace l'ancienne dans ton gestionnaire de mots de passe : celui d'un navigateur
+                    peut couper la version longue.
+                  </p>
+                  <button
+                    type="button"
+                    className="button button--sm button--primary"
+                    onClick={() => void navigator.clipboard.writeText(courte).then(() => setCopie("ok"), () => setCopie("echec"))}
+                  >
+                    Copier la version courte
+                  </button>
+                  <span role="status">
+                    {copie === "ok" && <strong className={styles.bon}> ✓ Copiée. Vide le presse-papiers après l'avoir collée.</strong>}
+                    {copie === "echec" && <strong className={styles.mauvais}> ✕ La copie a échoué.</strong>}
+                  </span>
+                </div>
+              )}
             </form>
             )}
           </div>
