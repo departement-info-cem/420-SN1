@@ -92,6 +92,7 @@ const config = {
                     },
                 },
                 theme: {
+                    // KaTeX (formules) est servi par le site, pas par un service externe (loi 25).
                     customCss: [require.resolve("katex/dist/katex.min.css"), require.resolve("./src/css/custom.css")],
                 },
                 blog: {
@@ -234,6 +235,7 @@ const config = {
             },
             footer: {
                 style: "dark",
+                links: [{ label: "Politique de confidentialité", to: "/confidentialite" }],
                 // links: [
                 //     {
                 //         title: "Sources",

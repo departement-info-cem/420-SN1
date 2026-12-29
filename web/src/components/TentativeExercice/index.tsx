@@ -375,8 +375,7 @@ function Pourquoi(): JSX.Element {
       <p className={styles.pourquoiTitre}>🎯 Pourquoi soumettre une tentative, même imparfaite?</p>
       <ul>
         <li>
-          <strong>Ce n'est pas noté.</strong> Votre enseignant·e consulte les tentatives pour voir ce qui accroche et ajuster le cours, pas pour
-          vous évaluer.
+          <strong>Ce n'est pas noté.</strong> Votre tentative sert à voir ce qui accroche et ce qu'il faut revoir, pas à vous évaluer.
         </li>
         <li>
           <strong>C'est une répétition de l'examen</strong> : sans PyCharm ni documentation. Votre tentative vous montre ce que vous savez

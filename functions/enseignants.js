@@ -70,7 +70,7 @@ function charger() {
     const { getApps, initializeApp } = require("firebase-admin/app");
     const { getFirestore, FieldValue, FieldPath } = require("firebase-admin/firestore");
     const app = getApps()[0] ?? initializeApp();
-    services = { db: getFirestore(app), FieldValue, FieldPath };
+    services = { app, db: getFirestore(app), FieldValue, FieldPath };
   }
   return services;
 }
@@ -500,7 +500,7 @@ const traiterRemarque = onCall(OPTIONS, async (request) => {
  * suivi, cache des dépôts, compte Firebase Auth. Retourne le nombre de comptes (uid) trouvés. Toute NOUVELLE collection liée à un étudiant va ici.
  */
 async function effacerEtudiant(identifiant) {
-  const { db, FieldValue, FieldPath } = charger();
+  const { app, db, FieldValue, FieldPath } = charger();
   // uid : fiche de progression, profil, compte GitHub ou évaluation (selon ce que l'étudiant a déjà fait sur le site).
   // La valeur est soit l'identifiant du document, soit son champ « uid ».
   const uids = new Set();
@@ -516,7 +516,8 @@ async function effacerEtudiant(identifiant) {
     const index = await db.collection("suiviGroupes").get();
     for (const d of index.docs) if (d.data().etudiants?.[uid]) await d.ref.update(new FieldPath("etudiants", uid), FieldValue.delete());
     try {
-      await require("firebase-admin/auth").getAuth().deleteUser(uid);
+      // app explicite : en production, la seule app est celle de firebase-functions, qui n'est pas l'app par défaut.
+      await require("firebase-admin/auth").getAuth(app).deleteUser(uid);
     } catch (e) {
       if (e?.code !== "auth/user-not-found") throw e;
     }

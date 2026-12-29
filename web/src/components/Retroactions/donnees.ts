@@ -7,7 +7,7 @@
 
 export const JOUR = 86400000;
 
-/** Rétroaction prête à afficher (dates en texte ISO, système et navigateur déduits du userAgent). */
+/** Rétroaction prête à afficher (dates en texte ISO). */
 export interface Retroaction {
   id: string;
   /** Courriel de la personne connectée (vide pour les rétroactions plus anciennes). */
@@ -21,13 +21,9 @@ export interface Retroaction {
   comment: string;
   page: string;
   url: string;
-  queryString: string;
   domain: string;
-  userAgent: string;
   submittedAt: string;
   note: string;
-  os: string;
-  navigateur: string;
 }
 
 function texte(valeur: unknown): string {
@@ -46,31 +42,11 @@ function dateIso(valeur: unknown): string | null {
   return null;
 }
 
-export function analyserUserAgent(ua: string): { os: string; navigateur: string } {
-  let os = "Autre";
-  if (/iPhone|iPad/.test(ua)) os = "iOS";
-  else if (/Android/.test(ua)) os = "Android";
-  else if (/Macintosh|Mac OS X/.test(ua)) os = "macOS";
-  else if (/Windows/.test(ua)) os = "Windows";
-  else if (/Linux/.test(ua)) os = "Linux";
-
-  // L'ordre compte : le userAgent de Chrome contient aussi « Safari », celui d'Edge contient « Chrome ».
-  let navigateur = "Autre";
-  if (/Firefox\//.test(ua)) navigateur = "Firefox";
-  else if (/Edg\//.test(ua)) navigateur = "Edge";
-  else if (/OPR\/|Opera\//.test(ua)) navigateur = "Opera";
-  else if (/Chrome\//.test(ua) && !/Chromium/.test(ua)) navigateur = "Chrome";
-  else if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) navigateur = "Safari";
-  else if (/Chromium\//.test(ua)) navigateur = "Chromium";
-  return { os, navigateur };
-}
-
 /** Document brut → Retroaction. Retourne null si le document est inutilisable (note ou date absente). */
 export function normaliser(brut: Record<string, unknown> & { id: string }): Retroaction | null {
   const rating = brut.rating;
   const submittedAt = dateIso(brut.submittedAt) ?? dateIso(brut.updatedAt) ?? dateIso(brut.createdAt);
   if (typeof rating !== "number" || rating < 1 || rating > 5 || !submittedAt) return null;
-  const userAgent = texte(brut.userAgent);
   return {
     id: brut.id,
     identifiant: texte(brut.identifiant),
@@ -82,13 +58,11 @@ export function normaliser(brut: Record<string, unknown> & { id: string }): Retr
     rating: Math.round(rating),
     comment: texte(brut.comment),
     page: texte(brut.page),
-    url: texte(brut.url),
-    queryString: texte(brut.queryString),
+    // Les plus anciennes ont une adresse avec paramètres : seul le début est gardé.
+    url: texte(brut.url).split(/[?#]/)[0],
     domain: texte(brut.domain),
-    userAgent,
     submittedAt,
     note: texte(brut.note),
-    ...analyserUserAgent(userAgent),
   };
 }
 
@@ -181,11 +155,7 @@ export function exporterCsv(items: Retroaction[]): void {
     "note",
     "page",
     "url",
-    "queryString",
-    "userAgent",
     "submittedAt",
-    "os",
-    "navigateur",
     "identifiant",
     "uid",
     "domain",

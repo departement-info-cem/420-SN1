@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import useBaseUrl from "@docusaurus/useBaseUrl";
 import { useExercices } from "../Exercices/ExercicesContext";
 import styles from "../Exercices/Exercices.module.css";
 
 /** À mettre à jour à chaque modification du texte de consentement. */
-const MISE_A_JOUR = "20 décembre 2026";
+const MISE_A_JOUR = "28 décembre 2026";
 const PRINCIPES_IAG =
   "https://www.cegepmontpetit.ca/uploads/CEM_Le_Cegep/Reglements-et-politiques/Reussite-educative-et-pedagogique/CEM_IntegriteIntellectuelle_PrincipesBalises.pdf";
 
@@ -51,6 +52,7 @@ export default function FenetreConsentement(): JSX.Element | null {
 
 function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce: string) => void }): JSX.Element {
   const { consentement, decider, retirerDecision } = useExercices();
+  const politique = useBaseUrl("/confidentialite");
   const [accepte, setAccepte] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
@@ -138,7 +140,8 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
         <p>
           Le statut et les indications s'affichent dès l'analyse terminée. Les remarques s'affichent seulement après avoir été
           relues par votre enseignant. Pour un exercice Parfait ou À améliorer, vous pouvez aussi comparer votre code avec une
-          solution possible.
+          solution possible. <strong>L'ouverture de cette comparaison est notée dans votre journal du cours</strong>, que votre
+          enseignant peut consulter pour mieux vous accompagner.
         </p>
         <p>
           L'analyse est automatique : elle peut se tromper. Gardez un esprit critique et parlez-en à votre enseignant au besoin.
@@ -165,7 +168,8 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
             <strong>Vous pouvez changer d'avis en tout temps</strong> sur cette page.
               <ul>
                 <li>Si vous retirez votre consentement, plus
-                  aucun exercice n'est analysé et les statuts déjà établis ne vous sont plus affichés.
+                  aucun exercice n'est analysé et les statuts déjà établis ne vous sont plus affichés. Ils sont détruits avec vos autres données, ou
+                  plus tôt si vous le demandez.
                 </li>
                 <li>
                   Si vous redonnez votre consentement, vos prochaines remises seront analysées et les statuts encore
@@ -183,12 +187,17 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
           </li>
           <li>
             <strong>Le minimum nécessaire</strong> : seuls le code et l'énoncé de l'exercice sont analysés. Votre nom, votre
-            courriel et l'adresse de votre dépôt ne sont pas transmis. Évitez d'écrire des renseignements personnels dans votre
-            code.
+            courriel et l'adresse de votre dépôt ne sont pas transmis.
+          </li>
+          <li>
+            <strong>À faire de votre côté</strong> : n'écrivez aucun renseignement qui permet de vous identifier dans votre code,
+            vos commentaires ou le nom de vos fichiers (nom, prénom, matricule, courriel ou nom GitHub). Si vous en trouvez,
+            retirez-les avant de déposer votre exercice.
           </li>
           <li>
             <strong>Conservation</strong> (Loi 25) : les statuts et rétroactions sont conservés dans la base de données du site
-            (Google Firebase, à Montréal), puis détruits un mois après la fin de la session.
+            (Google Firebase, à Montréal), puis détruits un mois après la fin de la session. Seule la connexion au site passe
+            par un service situé aux États-Unis (Firebase Authentication); votre code et vos statuts n'y sont pas envoyés.
           </li>
           <li>
             <strong>Accès</strong> : seul l'enseignant de votre groupe y a accès. Un autre enseignant autorisé peut y accéder
@@ -198,7 +207,11 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
         <p>
           Ce consentement porte uniquement sur mon utilisation de l'IAG. Les règles sur votre propre utilisation de l'IA sont
           précisées dans le plan de cours et dans les consignes de chaque évaluation. Pour toute question, contactez votre
-          enseignant.
+          enseignant. Les autres renseignements recueillis par le site et vos droits sont décrits dans la{" "}
+          <a href={politique} target="_blank" rel="noreferrer">
+            politique de confidentialité
+          </a>
+          .
         </p>
 
         <label className={styles.caseConsentement}>

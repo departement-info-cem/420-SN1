@@ -139,9 +139,8 @@ export default function Feedback({ surveyId, ...configProps }: FeedbackProps): J
       comment:     commentValue.slice(0, MAX_CHARS),
       domain:      loc.hostname.slice(0, 200),
       page:        loc.pathname.slice(0, 300),
-      url:         loc.href.slice(0, 1000),
-      queryString: loc.search.slice(0, 500),
-      userAgent:   navigator.userAgent.slice(0, 500),
+      // Sans les paramètres ni l'ancre; le navigateur de la personne n'est pas enregistré (protection des renseignements).
+      url:         (loc.origin + loc.pathname).slice(0, 1000),
     };
     try {
       const services = await chargerServices();

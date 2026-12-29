@@ -115,7 +115,8 @@ html[data-theme="dark"] {
   --ifm-heading-color: var(--cem-bleu-marine);
   /*--ifm-code-font-size: 95%;*/
   --ifm-menu-link-padding-horizontal: 1.5em;
-  /* Arial est la police de remplacement prévue par le guide. */
+  /* Montserrat n'est pas chargée. Pour l'activer, l'héberger dans le site (ex. @fontsource), jamais par Google Fonts (loi 25).
+     Arial est la police de remplacement prévue par le guide. */
   /*--ifm-font-family-base: 'Montserrat', Arial, sans-serif;*/
   /*--ifm-heading-font-family: 'Montserrat', Arial, sans-serif;*/
   /* Montserrat est environ 13 % plus large et 6 % plus haute (hauteur des
@@ -928,4 +929,13 @@ html[data-theme="light"] {
   .tabs::-webkit-scrollbar-thumb:hover {
     background-color: var(--cem-defilement-survol);
   }
+}
+
+.footer--dark .footer__links {
+  margin-bottom: 0;
+  line-height: 1.25;
+}
+
+.footer--dark .footer__link-item {
+  line-height: inherit;
 }

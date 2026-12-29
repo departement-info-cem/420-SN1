@@ -120,8 +120,7 @@ Identifiant automatique créé au premier envoi; les envois suivants du même co
 | `surveyId`                              | Identifiant du sondage (prop du composant)                      |
 | `rating`, `ratingLabel`                 | Note de 1 à 5 et message affiché pour cette note                |
 | `comment`                               | Commentaire (vide si aucun), 500 caractères au plus             |
-| `page`, `queryString`, `url`, `domain`  | Où se trouvait le composant (ex. `/420-SN1/cours/rencontre4`, `?onglet=if`) |
-| `userAgent`                             | Navigateur (la visionneuse en déduit système et navigateur)     |
+| `page`, `url`, `domain`                 | Où se trouvait le composant (ex. `/420-SN1/cours/rencontre4`), sans les paramètres de l'adresse. Le navigateur n'est pas enregistré. |
 | `createdAt`, `updatedAt`, `submittedAt` | Heure du serveur (création, dernière modification, dernier envoi) |
 | `note`                                  | Note interne d'un·e enseignant·e (ajoutée dans la visionneuse)  |
 

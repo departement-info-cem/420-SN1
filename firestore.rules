@@ -69,7 +69,7 @@ rules_version = '2';
 //   ÉCRIT PAR LE SERVEUR SEULEMENT (correcteur.py, après chaque exercice écrit). Le site lit ce seul document pour savoir
 //   quels étudiants ont changé, puis ne télécharge que leurs exercices modifiés. Lu par les enseignants du groupe.
 // consentements/{uid} : consentement à l'utilisation de l'IAG (web/src/components/Consentement)
-//   { courriel, version: 1, retroactionIag: bool, decideLe: timestamp, majLe: timestamp }
+//   { courriel, version: 1 ou 2 (texte du consentement), retroactionIag: bool, decideLe: timestamp, majLe: timestamp }
 //   Créé, modifié (retrait compris) et supprimé par l'étudiant; lu par les enseignants de son groupe.
 //   consentements/{uid}/historique/{auto} : une ligne par décision de l'étudiant (écran 12, lecture seule pour
 //     l'enseignant) : { decision: « accorde » | « refuse » | « retire », version: int (texte du consentement),
@@ -85,7 +85,7 @@ rules_version = '2';
 //   le groupe de l'étudiant.
 // retroactions/{auto} : rétroaction sur une section du cours (web/src/components/Feedback, consultée dans
 //   web/src/components/Retroactions)
-//   { uid, courriel, surveyId, rating: int 1-5, ratingLabel, comment, page, url, queryString, domain, userAgent,
+//   { uid, courriel, surveyId, rating: int 1-5, ratingLabel, comment, page, url, domain,
 //     createdAt, updatedAt, submittedAt: timestamp, note?: string (note interne de l'enseignant) }
 //   Le courriel (celui de la session) permet à l'enseignant de savoir qui a répondu.
 //   Créée, modifiée et relue par l'étudiant·e connecté·e (pas par les enseignants) (le composant réaffiche sa rétroaction), lue par tous les
@@ -416,7 +416,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['identifiant', 'version', 'retroactionIag', 'decideLe', 'majLe'])
         && request.resource.data.keys().hasAll(['identifiant', 'version', 'retroactionIag', 'decideLe', 'majLe'])
         && request.resource.data.identifiant == identifiant()
-        && request.resource.data.version == 1
+        && request.resource.data.version in [1, 2]
         && request.resource.data.retroactionIag is bool
         && request.resource.data.decideLe == request.time
         && request.resource.data.majLe == request.time;
@@ -501,10 +501,10 @@ service cloud.firestore {
         && d.ratingLabel is string && d.ratingLabel.size() <= 200
         && d.comment is string && d.comment.size() <= 500
         && d.page is string && d.page.size() <= 300
-        && d.url is string && d.url.size() <= 1000
-        && d.queryString is string && d.queryString.size() <= 500
+        && d.url is string && d.url.size() <= 1000 && !d.url.matches('.*[?#].*')
         && d.domain is string && d.domain.size() <= 200
-        && d.userAgent is string && d.userAgent.size() <= 500
+        // Jamais enregistrés : navigateur et paramètres de l'adresse (une ancienne rétroaction les perd en étant modifiée).
+        && !d.keys().hasAny(['queryString', 'userAgent'])
         && d.submittedAt == request.time
         && d.updatedAt == request.time;
     }
@@ -515,9 +515,9 @@ service cloud.firestore {
 
       allow create: if etudiant()
         && request.resource.data.keys().hasOnly(['uid', 'identifiant', 'surveyId', 'rating', 'ratingLabel', 'comment', 'page', 'url',
-             'queryString', 'domain', 'userAgent', 'createdAt', 'updatedAt', 'submittedAt'])
+             'domain', 'createdAt', 'updatedAt', 'submittedAt'])
         && request.resource.data.keys().hasAll(['uid', 'identifiant', 'surveyId', 'rating', 'ratingLabel', 'comment', 'page', 'url',
-             'queryString', 'domain', 'userAgent', 'createdAt', 'updatedAt', 'submittedAt'])
+             'domain', 'createdAt', 'updatedAt', 'submittedAt'])
         && retroactionValide(request.resource.data)
         && request.resource.data.createdAt == request.time;
 

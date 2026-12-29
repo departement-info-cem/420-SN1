@@ -609,25 +609,9 @@
   font-family: var(--mono);
 }
 
-.qs {
-  font-size: 10.5px;
-  padding: 1px 6px;
-  border-radius: 3px;
-  background: var(--fond-2);
-  font-family: var(--mono);
-  color: var(--encre-2);
-  white-space: nowrap;
-}
-
 .date {
   font-size: 10.5px;
   color: var(--encre-3);
-}
-
-.appareil {
-  font-size: 10px;
-  color: var(--encre-4);
-  font-family: var(--mono);
 }
 
 .commentaire {

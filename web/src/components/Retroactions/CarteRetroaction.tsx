@@ -129,12 +129,8 @@ export default function CarteRetroaction({
       {r.surveyId && <div className={styles.sondage}>{r.surveyId}</div>}
       <div className={styles.ligne}>
         <Etoiles note={r.rating} />
-        {r.queryString && <span className={styles.qs}>{r.queryString}</span>}
         <span className={styles.date} title={new Date(r.submittedAt).toLocaleString("fr-CA")}>
           {formaterRelatif(r.submittedAt)} · {formaterDate(r.submittedAt)}
-        </span>
-        <span className={styles.appareil}>
-          {r.os} · {r.navigateur}
         </span>
         <button
           type="button"

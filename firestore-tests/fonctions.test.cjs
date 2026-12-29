@@ -1,5 +1,5 @@
 /**
- * Essai de modifierEvaluation et de traiterRemarque (functions/enseignants.js) contre l'émulateur Firestore : npm run test:fonctions.
+ * Essai de modifierEvaluation, de traiterRemarque et de supprimerEtudiant (functions/enseignants.js) contre l'émulateur Firestore : npm run test:fonctions.
  * Aucun projet réel n'est touché; GitHub (solution possible) est simulé.
  */
 const assert = require("node:assert/strict");
@@ -7,10 +7,23 @@ if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("Émulateur requis : n
 process.env.GCLOUD_PROJECT = "demo-sn1";
 process.env.GITHUB_TOKEN_REGLES = "jeton-de-test";
 
-const { modifierEvaluation, traiterRemarque } = require("../functions/enseignants.js");
+const { modifierEvaluation, traiterRemarque, supprimerEtudiant } = require("../functions/enseignants.js");
 const { getApps, initializeApp } = require("../functions/node_modules/firebase-admin/lib/app");
 const { getFirestore } = require("../functions/node_modules/firebase-admin/lib/firestore");
-const db = getFirestore(getApps()[0] ?? initializeApp({ projectId: "demo-sn1" }));
+// Comme en production : firebase-functions crée une app nommée (vérification du jeton), et il n'y a pas d'app par défaut.
+const db = getFirestore(getApps()[0] ?? initializeApp({ projectId: "demo-sn1" }, "__FIREBASE_FUNCTIONS_SDK__"));
+
+// Faux serveur Firebase Auth : note les comptes supprimés.
+const comptesSupprimes = [];
+const serveurAuth = require("node:http").createServer((req, res) => {
+  let corps = "";
+  req.on("data", (d) => (corps += d));
+  req.on("end", () => {
+    if (req.url.endsWith("accounts:delete")) comptesSupprimes.push(JSON.parse(corps).localId);
+    res.setHeader("Content-Type", "application/json");
+    res.end("{}");
+  });
+});
 
 let githubEnPanne = false;
 globalThis.fetch = async (url) => {
@@ -47,6 +60,26 @@ async function preparer() {
 }
 
 const essais = {
+  "suppression d'un compte de test : données, compte Firebase Auth et autorisation": async () => {
+    await new Promise((ok) => serveurAuth.listen(0, "127.0.0.1", ok));
+    process.env.FIREBASE_AUTH_EMULATOR_HOST = `127.0.0.1:${serveurAuth.address().port}`;
+    try {
+      const identifiant = "test-0a1b2c3d";
+      await db.doc(`autorisations/${identifiant}`).set({ role: "etudiant", groupe: "1110" });
+      await db.doc("comptesTest/gh-1").set({ identifiant });
+      await db.doc("comptesGithub/gh-1").set({ identifiant, uid: "uidTest" });
+      await db.doc("progression/uidTest/exercices/r05_cible").set({ remis: true });
+      await supprimerEtudiant.run({ data: { identifiant }, auth: { uid: "x", token: { identifiant: PROF } } });
+      assert.deepEqual(comptesSupprimes, ["uidTest"]);
+      for (const chemin of [`autorisations/${identifiant}`, "comptesTest/gh-1", "comptesGithub/gh-1", "progression/uidTest/exercices/r05_cible"]) {
+        assert.equal((await db.doc(chemin).get()).exists, false, chemin);
+      }
+    } finally {
+      delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
+      serveurAuth.close();
+      serveurAuth.closeAllConnections();
+    }
+  },
   "statut : la valeur automatique reste, la solution est copiée, le suivi est signalé": async () => {
     assert.deepEqual(await appeler({ statut: "parfait" }), { solutionManquante: false });
     const d = await lire();

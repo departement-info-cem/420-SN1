@@ -356,7 +356,6 @@ export default function Visionneuse({
                   <Etoiles note={survolee.rating} />
                   <span className={styles.chemin}>
                     {survolee.page}
-                    {survolee.queryString}
                   </span>
                   <span className={styles.date}>
                     · {new Date(survolee.submittedAt).toLocaleDateString("fr-CA", { day: "2-digit", month: "short" })}

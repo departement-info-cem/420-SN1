@@ -65,7 +65,7 @@ récentes / anciennes, ou critiques / meilleures.
 
 ### Une rétroaction
 
-Bordure de la couleur de la note, sondage, étoiles, onglet (`?onglet=…`), date, système et navigateur, commentaire,
+Bordure de la couleur de la note, sondage, étoiles, date, commentaire,
 puis qui a répondu :
 
 | Affiché                                                    | Cas                                                        |
@@ -81,7 +81,7 @@ existante s'affiche sous le commentaire; un clic la modifie.
 ### Export
 
 `.csv` exporte les rétroactions **affichées** (période et filtres) : identifiant, sondage, note, commentaire,
-note interne, page, onglet, URL, userAgent, date, système, navigateur, courriel, uid, domaine.
+note interne, page, URL, date, courriel, uid, domaine.
 
 ### Lien depuis un composant
 

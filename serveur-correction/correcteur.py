@@ -129,9 +129,10 @@ def appel_github(cfg: Config, url: str, jeton: str | None = None) -> dict:
             "X-GitHub-Api-Version": "2022-11-28",
         }, timeout=15)
     except requests.RequestException as e:
-        raise Temporaire(f"GitHub injoignable : {e}") from e
+        # Jamais l'adresse dans l'erreur : elle peut contenir le nom du dépôt d'un·e étudiant·e, et l'erreur va au journal.
+        raise Temporaire(f"GitHub injoignable : {type(e).__name__}") from e
     if not r.ok:
-        raise Temporaire(f"GitHub {r.status_code} pour {url}")
+        raise Temporaire(f"GitHub {r.status_code} (lecture d'un dépôt)")
     return r.json()
 
 
@@ -151,13 +152,14 @@ def lire_fichier_github(cfg: Config, depot: str, chemin: str, sha: str | None, j
             timeout=15,
         )
     except requests.RequestException as e:
-        raise Temporaire(f"GitHub injoignable : {e}") from e
+        # Le texte de l'erreur contient l'adresse, donc le nom du dépôt : seule sa sorte est gardée.
+        raise Temporaire(f"GitHub injoignable : {type(e).__name__}") from e
     if r.status_code == 404:
         return None
     if r.status_code in (401, 403):
         raise Temporaire(f"GitHub refuse l'accès ({r.status_code}) : vérifier GITHUB_TOKEN (Contents en lecture)")
     if not r.ok:
-        raise Temporaire(f"GitHub {r.status_code} pour {depot}/{chemin}")
+        raise Temporaire(f"GitHub {r.status_code} pour {os.path.basename(chemin)}")
     r.encoding = "utf-8"
     return r.text
 
@@ -542,6 +544,7 @@ class Correcteur:
             retirer_marque(self.db, e["uid"], exercice_id, sha, e.get("groupe"), depot_chiffre)
 
     def traiter(self, donnees: dict, livraison: str) -> None:
+        # Journal : jamais le nom du dépôt ni le nom GitHub. « livraison » permet de retrouver le push dans GitHub.
         depot, sha = donnees["depot"], donnees["sha"]
         depot_chiffre = donnees.get("depotChiffre")  # seule forme enregistrée dans Firestore (suiviGroupes)
         commit_le = date_commit(donnees.get("commitLe"))
@@ -553,9 +556,9 @@ class Correcteur:
         etudiants = []
         for e in donnees.get("etudiants", []):
             if not e.get("uid") or not e.get("identifiant"):
-                journal.warning("%s : %s ne s'est jamais connecté au site, ignoré", depot, e.get("login"))
+                journal.warning("%s : un·e étudiant·e ne s'est jamais connecté·e au site, ignoré·e", livraison)
             elif not (groupe := groupe_etudiant(self.db, e["identifiant"])):
-                journal.warning("%s : %s n'est pas (ou plus) inscrit comme étudiant, ignoré", depot, e["identifiant"])
+                journal.warning("%s : %s n'est pas (ou plus) inscrit comme étudiant, ignoré", livraison, e["identifiant"])
             else:
                 etudiants.append({**e, "groupe": groupe})
         if not etudiants:
@@ -567,12 +570,12 @@ class Correcteur:
             exercice_id = fichier[:-3].lower()
             exercice = self.catalogue.get(exercice_id)
             if not exercice:
-                journal.info("%s : %s ne correspond à aucun exercice du catalogue", depot, chemin)
+                journal.info("%s : %s ne correspond à aucun exercice du catalogue", livraison, os.path.basename(chemin))
                 self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
                 continue
             code = lire_fichier_github(self.cfg, depot, chemin, sha)
             if code is None:
-                journal.info("%s : %s absent au commit %s", depot, chemin, sha[:7])
+                journal.info("%s : %s absent au commit %s", livraison, os.path.basename(chemin), sha[:7])
                 self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
                 continue
             # Non commencé : fichier vide, ou identique au fichier de départ du gabarit. GitHub Classroom crée le dépôt
@@ -580,7 +583,7 @@ class Correcteur:
             # exercice serait corrigé (et souvent « erreur ») avant même que l'étudiant l'ait ouvert.
             depart = self.fichier_depart(depot, chemin)
             if ev.normaliser_code(code) == "" or (depart is not None and ev.normaliser_code(code) == ev.normaliser_code(depart)):
-                journal.info("%s %s : non commencé (fichier vide ou identique au fichier de départ), ignoré", depot, exercice_id)
+                journal.info("%s %s : non commencé (fichier vide ou identique au fichier de départ), ignoré", livraison, exercice_id)
                 self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
                 continue
 
@@ -599,7 +602,7 @@ class Correcteur:
                             execution = ev.executer_programme(code, fichier, self.cfg.mode_execution, self.cfg.image)
                         except (RuntimeError, OSError) as erreur:
                             raise Temporaire(str(erreur)) from erreur
-                        journal.info("%s %s : exécution %s", depot, exercice_id, execution.etat)
+                        journal.info("%s %s : exécution %s", livraison, exercice_id, execution.etat)
                     if not iag_calcule:
                         try:
                             if not regles_lues:  # relues avant chaque correction (une fois par push)

@@ -20,6 +20,7 @@ import {
   doc,
   getDoc,
   deleteDoc,
+  deleteField,
   getDocs,
   getDocsFromCache,
   getCountFromServer,
@@ -1078,7 +1079,7 @@ export async function lireConsentement(uid: string): Promise<Consentement | null
 }
 
 /** Version du texte du consentement (FenetreConsentement) : enregistrée avec chaque décision. */
-export const VERSION_CONSENTEMENT = 1;
+export const VERSION_CONSENTEMENT = 2;
 
 export async function enregistrerConsentement(uid: string, identifiant: string, retroactionIag: boolean): Promise<void> {
   // Décision et ligne d'historique (écran 12) dans le même lot : l'une ne va jamais sans l'autre.
@@ -1170,9 +1171,7 @@ export interface ContenuRetroaction {
   comment: string;
   page: string;
   url: string;
-  queryString: string;
   domain: string;
-  userAgent: string;
 }
 
 /**
@@ -1188,7 +1187,8 @@ export async function enregistrerRetroaction(
 ): Promise<string> {
   const ref = id ? doc(db, "retroactions", id) : doc(collection(db, "retroactions"));
   const donnees = { uid, identifiant, ...contenu, updatedAt: serverTimestamp(), submittedAt: serverTimestamp() };
-  if (id) await setDoc(ref, donnees, { merge: true });
+  // Champs qui ne sont plus enregistrés : retirés d'une rétroaction plus ancienne dès qu'elle est modifiée (exigé par les règles).
+  if (id) await setDoc(ref, { ...donnees, queryString: deleteField(), userAgent: deleteField() }, { merge: true });
   else await setDoc(ref, { ...donnees, createdAt: serverTimestamp() });
   const maj: MaRetroaction = {
     id: ref.id,

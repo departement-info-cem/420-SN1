@@ -87,7 +87,7 @@ async function collaborateurs(fullName) {
     },
     signal: AbortSignal.timeout(5000),
   });
-  if (!reponse.ok) throw new Error(`GitHub collaborators ${fullName} : HTTP ${reponse.status}`);
+  if (!reponse.ok) throw new Error(`GitHub collaborators : HTTP ${reponse.status}`);
   return (await reponse.json()).filter((c) => c.type !== "Bot");
 }
 
@@ -206,6 +206,8 @@ const relaisGithub = onRequest(
     if (fichiers.length === 0) return void res.status(204).send();
 
     try {
+      // Journaux : jamais le nom du dépôt (il contient le nom GitHub de l'étudiant). « livraison » suffit pour retrouver
+      // le push dans GitHub (Settings → Webhooks → Recent Deliveries).
       const message = {
         depot: depot.full_name,
         depotChiffre: chiffrerDepot(depot.full_name),
@@ -220,13 +222,13 @@ const relaisGithub = onRequest(
       try {
         marques = await marquerRecus(message);
       } catch (erreur) {
-        logger.warn("Marque « reçu » non écrite", { depot: depot.full_name, livraison, erreur: String(erreur) });
+        logger.warn("Marque « reçu » non écrite", { livraison, erreur: String(erreur) });
       }
-      logger.info("Push publié", { depot: depot.full_name, livraison, messageId: id, fichiers: fichiers.length, marques });
+      logger.info("Push publié", { livraison, messageId: id, fichiers: fichiers.length, marques });
       res.status(202).send();
     } catch (erreur) {
       // 500 : la livraison apparaît en échec dans GitHub (Recent Deliveries) et peut être renvoyée.
-      logger.error("Relais GitHub en échec", { depot: depot?.full_name, livraison, erreur: String(erreur) });
+      logger.error("Relais GitHub en échec", { livraison, erreur: String(erreur) });
       res.status(500).send("erreur");
     }
   },

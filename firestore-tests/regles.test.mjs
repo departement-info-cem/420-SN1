@@ -461,10 +461,8 @@ const retroactionValide = (p, changements = {}) => ({
   ratingLabel: "Merci !",
   comment: "",
   page: "/420-SN1/cours/rencontre4",
-  url: "https://exemple.ca/420-SN1/cours/rencontre4?onglet=if",
-  queryString: "?onglet=if",
+  url: "https://exemple.ca/420-SN1/cours/rencontre4",
   domain: "exemple.ca",
-  userAgent: "Mozilla/5.0",
   createdAt: serverTimestamp(),
   updatedAt: serverTimestamp(),
   submittedAt: serverTimestamp(),
@@ -472,7 +470,9 @@ const retroactionValide = (p, changements = {}) => ({
 });
 /** Modification par son auteur (setDoc fusionné, sans createdAt), comme le site après « Modifier ma note ». */
 const modificationRetroaction = (p, changements = {}) => {
-  const { createdAt, ...reste } = retroactionValide(p, { rating: 2, comment: "Exemple plus clair svp", ...changements });
+  const { createdAt, ...reste } = retroactionValide(p, {
+    rating: 2, comment: "Exemple plus clair svp", queryString: deleteField(), userAgent: deleteField(), ...changements,
+  });
   return reste;
 };
 
@@ -559,7 +559,16 @@ await casFormeRetroaction("courriel d'un autre", (r) => ({ ...r, identifiant: et
 await casFormeRetroaction("sans courriel", ({ identifiant, ...r }) => r);
 await casFormeRetroaction("champ supplémentaire (groupe)", (r) => ({ ...r, groupe: "1010" }));
 await casFormeRetroaction("note interne à la création", (r) => ({ ...r, note: "parfait" }));
-await casFormeRetroaction("champ manquant (userAgent)", ({ userAgent, ...r }) => r);
+await casFormeRetroaction("champ manquant (domain)", ({ domain, ...r }) => r);
+await casFormeRetroaction("navigateur enregistré (userAgent)", (r) => ({ ...r, userAgent: "Mozilla/5.0" }));
+await casFormeRetroaction("paramètres de l'adresse (queryString)", (r) => ({ ...r, queryString: "?onglet=if" }));
+await casFormeRetroaction("paramètres dans l'adresse (url)", (r) => ({ ...r, url: `${r.url}?onglet=if` }));
+await casRetro("A modifie une ancienne rétroaction en gardant le navigateur", REFUSE, async () => {
+  await assertSucceeds(setDoc(retroactionDe(db(etudiantA), "retro-a"), modificationRetroaction(etudiantA), { merge: true })); // témoin
+  await ajouterRetroactions();
+  const { queryString, userAgent, ...sansRetrait } = modificationRetroaction(etudiantA);
+  return setDoc(retroactionDe(db(etudiantA), "retro-a"), sansRetrait, { merge: true });
+});
 
 groupe("Rétroactions : enseignants", "tous les enseignants lisent toutes les rétroactions et y ajoutent une note interne seulement");
 await casRetro("prof 1010 liste toutes les rétroactions", PERMIS, () => getDocs(collection(db(profGroupe1010), "retroactions")));
@@ -793,6 +802,8 @@ groupe("Consentements : étudiant", "il crée, retire et supprime son propre con
 await cas("A lit son consentement", PERMIS, () => getDoc(consentementDe(db(etudiantA), etudiantA)));
 await cas("B lit son consentement pas encore créé", PERMIS, () => getDoc(consentementDe(db(etudiantB), etudiantB)));
 await cas("B enregistre son consentement", PERMIS, () => setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant)));
+await cas("B enregistre son consentement (texte version 2)", PERMIS, () =>
+  setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant, { version: 2 })));
 await cas("B refuse (retroactionIag à false)", PERMIS, () =>
   setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant, { retroactionIag: false })));
 await cas("A retire son consentement", PERMIS, () =>
@@ -804,7 +815,7 @@ await casFormeConsentement("courriel d'un autre étudiant", (c) => ({ ...c, iden
 await casFormeConsentement("champ supplémentaire (ex. groupe)", (c) => ({ ...c, groupe: "1010" }));
 await casFormeConsentement("retroactionIag en texte", (c) => ({ ...c, retroactionIag: "oui" }));
 await casFormeConsentement("retroactionIag manquant", ({ retroactionIag, ...c }) => c);
-await casFormeConsentement("version 2", (c) => ({ ...c, version: 2 }));
+await casFormeConsentement("version 3 (texte inconnu)", (c) => ({ ...c, version: 3 }));
 await casFormeConsentement("decideLe fourni par le client (doit être l'heure du serveur)", (c) => ({ ...c, decideLe: heureClient() }));
 await casFormeConsentement("majLe fourni par le client", (c) => ({ ...c, majLe: heureClient() }));
 
