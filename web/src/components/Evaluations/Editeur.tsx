@@ -505,7 +505,7 @@ function EditionElement({
       </div>
       <ChampMarkdown libelle={`Énoncé (markdown)${element.type === "code" ? "" : " · optionnel"}`} valeur={element.enonce ?? ""} onChange={(enonce) => onChange({ enonce })} />
       {element.type === "question" && <EditionQuestion element={element} corrige={(corrige ?? { reponse: "" }) as CorrigeQuestion} onChange={onChange} />}
-      {element.type === "trace" && <EditionTrace element={element} corrige={(corrige ?? { portees: [], etapes: [] }) as CorrigeTrace} onChange={onChange} />}
+      {element.type === "trace" && <EditionTraceVersions element={element} corrige={(corrige ?? { portees: [], etapes: [] }) as CorrigeTrace} onChange={onChange} />}
       {element.type === "code" && (
         <ChampCode libelle="Code de départ (optionnel, déjà inscrit dans la zone de l'étudiant·e)" valeur={element.depart ?? ""} onChange={(depart) => onChange({ depart: depart || undefined })} />
       )}
@@ -521,14 +521,12 @@ function EditionQuestion({ element, corrige, onChange }: { element: Extract<Elem
   const [v, setV] = useState(0);
   const vue = versions ? element.variantes![v] ?? {} : element;
   const cor = (versions ? corrige.variantes?.[v] : corrige) ?? { reponse: "" };
-  const [choix, setChoix] = useState((vue.choix ?? []).join("\n"));
   const [acceptees, setAcceptees] = useState((cor.acceptees ?? []).join("\n"));
   useEffect(() => {
-    setChoix((vue.choix ?? []).join("\n"));
     setAcceptees((cor.acceptees ?? []).join("\n"));
   }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const majVue = (x: { code?: string; choix?: string[] }) => {
+  const majVue = (x: { code?: string }) => {
     if (!versions) return onChange(x);
     onChange({ variantes: element.variantes!.map((y, i) => (i === v ? { ...y, ...x } : y)) });
   };
@@ -539,9 +537,9 @@ function EditionQuestion({ element, corrige, onChange }: { element: Extract<Elem
     onChange({}, { variantes: liste, reponse: liste[0].reponse });
   };
   const ajouterVersion = () => {
-    const vues = versions ? element.variantes! : [{ ...(element.code ? { code: element.code } : {}), ...(element.choix ? { choix: element.choix } : {}) }];
+    const vues = versions ? element.variantes! : [{ ...(element.code ? { code: element.code } : {}) }];
     const cors = versions ? Array.from({ length: versions }, (_, i) => corrige.variantes?.[i] ?? { reponse: "" }) : [{ reponse: corrige.reponse, acceptees: corrige.acceptees, explication: corrige.explication }];
-    onChange({ variantes: [...vues, { ...vues[vues.length - 1] }], code: undefined, choix: undefined }, { variantes: [...cors, { ...cors[cors.length - 1] }] });
+    onChange({ variantes: [...vues, { ...vues[vues.length - 1] }], code: undefined }, { variantes: [...cors, { ...cors[cors.length - 1] }] });
     setV(vues.length);
   };
   const retirerVersion = () => {
@@ -579,18 +577,6 @@ function EditionQuestion({ element, corrige, onChange }: { element: Extract<Elem
         valeur={element.prealable ?? ""}
         onChange={(prealable) => onChange({ prealable: prealable || undefined })}
       />
-      <label className={styles.champ}>
-        <span className={styles.libelle}>Choix de réponse (un par ligne ; vide = réponse à écrire)</span>
-        <textarea
-          rows={3}
-          value={choix}
-          onChange={(e) => {
-            setChoix(e.target.value);
-            const l = lignes(e.target.value);
-            majVue({ choix: l.length ? l : undefined });
-          }}
-        />
-      </label>
       <div className={styles.deuxColonnes}>
         <label className={styles.champ}>
           <span className={styles.libelle}>Réponse attendue</span>
@@ -613,6 +599,34 @@ function EditionQuestion({ element, corrige, onChange }: { element: Extract<Elem
         <span className={styles.libelle}>Explication (montrée après la soumission si l'option est cochée)</span>
         <textarea rows={6} value={cor.explication ?? ""} onChange={(e) => majCor({ explication: e.target.value })} />
       </label>
+    </>
+  );
+}
+
+/** Choix de la version d'une trace qui en a plusieurs : on édite une version à la fois. */
+function EditionTraceVersions({ element, corrige, onChange }: { element: Extract<Element, { type: "trace" }>; corrige: CorrigeTrace; onChange: (e: Partial<Element>, c?: object) => void }): JSX.Element {
+  const [v, setV] = useState(0);
+  const versions = element.variantes;
+  if (!versions?.length) return <EditionTrace element={element} corrige={corrige} onChange={onChange} />;
+  const solutions = versions.map((_, i) => corrige.variantes?.[i] ?? { portees: [], etapes: [] });
+  const changer = (e: Partial<Element>, c?: object) => {
+    const code = (e as { code?: string }).code;
+    const vues = code === undefined ? undefined : versions.map((x, i) => (i === v ? { ...x, code } : x));
+    const liste = c && solutions.map((x, i) => (i === v ? { ...x, ...c } : x));
+    // Les champs hors versions restent ceux de la version 1.
+    onChange(vues ? { variantes: vues, code: vues[0].code ?? element.code } : {}, liste && { ...liste[0], variantes: liste });
+  };
+  return (
+    <>
+      <div className={styles.actionsLigne}>
+        <span className={styles.libelle}>Versions</span>
+        {versions.map((_, i) => (
+          <button key={i} type="button" aria-pressed={v === i} className={clsx(styles.pastille, v === i && styles.pastilleActive)} onClick={() => setV(i)}>
+            Version {i + 1}
+          </button>
+        ))}
+      </div>
+      <EditionTrace key={v} element={{ ...element, code: versions[v].code ?? element.code }} corrige={solutions[v]} onChange={changer} />
     </>
   );
 }

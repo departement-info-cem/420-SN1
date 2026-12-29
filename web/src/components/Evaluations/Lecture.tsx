@@ -92,7 +92,7 @@ export function LectureElement({
   pasAPas?: boolean;
 }): JSX.Element {
   const element = elementVu(brut, variante);
-  const corrige = element.type === "question" ? corrigeVu(corrigeBrut as CorrigeQuestion | undefined, variante) : corrigeBrut;
+  const corrige = element.type === "code" ? corrigeBrut : (corrigeVu(corrigeBrut as CorrigeQuestion | undefined, variante) as CorrigeElement | undefined);
   if (element.type === "question") {
     const c = corrige as CorrigeQuestion | undefined;
     const texte = reponse?.type === "question" ? reponse.texte : "";

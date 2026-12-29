@@ -259,10 +259,6 @@
 .enonce img, .consignes img { display: block; max-width: min(100%, 640px); height: auto; margin: 0.5rem auto; border-radius: 6px; }
 .saisieCourte { font-family: var(--ifm-font-family-monospace) !important; max-width: 28rem; }
 .zoneCode { font-family: var(--ifm-font-family-monospace) !important; font-size: 0.875rem !important; line-height: 1.55; tab-size: 4; padding: 0.7rem 0.85rem; border-radius: 6px; border: 1px solid var(--ifm-color-emphasis-400); background: var(--ifm-background-color); color: inherit; resize: vertical; width: 100%; box-sizing: border-box; }
-.choix { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.choixLigne { display: flex; gap: 0.6rem; align-items: center; padding: 0.4rem 0.6rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 6px; cursor: pointer; }
-.choixLigne p { margin: 0; }
-.choixLigne input { accent-color: var(--ifm-color-primary); }
 .listeSansReponse { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .listeSansReponse a { display: flex; justify-content: space-between; padding: 0.5rem 0.75rem; border: 1px solid var(--ifm-color-emphasis-300); border-radius: 6px; color: inherit; text-decoration: none; }
 .listeSansReponse a span { color: var(--ifm-color-primary); font-weight: 600; }

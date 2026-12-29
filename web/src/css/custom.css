@@ -890,3 +890,42 @@ html.am-badge-pulse :is(.navbar__link, .menu__link)[href$="/aidememoire/mon-aide
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 8px;
 }
+
+/* En mode clair, Infima laisse --ifm-background-color transparent : les fenêtres et panneaux qui s'en servent
+   comme fond laissaient voir la page au travers. Opaque, comme en mode sombre. */
+html[data-theme="light"] {
+  --ifm-background-color: #fff;
+}
+
+/* Barre de défilement des onglets : un mince pouce en pilule, comme celle du menu de gauche, mais toujours
+   visible pour montrer qu'il reste des onglets. */
+.tabs {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cem-defilement) transparent;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .tabs {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .tabs::-webkit-scrollbar {
+    height: var(--cem-cadre);
+  }
+
+  .tabs::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .tabs::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 1rem;
+    background-color: var(--cem-defilement);
+    background-clip: padding-box;
+  }
+
+  .tabs::-webkit-scrollbar-thumb:hover {
+    background-color: var(--cem-defilement-survol);
+  }
+}

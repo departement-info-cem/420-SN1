@@ -3,7 +3,7 @@
  * Vérifie les questionnaires d'auto-validation (src/data/validations/*.ts) :
  * chaque variante qui contient du code est exécutée avec Python et sa sortie
  * est comparée à la réponse attendue. Vérifie aussi la structure (ids uniques,
- * réponse présente parmi les choix, etc.).
+ * etc.).
  *
  * Usage : node scripts/verifier-validations.js [r02 r03 ...]
  * (Python doit être accessible via la commande `python`, ou la variable PYTHON.)
@@ -54,13 +54,15 @@ for (const nom of fichiers) {
   const questionnaire = charger(path.join(dossier, nom));
   // Fichiers partagés (ex. commun.ts) : pas de questionnaire par défaut.
   if (!questionnaire || !Array.isArray(questionnaire.questions)) continue;
-  const preambule = questionnaire.preambule ? nettoyerCode(questionnaire.preambule.code) + "\n" : "";
+  const versions = questionnaire.versions ?? (questionnaire.preambule ? [questionnaire.preambule] : []);
+  const codePreambule = (p) => (p ? nettoyerCode(p.code) + "\n" : "");
   console.log(`${nom} — ${questionnaire.titre} (${questionnaire.questions.length} questions)`);
-  const tableau = questionnaire.preambule?.tableau;
-  if (tableau) {
+  versions.forEach((version) => {
+    const tableau = version.tableau;
+    if (!tableau) return;
     // On demande à Pandas le vrai contenu du DataFrame, mis en forme comme dans le tableau affiché.
     const script = [
-      preambule,
+      codePreambule(version),
       "import json as _json, pandas as _pd",
       `_df = ${tableau.expression}`,
       "print(_json.dumps({'colonnes': [str(c) for c in _df.columns], 'lignes': [['NaN' if _pd.isna(v) else str(v) for v in r] for r in _df.itertuples(index=False)]}))",
@@ -83,13 +85,16 @@ for (const nom of fichiers) {
       }
       console.log("  tableau du préambule vérifié avec Pandas");
     }
-  }
+  });
   const ids = new Set();
   questionnaire.questions.forEach((question, q) => {
     const etiquette = `Q${q + 1} (${question.id})`;
     if (ids.has(question.id)) signaler(`${etiquette} : id en double`);
     ids.add(question.id);
     if (!question.variantes?.length) signaler(`${etiquette} : aucune variante`);
+    if (questionnaire.versions && (!question.parVersion || question.variantes?.length !== versions.length)) {
+      signaler(`${etiquette} : il faut « parVersion » et une variante par version (${versions.length})`);
+    }
     const nombre = question.nombre ?? 1;
     if (!Number.isInteger(nombre) || nombre < 1) signaler(`${etiquette} : « nombre » doit être un entier ≥ 1`);
     if (nombre > question.variantes.length) {
@@ -104,12 +109,9 @@ for (const nom of fichiers) {
     question.variantes.forEach((variante, v) => {
       const ev = `${etiquette} variante ${v + 1}`;
       if (!variante.explication) signaler(`${ev} : explication manquante`);
-      if (variante.choix && !variante.choix.includes(variante.reponse)) {
-        signaler(`${ev} : la réponse ne fait pas partie des choix`);
-      }
-      if (!variante.code || variante.choix) return;
+      if (!variante.code) return;
       const resultat = spawnSync(python, ["-"], {
-        input: preambule + nettoyerCode(variante.code),
+        input: codePreambule(questionnaire.versions ? versions[v] : versions[0]) + nettoyerCode(variante.code),
         encoding: "utf8",
         env: { ...process.env, PYTHONIOENCODING: "utf-8" },
       });

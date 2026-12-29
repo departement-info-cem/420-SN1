@@ -7,19 +7,16 @@
  */
 
 export interface Variante {
-  /** Code Python affiché à l'étudiant·e (optionnel pour une question à choix sans code). */
+  /** Code Python affiché à l'étudiant·e (optionnel). */
   code?: string;
   /** Remplace l'énoncé de la question pour cette variante seulement (markdown). */
   enonce?: string;
-  /**
-   * Choix de réponse (markdown). Si présent, la question est à choix multiples
-   * et `reponse` doit être exactement l'un de ces choix.
-   */
-  choix?: string[];
-  /** Réponse attendue (pour une question à saisie : exactement ce qu'affiche la console). */
+  /** Réponse attendue (exactement ce qu'affiche la console). */
   reponse: string;
   /** Autres réponses acceptées comme bonnes (rarement nécessaire). */
   acceptees?: string[];
+  /** Les majuscules et minuscules comptent (questions sur upper(), capitalize()…). */
+  casse?: boolean;
   /** Explication (markdown) de la bonne réponse, montrée une fois le questionnaire corrigé. */
   explication: string;
 }
@@ -42,6 +39,8 @@ export interface QuestionValidation {
    * l'entraînement ciblé.
    */
   defi?: boolean;
+  /** Une variante par version du questionnaire (voir `Questionnaire.versions`). */
+  parVersion?: boolean;
   /**
    * Nombre de variantes différentes de cette question posées dans une même tentative
    * (défaut : 1). Elles sont réparties dans le questionnaire plutôt que consécutives.
@@ -59,6 +58,16 @@ export interface TableauDonnees {
   colonnes: string[];
   /** Une liste par ligne, avec les valeurs telles que Pandas les affiche ("20.0", "NaN"…). */
   lignes: string[][];
+}
+
+export interface Preambule {
+  titre: string;
+  code: string;
+  /**
+   * Facultatif : le contenu des données, affiché en tableau (toujours visible), le code étant
+   * alors replié sous le tableau. Le script de vérification confirme qu'il correspond au code.
+   */
+  tableau?: TableauDonnees;
 }
 
 export interface Questionnaire {
@@ -79,14 +88,12 @@ export interface Questionnaire {
    * Affiché replié au-dessus du code de chaque question, et exécuté avant le code de chaque
    * variante par le script de vérification.
    */
-  preambule?: {
-    titre: string;
-    code: string;
-    /**
-     * Facultatif : le contenu des données, affiché en tableau (toujours visible), le code étant
-     * alors replié sous le tableau. Le script de vérification confirme qu'il correspond au code.
-     */
-    tableau?: TableauDonnees;
-  };
+  preambule?: Preambule;
+  /**
+   * Versions du questionnaire, à la place de `preambule` : chacune a ses données. La variante n° i de
+   * chaque question (marquée `parVersion`) porte sur les données de la version n° i, et une tentative
+   * utilise la même version de la première à la dernière question.
+   */
+  versions?: Preambule[];
   questions: QuestionValidation[];
 }

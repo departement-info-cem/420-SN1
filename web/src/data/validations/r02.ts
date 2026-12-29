@@ -144,13 +144,14 @@ print(len(mot + "!"))
           ),
         },
         {
-          enonce: 'Après l\'instruction `x = "4" + "2"`, que contient la variable `x` ?',
-          choix: ["`6`", '`"42"`', "`42` (un entier)", "Une erreur se produit"],
-          reponse: '`"42"`',
+          code: `
+x = "4" + "2"
+print(x + x)
+`,
+          reponse: "4242",
           explication: l(
-            '`"4"` et `"2"` sont des **chaînes** : `+` les colle → la chaîne `"42"`.',
-            "",
-            "Ce n'est ni une addition (`6`), ni un entier (`42` sans guillemets) : pour additionner, il faudrait `int(\"4\") + int(\"2\")`.",
+            "1. `\"4\"` et `\"2\"` sont des **chaînes** : `+` les colle → `x` contient la chaîne `\"42\"` (pas `6`).",
+            "2. `x + x` colle encore → `4242` (et non `84`, comme avec un entier).",
           ),
         },
         {
@@ -524,6 +525,7 @@ age = 19
 print(f"{prenom.upper()} aura {age + 1} ans")
 `,
           reponse: "LOU aura 20 ans",
+          casse: true,
           explication: l(
             "1. Entre accolades, on peut appeler une méthode : `{prenom.upper()}` → `LOU`.",
             "2. `{age + 1}` est calculé → `20`.",
@@ -557,24 +559,25 @@ print(f"Aire : {largeur * hauteur} m2")
         {
           code: `
 liste = [3, 8, 1]
-print(f"max={max(liste)}, nb={len(liste)}")
+print(f"max={max(liste)} nb={len(liste)}")
 `,
-          reponse: "max=8, nb=3",
+          reponse: "max=8 nb=3",
           explication: l(
             "1. `{max(liste)}` → le plus grand élément, `8`.",
             "2. `{len(liste)}` → le nombre d'éléments, `3`.",
-            "3. Les `=` et la virgule sont du texte : `max=8, nb=3`.",
+            "3. Les `=` sont du texte : `max=8 nb=3`.",
           ),
         },
         {
           code: `
 n = 5
-print("{n} pommes")
+texte = "{n} pommes"
+print(len(texte))
 `,
-          reponse: "{n} pommes",
+          reponse: "10",
           explication: l(
-            "1. Il manque le **`f`** devant la chaîne : ce n'est donc **pas** une f-string.",
-            "2. Les accolades sont affichées telles quelles → `{n} pommes`.",
+            "1. Il manque le **`f`** devant la chaîne : ce n'est donc **pas** une f-string, `{n}` n'est pas remplacé.",
+            "2. `texte` contient les 3 caractères de `{n}`, une espace et les 6 lettres de `pommes` → `10`.",
           ),
         },
         {
@@ -931,13 +934,16 @@ print(int(math.sqrt(50)))
           ),
         },
         {
-          enonce: "Que retourne `math.sqrt(36)` ?",
-          choix: ["`6`", "`6.0`", "`36`", "`18.0`"],
-          reponse: "`6.0`",
+          code: `
+import math
+
+racine = math.sqrt(36)
+print(len(str(racine)))
+`,
+          reponse: "3",
           explication: l(
-            "`math.sqrt` calcule la racine carrée et retourne **toujours un `float`** : `6.0`, même si la racine tombe juste.",
-            "",
-            "`18.0` serait la moitié de 36, pas sa racine.",
+            "1. `math.sqrt` retourne **toujours un `float`** : `racine` vaut `6.0`, même si la racine tombe juste.",
+            "2. `str(racine)` donne la chaîne `\"6.0\"`, qui contient **3** caractères (le point compte).",
           ),
         },
       ],
@@ -1082,14 +1088,16 @@ print(9 / (3 * 2))
           ),
         },
         {
-          enonce: "Laquelle de ces expressions vaut `2` ?",
-          choix: ["`11 % 3`", "`11 / 3`", "`11 // 3`", "`3 ** 2`"],
-          reponse: "`11 % 3`",
+          code: `
+print(11 % 3, end=" ")
+print(12 / 4, end=" ")
+print(3 ** 2)
+`,
+          reponse: "2 3.0 9",
           explication: l(
-            "- `11 % 3` → **2** : le reste (11 = 3 × 3 + 2).",
-            "- `11 / 3` → 3.666…",
-            "- `11 // 3` → 3",
-            "- `3 ** 2` → 9",
+            "1. `11 % 3` → `2` : le reste (11 = 3 × 3 + 2).",
+            "2. `12 / 4` → `3.0` : `/` donne toujours un `float`.",
+            "3. `3 ** 2` → `9` : 3 au carré.",
           ),
         },
       ],
@@ -1224,6 +1232,7 @@ mot = mot.upper()
 print(f"{mot} {len(mot)}")
 `,
           reponse: "LALA 4",
+          casse: true,
           explication: l(
             "1. `mot = \"la\" + \"la\"` → `\"lala\"`.",
             "2. `mot = mot.upper()` → `\"LALA\"` (la réaffectation conserve le résultat).",
@@ -1503,14 +1512,15 @@ print(len(mois))
           ),
         },
         {
-          enonce: "Avec `liste = [10, 20, 30]`, quelle instruction affiche `30` ?",
-          choix: ["`print(liste[3])`", "`print(liste[-1])`", "`print(liste[-3])`", "`print(liste[30])`"],
-          reponse: "`print(liste[-1])`",
+          code: `
+liste = [10, 20, 30]
+print(liste[-1], end=" ")
+print(liste[-3])
+`,
+          reponse: "30 10",
           explication: l(
-            "- `liste[-1]` → le dernier élément, **30**.",
-            "- `liste[3]` : les indices vont de 0 à 2, c'est une **erreur** (`IndexError`).",
-            "- `liste[-3]` → le premier élément, 10.",
-            "- `liste[30]` : un indice n'est pas une valeur, c'est une erreur.",
+            "1. `liste[-1]` → le **dernier** élément : `30`.",
+            "2. `liste[-3]` → le troisième en partant de la fin, donc le premier : `10`.",
           ),
         },
       ],
@@ -1863,14 +1873,14 @@ print(len(x))
 a = [5, 6, 7]
 a.pop(0)
 a.remove(7)
-print(a, end=" ")
+print(a[0], end=" ")
 print(len(a))
 `,
-          reponse: "[6] 1",
+          reponse: "6 1",
           explication: l(
-            "1. `pop(0)` retire l'élément à l'**indice** 0 (le `5`) : `[6, 7]`.",
-            "2. `remove(7)` retire la **valeur** 7 : `[6]`.",
-            "3. `print` d'une liste affiche les crochets → `[6] 1`.",
+            "1. `pop(0)` retire l'élément à l'**indice** 0 (le `5`) : il reste 6 et 7.",
+            "2. `remove(7)` retire la **valeur** 7 : il ne reste que `6`.",
+            "3. `a[0]` → `6`, et `len(a)` → `1`.",
           ),
         },
       ],
@@ -1965,13 +1975,13 @@ print(liste_3[0], end=" ")
 a = [3, 1]
 b = [2]
 c = sorted(a + b)
-print(c, end=" ")
-print(a)
+print(c[0], c[1], c[2], end=" ")
+print(a[0])
 `,
-          reponse: "[1, 2, 3] [3, 1]",
+          reponse: "1 2 3 3",
           explication: l(
-            "1. `a + b` → `[3, 1, 2]`, puis `sorted(...)` → `[1, 2, 3]`.",
-            "2. `sorted` crée une **nouvelle** liste : `a` n'est pas modifiée, elle vaut toujours `[3, 1]`.",
+            "1. `a + b` colle les deux listes, puis `sorted(...)` les trie : `c` contient 1, 2 et 3, dans cet ordre.",
+            "2. `sorted` crée une **nouvelle** liste : `a` n'est pas modifiée, son premier élément est toujours `3`.",
           ),
         },
         {
@@ -1989,13 +1999,15 @@ print(x[-1])
         },
         {
           code: `
-print(sorted(["b", "c", "a"]) + ["z"])
+lettres = sorted(["b", "c", "a"]) + ["z"]
+print(lettres[0], lettres[2], lettres[-1], end=" ")
+print(len(lettres))
 `,
-          reponse: "['a', 'b', 'c', 'z']",
+          reponse: "a c z 4",
           explication: l(
-            "1. `sorted([\"b\", \"c\", \"a\"])` → `['a', 'b', 'c']` (ordre alphabétique).",
-            "2. `+ [\"z\"]` ajoute `'z'` à la fin → `['a', 'b', 'c', 'z']`.",
-            "3. Quand on affiche une **liste**, Python montre les chaînes avec des apostrophes.",
+            "1. `sorted` met les lettres en ordre alphabétique : a, b, c.",
+            "2. `+ [\"z\"]` ajoute `z` à la fin.",
+            "3. Indice 0 → `a`, indice 2 → `c`, dernier → `z`, et la longueur est `4`.",
           ),
         },
         {
@@ -2015,28 +2027,31 @@ print(l2[2])
           code: `
 notes = [70, 85, 60]
 notes = sorted(notes)
-notes.reverse()
+notes.sort(reverse=True)
 print(notes[0], end=" ")
 print(max(notes) - min(notes))
 `,
           reponse: "85 25",
           explication: l(
-            "1. `sorted` → `[60, 70, 85]`, puis `reverse()` inverse l'ordre → `[85, 70, 60]`.",
+            "1. `sorted` → `[60, 70, 85]`, puis `sort(reverse=True)` trie en ordre décroissant → `[85, 70, 60]`.",
             "2. `notes[0]` → `85`.",
             "3. `max - min` → 85 − 60 → `25`.",
+            "4. Affichage : `85 25`.",
           ),
         },
         {
           code: `
 a = [5]
 b = [10, 1]
-print(a + b, end=" ")
-print(sorted(b + a))
+c = a + b
+d = sorted(b + a)
+print(c[0], c[1], end=" ")
+print(d[0], d[-1])
 `,
-          reponse: "[5, 10, 1] [1, 5, 10]",
+          reponse: "5 10 1 10",
           explication: l(
-            "1. `a + b` → `[5, 10, 1]` : bout à bout, sans tri.",
-            "2. `b + a` → `[10, 1, 5]`, puis `sorted` → `[1, 5, 10]`.",
+            "1. `a + b` met les listes bout à bout, sans tri : `c` commence par 5, puis 10.",
+            "2. `sorted(b + a)` trie tout : `d` commence par `1` et finit par `10`.",
           ),
         },
       ],
@@ -2338,13 +2353,14 @@ print(donnees[1][1])
           code: `
 t = [[5, 6], [7, 8]]
 ligne = t[0]
-print(ligne, end=" ")
+print(ligne[0], end=" ")
 print(ligne[1] * 2)
 `,
-          reponse: "[5, 6] 12",
+          reponse: "5 12",
           explication: l(
-            "1. `t[0]` est une **liste** : `ligne` vaut `[5, 6]`, affichée avec ses crochets.",
-            "2. `ligne[1]` → `6`, × 2 → `12`.",
+            "1. `t[0]` est une **liste** : `ligne` est la première sous-liste (5 et 6).",
+            "2. `ligne[0]` → `5`.",
+            "3. `ligne[1]` → `6`, × 2 → `12`.",
           ),
         },
         {
@@ -2363,13 +2379,14 @@ print(len(equipes[2]) - len(equipes[1]))
           code: `
 tab = [[1, 2], [3, 4]]
 tab[0][1] = 9
-print(tab[0], end=" ")
+print(tab[0][0], tab[0][1], end=" ")
 print(sum(tab[1]))
 `,
-          reponse: "[1, 9] 7",
+          reponse: "1 9 7",
           explication: l(
-            "1. `tab[0][1] = 9` remplace le `2` : `tab[0]` devient `[1, 9]`.",
-            "2. `sum(tab[1])` → 3 + 4 → `7`.",
+            "1. `tab[0][1] = 9` remplace le `2` de la première sous-liste.",
+            "2. `tab[0][0]` → `1` et `tab[0][1]` → `9`.",
+            "3. `sum(tab[1])` → 3 + 4 → `7`.",
           ),
         },
       ],
@@ -2378,13 +2395,13 @@ print(sum(tab[1]))
     // ─────────────────────────────────────────────────────────────── 15
     {
       id: "methodes-chaine",
-      notion: "Méthodes de chaîne enchaînées (strip, upper, lower)",
+      notion: "Méthodes de chaîne enchaînées (strip, upper, capitalize)",
       lien: "?onglet=liste",
       justification: l(
         "Vérifie que vous savez enchaîner des **méthodes de chaîne** :",
         "",
         "- `strip()` retire les espaces **au début et à la fin** seulement (pas celles du milieu) ;",
-        "- `upper()` met en MAJUSCULES, `lower()` en minuscules ;",
+        "- `upper()` met en MAJUSCULES, `capitalize()` met en majuscule la première lettre seulement ;",
         "- dans `texte.strip().upper()`, les méthodes s'appliquent de gauche à droite et la variable doit être **réaffectée** pour conserver le résultat.",
       ),
       variantes: [
@@ -2395,6 +2412,7 @@ texte = texte.strip().upper()
 print(texte, end=" ")
 `,
           reponse: "PYTHON AMI!",
+          casse: true,
           explication: l(
             '1. `strip()` retire les espaces du début et de la fin → `"Python AMI!"` (l\'espace du milieu reste).',
             '2. `upper()` met tout en majuscules → `"PYTHON AMI!"`.',
@@ -2408,6 +2426,7 @@ texte = texte.strip().upper()
 print(texte, end=" ")
 `,
           reponse: "BONJOUR MONDE",
+          casse: true,
           explication: l(
             '1. `strip()` → `"bonjour monde"` (l\'espace entre les deux mots reste).',
             '2. `upper()` → `"BONJOUR MONDE"`.',
@@ -2416,15 +2435,16 @@ print(texte, end=" ")
         },
         {
           code: `
-texte = "  ALLO Toi "
-texte = texte.strip().lower()
+texte = "  allo Toi "
+texte = texte.strip().upper()
 print(texte, end=" ")
 `,
-          reponse: "allo toi",
+          reponse: "ALLO TOI",
+          casse: true,
           explication: l(
-            '1. `strip()` → `"ALLO Toi"`.',
-            '2. `lower()` met tout en minuscules → `"allo toi"`.',
-            "3. Affichage : `allo toi`.",
+            "1. `strip()` → `\"allo Toi\"`.",
+            "2. `upper()` met tout en majuscules → `\"ALLO TOI\"`.",
+            "3. Affichage : `ALLO TOI`.",
           ),
         },
         {
@@ -2434,6 +2454,7 @@ texte = texte.upper().strip()
 print(texte, end=" ")
 `,
           reponse: "SCIENCES NAT",
+          casse: true,
           explication: l(
             '1. `upper()` → `"    SCIENCES NAT   "` (les espaces ne sont pas touchées).',
             '2. `strip()` retire les espaces du début et de la fin → `"SCIENCES NAT"`.',
@@ -2447,6 +2468,7 @@ print(s.capitalize(), end=" ")
 print(s)
 `,
           reponse: "Bonjour bonjour",
+          casse: true,
           explication: l(
             "1. `capitalize()` met la **première** lettre en majuscule → `Bonjour`.",
             "2. Une méthode de chaîne ne modifie **pas** la variable : `s` vaut toujours `bonjour`.",
@@ -2470,6 +2492,7 @@ phrase = phrase.replace("chat", "chien")
 print(phrase.capitalize())
 `,
           reponse: "Le chien dort",
+          casse: true,
           explication: l(
             "1. `replace(\"chat\", \"chien\")` remplace le mot → `\"le chien dort\"`.",
             "2. `capitalize()` → `Le chien dort`.",
@@ -2482,6 +2505,7 @@ code.upper()
 print(code.strip())
 `,
           reponse: "ab12",
+          casse: true,
           explication: l(
             "1. `code.upper()` calcule `\"  AB12  \"`, mais le résultat n'est **pas rangé** dans `code` (aucune réaffectation)!",
             "2. `code.strip()` part donc de la chaîne d'origine → `ab12`, en minuscules.",
@@ -2489,25 +2513,29 @@ print(code.strip())
         },
         {
           code: `
-nom = " ALEX "
-print(nom.lower().strip() + "!")
+nom = " alex "
+print(nom.upper().strip() + "!")
 `,
-          reponse: "alex!",
+          reponse: "ALEX!",
+          casse: true,
           explication: l(
-            "1. `lower()` → `\" alex \"`, puis `strip()` → `\"alex\"`.",
-            "2. `+ \"!\"` colle le point d'exclamation → `alex!`.",
+            "1. `upper()` → `\" ALEX \"`, puis `strip()` → `\"ALEX\"`.",
+            "2. `+ \"!\"` colle le point d'exclamation.",
+            "3. Affichage : `ALEX!`.",
           ),
         },
         {
           code: `
 s = "Python"
-print(s.lower(), end=" ")
-print(s.upper().lower().capitalize())
+print(s.upper(), end=" ")
+print(s.upper().capitalize())
 `,
-          reponse: "python Python",
+          reponse: "PYTHON Python",
+          casse: true,
           explication: l(
-            "1. `s.lower()` → `python`.",
-            "2. De gauche à droite : `PYTHON` → `python` → `Python`.",
+            "1. `s.upper()` → `PYTHON`.",
+            "2. De gauche à droite : `PYTHON` → `Python` (`capitalize()` ne garde que la première lettre en majuscule).",
+            "3. Affichage : `PYTHON Python`.",
           ),
         },
       ],
@@ -2535,15 +2563,15 @@ print(s.upper().lower().capitalize())
 notes = ["78", "92", "85"]
 total = int(notes[0]) + int(notes[-1])
 notes.append(total)
-print(f"{len(notes)} notes, derniere : {notes[-1]}")
+print(f"{len(notes)} notes derniere : {notes[-1]}")
 `,
-          reponse: "4 notes, derniere : 163",
+          reponse: "4 notes derniere : 163",
           explication: l(
             "1. **Indices** : `notes[0]` → `\"78\"` et `notes[-1]` → `\"85\"` (le dernier).",
             "2. **Conversion** : `int(\"78\") + int(\"85\")` → `163` (une vraie addition, pas `\"7885\"`).",
             "3. **append** : `notes` devient `[\"78\", \"92\", \"85\", 163]`, donc `len(notes)` → `4`.",
             "4. **Indice négatif** : `notes[-1]` est maintenant le nouvel élément, `163`.",
-            "5. **f-string** : `4 notes, derniere : 163`.",
+            "5. **f-string** : `4 notes derniere : 163`.",
           ),
         },
         {
@@ -2551,15 +2579,15 @@ print(f"{len(notes)} notes, derniere : {notes[-1]}")
 mesures = ["12", "30", "8", "5"]
 somme = int(mesures[1]) + int(mesures[-2])
 mesures.remove("12")
-print(f"{len(mesures)} mesures, somme : {somme}")
+print(f"{len(mesures)} mesures somme : {somme}")
 `,
-          reponse: "3 mesures, somme : 38",
+          reponse: "3 mesures somme : 38",
           explication: l(
             "1. **Indices** : `mesures[1]` → `\"30\"` et `mesures[-2]` → `\"8\"` (l'avant-dernier).",
             "2. **Conversion** : `int(\"30\") + int(\"8\")` → `38`.",
             "3. **remove** : on retire `\"12\"`, il reste `[\"30\", \"8\", \"5\"]`, donc `len(mesures)` → `3`.",
             "4. `somme` a été calculée **avant** le `remove` : elle vaut toujours `38`.",
-            "5. **f-string** : `3 mesures, somme : 38`.",
+            "5. **f-string** : `3 mesures somme : 38`.",
           ),
         },
         {
@@ -2599,14 +2627,14 @@ print(f"Ecart de {ecart} entre {ages[0]} et {ages[2]}")
 heures = ["8", "12", "17"]
 duree = int(heures[-1]) - int(heures[0])
 heures.insert(1, "10")
-print(f"{duree} h, {len(heures)} pointages, 2e : {heures[1]}")
+print(f"{duree} h {len(heures)} pointages 2e : {heures[1]}")
 `,
-          reponse: "9 h, 4 pointages, 2e : 10",
+          reponse: "9 h 4 pointages 2e : 10",
           explication: l(
             "1. **Conversion** : `int(\"17\") - int(\"8\")` → `9`.",
             "2. **insert** : `\"10\"` est glissé à l'indice 1 → `[\"8\", \"10\", \"12\", \"17\"]` : 4 éléments.",
             "3. `heures[1]` → `10`.",
-            "4. **f-string** : `9 h, 4 pointages, 2e : 10`.",
+            "4. **f-string** : `9 h 4 pointages 2e : 10`.",
           ),
         },
         {
@@ -2648,28 +2676,29 @@ print(f"{valeurs[0]}{valeurs[-1]} -> {m}")
         "Vérifie que vous savez combiner les **méthodes de chaîne** avec les **listes** :",
         "",
         "- prendre un élément d'une liste avec son indice ;",
-        "- lui appliquer `strip()`, `upper()` ou `lower()` (de gauche à droite) ;",
+        "- lui appliquer `strip()`, `upper()` ou `capitalize()` (de gauche à droite) ;",
         "- coller des chaînes avec `+` (aucune espace n'est ajoutée automatiquement) ;",
         "- compter des caractères ou des éléments avec `len()`.",
       ),
       variantes: [
         {
           code: `
-mots = ["  python ", "EST", " Cool"]
+mots = ["  python ", "est", " Cool"]
 premier = mots[0].strip().upper()
-dernier = mots[-1].strip().lower()
-phrase = premier + " " + mots[1].lower() + " " + dernier
+dernier = mots[-1].strip().upper()
+phrase = premier + " " + mots[1].upper() + " " + dernier
 print(phrase, end=" ")
 print(len(phrase), end=" ")
 `,
-          reponse: "PYTHON est cool 15",
+          reponse: "PYTHON EST COOL 15",
+          casse: true,
           explication: l(
-            "1. `mots[0].strip().upper()` : `\"  python \"` → `\"python\"` → `\"PYTHON\"`.",
-            "2. `mots[-1].strip().lower()` : `\" Cool\"` → `\"Cool\"` → `\"cool\"`.",
-            "3. `mots[1].lower()` → `\"est\"`.",
-            "4. **Concaténation** avec les `\" \"` ajoutées explicitement → `\"PYTHON est cool\"`.",
-            "5. `len(phrase)` : 6 + 1 + 3 + 1 + 4 → `15` caractères (les espaces comptent).",
-            "6. Affichage : `PYTHON est cool 15`.",
+            "1. `mots[0].strip().upper()` → `\"PYTHON\"`.",
+            "2. `mots[-1].strip().upper()` → `\"COOL\"`.",
+            "3. `mots[1].upper()` → `\"EST\"`.",
+            "4. **Concaténation** avec les espaces ajoutées → `\"PYTHON EST COOL\"`.",
+            "5. `len(phrase)` : 6 + 1 + 3 + 1 + 4 → `15` caractères.",
+            "6. Affichage : `PYTHON EST COOL 15`.",
           ),
         },
         {
@@ -2682,6 +2711,7 @@ print(duo, end=" ")
 print(len(duo), end=" ")
 `,
           reponse: "ANA&Cleo 8",
+          casse: true,
           explication: l(
             "1. `noms[0].strip().upper()` : `\" ana\"` → `\"ana\"` → `\"ANA\"`.",
             "2. `noms[-1].strip()` : `\" Cleo \"` → `\"Cleo\"` (la casse ne change pas).",
@@ -2693,19 +2723,20 @@ print(len(duo), end=" ")
         {
           code: `
 etapes = ["  lire ", " Coder", "TESTER  "]
-debut = etapes[1].strip().lower()
-fin = etapes[-1].strip().lower()
-texte = debut + ", " + fin
+debut = etapes[1].strip().upper()
+fin = etapes[-1].strip().upper()
+texte = debut + " et " + fin
 print(texte, end=" ")
 print(len(etapes), end=" ")
 `,
-          reponse: "coder, tester 3",
+          reponse: "CODER et TESTER 3",
+          casse: true,
           explication: l(
-            "1. `etapes[1]` → `\" Coder\"`, puis `strip().lower()` → `\"coder\"`.",
-            "2. `etapes[-1]` → `\"TESTER  \"`, puis `strip().lower()` → `\"tester\"`.",
-            "3. **Concaténation** : `\"coder\" + \", \" + \"tester\"` → `\"coder, tester\"`.",
-            "4. Attention : `len(etapes)` compte les **éléments de la liste** (3), pas des caractères.",
-            "5. Affichage : `coder, tester 3`.",
+            "1. `etapes[1]` → `\" Coder\"`, puis `strip().upper()` → `\"CODER\"`.",
+            "2. `etapes[-1]` → `\"TESTER  \"`, puis `strip().upper()` → `\"TESTER\"`.",
+            "3. **Concaténation** → `\"CODER et TESTER\"`.",
+            "4. `len(etapes)` compte les **éléments de la liste** (3), pas des caractères.",
+            "5. Affichage : `CODER et TESTER 3`.",
           ),
         },
         {
@@ -2717,6 +2748,7 @@ print(a + b, end=" ")
 print(len(a + b), end=" ")
 `,
           reponse: "BONJOURmonde 12",
+          casse: true,
           explication: l(
             "1. `mots[0].strip().upper()` : `\"  bonjour\"` → `\"bonjour\"` → `\"BONJOUR\"`.",
             "2. `mots[-1].strip()` : `\" monde  \"` → `\"monde\"`.",
@@ -2734,6 +2766,7 @@ print(v + "/" + villes[0].strip().upper(), end=" ")
 print(len(villes))
 `,
           reponse: "Quebec/MONTREAL 4",
+          casse: true,
           explication: l(
             "1. `villes[1].strip().capitalize()` : `\"QUEBEC \"` → `\"QUEBEC\"` → `\"Quebec\"` (capitalize met aussi le reste en minuscules).",
             "2. **append** : la liste a maintenant 4 éléments.",
@@ -2744,16 +2777,17 @@ print(len(villes))
         {
           code: `
 mots = ["un", "DEUX", "trois"]
-mots.reverse()
-texte = mots[0].upper() + "-" + mots[-1]
+texte = mots[-1].upper() + "-" + mots[0]
 print(texte, end=" ")
 print(len(texte))
 `,
           reponse: "TROIS-un 8",
+          casse: true,
           explication: l(
-            "1. **reverse** : `[\"trois\", \"DEUX\", \"un\"]`.",
-            "2. `mots[0].upper()` → `TROIS` ; `mots[-1]` → `un`.",
+            "1. `mots[-1]` est le dernier élément, `trois` → `upper()` → `TROIS`.",
+            "2. `mots[0]` → `un`.",
             "3. **Concaténation** → `TROIS-un`, soit 5 + 1 + 2 → `8` caractères.",
+            "4. Affichage : `TROIS-un 8`.",
           ),
         },
         {
@@ -2764,6 +2798,7 @@ print(codes[0].strip() + codes[-1].strip().upper(), end=" ")
 print(len(codes))
 `,
           reponse: "a1C3 2",
+          casse: true,
           explication: l(
             "1. **remove** : `[\" a1 \", \" c3\"]`.",
             "2. `codes[0].strip()` → `a1` ; `codes[-1].strip().upper()` → `C3`.",

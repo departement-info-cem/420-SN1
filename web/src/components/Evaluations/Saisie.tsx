@@ -1,6 +1,6 @@
 /**
  * Saisie des trois genres d'éléments d'une évaluation (parcours étudiant·e, maquette 7).
- *  - question : même présentation que ValidationConnaissances (énoncé, code, réponse ou choix);
+ *  - question : même présentation que ValidationConnaissances (énoncé, code, réponse à écrire);
  *  - trace : le tableau de TraceInteractive, sans coup de pouce ni validation (voir TraceInteractive/evaluation.tsx);
  *  - code à écrire : boîte de texte brut à chasse fixe, comme TentativeExercice, sans exécution.
  * Aucune bonne réponse n'est montrée ici.
@@ -37,33 +37,20 @@ export function SaisieElement({ element, reponse, onChange }: { element: Element
 
 function SaisieQuestion({ element, reponse, onChange }: { element: ElementQuestion; reponse?: ReponseQuestion; onChange: (r: Reponse) => void }): JSX.Element {
   const valeur = reponse?.texte ?? "";
-  const nom = `reponse-${element.id}`;
   return (
     <>
       {element.code && <PanneauCode code={nettoyerCode(element.code)} />}
-      {element.choix ? (
-        <fieldset className={styles.choix}>
-          <legend className={styles.libelle}>Ta réponse</legend>
-          {element.choix.map((c) => (
-            <label key={c} className={styles.choixLigne}>
-              <input type="radio" name={nom} checked={valeur === c} onChange={() => onChange({ type: "question", texte: c })} />
-              <span>{texteMd(c)}</span>
-            </label>
-          ))}
-        </fieldset>
-      ) : (
-        <label className={styles.champ}>
-          <span className={styles.libelle}>Ta réponse</span>
-          <textarea
-            className={styles.saisieCourte}
-            rows={Math.min(6, Math.max(1, valeur.split("\n").length))}
-            value={valeur}
-            spellCheck={false}
-            onChange={(e) => onChange({ type: "question", texte: e.target.value })}
-          />
-          <span className={styles.aide}>Écris exactement ce qui s'affiche dans la console (une ligne par ligne affichée).</span>
-        </label>
-      )}
+      <label className={styles.champ}>
+        <span className={styles.libelle}>Ta réponse</span>
+        <textarea
+          className={styles.saisieCourte}
+          rows={Math.min(6, Math.max(1, valeur.split("\n").length))}
+          value={valeur}
+          spellCheck={false}
+          onChange={(e) => onChange({ type: "question", texte: e.target.value })}
+        />
+        <span className={styles.aide}>Écris exactement ce qui s'affiche dans la console (une ligne par ligne affichée).</span>
+      </label>
     </>
   );
 }
