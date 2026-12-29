@@ -53,6 +53,8 @@ export interface ElementTrace extends ElementBase {
   titre?: string;
   code: string;
   penalites?: { oubliee?: number; enTrop?: number; malPlacee?: number };
+  /** Versions de la trace (voir ElementQuestion.variantes) : remplacent code et énoncé; `code` est celui de la version 1. */
+  variantes?: VarianteQuestion[];
 }
 
 /** Code à écrire sans PyCharm (comme TentativeExercice) : corrigé à la main par l'enseignant·e. */
@@ -93,6 +95,8 @@ export interface CorrigeTrace {
   portees: Portee[];
   etapes: EtapeTrace[];
   explication?: string;
+  /** Une solution par version de la trace; les champs ci-dessus sont ceux de la version 1. */
+  variantes?: { portees: Portee[]; etapes: EtapeTrace[]; explication?: string }[];
 }
 export interface CorrigeCode {
   solution?: string;
@@ -206,7 +210,7 @@ export function estRepondu(element: Element, reponse: Reponse | undefined): bool
 
 /** Nombre de versions de l'évaluation (la plus grande liste de variantes; 1 sans variantes). */
 export function nombreVersions(elements: Element[]): number {
-  return Math.max(1, ...elements.map((e) => (e.type === "question" ? e.variantes?.length ?? 0 : 0)));
+  return Math.max(1, ...elements.map((e) => (e.type === "code" ? 0 : e.variantes?.length ?? 0)));
 }
 
 /**
@@ -226,14 +230,20 @@ export function questionVue(e: ElementQuestion, variante = 0): ElementQuestion {
 }
 
 /** Le corrigé de la version de l'étudiant·e. */
-export function corrigeVu(c: CorrigeQuestion | undefined, variante = 0): CorrigeVariante | undefined {
+export function corrigeVu<T>(c: { variantes?: T[] } | undefined, variante = 0): T | undefined {
   if (!c) return undefined;
-  return c.variantes?.length ? c.variantes[variante % c.variantes.length] : c;
+  return c.variantes?.length ? c.variantes[variante % c.variantes.length] : (c as T);
 }
 
-/** L'élément tel que le voit l'étudiant·e (seules les questions ont des versions). */
+/** La trace telle que la voit l'étudiant·e qui a cette version. */
+function traceVue(e: ElementTrace, variante: number): ElementTrace {
+  const v = e.variantes?.length ? e.variantes[variante % e.variantes.length] : undefined;
+  return v ? { ...e, code: v.code ?? e.code, enonce: v.enonce ?? e.enonce } : e;
+}
+
+/** L'élément tel que le voit l'étudiant·e (les questions et les traces peuvent avoir des versions). */
 export function elementVu(e: Element, variante = 0): Element {
-  return e.type === "question" ? questionVue(e, variante) : e;
+  return e.type === "question" ? questionVue(e, variante) : e.type === "trace" ? traceVue(e, variante) : e;
 }
 
 export function totalPoints(elements: Element[]): number {

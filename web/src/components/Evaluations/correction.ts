@@ -20,7 +20,7 @@ import type {
   Reponse,
   Reponses,
 } from "./types";
-import { corrigeVu } from "./types";
+import { corrigeVu, elementVu } from "./types";
 
 export interface NoteElement {
   id: string;
@@ -69,15 +69,15 @@ export function noteAuto(
 ): { note: number | null; exacte?: boolean } {
   if (!corrige || element.type === "code") return { note: null };
   if (element.type === "question") {
-    const c = corrigeVu(corrige as CorrigeQuestion, variante);
+    const c = corrigeVu((corrige as CorrigeQuestion), variante) as CorrigeQuestion | undefined;
     if (!c) return { note: null };
     const exacte = reponse?.type === "question" && estCorrecte(reponse.texte, { reponse: c.reponse, acceptees: c.acceptees, explication: c.explication ?? "" });
     return { note: exacte ? element.points : 0, exacte };
   }
-  const c = corrige as CorrigeTrace;
+  const c = corrigeVu(corrige as CorrigeTrace, variante) as CorrigeTrace;
   if (!Array.isArray(c.etapes) || !Array.isArray(c.portees)) return { note: null };
   if (reponse?.type !== "trace") return { note: 0 };
-  const resultat = corriger(traceExercice(element, c), reponse.portees, lignesUtiles(reponse.lignes));
+  const resultat = corriger(traceExercice(elementVu(element, variante) as ElementTrace, c), reponse.portees, lignesUtiles(reponse.lignes));
   return { note: arrondir((resultat.total / 2) * element.points) };
 }
 

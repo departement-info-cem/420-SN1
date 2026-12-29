@@ -105,29 +105,43 @@ export function lireEvaluation(json: string): EvaluationComplete {
         corrige[eid] = l.corrige;
       }
     } else if (e.type === "trace") {
-      const code = texte(e.code);
-      if (!code?.trim()) erreurs.push(`${ou} (${eid}) : « code » obligatoire.`);
-      const portees = e.portees;
+      // Une trace simple, ou plusieurs versions (« variantes ») : chacune a son code et sa solution.
+      const lireTrace = (v: Objet, ou2: string) => {
+      const code = texte(v.code);
+      if (!code?.trim()) erreurs.push(`${ou2} : « code » obligatoire.`);
+      const portees = v.portees;
       const portesOk = Array.isArray(portees) && portees.length > 0 && portees.every((p) => estObjet(p) && typeof p.nom === "string" && listeTextes(p.variables));
-      if (!portesOk) erreurs.push(`${ou} (${eid}) : « portees » doit être une liste de { nom, variables: [ … ] }.`);
-      const etapes = e.etapes;
+      if (!portesOk) erreurs.push(`${ou2} : « portees » doit être une liste de { nom, variables: [ … ] }.`);
+      const etapes = v.etapes;
       const etapesOk = Array.isArray(etapes) && etapes.length > 0 && etapes.every((x) => estObjet(x) && Number.isInteger(x.ligne) && typeof x.contexte === "string" && estObjet(x.valeurs));
-      if (!etapesOk) erreurs.push(`${ou} (${eid}) : « etapes » doit être une liste de { ligne, contexte, valeurs, affichage? } (dans l'éditeur : ouvre la trace et attends le calcul de la solution).`);
+      if (!etapesOk) erreurs.push(`${ou2} : « etapes » doit être une liste de { ligne, contexte, valeurs, affichage? } (dans l'éditeur : ouvre la trace et attends le calcul de la solution).`);
+        return {
+          vue: { code: code ?? "", ...(texte(v.enonce) && v !== e ? { enonce: texte(v.enonce) } : {}) },
+          corrige: {
+            portees: (portesOk ? portees : []) as never,
+            etapes: (etapesOk ? etapes : []) as never,
+            ...(texte(v.explication) ? { explication: texte(v.explication) } : {}),
+          },
+        };
+      };
+      let lues: ReturnType<typeof lireTrace>[] = [];
+      if (e.variantes === undefined) lues = [lireTrace(e, `${ou} (${eid})`)];
+      else if (!Array.isArray(e.variantes) || e.variantes.length < 1 || e.variantes.length > 10 || !e.variantes.every(estObjet)) {
+        erreurs.push(`${ou} (${eid}) : « variantes » doit être une liste de 1 à 10 objets { code, portees, etapes, … }.`);
+      } else lues = (e.variantes as Objet[]).map((v, j) => lireTrace(v, `${ou} (${eid}), variante ${j + 1}`));
       const penalites = estObjet(e.penalites) ? (e.penalites as unknown as { oubliee?: number; enTrop?: number; malPlacee?: number }) : undefined;
+      const versions = e.variantes !== undefined && lues.length > 0;
       elements.push({
         type: "trace",
         id: eid,
         points: points as number,
-        code: code ?? "",
+        code: lues[0]?.vue.code ?? "",
         ...(enonce ? { enonce } : {}),
         ...(texte(e.titre) ? { titre: texte(e.titre) } : {}),
         ...(penalites ? { penalites } : {}),
+        ...(versions ? { variantes: lues.map((l) => l.vue) } : {}),
       });
-      corrige[eid] = {
-        portees: (portesOk ? portees : []) as never,
-        etapes: (etapesOk ? etapes : []) as never,
-        ...(texte(e.explication) ? { explication: texte(e.explication) } : {}),
-      };
+      if (lues[0]) corrige[eid] = { ...lues[0].corrige, ...(versions ? { variantes: lues.map((l) => l.corrige) } : {}) };
     } else if (e.type === "code") {
       if (!enonce?.trim()) erreurs.push(`${ou} (${eid}) : « enonce » obligatoire pour un code à écrire.`);
       elements.push({ type: "code", id: eid, points: points as number, enonce: enonce ?? "", ...(texte(e.depart) ? { depart: texte(e.depart) } : {}) });
@@ -162,6 +176,10 @@ export function ecrireEvaluation(e: EvaluationComplete): string {
       revelerReponses,
       elements: e.contenu.elements.map((el) => {
         const c = (e.corrige.elements[el.id] ?? {}) as { variantes?: object[] };
+        if (el.type === "trace" && el.variantes?.length) {
+          const { variantes, code, ...base } = el;
+          return { ...base, variantes: variantes.map((v, i) => ({ ...v, ...(c.variantes?.[i] ?? {}) })) };
+        }
         if (el.type === "question" && el.variantes?.length) {
           const { variantes, ...base } = el;
           return { ...sansChoix(base), variantes: variantes.map((v, i) => ({ ...sansChoix(v), ...(c.variantes?.[i] ?? {}) })) };
