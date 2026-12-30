@@ -47,8 +47,8 @@ function SaisieQuestion({ element, reponse, onChange }: { element: ElementQuesti
         valeur={valeur}
         onChange={(texte) => onChange({ type: "question", texte })}
         titre="Console — ta réponse"
-        libelle="Ta réponse : exactement ce qui s'affiche dans la console, une ligne par ligne affichée"
-        placeholder="Écris exactement ce qui s'affiche, une ligne par ligne…"
+        libelle="Ta réponse : exactement ce que le code affiche dans la console. Entrée : nouvelle ligne"
+        placeholder="Écris exactement ce que le code affiche. Entrée : nouvelle ligne"
       />
     </>
   );

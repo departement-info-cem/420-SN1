@@ -787,7 +787,7 @@ function Passation({
           onSuite={() => (derniere ? terminer() : allerA(position + 1))}
           titre="Console — votre réponse"
           libelle="Votre réponse : exactement ce qui s'affiche dans la console"
-          placeholder="Écrivez exactement ce qui s'affiche, une ligne par ligne…"
+          placeholder="Écrivez exactement ce que le code affiche…"
         />
         {variante.casse && <p className={styles.astuce}>Pour cette question, les majuscules et les minuscules comptent.</p>}
         <p className={styles.astuce}>
