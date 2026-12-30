@@ -129,7 +129,7 @@ Dans le script `racine.py`, vous devez créer 2 fonctions, soit une pour chacune
         ---
         ### 🔎 Critère d’arrêt
 
-        On arrête lorsque **les deux bornes donnent le même résultat, une fois arrondi à la précision demandée**.
+        On arrête lorsque **les deux bornes arrondies à la précision demandée ont la même valeur**.
 
         Par exemple, si on veut $k$ décimales, on arrête lorsque :
 
@@ -148,27 +148,57 @@ Dans le script `racine.py`, vous devez créer 2 fonctions, soit une pour chacune
         \text{round}(\text{bas}, 5) = \text{round}(\text{haut}, 5)
         $$
 
-        Supposons qu’on obtienne :
-        - `bas = 2.8284225463867188`
-        - `haut= 2.82843017578125`
+        À une étape du calcul, les deux bornes diffèrent encore après l’arrondi. Supposons qu’on ait :
 
-        Alors :
-        - `round(2.828422..., 5) = 2.82842`
-        - `round(2.828430..., 5) = 2.82843`
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, max-content)', gap: '0.25rem 0.6rem', alignItems: 'baseline', justifyItems: 'start', overflowX: 'auto', marginBottom: '1rem'}}>
+            <code style={{justifySelf: 'end'}}>bas</code>
+            <span>vaut</span>
+            <code>2.8284225463867188</code>
 
-        → On continue.
+            <code style={{justifySelf: 'end'}}>haut</code>
+            <span>vaut</span>
+            <code>2.82843017578125</code>
+        </div>
 
-        Plus tard :
-        - `bas = 2.8284263610839844`
-        - `haut= 2.82843017578125`
+        On a donc :
 
-        Alors :
-        - `round(2.8284263..., 5) = 2.82843`
-        - `round(2.8284301..., 5) = 2.82843`
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, max-content)', gap: '0.25rem 0.6rem', alignItems: 'baseline', justifyItems: 'start', overflowX: 'auto', marginBottom: '1rem'}}>
+            <code style={{justifySelf: 'end'}}>round(bas, 5)</code>
+            <span>retourne</span>
+            <code>2.82842</code>
 
-        → On peut donc arrêter.
+            <code style={{justifySelf: 'end'}}>round(haut, 5)</code>
+            <span>retourne</span>
+            <code>2.82843</code>
+        </div>
 
-        Résultat retourné : $2.82843$.
+        → La comparaison `round(bas, 5) == round(haut, 5)` vaut `False`. On continue.
+
+        À l’étape suivante, seule la borne inférieure change :
+
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, max-content)', gap: '0.25rem 0.6rem', alignItems: 'baseline', justifyItems: 'start', overflowX: 'auto', marginBottom: '1rem'}}>
+            <code style={{justifySelf: 'end'}}>bas</code>
+            <span>vaut</span>
+            <code>2.8284263610839844</code>
+
+            <code style={{justifySelf: 'end'}}>haut</code>
+            <span>vaut</span>
+            <code>2.82843017578125</code>
+        </div>
+
+        et donc :
+
+        <div style={{display: 'grid', gridTemplateColumns: 'repeat(3, max-content)', gap: '0.25rem 0.6rem', alignItems: 'baseline', justifyItems: 'start', overflowX: 'auto', marginBottom: '1rem'}}>
+            <code style={{justifySelf: 'end'}}>round(bas, 5)</code>
+            <span>retourne</span>
+            <code>2.82843</code>
+
+            <code style={{justifySelf: 'end'}}>round(haut, 5)</code>
+            <span>retourne</span>
+            <code>2.82843</code>
+        </div>
+
+        → La comparaison vaut maintenant `True`. On s’arrête et la fonction retourne `2.82843`.
 
         :::
     </Column>
@@ -271,7 +301,7 @@ Dans le script `racine.py`, vous devez créer 2 fonctions, soit une pour chacune
 
         ### ≅ Arrondi ou pas ?
 
-        On retourne simplement la **borne inférieure**, c’est-à-dire le plus grand nombre construit tel que :
+        La fonction retourne la **borne inférieure**, c’est-à-dire le plus grand nombre construit tel que :
         $$
         (\text{approximation})^2 \le n
         $$
@@ -283,12 +313,7 @@ Dans le script `racine.py`, vous devez créer 2 fonctions, soit une pour chacune
         \sqrt{8} \approx 2.828427...
         $$
 
-        Avec une précision de 5 décimales, on retourne :
-        $$
-        2.82842
-        $$
-
-        (et non $2.82843$).
+        Avec une précision de 5 décimales, cette fonction retourne `2.82842`. La fonction par dichotomie retourne `2.82843` parce qu’elle arrondit le résultat.
         :::
     </Column>
 </Row>
@@ -306,7 +331,7 @@ Concernant les valeurs retournées par ces 2 fonctions :
 - Elles doivent retourner simplement le résultat en **format numérique**, comme le fait `math.sqrt()`.
 - Les fonctions ne doivent pas appeler la fonction `print`.
 - Certaines racines n'ont pas de décimales ou en possèdent peu :
-    - *Exemple* : La racine carrée de `9` est `3.0`, peu importe la valeur de votre précision souhaitée.
+    - *Exemple* : La racine carrée de `9` vaut `3.0`, quelle que soit la précision demandée.
     - **Ne rajoutez pas de zéros inutiles** à votre réponse.
 
 

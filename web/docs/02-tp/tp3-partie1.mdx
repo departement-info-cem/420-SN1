@@ -82,8 +82,8 @@ Chaque fonction doit :
 
 Développez `question_sommaire()` dans `analyse.py` pour enregistrer les six questions et leurs réponses dans `sommaire.txt`.
 
-- La fonction appelle les six fonctions `question1()` à `question6()` pour obtenir les réponses.
-- Pas besoin d'appeler `question2()` puisque `question3()` donne la même information et même plus.
+- Dans `question_sommaire()`, appelez les fonctions nécessaires pour obtenir les six réponses.
+- L'appel à `question2(cardinal)` est facultatif. Le dictionnaire que retourne `question3(cardinal)` contient déjà le nom de la topographie sous la clé `'nom'`.
 - Pour `question3()`, utilisez les points cardinaux (`"nord"`, `"sud"`, `"est"` ou `"ouest"`) comme argument. On veut les 4 résultats.
 - Pour `question4()`, utilisez un nom de parc comme argument.
 - Le fichier présente chaque question suivie de sa réponse.
@@ -91,7 +91,7 @@ Développez `question_sommaire()` dans `analyse.py` pour enregistrer les six que
     - aérez et alignez le contenu (une espèce par ligne, une ligne vide entre les questions, etc.) ;
     - mettez en forme les valeurs (unités, décimales arrondies, etc.) ;
     - n'affichez ni accolades, ni crochets, ni parenthèses, ni guillemets provenant des collections Python.
-- La fonction ne prend aucun paramètre et ne retourne aucune valeur.
+- La fonction `question_sommaire()` ne prend aucun paramètre et doit retourner `None`. C'est automatique si vous omettez l'instruction `return`.
 :::
 
 :::tip ✅ Autocorrecteur
