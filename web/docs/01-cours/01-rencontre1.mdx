@@ -623,8 +623,10 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         <Row>
             <Column>
-                :::tip-nt
-                En **mathématiques**, une expression est quelque chose qu’on peut **calculer**.
+                :::tip Mathématiques
+                👉 En **mathématiques**, une expression est quelque chose qu’on peut **calculer**.
+
+                ---
 
                 Elle peut contenir :
                 - des **nombres**
@@ -652,16 +654,14 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
             </Column>
             <Column>
-                :::info-nt
+                :::info Informatique
 
-                En **programmation**, c’est le même principe :
+                👉 En **programmation**, c’est le même principe : une **expression** est quelque chose que l’ordinateur **évalue** pour produire une valeur.
 
-                👉 Une **expression** est quelque chose que l’ordinateur **évalue** pour produire une valeur.
+                ---
 
                 La différence importante :
-                une expression peut contenir **autre chose que des nombres**.
-
-                Par exemple :
+                une expression peut contenir **autre chose que des nombres**, comme par exemple :
                 - du **texte**
                 - (plus tard) des **fonctions**
                 - (plus tard) des **valeurs booléennes**
@@ -670,10 +670,27 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 Voici quelques exemples d'expressions en Python :
 
-                - `5` → vaut `5` *(type : int)*
-                - `"5"` → vaut `"5"` *(type : str)*
-                - `5 + 3` → vaut `8`
-                - `"5" + "3"` → vaut `"53"`
+                <div style={{display: 'grid', gridTemplateColumns: 'repeat(4, max-content)', gap: '0.25rem 0.6rem', alignItems: 'baseline', justifyItems: 'start', overflowX: 'auto', marginBottom: '1rem'}}>
+                    <code style={{justifySelf: 'end'}}>5</code>
+                    <span>→ vaut</span>
+                    <code>5</code>
+                    <em>(type : int)</em>
+
+                    <code style={{justifySelf: 'end'}}>"5"</code>
+                    <span>→ vaut</span>
+                    <code>"5"</code>
+                    <em>(type : str)</em>
+
+                    <code style={{justifySelf: 'end'}}>5 + 3</code>
+                    <span>→ vaut</span>
+                    <code>8</code>
+                    <span />
+
+                    <code style={{justifySelf: 'end'}}>"5" + "3"</code>
+                    <span>→ vaut</span>
+                    <code>"53"</code>
+                    <span />
+                </div>
 
                 👉 Même structure, **résultat différent** selon le type de données.
                 :::
