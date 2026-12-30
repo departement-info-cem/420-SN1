@@ -47,11 +47,11 @@ const logger = require("firebase-functions/logger");
 const { publier } = require("./relais-github.js");
 const { SECRET_PSEUDONYMES, pseudonyme, pseudonymeGithub, hacheLogin, chiffrerDepot, dechiffrerDepot } = require("./pseudonyme.js");
 const { chiffrerPour, destinatairesDuGroupe } = require("./enveloppe.js");
+const { GITHUB_APP_CLE, jetonOrganisation } = require("./github-app.js");
+const { ORGANISATIONS } = require("./organisations.js");
 const { randomBytes } = require("node:crypto");
 
 const GITHUB_TOKEN_REGLES = defineSecret("GITHUB_TOKEN_REGLES");
-// Jeton du relais (lecture des métadonnées) : sert aussi à trouver l'identifiant numérique d'un login GitHub.
-const GITHUB_TOKEN = defineSecret("GITHUB_TOKEN");
 const PREFIXE_TEST = "test-"; // garder synchronisé avec index.js (PREFIXE_TEST) et le site (etudiants.ts)
 const DEPOT_REGLES = "departement-info-cem/420-SN1-prof";
 const FICHIER_REGLES = "exercices/code_solution/regles-correction.md";
@@ -580,7 +580,16 @@ const pseudonymes = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] }, async 
   return { pseudonymes: Object.fromEntries(courriels.map((c) => [c, pseudonyme(c)])) };
 });
 
-const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN, SECRET_PSEUDONYMES] }, async (request) => {
+/** Un compte GitHub est public : le jeton de n'importe quelle organisation du cours suffit pour le chercher. */
+async function jetonRecherche() {
+  for (const org of ORGANISATIONS) {
+    const jeton = await jetonOrganisation(org).catch((e) => void logger.warn("Application GitHub injoignable", { erreur: String(e) }));
+    if (jeton) return jeton;
+  }
+  throw new HttpsError("unavailable", "GitHub ne répond pas. Réessaie dans quelques instants.");
+}
+
+const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_APP_CLE, SECRET_PSEUDONYMES] }, async (request) => {
   const prof = await enseignant(request);
   const { login, groupe, identite } = request.data ?? {};
   if (typeof login !== "string" || !LOGIN_GITHUB.test(login)) throw new HttpsError("invalid-argument", "Login GitHub invalide.");
@@ -588,7 +597,7 @@ const creerCompteTest = onCall({ ...OPTIONS, secrets: [GITHUB_TOKEN, SECRET_PSEU
   if (typeof groupe !== "string" || !prof.groupes.includes(groupe)) throw new HttpsError("permission-denied", "Choisis un de tes groupes.");
 
   const reponse = await fetch(`https://api.github.com/users/${encodeURIComponent(login)}`, {
-    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${GITHUB_TOKEN.value()}`, "User-Agent": "sn1-comptes-test", "X-GitHub-Api-Version": "2022-11-28" },
+    headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${await jetonRecherche()}`, "User-Agent": "sn1-comptes-test", "X-GitHub-Api-Version": "2022-11-28" },
     signal: AbortSignal.timeout(8000),
   });
   if (reponse.status === 404) throw new HttpsError("not-found", `Le compte GitHub « ${login} » n'existe pas.`);

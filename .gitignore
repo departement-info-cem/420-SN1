@@ -9,6 +9,8 @@ firestore-debug.log
 # - sensible : configuration et clé du compte de service, propres à chaque serveur (jamais dans le dépôt)
 serveur-correction/correcteur.env
 serveur-correction/*.json.key
+# - sensible : clé privée de l'application GitHub (secret GITHUB_APP_CLE), jamais dans le dépôt
+*.private-key.pem
 serveur-correction/cle-*.json
 serveur-correction/*-credentials*.json
 # - régénérable : catalogue (serveur-correction/exporter-catalogue.cjs), environnement Python, caches

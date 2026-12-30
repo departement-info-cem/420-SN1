@@ -1,7 +1,8 @@
-# Génère un nouveau secret pour le webhook GitHub de l'organisation, l'enregistre dans Firebase (GITHUB_WEBHOOK_SECRET),
+# Génère un nouveau secret pour le webhook de l'application GitHub « SN1 autocorrecteur », l'enregistre dans Firebase (GITHUB_WEBHOOK_SECRET),
 # redéploie relaisGithub et copie le secret dans le presse-papiers (jamais affiché).
 # À lancer depuis le dossier 420-SN1 :  & .\outils\nouveau-secret-webhook.ps1
-# Ensuite : coller le presse-papiers dans le champ « Secret » du webhook (GitHub → kevinleduc-cem → Settings → Webhooks).
+# Ensuite : coller le presse-papiers dans le champ « Secret » du webhook de l'application
+# (https://github.com/settings/apps/sn1-autocorrecteur).
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
@@ -26,4 +27,4 @@ Set-Clipboard $secret
 Remove-Variable secret, octets
 Write-Host ""
 Write-Host "Secret enregistré, relaisGithub redéployé, secret copié dans le presse-papiers." -ForegroundColor Green
-Write-Host "Colle-le (Ctrl+V) dans le champ Secret du webhook GitHub."
+Write-Host "Colle-le (Ctrl+V) dans le champ Secret : https://github.com/settings/apps/sn1-autocorrecteur"

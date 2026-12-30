@@ -40,6 +40,7 @@ from google.api_core import exceptions as gexc
 from google.cloud import firestore, pubsub_v1
 
 import evaluation as ev
+from github_app import ErreurApp, GithubApp
 from presence import Presence
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -88,11 +89,16 @@ class Config:
     def __init__(self) -> None:
         self.projet = os.environ.get("PROJET", "cem-sn1")
         self.abonnement = os.environ.get("ABONNEMENT", "github-push-correction")
-        # Jetons GitHub : dans Secret Manager (un seul endroit pour les 3 serveurs); une variable de correcteur.env,
+        # Accès à GitHub : dans Secret Manager (un seul endroit pour les 3 serveurs); une variable de correcteur.env,
         # si elle existe, a priorité (développement).
-        self.github_token = secret(self.projet, "GITHUB_TOKEN", os.environ.get("SECRET_GITHUB_TOKEN", "CORRECTEUR_GITHUB_TOKEN"))
-        if not self.github_token:
-            raise SystemExit("Jeton GitHub introuvable (secret CORRECTEUR_GITHUB_TOKEN ou variable GITHUB_TOKEN)")
+        # Dépôts des étudiants : application GitHub, installée dans chaque organisation.
+        cle_app = secret(self.projet, "GITHUB_APP_CLE", "GITHUB_APP_CLE")
+        if not cle_app:
+            raise SystemExit("Clé de l'application GitHub introuvable (secret GITHUB_APP_CLE)")
+        try:
+            self.github_app = GithubApp(cle_app)
+        except ValueError:
+            raise SystemExit("GITHUB_APP_CLE illisible : enregistrer le fichier .pem de GitHub tel quel") from None
         # Solutionnaire (dépôt privé des enseignants, autre organisation : un fine-grained token par organisation).
         # Sans jeton, les exercices sont corrigés quand même, sans solution possible.
         self.github_token_solutions = secret(
@@ -120,11 +126,27 @@ class Temporaire(Exception):
 
 # ── GitHub ───────────────────────────────────────────────────────────────────────────
 
-def appel_github(cfg: Config, url: str, jeton: str | None = None) -> dict:
+def jeton_app(cfg: Config, depot: str) -> str | None:
+    """Jeton de l'application GitHub pour ce dépôt; None si elle n'y est pas installée."""
+    try:
+        return cfg.github_app.jeton(depot)
+    except ErreurApp as e:
+        raise Temporaire(str(e)) from e
+
+
+def jeton_depot(cfg: Config, depot: str) -> str:
+    """Jeton pour lire le dépôt d'un étudiant; le message est reporté si l'application n'y a pas accès."""
+    jeton = jeton_app(cfg, depot)
+    if not jeton:
+        raise Temporaire("application GitHub absente de l'organisation, ou sans accès à ce dépôt")
+    return jeton
+
+
+def appel_github(cfg: Config, url: str, jeton: str) -> dict:
     try:
         r = requests.get(url, headers={
             "Accept": "application/vnd.github+json",
-            "Authorization": f"Bearer {jeton or cfg.github_token}",
+            "Authorization": f"Bearer {jeton}",
             "User-Agent": "sn1-correcteur",
             "X-GitHub-Api-Version": "2022-11-28",
         }, timeout=15)
@@ -138,6 +160,7 @@ def appel_github(cfg: Config, url: str, jeton: str | None = None) -> dict:
 
 def lire_fichier_github(cfg: Config, depot: str, chemin: str, sha: str | None, jeton: str | None = None) -> str | None:
     """Contenu du fichier au commit donné (branche par défaut si sha est None); None s'il n'existe pas."""
+    jeton = jeton or jeton_depot(cfg, depot)
     url = f"https://api.github.com/repos/{depot}/contents/{urllib.parse.quote(chemin)}"
     try:
         r = requests.get(
@@ -145,7 +168,7 @@ def lire_fichier_github(cfg: Config, depot: str, chemin: str, sha: str | None, j
             params={"ref": sha} if sha else None,
             headers={
                 "Accept": "application/vnd.github.raw",
-                "Authorization": f"Bearer {jeton or cfg.github_token}",
+                "Authorization": f"Bearer {jeton}",
                 "User-Agent": "sn1-correcteur",
                 "X-GitHub-Api-Version": "2022-11-28",
             },
@@ -157,7 +180,7 @@ def lire_fichier_github(cfg: Config, depot: str, chemin: str, sha: str | None, j
     if r.status_code == 404:
         return None
     if r.status_code in (401, 403):
-        raise Temporaire(f"GitHub refuse l'accès ({r.status_code}) : vérifier GITHUB_TOKEN (Contents en lecture)")
+        raise Temporaire(f"GitHub refuse l'accès ({r.status_code}) : vérifier l'application GitHub ou le jeton (Contents en lecture)")
     if not r.ok:
         raise Temporaire(f"GitHub {r.status_code} pour {os.path.basename(chemin)}")
     r.encoding = "utf-8"
@@ -529,14 +552,16 @@ class Correcteur:
         Mis en cache : le gabarit ne change pas pendant que le correcteur tourne.
         """
         if depot not in self._gabarits:
-            gabarit = appel_github(self.cfg, f"https://api.github.com/repos/{depot}").get("template_repository")
+            gabarit = appel_github(self.cfg, f"https://api.github.com/repos/{depot}", jeton_depot(self.cfg, depot)).get("template_repository")
             self._gabarits[depot] = gabarit["full_name"] if gabarit else None
         gabarit = self._gabarits[depot]
         if not gabarit:
             return None
         cle = (gabarit, chemin)
         if cle not in self._fichiers_depart:
-            self._fichiers_depart[cle] = lire_fichier_github(self.cfg, gabarit, chemin, None)
+            # Gabarit dans une autre organisation, sans l'application : le jeton du dépôt lit au moins un gabarit public.
+            jeton = jeton_app(self.cfg, gabarit) or jeton_depot(self.cfg, depot)
+            self._fichiers_depart[cle] = lire_fichier_github(self.cfg, gabarit, chemin, None, jeton)
         return self._fichiers_depart[cle]
 
     def retirer_marques(self, etudiants: list[dict], exercice_id: str, sha: str, depot_chiffre: str | None) -> None:

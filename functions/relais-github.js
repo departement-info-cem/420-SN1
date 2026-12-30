@@ -1,9 +1,10 @@
 /**
- * Relais GitHub → Pub/Sub : reçoit le webhook « push » de l'organisation GitHub du cours et publie un événement dans
+ * Relais GitHub → Pub/Sub : reçoit les « push » des organisations GitHub du cours et publie un événement dans
  * le sujet Pub/Sub « github-push », lu par les serveurs de correction (requêtes sortantes seulement).
  *
- * Aucun fichier dans les dépôts des étudiants : le webhook est configuré sur l'organisation (Settings → Webhooks,
- * événement « Pushes » seulement, content type application/json, secret = GITHUB_WEBHOOK_SECRET).
+ * Aucun fichier dans les dépôts des étudiants : les push arrivent par le webhook de l'application GitHub
+ * « SN1 autocorrecteur » (github-app.js), que chaque enseignant·e installe dans son organisation. Seules les organisations
+ * d'organisations.js sont acceptées.
  *
  * Le message est publié pour tout le monde (sans consentement, l'exercice est « Remis », sans vérification). C'est le
  * serveur de correction qui relit consentements/{uid} juste avant d'envoyer du code à Qwen.
@@ -27,7 +28,7 @@
  *
  * Secrets (firebase functions:secrets:set …) :
  *   GITHUB_WEBHOOK_SECRET : secret partagé avec le webhook (signature X-Hub-Signature-256)
- *   GITHUB_TOKEN          : fine-grained token, organisation du cours, tous les dépôts, Metadata en lecture seule
+ *   GITHUB_APP_CLE        : clé privée de l'application GitHub (github-app.js)
  *   SECRET_PSEUDONYMES    : pseudonymes et chiffrement du nom des dépôts (pseudonyme.js)
  */
 const crypto = require("node:crypto");
@@ -35,9 +36,10 @@ const { onRequest } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const { SECRET_PSEUDONYMES, pseudonymeGithub, pseudonymeDepot, chiffrerDepot } = require("./pseudonyme.js");
+const { GITHUB_APP_CLE, jetonDepot } = require("./github-app.js");
+const { organisationAcceptee } = require("./organisations.js");
 
 const GITHUB_WEBHOOK_SECRET = defineSecret("GITHUB_WEBHOOK_SECRET");
-const GITHUB_TOKEN = defineSecret("GITHUB_TOKEN");
 const SUJET = "github-push";
 
 // Chargés au premier appel seulement (inutiles pendant l'analyse du déploiement).
@@ -77,11 +79,13 @@ function fichiersPython(commits) {
 }
 
 /** Collaborateurs directs du dépôt (GitHub Classroom y ajoute l'étudiant; les enseignants ont accès par l'organisation). */
-async function collaborateurs(fullName) {
+async function collaborateurs(fullName, idInstallation) {
+  const jeton = await jetonDepot(fullName, idInstallation);
+  if (!jeton) throw new Error("application GitHub non installée dans cette organisation");
   const reponse = await fetch(`https://api.github.com/repos/${fullName}/collaborators?affiliation=direct&per_page=100`, {
     headers: {
       Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${GITHUB_TOKEN.value()}`,
+      Authorization: `Bearer ${jeton}`,
       "User-Agent": "sn1-relais-github",
       "X-GitHub-Api-Version": "2022-11-28",
     },
@@ -92,14 +96,14 @@ async function collaborateurs(fullName) {
 }
 
 /** Étudiants du dépôt, avec leur uid et leur courriel du Cégep (cache depots/{id} une fois tous connus). */
-async function etudiantsDuDepot(depot) {
+async function etudiantsDuDepot(depot, idInstallation) {
   const { db, FieldValue } = charger();
   const ref = db.doc(`depots/${pseudonymeDepot(depot.id)}`);
   const cache = await ref.get();
   if (cache.exists) return cache.data().etudiants;
 
   const etudiants = [];
-  for (const c of await collaborateurs(depot.full_name)) {
+  for (const c of await collaborateurs(depot.full_name, idInstallation)) {
     const githubId = pseudonymeGithub(c.id);
     const compte = await db.doc(`comptesGithub/${githubId}`).get();
     etudiants.push({
@@ -183,7 +187,7 @@ const relaisGithub = onRequest(
     maxInstances: 5,
     timeoutSeconds: 30,
     invoker: "public", // GitHub ne s'authentifie pas auprès de Google : la signature HMAC protège l'entrée.
-    secrets: [GITHUB_WEBHOOK_SECRET, GITHUB_TOKEN, SECRET_PSEUDONYMES],
+    secrets: [GITHUB_WEBHOOK_SECRET, GITHUB_APP_CLE, SECRET_PSEUDONYMES],
   },
   async (req, res) => {
     if (req.method !== "POST") return void res.status(405).send("POST seulement");
@@ -198,6 +202,11 @@ const relaisGithub = onRequest(
 
     const p = req.body;
     const depot = p.repository;
+    // N'importe qui peut installer l'application (elle est publique) : seules les organisations du cours sont acceptées.
+    if (!organisationAcceptee(depot?.owner?.login)) {
+      logger.warn("Push ignoré : organisation absente d'organisations.js", { livraison });
+      return void res.status(204).send();
+    }
     // Seulement la branche par défaut; une branche supprimée (deleted) ou un push de bot ne donne rien à corriger.
     if (p.deleted || p.sender?.type === "Bot" || p.ref !== `refs/heads/${depot?.default_branch}`) {
       return void res.status(204).send();
@@ -213,7 +222,7 @@ const relaisGithub = onRequest(
         depotChiffre: chiffrerDepot(depot.full_name),
         sha: p.after,
         commitLe: p.head_commit?.timestamp ?? null,
-        etudiants: await etudiantsDuDepot(depot),
+        etudiants: await etudiantsDuDepot(depot, p.installation?.id),
         fichiers,
       };
       const id = await publier(message, { delivery_id: livraison, depot: depot.full_name });

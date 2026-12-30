@@ -28,6 +28,8 @@ pendant un traitement, Pub/Sub relivre le message à un autre. Un commit déjà 
 | Fichier | Rôle |
 |---|---|
 | `correcteur.py` | Programme principal (Pub/Sub, GitHub, Qwen, Firestore) |
+| `github_app.py` | Accès aux dépôts des étudiants par l'application GitHub (un jeton d'une heure par organisation) |
+| `test_github_app.py` | Tests de `github_app.py` : `python -m unittest test_github_app` |
 | `evaluation.py` | Exécution, message à Qwen, validation et encadrement de son statut (sans dépendance) |
 | `presence.py` | Signes de vie de l'instance, pour la page **Administration → Serveurs de correction** du site |
 | `test_presence.py` | Tests de `presence.py` : `python -m unittest test_presence` |
@@ -45,16 +47,20 @@ pendant un traitement, Pub/Sub relivre le message à un autre. Un commit déjà 
 2. **Compte de service** : IAM → Service accounts → créer `correcteur-sn1`, puis :
    - sur l'abonnement `github-push-correction` : rôle **Pub/Sub Subscriber**;
    - sur le projet : rôle **Cloud Datastore User** (lecture/écriture Firestore);
-   - sur les secrets `CORRECTEUR_GITHUB_TOKEN` et `CORRECTEUR_GITHUB_TOKEN_SOLUTIONS` : rôle
+   - sur les secrets `GITHUB_APP_CLE` et `CORRECTEUR_GITHUB_TOKEN_SOLUTIONS` : rôle
      **Secret Manager Secret Accessor** (et sur aucun autre secret);
    - *Keys* → *Add key* → JSON. Copier la clé sur chaque serveur (jamais dans un dépôt).
-3. **Jetons GitHub des serveurs**, rangés dans **Secret Manager** (projet `cem-sn1`), jamais sur les serveurs :
-   - `CORRECTEUR_GITHUB_TOKEN` : fine-grained token, organisation des dépôts Classroom, tous les dépôts,
-     **Contents : Read-only** (+ Metadata). Il lit le code des étudiants.
+3. **Accès à GitHub**, rangés dans **Secret Manager** (projet `cem-sn1`), jamais sur les serveurs :
+   - `GITHUB_APP_CLE` : clé privée de l'application GitHub [SN1 autocorrecteur](https://github.com/apps/sn1-autocorrecteur)
+     (fichier `.pem` tel quel). Chaque enseignant installe l'application dans son organisation (*All repositories*,
+     Contents et Metadata en lecture seule) et le correcteur obtient un jeton d'une heure par organisation
+     (`github_app.py`). Partagée avec le relais (`../functions/github-app.js`). Enregistrer la clé :
+     `firebase functions:secrets:set GITHUB_APP_CLE --data-file CHEMIN.pem --project cem-sn1`, puis supprimer le fichier.
+     Une nouvelle organisation s'ajoute dans `../functions/organisations.js`; rien à changer au correcteur.
    - `CORRECTEUR_GITHUB_TOKEN_SOLUTIONS` : fine-grained token, `departement-info-cem`, dépôt `420-SN1-prof` seulement,
      **Contents : Read-only**.
    - Remplacer un jeton (un seul endroit pour les 3 serveurs), depuis `420-SN1` :
-     `firebase functions:secrets:set CORRECTEUR_GITHUB_TOKEN --project cem-sn1`, détruire l'ancienne version
+     `firebase functions:secrets:set CORRECTEUR_GITHUB_TOKEN_SOLUTIONS --project cem-sn1`, détruire l'ancienne version
      quand Firebase le propose, puis redémarrer le correcteur sur chaque serveur.
 
 ## Sur chaque serveur (Linux)
@@ -63,7 +69,7 @@ Prérequis : Python 3.10+, Docker (l'utilisateur du service doit pouvoir lancer 
 
 ```bash
 sudo mkdir -p /opt/sn1-correcteur && sudo chown $USER /opt/sn1-correcteur
-# copier : correcteur.py evaluation.py presence.py test_evaluation.py verifier.py remplir-solutions.py requirements.txt
+# copier : correcteur.py evaluation.py github_app.py presence.py test_evaluation.py verifier.py remplir-solutions.py requirements.txt
 #          exporter-catalogue.cjs correcteur.env.exemple
 #          catalogue.json : régénéré au démarrage si le serveur a une copie du dépôt 420-SN1 et Node
 #          (le plus simple : git clone du dépôt, puis git pull avant chaque redémarrage); sinon le copier

@@ -1,14 +1,12 @@
 """
 Vérifie la configuration d'un serveur de correction SANS traiter de message :
     python verifier.py
-Contrôle : correcteur.env, clé du compte de service, Firestore, abonnement Pub/Sub, jeton GitHub, Qwen, Docker.
+Contrôle : correcteur.env, clé du compte de service, Firestore, abonnement Pub/Sub, accès à GitHub, Qwen, Docker.
 """
 import os
 import shutil
 import subprocess
 import sys
-
-import requests
 
 import correcteur as c
 
@@ -27,9 +25,7 @@ def principal() -> int:
     tout &= ligne(os.path.isfile(cle), "clé du compte de service", cle or "GOOGLE_APPLICATION_CREDENTIALS absent")
     if not tout:
         return 1
-    source = "correcteur.env" if os.environ.get("GITHUB_TOKEN") else "Secret Manager (CORRECTEUR_GITHUB_TOKEN)"
     cfg = c.Config()
-    ligne(True, "jeton GitHub lu", source)
 
     try:
         from google.cloud import firestore
@@ -51,10 +47,10 @@ def principal() -> int:
         tout &= ligne(False, "Pub/Sub", str(e).splitlines()[0][:200])
 
     try:
-        r = requests.get("https://api.github.com/rate_limit", headers={"Authorization": f"Bearer {cfg.github_token}"}, timeout=10)
-        tout &= ligne(r.ok, "jeton GitHub valide", f"HTTP {r.status_code}")
-    except requests.RequestException as e:
-        tout &= ligne(False, "jeton GitHub", str(e)[:200])
+        organisations = cfg.github_app.organisations()
+        tout &= ligne(bool(organisations), "application GitHub installée dans", ", ".join(organisations) or "aucune organisation")
+    except c.ErreurApp as e:
+        tout &= ligne(False, "application GitHub", str(e))
 
     if not cfg.github_token_solutions:
         tout &= ligne(False, "solutionnaire", "secret CORRECTEUR_GITHUB_TOKEN_SOLUTIONS absent ou inaccessible")
