@@ -31,8 +31,8 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::info Qu'est-ce qu'une expression booléenne?
 
-        Une expression booléenne est une expression qui s'évalue à une valeur de vérité ([`bool`](/aidememoire/types/)), c'est-à-dire soit `True` (vrai), soit `False` (faux). \
-        Elles servent à prendre des décisions dans le code : dans les structures conditionnelles (`if`, `elif`) et dans les boucles `while`.
+        Une **expression booléenne** vaut `True` (vrai) ou `False` (faux). Ces deux valeurs sont de type [`bool`](/aidememoire/types/). \
+        Les expressions booléennes servent à prendre des décisions dans le code : dans les structures conditionnelles (`if`, `elif`) et dans les boucles `while`.
 
         :::
 
@@ -51,7 +51,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::danger ⚠️ Ne pas confondre `=` et `==`
         - `=` **affecte** une valeur à une variable : `x = 5` (« x reçoit 5 »).
-        - `==` **compare** deux valeurs : `x == 5` (« x est-il égal à 5? »), ce qui donne `True` ou `False`.
+        - `==` **compare** deux valeurs. L'expression `x == 5` (« x est-il égal à 5? ») vaut `True` si `x` vaut `5` et `False` sinon.
 
         ```python executable
         if x = 5:     # ❌ SyntaxError : on ne peut pas affecter dans une condition
@@ -98,8 +98,8 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         | `False` | `True` | `False` | `True` | `True` |
         | `False` | `False` | `False` | `False` | `True` |
 
-        - `and` donne `True` seulement si **les deux** sont `True`.
-        - `or` donne `True` si **au moins un** est `True`.
+        - `A and B` vaut `True` seulement si **les deux** expressions valent `True`.
+        - `A or B` vaut `True` si **au moins une** des deux expressions vaut `True`.
         - `not` **inverse** la valeur.
 
         Exemple : une solution est acide si son pH est d'au moins 0 **et** plus petit que 7.
@@ -201,7 +201,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
             ```
             False
             ```
-            `ph > 7` est vrai, mais `temperature > 40` est faux. Avec `and`, il faut que **les deux** soient vrais : `True and False` donne `False`.
+            `ph > 7` vaut `True` et `temperature > 40` vaut `False`. Avec `and`, les deux conditions doivent être vraies. Ici, `True and False` vaut donc `False`.
 
         </Reponse>
 
@@ -220,7 +220,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
             ```
             True
             ```
-            Avec `or`, il suffit qu'**une seule** condition soit vraie : `True or False` donne `True`.
+            Avec `or`, il suffit qu'**une seule** condition soit vraie : `True or False` vaut `True`.
 
         </Reponse>
 
@@ -255,7 +255,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
             ```
             False
             ```
-            `0.1 + 0.2` donne en réalité `0.30000000000000004`, à cause de la précision des `float`. Pour comparer des `float`, on utilise plutôt `math.isclose(0.1 + 0.2, 0.3)`, qui donne `True`.
+            `0.1 + 0.2` vaut en réalité `0.30000000000000004`, à cause de la précision des `float`. Pour comparer des `float`, on utilise plutôt `math.isclose(0.1 + 0.2, 0.3)`, qui retourne `True`.
 
         </Reponse>
 
@@ -285,8 +285,8 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
             print("Vous êtes majeur.")
         ```
         Dans cet exemple, l'instruction `if` vérifie si la variable `age` est supérieure ou égale à 18.<br />
-        Si c'est le cas (si la condition est `True`), le code indenté sous l'instruction `if` est exécuté, affichant "Vous êtes majeur.".<br />
-        Si la condition est `False`, le code indenté n'est pas exécuté.
+        Si la condition vaut `True`, Python exécute le code indenté sous le `if` et affiche « Vous êtes majeur. ».<br />
+        Si la condition vaut `False`, le code indenté n'est pas exécuté.
 
         Exécutez ce code en mode débogage avec `age = 18`, puis avec `age = 15` : avancez une ligne à la fois et observez que la ligne 3 est **sautée** quand la condition est fausse.
         :::
@@ -335,7 +335,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         :::info Un elfe?
         Non!<br />
         `elif` est la contraction de "else if", qui signifie "sinon si".<br />
-        Elle permet de vérifier une autre condition si la première condition dans l'instruction `if` est `False`.
+        Elle permet de vérifier une autre condition si la première condition dans l'instruction `if` vaut `False`.
 
         Par exemple :
         ```python showLineNumbers executable
@@ -369,7 +369,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::tip Ordre des conditions
         L'ordre des conditions est important.<br />
-        Les conditions sont évaluées de haut en bas, et la première condition qui est `True` déclenche l'exécution du bloc de code correspondant.<br />
+        Les conditions sont évaluées de haut en bas, et la première condition qui vaut `True` déclenche l'exécution du bloc de code correspondant.<br />
         Par exemple, dans le code suivant, la condition `age >= 13` sera toujours `True` pour tous les adultes, et la condition `age >= 18` ne sera jamais atteinte :
         ```python showLineNumbers executable
         age = 21
@@ -409,7 +409,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::info Le sinon
         `else` signifie "sinon".<br />
-        Elle permet de définir un bloc de code qui sera exécuté si toutes les conditions précédentes (`if` et `elif`) sont `False`.
+        Elle permet de définir un bloc de code qui sera exécuté si toutes les conditions précédentes (`if` et `elif`) valent `False`.
 
         Par exemple :
         ```python showLineNumbers executable
@@ -446,7 +446,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::warning Pas de condition avec else
         Contrairement à `if` et `elif`, la clause `else` ne prend pas de condition.<br />
-        Elle est simplement exécutée si toutes les conditions précédentes sont `False`. Par exemple, le code suivant est incorrect et provoquera une erreur de syntaxe :
+        Elle est simplement exécutée si toutes les conditions précédentes valent `False`. Par exemple, le code suivant est incorrect et provoquera une erreur de syntaxe :
         ```python showLineNumbers executable
         score = 85
         if score >= 90:
@@ -484,7 +484,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         ```python showLineNumbers executable
         def est_pair(n):
             if n % 2 == 0:
-                return True  # Faire modulo 2 sur un nombre pair donne toujours 0!
+                return True  # Si n est pair, n % 2 vaut toujours 0.
             else:
                 return False
         
@@ -498,7 +498,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         33 est un nombre pair : False
         52 est un nombre pair : True
         ```
-        💡 Puisque `n % 2 == 0` donne déjà `True` ou `False`, on peut retourner directement le résultat de la comparaison :
+        💡 Puisque `n % 2 == 0` vaut déjà `True` ou `False`, on peut retourner directement le résultat de la comparaison :
         ```python
         def est_pair(n):
             return n % 2 == 0
@@ -653,7 +653,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         Bien
         Passable
         ```
-        👉 Avec des `if` indépendants, Python évalue **chaque condition séparément**, de haut en bas, **sans jamais s'arrêter**. Comme les 3 conditions sont `True` pour `score = 95`, les **3 blocs sont exécutés**. Ce n'est presque certainement pas ce qu'on voulait! Il aurait été préférable que Python arrête d’évaluer les autres conditions dès qu’il trouve une condition donnant `True`.
+        👉 Avec des `if` indépendants, Python évalue **chaque condition séparément**, de haut en bas, **sans jamais s'arrêter**. Comme les 3 conditions valent `True` pour `score = 95`, les **3 blocs sont exécutés**. Ce n'est presque certainement pas ce qu'on voulait! Il aurait été préférable que Python arrête d’évaluer les autres conditions dès qu’il trouve une condition qui vaut `True`.
 
         :::
 
@@ -678,7 +678,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         Excellent
         ```
 
-        👉 Avec `if/elif/else`, dès qu'une condition est `True`, Python exécute le bloc correspondant et **saute immédiatement le reste** : les autres conditions ne sont **jamais évaluées**. Un seul bloc s'exécute, peu importe le nombre de `elif`. Python a donc exécuté uniquement le bloc associé à `score >= 90`.
+        👉 Avec `if/elif/else`, dès qu'une condition vaut `True`, Python exécute le bloc correspondant et **saute immédiatement le reste** : les autres conditions ne sont **jamais évaluées**. Un seul bloc s'exécute, peu importe le nombre de `elif`. Python a donc exécuté uniquement le bloc associé à `score >= 90`.
         :::
 
         ---
@@ -715,12 +715,12 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         1. `if` : Obligatoire pour commencer une instruction conditionnelle.
         2. `elif` : Les blocs `elif` sont optionnels.
             - Il peut y en avoir 0, 1, 2 ou plus.
-            - Chaque `elif` vérifie une condition, seulement si toutes les conditions précédentes sont `False`.
+            - Chaque `elif` vérifie une condition, seulement si toutes les conditions précédentes valent `False`.
         3. `else` : Le bloc `else` est optionnel.
             - Il ne peut y avoir qu’un seul `else`.
-            - Il est exécuté si toutes les conditions précédentes sont `False`.
+            - Il est exécuté si toutes les conditions précédentes valent `False`.
             - Le bloc `else` ne prend pas de condition.
-        4. Les conditions sont évaluées **de haut en bas** : dès qu'une condition est `True`, son bloc est exécuté et les suivantes sont ignorées.
+        4. Les conditions sont évaluées **de haut en bas** : dès qu'une condition vaut `True`, son bloc est exécuté et les suivantes sont ignorées.
         5. Le code de chaque bloc doit être **indenté** sous la ligne `if`, `elif` ou `else` correspondante.
         :::
 
@@ -796,7 +796,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
             ```
             Doux
             ```
-            `35 > 10` est vrai dès la première condition : Python affiche `Doux` et saute le reste. \
+            La première condition `35 > 10` vaut `True` : Python affiche `Doux` et saute le reste. \
             Les conditions sont dans le mauvais ordre : la plus **générale** (`> 10`) cache les plus précises. Il faut commencer par la plus restrictive (`> 30`).
 
         </Reponse>
@@ -982,7 +982,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         | Situation | Approche recommandée |
         |-----------|----------------------|
-        | La 2e condition ne s'évalue **que si** la 1re est vraie | **Imbrication** |
+        | Python n'évalue la 2e condition **que si** la 1re est vraie | **Imbrication** |
         | Les conditions sont **indépendantes** les unes des autres | Plusieurs <C><K>if</K></C> séparés |
         | Les conditions peuvent être combinées simplement | <C><K>and</K></C> / <C><K>or</K></C> dans un seul <C><K>if</K></C> |
 
@@ -1212,7 +1212,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
         print(classer_solution(4.2))   # acide
         print(classer_solution(15))    # ❌ ValueError: Le pH doit être compris entre 0 et 14.
         ```
-        `0 <= ph <= 14` est `True` si le pH est valide; `not` inverse le résultat pour lever l'exception seulement quand il est **hors** de l'intervalle.
+        `0 <= ph <= 14` vaut `True` si le pH est valide. `not` inverse le résultat pour lever l'exception seulement quand il est **hors** de l'intervalle.
         :::
 
         ---
@@ -1494,7 +1494,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
             ```
             14
             ```
-            `total -= 3` donne `7`, puis `total *= 2` donne `14`.
+            Après `total -= 3`, `total` vaut `7`. Après `total *= 2`, il vaut `14`.
 
         </Reponse>
 
@@ -1691,7 +1691,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
             1
             2
             ```
-            La condition `i < 3` est vraie pour 0, 1 et 2. Quand `i` vaut 3, elle devient fausse : **3 tours**.
+            La condition `i < 3` vaut `True` pour `i` égal à 0, 1 ou 2. Quand `i` vaut 3, elle vaut `False` : **3 tours**.
 
         </Reponse>
 
@@ -1793,7 +1793,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
         :::warning ⚠️ La dernière vérification de la boucle
         Dans la trace ci-dessus, la ligne du `while` (ligne 2) apparaît **une fois de plus à la fin**, sans affichage. \
-        C'est le moment où la condition est évaluée une dernière fois et donne `False` (`i < 2` est faux quand `i` vaut 2) : Python **sort de la boucle** et passe à la ligne 5.
+        Python évalue la condition une dernière fois. Comme `i` vaut `2`, l'expression `i < 2` vaut `False`. Python **sort de la boucle** et passe à la ligne 5.
 
         👉 C'est la ligne qu'on oublie le plus souvent dans une trace : n'oubliez pas de l'inscrire avant de passer à la ligne qui suit la boucle!
         :::
@@ -1871,7 +1871,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
                 📁 Utilisez le fichier `r04_niveau_ph.py` pour votre réponse.
 
                 Définissez une fonction décrivant le niveau d'acidité d'une solution à partir de son [pH](https://fr.wikipedia.org/wiki/Potentiel_hydrog%C3%A8ne). \
-                La fonction doit recevoir en entrée le pH et renvoyer en sortie soit : "acide", "neutre" ou "basique". \
+                La fonction reçoit le pH et retourne l'une des trois chaînes `"acide"`, `"neutre"` ou `"basique"`. \
                 Validez le bon fonctionnement en testant les différents cas possibles à l'aide d'appels :
                 ```python showLineNumbers
                 print(f"Une solution avec un Ph de 5 est : {nom_de_votre_fonction(5)}")
@@ -1879,7 +1879,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
                 print(f"Une solution avec un Ph de 10 est : {nom_de_votre_fonction(10)}")
                 ```
 
-                <i>**Remarque** : si vous obtenez comme résultat "Une solution avec un Ph de 5 est : None" c'est que votre fonction [ne retourne pas une valeur!](/cours/rencontre3?onglet=retour)</i>
+                ***Remarque** : si vous voyez `None` à la place de la catégorie, c'est que votre fonction a [retourné `None`](/cours/rencontre3?onglet=retour). Vérifiez que vous avez utilisé `return` dans chaque cas.*
 
                 :::note Notions visées
                 Définition de fonction, paramètre, structures conditionnelles (`if`/`elif`/`else`), `return`, f-strings

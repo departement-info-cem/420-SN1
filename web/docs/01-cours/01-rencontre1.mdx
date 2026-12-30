@@ -372,7 +372,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Réponse</summary>
 
-            `n3` vaut **`11`** : la multiplication passe en premier (`2 * 3` donne `6`), puis `3 + 6` donne `9`, et `max(1, 2)` retourne `2` (la plus grande des deux valeurs). Donc `9 + 2` donne `11`. \
+            `n3` vaut **`11`** : la multiplication passe en premier (`2 * 3` vaut `6`), puis `3 + 6` vaut `9`, et `max(1, 2)` retourne `2` (la plus grande des deux valeurs). Donc `9 + 2` vaut `11`. \
             `type(n3)` affiche `<class 'int'>` : `n3` contient un nombre **entier** (*integer* en anglais).
 
         </details>
@@ -440,9 +440,9 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Réponse</summary>
 
-            - `11 / 3` donne `3.6666666666666665` : la division **standard**, dont le résultat est toujours un nombre à virgule (`float`).
-            - `11 // 3` donne `3` : la division **entière**. Elle arrondit vers le bas : pour les nombres positifs, ça revient à **couper les décimales** (ce n'est pas un arrondi au plus proche!).
-            - `11 % 3` donne `2` : le **modulo**, c'est-à-dire le **reste** de la division entière. Comme au primaire : « 3 entre 3 fois dans 11, et il **reste** 2 ».
+            - `11 / 3` vaut `3.6666666666666665` : la division **standard**, dont le résultat est toujours un nombre à virgule (`float`).
+            - `11 // 3` vaut `3` : la division **entière**. Elle arrondit vers le bas : pour les nombres positifs, ça revient à **couper les décimales** (ce n'est pas un arrondi au plus proche!).
+            - `11 % 3` vaut `2` : le **modulo**, c'est-à-dire le **reste** de la division entière. Comme au primaire : « 3 entre 3 fois dans 11, et il **reste** 2 ».
 
         </details>
 
@@ -470,7 +470,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
             | 10 ÷ 2 | 5 | **0** |
 
             Un nombre **pair** se divise par 2 « tout juste » : il ne reste **rien** (`0`). Un nombre **impair** laisse toujours un reste de `1`. \
-            Donc `nombre % 2` donne `0` si le nombre est **pair**, et `1` s'il est **impair** : c'est l'astuce classique en programmation pour vérifier la parité d'un nombre!
+            Donc `nombre % 2` vaut `0` si le nombre est **pair**, et `1` s'il est **impair** : c'est l'astuce classique en programmation pour vérifier la parité d'un nombre!
 
         </details>
 
@@ -487,9 +487,9 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Réponse</summary>
 
-            - `7 / 7` donne `1.0`, et non `1` : la division `/` donne **toujours** un nombre à virgule (`float`), même quand le résultat tombe juste.
-            - `7 // 7` donne `1` : la division entière donne un entier (`int`) quand on divise des entiers.
-            - `0.1 + 0.2` donne `0.30000000000000004`! L'ordinateur ne peut pas représenter certains nombres à virgule de façon parfaitement exacte. Pas de panique : c'est normal, et c'est expliqué à la [rencontre 2](/cours/rencontre2?onglet=precision-flottants).
+            - `7 / 7` vaut `1.0`, et non `1` : la division `/` donne **toujours** un nombre à virgule (`float`), même quand le résultat tombe juste.
+            - `7 // 7` vaut `1` : la division entière donne un entier (`int`) quand on divise des entiers.
+            - `0.1 + 0.2` vaut `0.30000000000000004`! L'ordinateur ne peut pas représenter certains nombres à virgule de façon parfaitement exacte. Pas de panique : c'est normal, et c'est expliqué à la [rencontre 2](/cours/rencontre2?onglet=precision-flottants).
 
         </details>
 
@@ -506,14 +506,14 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         "12" + "34"
         ```
 
-        🤔 Que donnent `prenom * 2` et `"12" + "34"`?
+        🤔 Que valent `prenom * 2` et `"12" + "34"`?
 
         <details>
             <summary>Réponse</summary>
 
             - `type(prenom)` affiche `<class 'str'>`.
-            - `prenom * 2` donne `'AlexAlex'` : le texte est **répété**.
-            - `"12" + "34"` donne `'1234'`, et non `46`! Avec du texte, le `+` ne fait pas une addition, mais une **concaténation** : il colle les deux textes bout à bout.
+            - `prenom * 2` vaut `'AlexAlex'` : le texte est **répété**.
+            - `"12" + "34"` vaut `'1234'`, et non `46`! Avec du texte, le `+` ne fait pas une addition, mais une **concaténation** : il colle les deux textes bout à bout.
 
         </details>
 
@@ -526,7 +526,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Réponse</summary>
 
-            On obtient `46` : `int("12")` donne le nombre `12`, et `int("34")` donne le nombre `34`.
+            On obtient `46` : `int("12")` retourne le nombre `12`, et `int("34")` retourne le nombre `34`.
 
         </details>
 
@@ -540,7 +540,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <details>
             <summary>Réponse</summary>
 
-            Les deux lignes donnent `'Bonjour Alex!'`, mais la f-string est plus lisible : pas besoin de couper la phrase en morceaux.
+            Les deux expressions valent `'Bonjour Alex!'`, mais la f-string est plus lisible : pas besoin de couper la phrase en morceaux.
 
         </details>
 
@@ -574,7 +574,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         </Traceback>
 
             🔎 Lisez toujours la **dernière ligne** : elle donne le type d'erreur (`TypeError`) et sa cause. Ici : on ne peut concaténer (`+`) une chaîne de caractères (`str`) qu'avec une autre chaîne, pas avec un entier (`int`).
-            Pour corriger, on convertit le nombre en texte avec `str()` : `"Âge : " + str(18)` donne `'Âge : 18'`.
+            Pour corriger, on convertit le nombre en texte avec `str()` : `"Âge : " + str(18)` vaut `'Âge : 18'`.
 
         </details>
 
@@ -737,7 +737,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         | <C>-</C> | Soustraction | <C><N>10</N> - <N>3</N></C> | <C><N>7</N></C> |
         | <C>*</C> | Multiplication | <C><N>10</N> * <N>3</N></C> | <C><N>30</N></C> |
         | <C>/</C> | Division (float) | <C><N>11</N> / <N>3</N></C> | <C><N>3.6666...</N></C> |
-        | <C>//</C> | Division entière <br/> (les décimales sont ignorées) | <C><N>11</N> // <N>3</N></C> | <C><N>3</N></C> |
+        | <C>//</C> | Division entière <br/> (arrondi vers le bas) | <C><N>11</N> // <N>3</N></C> | <C><N>3</N></C> |
         | <C>%</C> | Modulo <br/> (le reste d'une division, <br/> explications plus bas) | <C><N>11</N> % <N>3</N></C> | <C><N>2</N></C> |
         | <C>**</C> | Puissance | <C><N>10</N> ** <N>3</N></C> | <C><N>1000</N></C> |
 
@@ -752,16 +752,16 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                 3. On calcule ensuite la différence : $17 - 15 = 2$.
                 4. Le chiffre $2$ est le reste.
 
-                En mathématiques et en programmation, on dira que 17 modulo 5 est égal à 2.
+                En Python, `17 % 5` vaut `2`.
 
                 L'opérateur modulo est très utile par exemple pour vérifier si un nombre est pair ou impair, et dans de nombreux autres contextes.
                 Par exemple :
-                - `0 % 2` retourne `0` (pair, il n'y a pas de reste)
-                - `1 % 2` retourne `1` (impair, il y a un reste de 1)
-                - `2 % 2` retourne `0` (pair)
-                - `3 % 2` retourne `1` (impair)
-                - `4 % 2` retourne `0` (pair)
-                - `5 % 2` retourne `1` (impair)
+                - `0 % 2` vaut `0` (pair, il n'y a pas de reste)
+                - `1 % 2` vaut `1` (impair, il y a un reste de 1)
+                - `2 % 2` vaut `0` (pair)
+                - `3 % 2` vaut `1` (impair)
+                - `4 % 2` vaut `0` (pair)
+                - `5 % 2` vaut `1` (impair)
                 - ...
 
                 :::
@@ -770,16 +770,16 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                 :::info-nt
                 ## Opérateurs de division : `/` et `//`
                 Dans la console, tapez les expressions `11 / 3` et `11 // 3` pour voir la différence entre les deux.
-                - L'opérateur de division `/` se comporte comme la division classique que l'on connait bien et retourne `3.6666...`. Le résultat est toujours un nombre avec décimale (`float`), par exemple `4 / 2` va retourner `2.0` et non `2`.
+                - L'opérateur de division `/` se comporte comme la division classique que l'on connait : `11 / 3` vaut `3.6666...`. Même si la division tombe juste, le résultat est toujours un `float`. Par exemple, `4 / 2` vaut `2.0` et non pas `2`.
 
-                - L’opérateur de division `//` conserve uniquement la partie entière de la division. Il n’y a aucun arrondi : la partie décimale est simplement ignorée. Par exemple, `11 // 3` retourne l’entier (`int`) `3`.
+                - La division entière `//` arrondit le quotient vers le bas. Par exemple, `11 // 3` vaut `3`. Le résultat est toujours un `int`.
                 :::
 
                 :::tip-nt
                 Pour résumer :
-                - `11 / 3` retourne `3.6666...`
-                - `11 // 3` retourne `3`
-                - `11 % 3` retourne `2`
+                - `11 / 3` vaut `3.6666...`
+                - `11 // 3` vaut `3`
+                - `11 % 3` vaut `2`
                 :::
 
             </Column>
@@ -790,13 +790,13 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         :::warning-nt
         ## Priorité des opérateurs
         Les opérateurs n'ont pas tous la même priorité, c'est-à-dire que certains sont évalués avant d'autres.
-        Par exemple, dans l'expression `10 + 3 * 2`, la multiplication est effectuée avant l'addition, donc le résultat est `16`.<br />
+        Par exemple, `10 + 3 * 2` vaut `16` parce que la multiplication est effectuée avant l'addition.<br />
 
         On dit que la multiplication a une priorité plus élevée que l'addition.
         Pour voir la liste complète des priorités, consultez l'[aide-mémoire sur les opérateurs](../aidememoire/operateurs?onglet=priorite) (onglet **Priorité des opérateurs**).
 
         Les parenthèses `()` sont des opérateurs qui permettent de regrouper des expressions pour forcer l'ordre d'évaluation.
-        Par exemple, si on veut que l'addition soit effectuée en premier, on peut écrire `(10 + 3) * 2`, ce qui donne `26` comme résultat.
+        Ainsi, `(10 + 3) * 2` vaut `26` parce que l'addition est effectuée en premier.
 
         Par exemple, dans la console, tapez les expressions `10 + 3 * 2` et `(10 + 3) * 2` pour voir la différence entre les deux.
         :::
@@ -810,8 +810,8 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                 La valeur résultante de l'utilisation d'un opérateur arithmétique peut être de type `int` (nombre entier) ou `float` (nombre décimal), selon l'opérateur ET selon les opérandes. Les types sont expliqués plus en détail dans l'[**onglet Type**](/cours/rencontre1?onglet=types) de cette semaine.
 
                 Par exemple, l'opérateur `+` peut faire la somme de deux nombres, mais utilisé avec des chaînes de caractères (`str`), il va faire la *concaténation* (collage) de ces chaînes :
-                - `10 + 3` retourne `13` (`int`)
-                - `"10" + "3"` retourne `"103"` (`str`)
+                - `10 + 3` vaut `13` (`int`)
+                - `"10" + "3"` vaut `"103"` (`str`)
 
                 :::
             </Column>

@@ -334,7 +334,7 @@ import validationR10 from "@site/src/data/validations/r10";
         💡 **Aucune boucle n'est nécessaire** : dans les deux exemples ci-dessus, le 3e argument indique le **nombre de valeurs** à générer, et un seul appel retourne directement un tableau NumPy de cette taille.
 
         :::warning ⚠️ Résultats différents à chaque exécution
-        Les fonctions aléatoires donnent un résultat différent chaque fois. Si l'on veut reproduire exactement le même résultat (pour déboguer ou tester), il faut utiliser `np.random.seed(42)` avant la génération. Le nombre entre parenthèses est arbitraire, c’est juste un point de départ fixe pour le générateur de nombres aléatoires.
+        Les fonctions aléatoires peuvent retourner un résultat différent à chaque appel. Si l'on veut reproduire exactement le même résultat (pour déboguer ou tester), il faut utiliser `np.random.seed(42)` avant la génération. Le nombre entre parenthèses est arbitraire, c’est juste un point de départ fixe pour le générateur de nombres aléatoires.
         :::
 
         ::::
@@ -479,7 +479,7 @@ import validationR10 from "@site/src/data/validations/r10";
         | `abs(x)`, `round(x, 2)` | `np.abs(tableau)`, `np.round(tableau, 2)` |
         | `math.pi` | `np.pi` |
 
-        Les fonctions `np.` fonctionnent **aussi** sur une seule valeur : `np.sqrt(9)` donne `3.0`.
+        Les fonctions `np.` fonctionnent **aussi** sur une seule valeur : `np.sqrt(9)` retourne `3.0`.
 
         Quelques exemples :
 
@@ -644,7 +644,7 @@ import validationR10 from "@site/src/data/validations/r10";
         <Reponse activite="r10-vectorise-predire" numero={4}>
 
             Une **erreur** : `TypeError: only 0-dimensional arrays can be converted to Python scalars`. \
-            `math.sqrt()` ne travaille que sur **une seule valeur**. Avec un tableau, il faut `np.sqrt(mesures_tab)`, qui donne `[1.41421356 2.         2.44948974]`.
+            `math.sqrt()` ne travaille que sur **une seule valeur**. Avec un tableau, il faut `np.sqrt(mesures_tab)`, qui retourne `[1.41421356 2.         2.44948974]`.
 
         </Reponse>
 
@@ -685,7 +685,7 @@ import validationR10 from "@site/src/data/validations/r10";
         - si la valeur est supérieure à `max`, elle devient `max`;
         - sinon, elle reste inchangée.
 
-        Un capteur de pH mesure l’acidité d’une solution. Les valeurs valides se situent entre 0 et 14, mais le capteur peut retourner des valeurs aberrantes à cause du bruit de mesure. On veut corriger ces mesures avant de les analyser :
+        Un capteur de pH mesure l’acidité d’une solution. Les valeurs valides se situent entre 0 et 14, mais le capteur peut fournir des valeurs aberrantes à cause du bruit de mesure. On veut corriger ces mesures avant de les analyser :
 
         ```python showLineNumbers executable direct pas-a-pas
         import numpy as np
@@ -756,7 +756,7 @@ import validationR10 from "@site/src/data/validations/r10";
         | **Après `np.minimum(…, 1)`** | `0.0` | `0.0` | `0.4` | `0.8` | **`1.0`** ⬇️ |
 
         :::tip 🔗 Et `np.clip()`?
-        Appliquer un minimum puis un maximum, c'est exactement ce que fait `np.clip()` en une seule instruction : `np.clip(intensites, 0, 1)` donne aussi `[0.  0.  0.4 0.8 1. ]`.
+        Appliquer un minimum puis un maximum, c'est exactement ce que fait `np.clip()` en une seule instruction : `np.clip(intensites, 0, 1)` retourne aussi `[0.  0.  0.4 0.8 1. ]`.
         - **Deux bornes** connues → `np.clip(tableau, min, max)`.
         - **Une seule borne** → `np.maximum(tableau, min)` ou `np.minimum(tableau, max)`.
         :::
@@ -801,7 +801,7 @@ import validationR10 from "@site/src/data/validations/r10";
         ```
 
         `np.max()` résume le tableau en une valeur. \
-        `np.maximum()` produit un nouveau tableau de même taille.
+        `np.maximum()` retourne un nouveau tableau de même taille.
         :::
 
         ---
@@ -992,7 +992,7 @@ import validationR10 from "@site/src/data/validations/r10";
         ```
 
         👉 Avec NumPy : **`&` pour ET, `|` pour OU, et des parenthèses autour de chaque condition.** \
-        Avec un masque par condition, cette erreur disparaît : `masque_min = image > 50` et `masque_max = image < 200` sont déjà dans des variables, et `image[masque_min & masque_max]` donne `[ 75 150 199]`.
+        Avec un masque par condition, cette erreur disparaît : `masque_min = image > 50` et `masque_max = image < 200` sont déjà dans des variables, et `image[masque_min & masque_max]` vaut `[ 75 150 199]`.
         :::
 
         ::::
@@ -1255,7 +1255,7 @@ import validationR10 from "@site/src/data/validations/r10";
 
         <Reponse activite="r10-conditions-predire" numero={1}>
 
-            `[False  True False  True False]` : un masque contient un booléen **par élément**. `7.0 > 7` est faux : le pH de 7.0 n'est pas gardé.
+            `[False  True False  True False]` : un masque contient un booléen **par élément**. `7.0 > 7` vaut `False` : le pH de 7.0 n'est pas gardé.
 
         </Reponse>
 

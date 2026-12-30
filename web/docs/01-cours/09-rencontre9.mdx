@@ -1172,7 +1172,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         <Reponse activite="r09-compacte-predire" numero={1}>
 
-            `chaud` : la condition `28 > 25` est vraie, donc on garde la valeur **avant** le `if`.
+            `chaud` : la condition `28 > 25` vaut `True`, donc on garde la valeur **avant** le `if`.
 
         </Reponse>
 
@@ -1188,7 +1188,7 @@ import validationR09 from "@site/src/data/validations/r09";
 
         <Reponse activite="r09-compacte-predire" numero={2}>
 
-            `solide` : la condition `-3 < 0` est vraie, donc `etat` reçoit la valeur avant le `if`.
+            `solide` : la condition `-3 < 0` vaut `True`, donc `etat` reçoit la valeur avant le `if`.
 
         </Reponse>
 
@@ -1203,8 +1203,8 @@ import validationR09 from "@site/src/data/validations/r09";
 
         <Reponse activite="r09-compacte-predire" numero={3}>
 
-            `doux` : `15 > 25` est faux, on passe donc au `else`, qui contient une 2e forme compacte. \
-            Là, `15 > 10` est vrai : on garde `"doux"`.
+            `doux` : `15 > 25` vaut `False`, on passe donc au `else`, qui contient une 2e forme compacte. \
+            Là, `15 > 10` vaut `True` : on garde `"doux"`.
 
         </Reponse>
 
@@ -2473,7 +2473,7 @@ import validationR09 from "@site/src/data/validations/r09";
                 3. Tracez la distance parcourue en fonction du temps, avec un titre et des étiquettes d'axes.
 
                 :::tip Indice
-                `[i / 10 for i in range(31)]` donne les 31 instants. \
+                La compréhension de liste `[i / 10 for i in range(31)]` crée la liste des 31 instants. \
                 Pour le graphique, consultez l'onglet [**Matplotlib**](/cours/rencontre9?onglet=matplotlib) : seuls `plt.plot()`, `plt.title()`, `plt.xlabel()`, `plt.ylabel()` et `plt.show()` sont nécessaires.
                 :::
 

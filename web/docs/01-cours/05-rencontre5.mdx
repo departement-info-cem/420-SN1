@@ -372,7 +372,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         On utilise un **`for`** quand le nombre d'itérations est **connu ou calculable avant** d'entrer dans la boucle :
 
         - *Afficher les 12 mois de l'année* → on sait qu'il y en a exactement 12.
-        - *Parcourir une liste de 30 étudiants* → `len(liste)` nous donne le compte d'avance.
+        - *Parcourir une liste de 30 étudiants* → `len(liste)` retourne le nombre d'étudiants.
         - *Calculer la table de multiplication de 7 (de 1 à 10)* → exactement 10 tours.
         - *Répéter une action 5 fois* → le nombre est fixé d'avance.
 
@@ -1109,7 +1109,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
         👉 **Règle simple** : si vous écrivez **le même appel avec les mêmes arguments** plus d'une fois dans un tour de boucle (ou dans un bloc), rangez son résultat dans une variable.
 
-        ⚠️ **Exception** : une fonction qui donne un résultat **différent à chaque appel**, comme `random.randint()`, doit être rappelée quand on veut une **nouvelle** valeur. La règle s'applique aux fonctions qui retournent toujours la même valeur pour les mêmes arguments.
+        ⚠️ **Exception** : une fonction qui peut retourner un résultat **différent à chaque appel**, comme `random.randint()`, doit être rappelée quand on veut une **nouvelle** valeur. La règle s'applique aux fonctions qui retournent toujours la même valeur pour les mêmes arguments.
         :::
 
 
@@ -2003,7 +2003,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
         :::warning ⚠️ La dernière vérification de la boucle
         Dans les deux traces ci-dessus, la ligne du `while` (ligne 2) ou du `for` (ligne 1) apparaît **une fois de plus à la fin**, sans affichage. \
         C'est le moment où Python constate qu'il n'y a plus de tour à faire et **sort de la boucle** :
-        - avec un `while`, la condition est évaluée une dernière fois et donne `False` (`i < 2` est faux quand `i` vaut 2);
+        - avec un `while`, Python évalue la condition une dernière fois. Comme `i` vaut `2`, l'expression `i < 2` vaut `False`;
         - avec un `for`, il ne reste plus de valeur dans le `range()` : la variable de boucle **garde sa dernière valeur** (`j` reste à 1).
 
         👉 C'est la ligne qu'on oublie le plus souvent dans une trace : n'oubliez pas de l'inscrire avant de passer à la ligne qui suit la boucle!
@@ -2292,7 +2292,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
                 📁 Utilisez le fichier `r05_decimales.py` pour votre réponse.
 
-                À la **Rencontre #2**, vous avez découvert que les nombres flottants ne sont **pas toujours exacts** (`0.1 + 0.2` donne `0.30000000000000004`). \
+                À la **Rencontre #2**, vous avez découvert que les nombres flottants ne sont **pas toujours exacts** (`0.1 + 0.2` vaut `0.30000000000000004`). \
                 On va maintenant utiliser une **boucle imbriquée** pour observer ce phénomène à plus grande échelle.
 
                 Bob veut énumérer les décimales `0.1` à `0.9`, puis `0.01` à `0.09`, puis `0.001` à `0.009`. \

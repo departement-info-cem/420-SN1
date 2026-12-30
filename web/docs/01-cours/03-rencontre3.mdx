@@ -58,7 +58,7 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
         - **Toutes les lignes suivantes** (ici seulement une ligne : `return 2 * x`)
             - Elles forment le **corps** de la fonction : elles sont **indentées** (décalées vers la droite) avec la touche **`TAB`**.
                 - ⚠️ **En Python, c'est l'indentation qui indique quelles lignes font partie de la fonction.** Voir l'explication détaillée plus bas.
-            - `return` est un mot-clé qui indique quelle valeur la fonction renvoie, ici le résultat de l'évaluation de l'expression `2 * x`.
+            - `return` est un mot-clé qui indique quelle valeur la fonction retourne, ici le résultat de l'évaluation de l'expression `2 * x`.
 
         👉 **Définir une fonction, ce n'est pas l'exécuter.** \
         Quand Python lit ces deux lignes, il ne calcule rien : il **retient** simplement que la fonction `double` existe et ce qu'elle doit faire. \
@@ -83,7 +83,7 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
         :::tip-nt
 
         Pour appeler une fonction, on écrit son nom suivi de parenthèses contenant les valeurs à transmettre aux paramètres. \
-        Lorsqu'une fonction est appelée, le code à l'intérieur de la fonction est exécuté, et la valeur spécifiée par `return` est renvoyée à l'endroit où la fonction a été appelée.
+        Lorsqu'une fonction est appelée, le code à l'intérieur de la fonction est exécuté, et la valeur spécifiée par `return` est retournée à l'endroit où la fonction a été appelée.
 
         :::
 
@@ -98,7 +98,8 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
         print(resultat)       # Affiche 10
         ```
 
-        👉 Une fonction qui fait un `return` **renvoie** une valeur, elle ne l'**affiche** pas. Pour la voir, il faut l'afficher avec `print()`. \
+        👉 Une fonction **retourne** une valeur, mais elle ne l'**affiche** pas. Pour la voir, il faut l'afficher avec `print()`. \
+        Ici, `double(5)` **retourne** `10`. C'est `print(resultat)` qui **affiche** `10`. \
         Si vous confondez `print()` et `return`, lisez l'aide-mémoire [return vs print](/aidememoire/return-print).
 
         ::::
@@ -644,8 +645,11 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
         ```
 
         :::danger
-        Pour cette raison, n'affichez jamais le résultat d'une fonction qui ne retourne rien! \
-        Cela affichera toujours `None`, ce qui n'a aucun sens.
+        Pour cette raison, n'affichez jamais le résultat d'une fonction qui retourne `None`! \
+        Cela affichera `None`, ce qui n'a aucun sens.
+
+        Pour afficher la salutation, appelez directement `salutation(...)`. \
+        Mais si vous placez cet appel dans `print()`, vous verrez aussi `None`, la valeur que `salutation()` retourne automatiquement.
         ```python showLineNumbers
         # bonne utilisation :
         salutation("Gustave", 32)  # Affiche la salutation
@@ -796,7 +800,7 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
             10
             None
             ```
-            La fonction **affiche** `10`, mais ne retourne rien : elle retourne donc `None`, qui est rangé dans `resultat`. Le dernier `print` affiche `None`.
+            La fonction **affiche** `10`. Comme elle se termine sans `return`, elle **retourne** `None`. La variable `resultat` vaut donc `None`, et c'est ce que le dernier `print` affiche.
 
         </Reponse>
 
@@ -1710,13 +1714,13 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
 
         :::note-nt
 
-        ### Étape 2 : Extraire la fonction d'affichage (sans retour)
+        ### Étape 2 : Extraire la fonction d'affichage (sans `return`)
 
         Nous allons créer une deuxième fonction qui gère le texte affiché, et qui appellera notre première fonction pour obtenir le poids.
 
         - **Paramètres** : le nom de l'astre (`nom_astre`), la masse (`masse_kg`) et la gravité (`gravite`).
         - **Variable locale** : le poids calculé par l'appel de fonction (`poids_calcule`).
-        - **Valeur de retour** : aucune (elle ne fera que des `print()`).
+        - **Valeur de retour** : `None` (la fonction affiche le résultat et se termine sans `return`).
 
         ```python showLineNumbers
         def afficher_poids_astre(nom_astre, masse_kg, gravite):
@@ -2539,7 +2543,7 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
                 où $m$ est la masse (en kg), $v$ est la vitesse (en m/s) et $E$ est l'énergie (en joules, J).
 
                 :::tip
-                La fonction ne doit rien afficher : elle utilise `return` pour renvoyer le résultat. C'est le script qui s'occupe de l'affichage.
+                La fonction ne doit rien afficher : elle retourne le résultat avec `return`. C'est le script qui s'occupe de l'affichage.
                 :::
 
                 **Étape 2 : le script `r03_energie_cinetique.py`**
@@ -2562,7 +2566,7 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
                 Énergie cinétique de la voiture : 468750.0 J
                 ```
 
-                Utilisez le tableau pour vérifier que votre fonction donne les bons résultats.
+                Utilisez le tableau pour vérifier que votre fonction retourne les bons résultats.
 
                 :::note Notions visées
                 Modules (créer et importer), définition de fonction, paramètres, `return`, opérateurs arithmétiques (`**`, `/`)
@@ -3152,7 +3156,7 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
 
         :::danger-nt
         ❌ **Avec des parenthèses :** `afficher_resultat_labo(temp_piece, vers_kelvin(temp_piece))` \
-        `vers_kelvin(temp_piece)` est appelée **tout de suite** et donne `294.15`. C'est donc un **nombre** qui est passé dans `transformation`, et la ligne `transformation(celsius)` essaie d'appeler ce nombre :
+        `vers_kelvin(temp_piece)` est appelée **tout de suite** et retourne `294.15`. C'est donc un **nombre** qui est passé dans `transformation`, et la ligne `transformation(celsius)` essaie d'appeler ce nombre :
 
         <Traceback>
 

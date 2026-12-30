@@ -6,7 +6,7 @@ Ensemble non ordonné et sans doublons, défini avec des accolades `{}`.
 |---|---|---|
 | Créer | <C>couleurs = {"{"}<S>"rouge"</S>, <S>"vert"</S>, <S>"bleu"</S>{"}"}</C> | Nouvel ensemble |
 | Créer (vide) | <C>couleurs = <B>set</B>()</C> | Ensemble vide (pas <C>{"{}"}</C>) |
-| Présence | <C>est_present = <S>"rouge"</S> <K>in</K> couleurs</C> | Retourne <C><K>True</K></C> ou <C><K>False</K></C> |
+| Présence | <C>est_present = <S>"rouge"</S> <K>in</K> couleurs</C> | <C>est_present</C> vaut <C><K>True</K></C> ou <C><K>False</K></C> |
 | Ajouter | <C>couleurs.<F>add</F>(<S>"jaune"</S>)</C> | Ajoute un élément (sans doublon) |
 | Supprimer (erreur si absent) | <C>couleurs.<F>remove</F>(<S>"vert"</S>)</C> | Lève une erreur si absent |
 | Supprimer (sans erreur) | <C>couleurs.<F>discard</F>(<S>"vert"</S>)</C> | Ne fait rien si absent |

@@ -176,7 +176,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         :::
 
         ::::note Comment l'utiliser? L'exemple d'Alex
-        Alex prépare la rencontre 2 et découvre `append()`, qui ajoute un élément à une liste. En faisant un exercice, Alex écrit `notes = notes.append(85)`... et sa liste devient `None`! Voici comment ne plus refaire cette erreur.
+        Alex prépare la rencontre 2 et découvre `append()`, qui ajoute un élément à une liste. En faisant un exercice, Alex écrit `notes = notes.append(85)`... et la variable `notes` vaut maintenant `None`! Voici comment ne plus refaire cette erreur.
 
         **1. 📌 Épingler le bloc.** Alex se connecte au site, passe la souris sur le bloc qui explique `append()`, puis clique sur **📌**.
 
@@ -672,7 +672,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::note 🔎 Comprendre la solution
         - **Pourquoi la trace commence-t-elle à la ligne 3?** Les lignes 1 et 2 sont des commentaires : Python les ignore, elles n'apparaissent donc pas dans la trace.
-        - **Pourquoi la ligne 4 est-elle vide?** Python calcule bien `6 / 2 * (1 + 2)` (ce qui donne `9.0`), mais le résultat n'est ni **affiché** (pas de `print`) ni **stocké** (pas de variable) : il est perdu. Rien ne change dans la trace.
+        - **Pourquoi la ligne 4 est-elle vide?** L'expression `6 / 2 * (1 + 2)` vaut `9.0`, mais le résultat n'est ni **affiché** (pas de `print`) ni **stocké** (pas de variable) : il est perdu. Rien ne change dans la trace.
         - **Pourquoi `12.0` et non `12` à la ligne 6?** La division `/` donne **toujours** un nombre à virgule (`float`), même quand le résultat tombe juste.
         - **Pourquoi `resultat` vaut-il encore `42` aux lignes 10 et 11?** À la ligne 9, Python calcule `6 * 7` et range **la valeur** `42` dans `resultat`. La variable ne reste pas « reliée » à `x` et `y` : changer `x` ensuite ne recalcule rien!
         :::
@@ -776,7 +776,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         print(f"La longueur du prénom {prenom} est : {longueur_prenom}")  # La longueur du prénom Alice est : 5
         ```
 
-        `len()` donne aussi le nombre d'éléments d'une liste (voir l'onglet [Liste](/cours/rencontre2?onglet=liste)).
+        `len()` retourne aussi le nombre d'éléments d'une liste (voir l'onglet [Liste](/cours/rencontre2?onglet=liste)).
 
         ---
 
@@ -798,8 +798,8 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
 
         :::warning-nt
-        ⚠️ `int()` **coupe** les décimales, il n'arrondit pas : `int(3.99)` donne `3` (et `int(-3.99)` donne `-3`). \
-        Pour arrondir, utilisez `round()` : `round(3.99)` donne `4`.
+        ⚠️ `int()` **coupe** les décimales, il n'arrondit pas : `int(3.99)` retourne `3` (et `int(-3.99)` retourne `-3`). \
+        Pour arrondir, utilisez `round()` : `round(3.99)` retourne `4`.
         :::
 
         ---
@@ -813,7 +813,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
         Dans cet exemple, où trois appels de fonctions sont imbriqués, l'exécution se fait de l'intérieur vers l'extérieur :
         1. La fonction `str(42)` convertit le nombre entier `42` en une chaîne de caractères `"42"`,
-        2. puis la fonction `len(...)` calcule la longueur de cette chaîne, qui est `2`,
+        2. puis la fonction `len(...)` retourne la longueur de cette chaîne, soit `2`,
         3. et enfin la fonction `print(...)` affiche ce résultat.
 
         ---
@@ -1011,7 +1011,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
             ```
             3.5
             ```
-            Les appels imbriqués s'évaluent de l'**intérieur** vers l'**extérieur** : `abs(-3.456)` donne `3.456`, puis `round(3.456, 1)` donne `3.5`, que `print()` affiche.
+            Python évalue les appels imbriqués de l'**intérieur** vers l'**extérieur**. `abs(-3.456)` retourne `3.456`, puis `round(3.456, 1)` retourne `3.5`. Enfin, `print()` affiche `3.5`.
 
         </Reponse>
 
@@ -1441,7 +1441,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
 
         La notation de tranche (*slicing*) permet d'extraire une sous-liste. \
-        On indique l'index de départ (inclus) et l'index de fin (exclus). Le dernier élément retourné est donc celui juste avant cet index :
+        On indique l'index de départ (inclus) et l'index de fin (exclus). Le dernier élément de la sous-liste est donc celui juste avant cet index :
         ```python showLineNumbers
         print(heros[1:3])  # Affiche ['Link', 'Kirby'] (index 1 et 2, pas 3)
         print(heros[:2])   # Affiche ['Mario', 'Link'] (depuis le début)
@@ -1580,7 +1580,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ---
 
         :::info Vérification de présence
-        L'opérateur `in` permet de vérifier si une valeur est présente dans une liste. Il retourne `True` ou `False` :
+        L'opérateur `in` permet de vérifier si une valeur est présente dans une liste. L'expression `"Mario" in heros` vaut `True` si la liste contient `"Mario"` et `False` sinon.
         ```python showLineNumbers
         mario_present = "Mario" in heros
         print(mario_present)  # Affiche True
@@ -1618,7 +1618,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::warning 🔀 `sorted()` vs `sort()`
         - `sorted(liste)` : **crée une nouvelle liste** triée. La liste de départ ne change pas.
-        - `liste.sort()` : **trie la liste elle-même**. Elle ne crée rien et retourne `None` (« rien »).
+        - `liste.sort()` : **trie la liste elle-même**. Elle ne crée aucune nouvelle liste et retourne `None`.
 
         ```python showLineNumbers executable
         notes = [3, 1, 2]
@@ -1631,7 +1631,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         print(notes)            # Affiche [1, 2, 3]
         ```
 
-        **Erreur fréquente :** `sort()` ne retourne rien, donc il ne faut pas stocker son résultat.
+        **Erreur fréquente :** `sort()` retourne `None`. Après `notes = notes.sort()`, la variable `notes` vaut donc `None`.
         ```python showLineNumbers executable
         notes = [3, 1, 2]
         notes = notes.sort()
@@ -1834,7 +1834,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         print(a == b)   # Affiche False  ← les deux valeurs semblent identiques, pourtant!
         ```
 
-        👉 *L'opérateur `==` vérifie si deux valeurs sont exactement identiques et retourne `True` (vrai) ou `False` (faux). Il sera étudié à la [rencontre 4](/cours/rencontre4).*
+        👉 *L'expression `a == b` vaut `True` (vrai) si les deux valeurs sont égales et `False` (faux) sinon. Nous verrons l'opérateur `==` à la [rencontre 4](/cours/rencontre4).*
 
         **Accumulation d'erreurs dans un calcul répété :**
         ```python showLineNumbers executable
@@ -1933,7 +1933,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::note
         Notez que les valeurs sont passées comme des **chaînes de caractères** (`"0.1"` et non `0.1`). \
-        Si on passait `0.1` directement, Python convertirait d'abord le flottant imprécis, et le problème reviendrait : vous l'avez vu plus haut, `Decimal(0.1)` donne `0.1000000000000000055511...`!
+        Si on passait `0.1` directement, Python convertirait d'abord le flottant imprécis, et le problème reviendrait : vous l'avez vu plus haut, `Decimal(0.1)` retourne `0.1000000000000000055511...`!
         :::
 
         :::warning
@@ -1995,7 +1995,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
             2
             4
             ```
-            Quand une valeur est **exactement à mi-chemin**, `round()` arrondit vers le nombre **pair** : `2.5` donne `2`, et `3.5` donne `4`.
+            Quand une valeur est **exactement à mi-chemin**, `round()` arrondit vers le nombre **pair** : `round(2.5)` retourne `2` et `round(3.5)` retourne `4`.
 
         </Reponse>
 
@@ -2012,7 +2012,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
             ```
             2.67
             ```
-            `2.675` est stocké comme `2.67499999…` : arrondi à 2 décimales, il donne donc `2.67`, et non `2.68`.
+            `2.675` est stocké comme `2.67499999…` : `round(2.675, 2)` retourne donc `2.67`, et non `2.68`.
 
         </Reponse>
 
@@ -2372,7 +2372,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                         - `376 // 100` $\longrightarrow$ `3`
                         - `95 // 100` $\longrightarrow$ `0`
                     - *Qu'est-ce qui reste?* → soustrayez du montant restant la valeur des billets donnés : `restant = restant - nb * coupure`. \
-                       (Le modulo `restant % coupure` donne directement ce même reste, si vous préférez.)
+                       (Si vous préférez utiliser le modulo, `restant % coupure` vaut le reste de cette division.)
 
                 :::tip 💡 Pourquoi une liste?
                 Les valeurs de coupures forment une série naturellement ordonnée. Les stocker dans une liste rend l'intention du code plus claire. Vous verrez lors d'un prochain cours qu'une boucle `for` permettrait de traiter automatiquement toutes les coupures, peu importe leur nombre, en quelques lignes seulement.

@@ -223,7 +223,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         :::info 📐 df.shape — dimensions du DataFrame
 
-        `df.shape` retourne un tuple `(nombre de lignes, nombre de colonnes)`. \
+        `df.shape` est un tuple de la forme `(nombre de lignes, nombre de colonnes)`. Ici, `df.shape` vaut `(41, 8)`. \
         C'est la façon la plus rapide de connaître la taille d'un DataFrame.
 
         ```python
@@ -251,7 +251,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         :::info 🏷️ df.columns — noms des colonnes
 
-        `df.columns` retourne les noms des colonnes. On appelle `.tolist()` pour obtenir une liste Python ordinaire.
+        `df.columns` contient les noms des colonnes. On appelle `.tolist()` pour obtenir une liste Python ordinaire.
 
         ```python
         print(df.columns.tolist())
@@ -279,7 +279,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         :::info 🏷️ df.dtypes — type de chaque colonne
 
-        `df.dtypes` retourne le type de chaque colonne. C'est la façon la plus rapide de vérifier si Pandas a bien interprété les types au chargement.
+        `df.dtypes` indique le type de chaque colonne. C'est la façon la plus rapide de vérifier si Pandas a bien interprété les types au chargement.
 
         ```python
         print(df.dtypes)
@@ -559,7 +559,7 @@ import validationR11 from "@site/src/data/validations/r11";
         :::
 
         :::note 📋 Un filtre crée un nouveau DataFrame
-        `df[...]` ne modifie **pas** `df` : il **retourne un nouveau DataFrame**, qu'il faut garder dans une variable (ici `df_gaz`). C'est comme la boucle de la section 2️⃣ : on remplissait une **nouvelle** liste `gaz`, sans toucher à `lignes_du_fichier`.
+        L'expression `df[df["etat"] == "Gaz"]` crée un **nouveau DataFrame** sans modifier `df`. Ici, on le conserve dans la variable `df_gaz`. C'est comme la boucle de la section 2️⃣ : on remplissait une **nouvelle** liste `gaz`, sans toucher à `lignes_du_fichier`.
 
         ```python
         print(len(df))       # → 8 : df n'a pas changé
@@ -728,7 +728,7 @@ import validationR11 from "@site/src/data/validations/r11";
         Columns: [numero, symbole, nom, masse_atomique, etat, famille, point_fusion_C, electronegativite]
         Index: []
         ```
-        Python compare du texte **exactement** (majuscules, accents, langue). Aucune ligne ne vaut `"gaz"`, donc toutes les réponses sont `False`. 👉 Vérifiez les valeurs possibles dans le mode Data, ou avec `print(df["etat"].unique())`.
+        Python compare du texte **exactement** (majuscules, accents, langue). Aucune cellule de la colonne `etat` ne contient `"gaz"`. La comparaison vaut donc `False` à chaque ligne. 👉 Vérifiez les valeurs possibles dans le mode Data, ou avec `print(df["etat"].unique())`.
 
         **2. Un nom de colonne mal écrit : `KeyError`**
 
@@ -988,7 +988,7 @@ import validationR11 from "@site/src/data/validations/r11";
         :::
 
         :::tip 🔗 Et trier seulement les gaz?
-        Comme un tri retourne un DataFrame, on peut enchaîner un filtre et un tri. L'ordre des étapes compte : c'est le sujet de l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre).
+        Comme `sort_values()` retourne un DataFrame, on peut enchaîner un filtre et un tri. L'ordre des étapes compte : c'est le sujet de l'onglet [**Combiner**](/cours/rencontre11?onglet=pandasordre).
         :::
 
         ::::
@@ -1243,7 +1243,7 @@ import validationR11 from "@site/src/data/validations/r11";
         1.008
         ```
 
-        Pandas regarde toutes les valeurs de la colonne `masse_atomique` et donne **un seul nombre** : 200.59 (le mercure) et 1.008 (l'hydrogène). C'est le même calcul que `np.max()` et `np.min()` sur un [tableau NumPy (rencontre 10)](/cours/rencontre10?onglet=numpy-vectorise). Les autres calculs (moyenne, somme…) sont dans l'onglet [**Statistiques**](/cours/rencontre11?onglet=pandasgrouper).
+        Chaque méthode parcourt la colonne `masse_atomique` et retourne **un seul nombre**. Ici, `max()` retourne `200.59` (le mercure) et `min()` retourne `1.008` (l'hydrogène). C'est le même calcul que `np.max()` et `np.min()` sur un [tableau NumPy (rencontre 10)](/cours/rencontre10?onglet=numpy-vectorise). Les autres calculs (moyenne, somme…) sont dans l'onglet [**Statistiques**](/cours/rencontre11?onglet=pandasgrouper).
 
         **2. Poser une question à chaque valeur (pour filtrer)**
 
@@ -1361,7 +1361,7 @@ import validationR11 from "@site/src/data/validations/r11";
         :::
 
         :::note 💡 Deux usages de `head()`
-        - **Pour regarder** les données (onglet [**Explorer**](/cours/rencontre11?onglet=pandas)) : `print(df.head())` donne un aperçu, puis on passe à autre chose.
+        - **Pour regarder** les données (onglet [**Explorer**](/cours/rencontre11?onglet=pandas)) : `print(df.head())` affiche un aperçu, puis on passe à autre chose.
         - **Pour garder** les *n* premières lignes dans un résultat (ici) : `resultat = resultat.head(3)`, généralement **après un tri**, pour répondre à des questions comme *« les 3 plus lourds »*, *« les 5 plus récents »*.
         :::
 
@@ -1375,7 +1375,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         <Question numero={1}>
 
-        `df["symbole"]` donne-t-il une **Series** ou un **DataFrame**?
+        `df["symbole"]` est-il une **Series** ou un **DataFrame**?
 
         <Reponse activite="r11-selectionner-predire" numero={1}>
 
@@ -1387,7 +1387,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         <Question numero={2}>
 
-        `df[["symbole"]]` donne-t-il une **Series** ou un **DataFrame**?
+        `df[["symbole"]]` est-il une **Series** ou un **DataFrame**?
 
         <Reponse activite="r11-selectionner-predire" numero={2}>
 
@@ -1406,7 +1406,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         <Reponse activite="r11-selectionner-predire" numero={3}>
 
-            `Brome` : le filtre garde le brome et le mercure, dans leur ordre d'origine. `.tolist()[0]` donne le **premier élément** de la liste.
+            `Brome` : le filtre garde le brome et le mercure, dans leur ordre d'origine. La méthode `.tolist()` retourne une liste. Son **premier élément**, à l'index `0`, vaut `"Brome"`.
 
         </Reponse>
 
@@ -2420,7 +2420,8 @@ import validationR11 from "@site/src/data/validations/r11";
         3
         ```
 
-        `unique()` donne les valeurs différentes (`.tolist()` les affiche sous forme de liste); `nunique()` donne leur nombre, sans compter les `NaN`.
+        `unique()` retourne les valeurs différentes et `.tolist()` les convertit en liste.\
+        `nunique()` retourne le nombre de valeurs différentes, sans compter les `NaN`.
 
         :::note 💡 `count()` ou `nunique()`?
         | Instruction | Résultat | Ce qui est compté |
@@ -2435,7 +2436,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
         ::::info 📊 Combien de fois chaque valeur? `value_counts()`
 
-        `value_counts()` va un pas plus loin : pour **chaque** valeur différente, il donne le **nombre de fois** qu'elle apparaît.
+        `value_counts()` va un pas plus loin : pour **chaque** valeur différente, elle retourne le **nombre de fois** qu'elle apparaît.
 
         ```python
         print(df["etat"].value_counts())
@@ -2476,7 +2477,7 @@ import validationR11 from "@site/src/data/validations/r11";
         On peut le vérifier à la main : (1.008 + 15.999 + 35.45 + 39.948) / 4 ≈ 23.10.
 
         :::warning ⚠️ L'ordre compte ici aussi
-        Sans le filtre, `df["masse_atomique"].mean()` donne la moyenne de **tous** les éléments (56.47 u) : une réponse plausible, mais fausse.
+        Sans le filtre, `df["masse_atomique"].mean()` retourne la moyenne de **tous** les éléments (56.47 u) : une réponse plausible, mais fausse.
         :::
 
         ::::
@@ -2797,7 +2798,7 @@ import validationR11 from "@site/src/data/validations/r11";
 
                 :::warning ⚠️ Observez les données avant d'écrire un filtre
                 Comment savoir qu'une voiture est **japonaise** selon ce fichier? Quelle colonne contient cette information, et quelle valeur exacte y est inscrite? \
-                Un filtre ne fonctionne que si le **nom de la colonne** et la **valeur** recherchée correspondent exactement à ce qui se trouve dans le fichier (orthographe, langue, majuscules/minuscules). Par exemple, `"Japon"`, `"Japanese"` et `"JAPAN"` sont trois valeurs différentes pour Python. Si la valeur ne correspond à rien, le filtre ne génère **aucune erreur** : il retourne simplement un *DataFrame* vide.
+                Un filtre ne fonctionne que si le **nom de la colonne** et la **valeur** recherchée correspondent exactement à ce qui se trouve dans le fichier (orthographe, langue, majuscules/minuscules). Par exemple, `"Japon"`, `"Japanese"` et `"JAPAN"` sont trois valeurs différentes pour Python. Si la valeur ne correspond à rien, on obtient un *DataFrame* vide sans **aucune erreur**.
 
                 Avant de coder, ouvrez le CSV en mode **Data** ou affichez les valeurs possibles d'une colonne avec `df["colonne"].unique().tolist()`.
                 :::

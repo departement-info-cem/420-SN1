@@ -7,7 +7,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 # ⚙️ Création de fonctions
 
 Une fonction regroupe un bloc de code réutilisable sous un nom. \
-Elle reçoit des données en entrée via ses **paramètres**, effectue un traitement, et peut renvoyer un résultat avec `return`.
+Elle reçoit des données en entrée via ses **paramètres**, effectue un traitement, et peut retourner un résultat avec `return`.
 
 ---
 
@@ -25,7 +25,7 @@ def double(x):
 | <C>(x)</C> | Paramètre(s) entre parenthèses |
 | <C>:</C> | Indique le début du corps de la fonction |
 | Indentation | Délimite le corps de la fonction (obligatoire) |
-| <C><K>return</K></C> | Valeur renvoyée à l'appelant |
+| <C><K>return</K></C> | Valeur retournée à l'appelant |
 
 
 ---
@@ -88,7 +88,7 @@ puissance(5, 3)  # exposant prend la valeur fournie → 125
 
 | Situation | Comportement |
 |---|---|
-| <C><K>return</K> valeur</C> | Renvoie la valeur et arrête la fonction |
+| <C><K>return</K> valeur</C> | Retourne la valeur et arrête la fonction |
 | Plusieurs <C><K>return</K></C> | Seul le premier atteint est exécuté |
 | Retour multiple | <C><K>return</K> a, b</C> → décomposable en <C>x, y = f()</C> |
 | Aucun <C><K>return</K></C> | La fonction retourne automatiquement <C><K>None</K></C> |
@@ -115,7 +115,7 @@ resultat = saluer("Link") # Affiche : Bonjour, Link!
 print(resultat)           # Affiche : None
 ```
 
-⚠️ N'affichez jamais le résultat d'une fonction qui ne retourne rien — cela affichera toujours `None`.
+⚠️ `saluer()` affiche déjà la salutation et retourne `None`. Si vous écrivez `print(saluer("Kirby"))`, le `print()` extérieur affiche donc aussi `None`.
 
 ```python
 # ✅ Bonne utilisation
