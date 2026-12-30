@@ -1,6 +1,6 @@
 """
 Vérifie la configuration d'un serveur de correction SANS traiter de message :
-    python verifier.py
+    python verifier.py            (--sans-ia : sans contrôler Qwen, qui est arrêté pendant une mise à jour)
 Contrôle : correcteur.env, clé du compte de service, Firestore, abonnement Pub/Sub, accès à GitHub, Qwen, Docker.
 """
 import os
@@ -62,11 +62,12 @@ def principal() -> int:
         except Exception as e:  # noqa: BLE001
             tout &= ligne(False, "solutionnaire", f"{cfg.depot_solutions} : {str(e)[:200]}")
 
-    try:
-        modele = c.modele_qwen(cfg)
-        ligne(True, "Qwen", f"{cfg.qwen_url} ({modele})")
-    except Exception as e:  # noqa: BLE001
-        tout &= ligne(False, "Qwen", str(e)[:200])
+    if "--sans-ia" not in sys.argv[1:]:
+        try:
+            modele = c.modele_qwen(cfg)
+            ligne(True, "Qwen", f"{cfg.qwen_url} ({modele})")
+        except Exception as e:  # noqa: BLE001
+            tout &= ligne(False, "Qwen", str(e)[:200])
 
     if cfg.mode_execution == "docker":
         docker = shutil.which("docker")

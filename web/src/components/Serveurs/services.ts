@@ -1,24 +1,26 @@
 /** Accès Firestore des serveurs de correction (administrateurs, voir firestore.rules). Chargé à la demande (useServeurs.ts). */
 import { getApps } from "firebase/app";
-import { collection, doc, getDocs, getFirestore, onSnapshot, serverTimestamp, setDoc, Timestamp, writeBatch, type DocumentData } from "firebase/firestore";
+import { collection, doc, getDocs, getFirestore, onSnapshot, serverTimestamp, setDoc, Timestamp, writeBatch, type DocumentData, type QuerySnapshot } from "firebase/firestore";
 import "../Compte/services"; // initialise l'application Firebase et le cache Firestore
-import type { Demande, InstanceServeur } from "./etat";
+import type { Consignes, Demande, EtatAgent, Serveur } from "./etat";
 
 const db = getFirestore(getApps()[0]);
-const instances = collection(db, "serveursCorrection");
+const serveurs = collection(db, "serveursCorrection");
+const consignes = collection(db, "serveursConsigne");
 const demande = doc(db, "serveursDemande", "verification");
+const miseAJour = (machine: string) => doc(consignes, `${machine}__maj`);
 
-const ms = (v: unknown): number => (v instanceof Timestamp ? v.toMillis() : 0);
+/** Date de Firestore, ou texte ISO noté sur le serveur. */
+const ms = (v: unknown): number => (v instanceof Timestamp ? v.toMillis() : typeof v === "string" ? Date.parse(v) || 0 : 0);
 const texte = (v: unknown): string => (typeof v === "string" ? v : "");
 
-function versInstance(id: string, d: DocumentData): InstanceServeur {
+function versServeur(id: string, d: DocumentData): Serveur {
   return {
-    id,
-    machine: texte(d.machine) || id,
-    numero: Number(d.numero) || 1,
+    machine: id,
+    etat: d.etat as EtatAgent,
+    message: texte(d.message) || null,
     version: texte(d.version),
-    paralleles: Number(d.paralleles) || 1,
-    demarreLe: ms(d.demarreLe),
+    versionLe: ms(d.versionLe),
     vuLe: ms(d.vuLe),
     arret: d.arret === true,
     demande: texte(d.demande) || null,
@@ -27,15 +29,23 @@ function versInstance(id: string, d: DocumentData): InstanceServeur {
     corrections: Number(d.corrections) || 0,
     derniereCorrection: d.derniereCorrection ? { exercice: texte(d.derniereCorrection.exercice), le: ms(d.derniereCorrection.le) } : null,
     derniereErreur: d.derniereErreur ? { message: texte(d.derniereErreur.message), le: ms(d.derniereErreur.le) } : null,
+    derniereMaj: d.derniereMaj ? { ok: d.derniereMaj.ok === true, message: texte(d.derniereMaj.message) || null, le: ms(d.derniereMaj.le) } : null,
   };
 }
 
-export async function lireInstances(): Promise<InstanceServeur[]> {
-  return (await getDocs(instances)).docs.map((d) => versInstance(d.id, d.data()));
+/** Sans « etat » : document d'un ancien correcteur, sans agent. */
+const versListe = (s: QuerySnapshot): Serveur[] => s.docs.filter((d) => texte(d.data().etat)).map((d) => versServeur(d.id, d.data()));
+
+export async function lireServeurs(): Promise<Serveur[]> {
+  return versListe(await getDocs(serveurs));
 }
 
-export function ecouterInstances(rappel: (i: InstanceServeur[]) => void, erreur: (e: unknown) => void): () => void {
-  return onSnapshot(instances, (s) => rappel(s.docs.map((d) => versInstance(d.id, d.data()))), erreur);
+export function ecouterServeurs(rappel: (s: Serveur[]) => void, erreur: (e: unknown) => void): () => void {
+  return onSnapshot(serveurs, (s) => rappel(versListe(s)), erreur);
+}
+
+export function ecouterConsignes(rappel: (c: Consignes) => void, erreur: (e: unknown) => void): () => void {
+  return onSnapshot(consignes, (s) => rappel(new Map(s.docs.map((d) => [d.id, d.data().actif === true]))), erreur);
 }
 
 /** Dernière demande CONFIRMÉE par Firestore (ni la copie locale, ni une demande qui n'est pas encore partie). */
@@ -51,14 +61,25 @@ export function ecouterDemande(rappel: (d: Demande | null) => void, erreur: (e: 
   );
 }
 
-/** Demande à toutes les instances de se signaler maintenant. */
+/** Les serveurs se signalent, puis publient chaque changement pendant 90 secondes. */
 export async function demanderVerification(): Promise<void> {
   await setDoc(demande, { id: crypto.randomUUID(), le: serverTimestamp() });
 }
 
-/** Retire des instances de la liste; une instance encore vivante y revient à son prochain signe de vie. */
-export async function retirerInstances(ids: string[]): Promise<void> {
+/** Active ou désactive un serveur : son agent applique la consigne, même après un redémarrage. */
+export async function demanderActivation(machine: string, actif: boolean, par: string): Promise<void> {
+  await setDoc(doc(consignes, machine), { actif, le: serverTimestamp(), par });
+}
+
+export async function demanderMiseAJour(machine: string, par: string): Promise<void> {
+  await setDoc(miseAJour(machine), { le: serverTimestamp(), par });
+}
+
+/** Retire un serveur de la liste, avec ses consignes : s'il revient, il y réapparaît désactivé. */
+export async function retirerServeur(machine: string): Promise<void> {
   const lot = writeBatch(db);
-  for (const id of ids) lot.delete(doc(instances, id));
+  lot.delete(doc(serveurs, machine));
+  lot.delete(doc(consignes, machine));
+  lot.delete(miseAJour(machine));
   await lot.commit();
 }

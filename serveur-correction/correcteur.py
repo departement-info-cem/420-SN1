@@ -4,8 +4,10 @@ chaque message est traité par UN seul d'entre eux), exécute les exercices modi
 à Qwen (IA locale, aucune donnée ne sort des serveurs du Cégep ou des enseignants) si l'étudiant y a consenti, puis écrit
 le résultat dans Firestore.
 
-Lancement :  python correcteur.py            (lit correcteur.env dans le même dossier, voir correcteur.env.exemple)
+Lancement :  par l'agent de la machine (agent.py), quand un·e administrateur·trice l'active sur le site
+             python correcteur.py            (à la main, seulement si l'agent est arrêté : sinon il suit le site)
              python correcteur.py --une-fois  (traite les messages en attente puis s'arrête, pour tester)
+Configuration : correcteur.env dans le même dossier, voir correcteur.env.exemple.
 
 Pour chaque message (publié par functions/relais-github.js) et chaque fichier .py qui correspond à un exercice :
   1. code récupéré sur GitHub, au commit exact du push (fichier vide ou identique au gabarit : non commencé, ignoré);
@@ -18,7 +20,7 @@ Pour chaque message (publié par functions/relais-github.js) et chaque fichier .
   6. marque « reçu » du relais (« En correction » dès le push) retirée : au résultat, ou si le fichier est ignoré.
 Un message avec relance: true (functions/enseignants.js, écrans 15 et 16) corrige de nouveau un commit déjà corrigé.
 Un commit plus ancien que celui déjà corrigé est ignoré (Pub/Sub peut livrer dans le désordre ou en double).
-Chaque instance donne signe de vie dans serveursCorrection (presence.py) : page « Serveurs de correction » du site.
+L'état du correcteur est noté dans etat/ (presence.py); l'agent le publie : page « Serveurs de correction » du site.
 """
 from __future__ import annotations
 
@@ -41,26 +43,13 @@ from google.cloud import firestore, pubsub_v1
 
 import evaluation as ev
 from github_app import ErreurApp, GithubApp
-from presence import Presence
+from presence import Presence, ia_repond, lire_env
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 journal = logging.getLogger("correcteur")
 
 
 # ── Configuration ────────────────────────────────────────────────────────────────────
-
-def lire_env(chemin: str) -> None:
-    """Fichier KEY=valeur (sans dépendance); les variables déjà définies dans l'environnement ont priorité."""
-    if not os.path.isfile(chemin):
-        return
-    with open(chemin, encoding="utf-8-sig") as f:  # -sig : Set-Content -Encoding utf8 (PowerShell 5.1) ajoute un BOM
-        for ligne in f:
-            ligne = ligne.strip()
-            if not ligne or ligne.startswith("#") or "=" not in ligne:
-                continue
-            cle, valeur = ligne.split("=", 1)
-            os.environ.setdefault(cle.strip(), valeur.strip().strip('"').strip("'"))
-
 
 def lire_secret(projet: str, nom: str) -> str:
     """
@@ -505,7 +494,7 @@ def generer_catalogue(cfg: Config) -> None:
 
 
 class Correcteur:
-    presence: Presence | None = None  # signes de vie (principal); None dans les outils et les tests
+    presence: Presence | None = None  # état local (principal); None dans les outils et les tests
 
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
@@ -676,6 +665,22 @@ class Correcteur:
 
 # ── Boucle Pub/Sub ───────────────────────────────────────────────────────────────────
 
+ATTENTE_IA = 180  # secondes laissées à l'IA pour charger son modèle (agent.py compte dessus)
+FIN_CORRECTIONS = 360  # secondes laissées à la correction en cours à l'arrêt; ensuite, Pub/Sub la redonne plus tard
+
+
+def attendre_ia(url: str, arret: threading.Event, secondes: float = ATTENTE_IA) -> bool:
+    """Attend que l'IA réponde, avant de prendre des corrections. False si l'arrêt est demandé entre-temps."""
+    fin = time.monotonic() + secondes
+    while not arret.is_set():
+        if ia_repond(url, occupee=False):
+            return True
+        if time.monotonic() >= fin:
+            raise SystemExit(f"L'IA ne répond pas après {secondes / 60:.0f} minutes.")
+        arret.wait(2)
+    return False
+
+
 def principal() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--une-fois", action="store_true", help="traiter les messages en attente puis s'arrêter")
@@ -683,16 +688,31 @@ def principal() -> None:
 
     lire_env(os.path.join(ICI, "correcteur.env"))
     logging.basicConfig(level=os.environ.get("JOURNAL", "INFO"), format="%(asctime)s %(levelname)s %(message)s")
+    arret = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: arret.set())
+    try:
+        presence = Presence()
+    except RuntimeError as e:
+        raise SystemExit(str(e)) from None
+    try:
+        corriger(presence, arret, args.une_fois)
+    except SystemExit as e:  # message écrit ici, sans donnée d'étudiant : l'agent le montre sur le site
+        presence.echec(str(e))
+        raise
+    except Exception as e:  # noqa: BLE001
+        presence.echec(f"Erreur {type(e).__name__} : le détail est dans le journal du serveur.")
+        raise
+
+
+def corriger(presence: Presence, arret: threading.Event, une_fois: bool) -> None:
     cfg = Config()
     if cfg.mode_execution == "local":
         journal.warning("MODE_EXECUTION=local : le code des étudiants s'exécute SANS isolation (développement seulement)")
     correcteur = Correcteur(cfg)
-    try:
-        presence = correcteur.presence = Presence(correcteur.db, cfg.qwen_url, cfg.paralleles)
-        presence.demarrer()
-    except Exception as e:  # noqa: BLE001
-        presence = correcteur.presence = None
-        journal.warning("Cette instance ne sera pas visible sur le site : %s", e)
+    correcteur.presence = presence
+    if not attendre_ia(cfg.qwen_url, arret):
+        return
 
     abonne = pubsub_v1.SubscriberClient()
     chemin = abonne.subscription_path(cfg.projet, cfg.abonnement)
@@ -706,8 +726,7 @@ def principal() -> None:
         try:
             traiter_message(message)
         finally:
-            if presence:
-                presence.libre()
+            presence.libre()
             with verrou:
                 en_cours[0] -= 1
                 derniere_activite[0] = time.monotonic()
@@ -725,24 +744,20 @@ def principal() -> None:
             message.ack()
         except Temporaire as e:
             journal.warning("Livraison %s reportée : %s", livraison, e)
-            if presence:
-                presence.erreur(e)
+            presence.erreur(e)
             message.nack()  # relivré plus tard, à ce serveur ou à un autre
         except Exception as e:  # noqa: BLE001
             journal.exception("Livraison %s : erreur inattendue, reportée", livraison)
-            if presence:
-                presence.erreur(e)
+            presence.erreur(e)
             message.nack()
 
     controle = pubsub_v1.types.FlowControl(max_messages=cfg.paralleles)
-    futur = abonne.subscribe(chemin, callback=recevoir, flow_control=controle)
+    # À l'arrêt, la correction en cours se termine; les messages reçus mais pas commencés retournent dans la file.
+    futur = abonne.subscribe(chemin, callback=recevoir, flow_control=controle, await_callbacks_on_shutdown=True)
     journal.info("En écoute sur %s (%d message(s) à la fois)", chemin, cfg.paralleles)
 
-    arret = threading.Event()
-    for sig in (signal.SIGINT, signal.SIGTERM):
-        signal.signal(sig, lambda *_: arret.set())
+    presence.pret()
 
-    normal = False
     with abonne:
         try:
             while not arret.is_set():
@@ -755,22 +770,18 @@ def principal() -> None:
                         raise SystemExit(f"Accès refusé à {chemin} (rôle Pub/Sub Subscriber manquant) : {e}")
                 with verrou:
                     inactif = en_cours[0] == 0 and time.monotonic() - derniere_activite[0] > 20
-                if args.une_fois and inactif:
+                if une_fois and inactif:
                     break
                 arret.wait(1)
-            normal = True
         except BaseException as e:
-            if presence:
-                presence.erreur(e)
+            presence.erreur(e)
             raise
         finally:
             futur.cancel()
             try:
-                futur.result(timeout=30)
+                futur.result(timeout=FIN_CORRECTIONS)
             except Exception:  # noqa: BLE001
                 pass
-            if presence:
-                presence.arreter(normal)
     journal.info("Arrêt.")
 
 

@@ -95,13 +95,19 @@ rules_version = '2';
 //   administrateurs (Administration → « Erreurs récentes »). { contexte, code, message, page, role, quand: timestamp }
 //   Créé par toute personne autorisée (une entrée par sorte d'erreur et par visite), sans uid ni courriel; lu et
 //   supprimé par les administrateurs seulement; jamais modifié.
-// serveursCorrection/{machine}__{numéro} : état de chaque instance du correcteur (Administration → « Serveurs de correction »)
-//   { machine, numero, version, paralleles, demarreLe, vuLe: timestamp, arret: bool, demande: string|null, ia: bool|null,
-//     enCours: [exercice], corrections: int, derniereCorrection: { exercice, le }|null, derniereErreur: { message, le }|null }
-//   ÉCRIT PAR LE SERVEUR SEULEMENT (serveur-correction/presence.py), sans nom d'étudiant ni de dépôt. Lu par les
+// serveursCorrection/{machine} : état d'un serveur de correction (Administration → « Serveurs de correction »)
+//   { machine, version: commit, versionLe: timestamp|null, vuLe: timestamp, arret: bool, demande: string|null,
+//     etat: desactive|demarrage|actif|arret|mise-a-jour|erreur, message: string|null, ia: bool|null, enCours: [exercice],
+//     corrections: int, derniereCorrection: { exercice, le }|null, derniereErreur: { message, le }|null,
+//     derniereMaj: { ok: bool, message, le }|null }
+//   ÉCRIT PAR LE SERVEUR SEULEMENT (serveur-correction/agent.py), sans nom d'étudiant ni de dépôt. Lu par les
 //   administrateurs, qui peuvent retirer une machine de la liste.
-// serveursDemande/verification : { id: string, le: timestamp }. Écrit par un administrateur pour demander à toutes les
-//   instances de se signaler maintenant; chacune recopie « id » dans son champ « demande ».
+// serveursConsigne/{machine} : { actif: bool, le: timestamp, par: identifiant } : la machine doit-elle corriger?
+// serveursConsigne/{machine}__maj : { le: timestamp, par: identifiant } : mise à jour demandée.
+//   Écrits par les administrateurs, lus par l'agent. Jamais de commande ni de texte à exécuter.
+// serveursDemande/verification : { id: string, le: timestamp }. Écrit par un administrateur : les serveurs se
+//   signalent, puis publient chaque changement EN DIRECT pendant 90 s. La page renouvelle la demande tant qu'elle est
+//   visible; chacun recopie « id » dans son champ « demande ».
 // comptesGithub/{gh-…} et depots/{d-…} : réservés au serveur (functions/relais-github.js), AUCUNE règle :
 //   tout client est refusé (contiennent uid et courriel). Voir l'en-tête de functions/relais-github.js.
 // comptesTest/{gh-…} : alias de test « test-… » d'un compte GitHub sans adresse du Cégep,
@@ -271,9 +277,20 @@ service cloud.firestore {
       allow get, list, delete: if admin();
     }
 
-    // Serveurs de correction (écran 28) : état écrit par les correcteurs (SDK Admin), lu et retiré par les administrateurs.
-    match /serveursCorrection/{instance} {
+    // Serveurs de correction (écran 28) : état écrit par leur agent (SDK Admin), lu et retiré par les administrateurs.
+    match /serveursCorrection/{machine} {
       allow get, list, delete: if admin();
+    }
+    match /serveursConsigne/{consigne} {
+      allow get, list, delete: if admin();
+      allow create, update: if admin()
+        && request.resource.data.le == request.time
+        && request.resource.data.par == identifiant()
+        && ((consigne.matches('^[A-Za-z0-9.-]{1,60}$')
+            && request.resource.data.keys().hasOnly(['actif', 'le', 'par'])
+            && request.resource.data.actif is bool)
+          || (consigne.matches('^[A-Za-z0-9.-]{1,60}__maj$')
+            && request.resource.data.keys().hasOnly(['le', 'par'])));
     }
     match /serveursDemande/verification {
       allow get: if admin();

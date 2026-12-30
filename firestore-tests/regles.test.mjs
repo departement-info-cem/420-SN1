@@ -1149,17 +1149,17 @@ await cas("A modifie une erreur", REFUSE, async () => updateDoc(doc(db(etudiantA
 
 // ── Serveurs de correction ────────────────────────────────────────────────────
 
-groupe("Serveurs de correction", "état écrit par les correcteurs seulement; lu, retiré et vérifié sur demande par les administrateurs");
+groupe("Serveurs de correction", "état écrit par leur agent seulement; lu, retiré et vérifié sur demande par les administrateurs");
 {
-  const instance = (p) => doc(db(p), "serveursCorrection", "SERVEUR-A__1");
+  const instance = (p) => doc(db(p), "serveursCorrection", "SERVEUR-A");
   const demande = (p) => doc(db(p), "serveursDemande", "verification");
   const verification = (plus = {}) => ({ id: "demande-0001", le: serverTimestamp(), ...plus });
-  await cas("un administrateur liste les instances", PERMIS, () => getDocs(collection(db(profGroupe1010), "serveursCorrection")));
+  await cas("un administrateur liste les serveurs", PERMIS, () => getDocs(collection(db(profGroupe1010), "serveursCorrection")));
   await cas("un enseignant (pas administrateur) les liste", REFUSE, () => getDocs(collection(db(profGroupe2020), "serveursCorrection")));
-  await cas("A lit une instance", REFUSE, () => getDoc(instance(etudiantA)));
-  await cas("un administrateur modifie une instance", REFUSE, () => setDoc(instance(profGroupe1010), { machine: "X" }));
-  await cas("A retire une instance", REFUSE, () => deleteDoc(instance(etudiantA)));
-  await cas("un administrateur retire une instance", PERMIS, () => deleteDoc(instance(profGroupe1010)));
+  await cas("A lit un serveur", REFUSE, () => getDoc(instance(etudiantA)));
+  await cas("un administrateur modifie un serveur", REFUSE, () => setDoc(instance(profGroupe1010), { machine: "X" }));
+  await cas("A retire un serveur", REFUSE, () => deleteDoc(instance(etudiantA)));
+  await cas("un administrateur retire un serveur", PERMIS, () => deleteDoc(instance(profGroupe1010)));
   await cas("un administrateur demande une vérification", PERMIS, () => setDoc(demande(profGroupe1010), verification()));
   await cas("un administrateur la redemande", PERMIS, async () => {
     await assertSucceeds(setDoc(demande(profGroupe1010), verification()));
@@ -1170,6 +1170,28 @@ groupe("Serveurs de correction", "état écrit par les correcteurs seulement; lu
   await cas("demande datée par le client", REFUSE, () => setDoc(demande(profGroupe1010), verification({ le: heureClient() })));
   await cas("un enseignant (pas administrateur) demande une vérification", REFUSE, () => setDoc(demande(profGroupe2020), verification()));
   await cas("A demande une vérification", REFUSE, () => setDoc(demande(etudiantA), verification()));
+  const consigne = (p, id = "SERVEUR-A") => doc(db(p), "serveursConsigne", id);
+  const voulue = (c, plus = {}) => ({ actif: true, le: serverTimestamp(), par: c.identifiant, ...plus });
+  const maj = (c, plus = {}) => ({ le: serverTimestamp(), par: c.identifiant, ...plus });
+  await cas("un administrateur active un serveur", PERMIS, () => setDoc(consigne(profGroupe1010), voulue(profGroupe1010)));
+  await cas("un administrateur active puis désactive un serveur", PERMIS, async () => {
+    await assertSucceeds(setDoc(consigne(profGroupe1010), voulue(profGroupe1010)));
+    return setDoc(consigne(profGroupe1010), voulue(profGroupe1010, { actif: false }));
+  });
+  await cas("un administrateur demande une mise à jour", PERMIS, () => setDoc(consigne(profGroupe1010, "SERVEUR-A__maj"), maj(profGroupe1010)));
+  await cas("un administrateur liste les consignes", PERMIS, () => getDocs(collection(db(profGroupe1010), "serveursConsigne")));
+  await cas("un enseignant (pas administrateur) active un serveur", REFUSE, () => setDoc(consigne(profGroupe2020), voulue(profGroupe2020)));
+  await cas("un enseignant (pas administrateur) demande une mise à jour", REFUSE, () => setDoc(consigne(profGroupe2020, "SERVEUR-A__maj"), maj(profGroupe2020)));
+  await cas("un enseignant (pas administrateur) lit une consigne", REFUSE, () => getDoc(consigne(profGroupe2020)));
+  await cas("A active un serveur", REFUSE, () => setDoc(consigne(etudiantA), voulue(etudiantA)));
+  await cas("A lit une consigne", REFUSE, () => getDoc(consigne(etudiantA)));
+  await cas("consigne avec une commande", REFUSE, () => setDoc(consigne(profGroupe1010), voulue(profGroupe1010, { commande: "rm" })));
+  await cas("consigne sans booléen", REFUSE, () => setDoc(consigne(profGroupe1010), voulue(profGroupe1010, { actif: "oui" })));
+  await cas("consigne sans « actif »", REFUSE, () => setDoc(consigne(profGroupe1010), maj(profGroupe1010)));
+  await cas("consigne au nom d'un autre", REFUSE, () => setDoc(consigne(profGroupe1010), voulue(profGroupe2020)));
+  await cas("consigne datée par le client", REFUSE, () => setDoc(consigne(profGroupe1010), voulue(profGroupe1010, { le: heureClient() })));
+  await cas("consigne pour un autre document", REFUSE, () => setDoc(consigne(profGroupe1010, "SERVEUR-A__2"), voulue(profGroupe1010)));
+  await cas("mise à jour avec un champ de plus", REFUSE, () => setDoc(consigne(profGroupe1010, "SERVEUR-A__maj"), maj(profGroupe1010, { branche: "x" })));
   await cas("un administrateur écrit un autre document de demande", REFUSE, () => setDoc(doc(db(profGroupe1010), "serveursDemande", "autre"), verification()));
 }
 

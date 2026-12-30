@@ -1,24 +1,37 @@
-import React, { Fragment, useState, type JSX, type ReactNode } from "react";
+import React, { useState, type JSX, type ReactNode } from "react";
 import clsx from "clsx";
-import { signalerErreur } from "../Erreurs/signalerErreur";
+import { messageLisible, signalerErreur } from "../Erreurs/signalerErreur";
 import commun from "../Enseignant/Enseignant.module.css";
 import ex from "../Exercices/Exercices.module.css";
 import { ilYA } from "../Validation/validation";
-import { enLigne, parMachine, resumeMachine, versionsDifferentes, type EtatInstance, type Ligne, type MachineServeur } from "./etat";
+import { enService, joignable, type EtatServeur, type Ligne } from "./etat";
 import { useServeurs, type EtatServeurs } from "./useServeurs";
 import styles from "./Serveurs.module.css";
 import { premierDuMois } from "../../utils/premierDuMois";
 
-const LIBELLES: Record<EtatInstance, { nom: string; aide: string }> = {
-  corrige: { nom: "Corrige", aide: "Un exercice était en correction au dernier signe." },
-  attente: { nom: "En attente de travail", aide: "Prête à corriger la prochaine remise." },
-  "sans-ia": { nom: "En ligne, sans IA", aide: "Avec consentement, les remises restent « En correction » jusqu'au retour de l'IA." },
-  muette: { nom: "Ne répond pas", aide: "Aucune réponse après 15 secondes : panne, machine éteinte ou réseau coupé." },
-  arretee: { nom: "Arrêtée normalement", aide: "Quelqu'un a arrêté le correcteur." },
+const LIBELLES: Record<EtatServeur, { nom: string; aide: string }> = {
+  corrige: { nom: "Corrige", aide: "" },
+  attente: { nom: "Activé", aide: "Prêt à corriger la prochaine remise." },
+  "sans-ia": { nom: "Activé, mais l'IA ne répond pas", aide: "Les remises restent « En correction » jusqu'à son retour." },
+  desactive: { nom: "Désactivé", aide: "Ne prend aucune correction." },
+  demarrage: { nom: "Démarrage…", aide: "Les corrections commencent dès que l'IA a chargé son modèle." },
+  arret: { nom: "Arrêt…", aide: "La correction en cours se termine, puis les ressources sont libérées." },
+  "mise-a-jour": { nom: "Mise à jour…", aide: "Ressources libérées, dernière version téléchargée et vérifiée, puis relance." },
+  erreur: { nom: "Erreur", aide: "" },
+  muet: { nom: "Ne répond pas", aide: "Panne, machine éteinte ou réseau coupé. À son retour, il reprendra son dernier état." },
+  arrete: { nom: "Agent arrêté", aide: "Relance lancer-agent.sh sur la machine pour la piloter d'ici." },
   verification: { nom: "Vérification…", aide: "" },
 };
 
-const DESSINS: Record<EtatInstance, ReactNode> = {
+const EN_COURS = <circle cx="8" cy="8" r="6.500" stroke="var(--ex-correction)" strokeDasharray="6 3" />;
+const ARRETE = (
+  <>
+    <circle cx="8" cy="8" r="6.500" stroke="var(--ex-neutre)" />
+    <path d="M5.500 8h5" stroke="var(--ex-neutre)" />
+  </>
+);
+
+const DESSINS: Record<EtatServeur, ReactNode> = {
   corrige: (
     <>
       <circle cx="8" cy="8" r="7" fill="var(--ex-correction)" />
@@ -37,60 +50,49 @@ const DESSINS: Record<EtatInstance, ReactNode> = {
       <path d="M8 6v4M8 11.600v.4" stroke="#1b1b1d" />
     </>
   ),
-  muette: (
+  muet: (
     <>
       <rect x="1.500" y="1.500" width="13" height="13" rx="3" fill="var(--ex-erreur)" />
       <path d="M5.200 5.200l5.600 5.600M10.800 5.200l-5.600 5.600" stroke="var(--ex-fond)" />
     </>
   ),
-  arretee: (
+  erreur: (
     <>
-      <circle cx="8" cy="8" r="6.500" stroke="var(--ex-neutre)" />
-      <path d="M5.500 8h5" stroke="var(--ex-neutre)" />
+      <circle cx="8" cy="8" r="7" fill="var(--ex-erreur)" />
+      <path d="M8 4.500v4.200M8 11.300v.2" stroke="var(--ex-fond)" />
     </>
   ),
+  desactive: ARRETE,
+  arrete: ARRETE,
+  demarrage: EN_COURS,
+  arret: EN_COURS,
+  "mise-a-jour": EN_COURS,
   verification: <circle cx="8" cy="8" r="6.500" stroke="var(--ex-neutre)" strokeDasharray="3 2.500" />,
 };
 
-export const Pictogramme = ({ etat, taille = 16 }: { etat: EtatInstance; taille?: number }): JSX.Element => (
+export const Pictogramme = ({ etat, taille = 16 }: { etat: EtatServeur; taille?: number }): JSX.Element => (
   <svg className={styles.picto} width={taille} height={taille} viewBox="0 0 16 16" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {DESSINS[etat]}
   </svg>
 );
 
-const heure = new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit", timeZone: "America/Toronto" });
 const complet = new Intl.DateTimeFormat("fr-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" });
-const quand = (ms: number): string => (ms ? premierDuMois(complet.format(new Date(ms))) : "—");
-const depuis = (ms: number): string => (!ms ? "—" : Date.now() - ms < 60_000 ? "À l'instant" : `Il y a ${ilYA(ms, Date.now())}`);
+const quand = (ms: number): string => premierDuMois(complet.format(new Date(ms)));
 
 /** Écran 28 : Administration → « Serveurs de correction ». */
 export default function Serveurs(): JSX.Element {
   return <VueServeurs {...useServeurs()} />;
 }
 
-export function VueServeurs({ lignes, verification, verifieLe, erreur, verifier, retirer, reessayer }: EtatServeurs): JSX.Element {
-  const actives = lignes?.filter((l) => enLigne(l.etat)) ?? [];
-  const machinesActives = new Set(actives.map((l) => l.machine)).size;
-  const sansIa = actives.filter((l) => l.etat === "sans-ia").length;
-  const muettes = lignes?.filter((l) => l.etat === "muette").length ?? 0;
-  const versions = lignes && versionsDifferentes(lignes);
+export function VueServeurs({ serveurs, direct, erreur, activer, mettreAJour, retirer, reessayer }: EtatServeurs): JSX.Element {
   return (
     <div className={ex.carte}>
       <div className={commun.entete}>
-        <div>
-          <h1>Serveurs de correction</h1>
-          <p className={commun.note}>Les instances du correcteur, machine par machine. Une machine peut en exécuter plusieurs.</p>
-        </div>
-        <span className={commun.actionsEntete}>
-          <span className={styles.discret} role="status">
-            {verification ? "Vérification en cours…" : verifieLe ? `Vérifié à ${heure.format(new Date(verifieLe))}` : ""}
-          </span>
-          <button type="button" className="button button--primary" disabled={verification || !lignes} onClick={verifier}>
-            Vérifier maintenant
-          </button>
+        <h1>Serveurs de correction</h1>
+        <span className={clsx(styles.direct, direct && styles.directActif)} role="status">
+          {direct ? "En direct" : "Connexion…"}
         </span>
       </div>
-
       {erreur && (
         <p role="alert">
           {erreur}{" "}
@@ -99,200 +101,151 @@ export function VueServeurs({ lignes, verification, verifieLe, erreur, verifier,
           </button>
         </p>
       )}
-
-      {!lignes ? (
+      {!serveurs ? (
         !erreur && <p aria-live="polite">Chargement…</p>
-      ) : lignes.length === 0 ? (
-        <section className={styles.carte}>
-          <p className={styles.vide}>
-            <strong>Aucun serveur connu.</strong> Une instance apparaît ici dès qu'elle démarre avec la dernière version du correcteur.
-          </p>
-        </section>
+      ) : serveurs.length ? (
+        serveurs.map((s) => <Carte key={s.machine} serveur={s} activer={activer} mettreAJour={mettreAJour} retirer={retirer} />)
       ) : (
-        <>
-          <div className={styles.comptes}>
-            <Compte etat="attente" n={actives.length} texte={`instance${actives.length > 1 ? "s" : ""} en ligne, sur ${machinesActives} machine${machinesActives > 1 ? "s" : ""}`} />
-            <Compte etat="sans-ia" n={sansIa} texte="parmi elles, sans IA" />
-            <Compte etat="muette" n={muettes} texte={muettes > 1 ? "instances qui ne répondent pas" : "instance qui ne répond pas"} />
-          </div>
-          {versions && (
-            <p className={styles.avertissement}>
-              {versions.machines.length ? (
-                <>
-                  <strong>{versions.machines.length > 1 ? `Ces machines n'ont pas la même version que les autres : ${versions.machines.join(", ")}.` : `${versions.machines[0]} n'a pas la même version que les autres.`}</strong> Vérifie
-                  laquelle est à jour, puis redémarre les instances à mettre à jour.
-                </>
-              ) : (
-                <>
-                  <strong>Les instances en ligne n'ont pas toutes la même version.</strong> Mets à jour celles qui sont en retard, puis redémarre-les.
-                </>
-              )}
-            </p>
-          )}
-          {parMachine(lignes).map((m) => (
-            <Machine key={m.nom} machine={m} majorite={versions ? versions.majorite : undefined} retirer={retirer} />
-          ))}
-        </>
+        <p>
+          <strong>Aucun serveur connu.</strong> Un serveur apparaît ici dès que son agent (<code>lancer-agent.sh</code>) démarre.
+        </p>
       )}
-      <Legende />
     </div>
   );
 }
 
-const Compte = ({ etat, n, texte }: { etat: EtatInstance; n: number; texte: string }): JSX.Element => (
-  <div className={styles.compte}>
-    <Pictogramme etat={n ? etat : "arretee"} taille={26} />
-    <div>
-      <strong>{n}</strong>
-      <span>{texte}</span>
-    </div>
-  </div>
-);
+/** Action en attente de confirmation. */
+interface Question {
+  texte: string;
+  bouton: string;
+  faire: () => void;
+}
 
-/** `majorite` : version la plus courante, null sans majorité; undefined si toutes les versions sont pareilles. */
-function Machine({ machine, majorite, retirer }: { machine: MachineServeur; majorite?: string | null; retirer: (ids: string[]) => Promise<void> }): JSX.Element {
-  const [ouverte, setOuverte] = useState<string | null>(null);
+function Carte({ serveur: s, activer, mettreAJour, retirer }: { serveur: Ligne } & Pick<EtatServeurs, "activer" | "mettreAJour" | "retirer">): JSX.Element {
   const [envoi, setEnvoi] = useState(false);
+  const [question, setQuestion] = useState<Question | null>(null);
   const [probleme, setProbleme] = useState<string | null>(null);
-  const { nom, instances } = machine;
-  const retirable = instances.every((i) => i.etat === "muette" || i.etat === "arretee");
+  const etat = s.affiche;
+  const bloque = envoi || s.demandee || !joignable(etat) || etat === "arret" || etat === "mise-a-jour";
+  // En erreur, la consigne dit ce qui a échoué : l'activation (réessayer ou désactiver) ou l'arrêt (réessayer).
+  const peutActiver = etat === "desactive" || (etat === "erreur" && s.voulu);
 
-  async function retirerMachine() {
+  async function executer(contexte: string, action: () => Promise<void>) {
+    setQuestion(null);
     setEnvoi(true);
     setProbleme(null);
     try {
-      await retirer(instances.map((i) => i.id));
+      await action();
     } catch (e) {
-      setProbleme(signalerErreur("serveurs.retirer", e, { annonce: false }));
+      setProbleme(signalerErreur(contexte, e, { annonce: false }) ?? messageLisible(e));
+    } finally {
       setEnvoi(false);
     }
   }
+  const basculer = (actif: boolean) => void executer("serveurs.activer", () => activer(s.machine, actif));
 
   return (
-    <section className={styles.carte} aria-label={nom}>
-      <div className={styles.enteteMachine}>
-        <h2>{nom}</h2>
-        <span className={styles.discret}>{resumeMachine(machine)}</span>
-        {retirable && (
-          <button type="button" className={clsx("button button--sm button--secondary", styles.droite)} disabled={envoi} onClick={() => void retirerMachine()}>
-            Retirer de la liste
-          </button>
-        )}
+    <section className={styles.carte} aria-label={s.machine}>
+      <div className={styles.entete}>
+        <h2>{s.machine}</h2>
+        <div className={styles.actions}>
+          {(etat === "muet" || etat === "arrete") && (
+            <button type="button" className="button button--sm button--secondary" disabled={envoi} onClick={() => void executer("serveurs.retirer", () => retirer(s.machine))}>
+              Retirer de la liste
+            </button>
+          )}
+          {joignable(etat) && (
+            <>
+              <button
+                type="button"
+                className="button button--sm button--secondary"
+                disabled={bloque || etat === "demarrage"}
+                onClick={() =>
+                  setQuestion({
+                    texte: `Mettre à jour ${s.machine}?${enService(etat) ? " La correction en cours se termine d'abord, puis le serveur se réactive tout seul." : ""}`,
+                    bouton: "Mettre à jour",
+                    faire: () => void executer("serveurs.miseAJour", () => mettreAJour(s.machine)),
+                  })
+                }
+              >
+                Mettre à jour
+              </button>
+              {peutActiver && (
+                <button type="button" className="button button--sm button--primary" disabled={bloque} onClick={() => basculer(true)}>
+                  {etat === "erreur" ? "Réessayer" : "Activer"}
+                </button>
+              )}
+              {etat !== "desactive" && (
+                <button
+                  type="button"
+                  className="button button--sm button--secondary"
+                  disabled={bloque}
+                  onClick={() =>
+                    etat === "erreur"
+                      ? basculer(false)
+                      : setQuestion({ texte: `Désactiver ${s.machine}? La correction en cours se termine d'abord.`, bouton: "Désactiver", faire: () => basculer(false) })
+                  }
+                >
+                  Désactiver
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
+
+      {question && (
+        <div className={styles.question} role="alertdialog" aria-label={question.bouton}>
+          <span>{question.texte}</span>
+          <button type="button" className="button button--sm button--primary" autoFocus onClick={question.faire}>
+            {question.bouton}
+          </button>
+          <button type="button" className="button button--sm button--secondary" onClick={() => setQuestion(null)}>
+            Annuler
+          </button>
+        </div>
+      )}
       {probleme && (
-        <p role="alert" className={styles.vide}>
+        <p role="alert" className={styles.alerte}>
           {probleme}
         </p>
       )}
-      <div className={clsx(commun.tableau, styles.tableau)}>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Instance</th>
-              <th scope="col">État</th>
-              <th scope="col">Dernier signe</th>
-              <th scope="col">IA</th>
-              <th scope="col">Corrections</th>
-              <th scope="col">Version</th>
-              <th scope="col">
-                <span className="sr-only">Détail</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {instances.map((i) => (
-              <Fragment key={i.id}>
-                <tr>
-                  <th scope="row">N° {i.numero}</th>
-                  <td>
-                    <span className={styles.etat}>
-                      <Pictogramme etat={i.etat} />
-                      <span>
-                        {LIBELLES[i.etat].nom} {i.etat === "corrige" && <code>{i.enCours.join(", ")}</code>}
-                      </span>
-                    </span>
-                  </td>
-                  <td title={quand(i.vuLe)}>{depuis(i.vuLe)}</td>
-                  <td>
-                    {enLigne(i.etat) && i.ia !== null ? (
-                      <span className={styles.ia}>
-                        <Pictogramme etat={i.ia ? "attente" : "muette"} taille={14} />
-                        {i.ia ? "Répond" : "Injoignable"}
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                  <td>{i.corrections}</td>
-                  <td>
-                    <code className={clsx(enLigne(i.etat) && majorite !== undefined && i.version !== majorite && styles.versionAutre)}>{i.version}</code>
-                  </td>
-                  <td>
-                    <button type="button" className={styles.lien} aria-expanded={ouverte === i.id} aria-label={`Détail de l'instance ${i.numero} de ${nom}`} onClick={() => setOuverte(ouverte === i.id ? null : i.id)}>
-                      {ouverte === i.id ? "Fermer" : "Détail"}
-                    </button>
-                  </td>
-                </tr>
-                {ouverte === i.id && (
-                  <tr>
-                    <td colSpan={7} className={styles.celluleDetail}>
-                      <Detail instance={i} />
-                    </td>
-                  </tr>
-                )}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
+
+      <div className={styles.etat} role="status">
+        <Pictogramme etat={etat} taille={24} />
+        <div>
+          <strong>
+            {s.demandee ? (s.voulu ? "Activation demandée…" : "Désactivation demandée…") : LIBELLES[etat].nom} {etat === "corrige" && <code>{s.enCours.join(", ")}</code>}
+          </strong>
+          {etat === "erreur" ? <p className={styles.raison}>{s.message}</p> : LIBELLES[etat].aide && !s.demandee && <p>{LIBELLES[etat].aide}</p>}
+          {etat === "muet" && <p>Dernier signe de vie il y a {ilYA(s.vuLe, Date.now())}.</p>}
+        </div>
       </div>
+
+      {enService(etat) && (
+        <p className={styles.discret}>
+          {s.corrections} correction{s.corrections > 1 ? "s" : ""} depuis l'activation
+          {s.derniereCorrection && (
+            <>
+              ; dernière : <code>{s.derniereCorrection.exercice}</code>, {quand(s.derniereCorrection.le)}
+            </>
+          )}
+        </p>
+      )}
+      {enService(etat) && s.derniereErreur && (
+        <p className={styles.discret}>
+          Dernier problème, {quand(s.derniereErreur.le)} : {s.derniereErreur.message}
+        </p>
+      )}
+      {s.derniereMaj && !s.derniereMaj.ok && etat !== "mise-a-jour" && (
+        <p className={styles.alerte}>
+          <strong>Mise à jour ratée, {quand(s.derniereMaj.le)}.</strong> {s.derniereMaj.message}
+        </p>
+      )}
+      <p className={styles.discret}>
+        Version <code>{s.version}</code>
+        {s.versionLe > 0 && ` du ${quand(s.versionLe)}`}
+      </p>
     </section>
   );
 }
-
-const Detail = ({ instance: i }: { instance: Ligne }): JSX.Element => (
-  <dl className={styles.detail}>
-    <div>
-      <dt>Démarrée</dt>
-      <dd>{quand(i.demarreLe)}</dd>
-    </div>
-    <div>
-      <dt>Dernière correction</dt>
-      <dd>
-        {i.derniereCorrection ? (
-          <>
-            <code>{i.derniereCorrection.exercice}</code>, {quand(i.derniereCorrection.le)}
-          </>
-        ) : (
-          "Aucune depuis le démarrage"
-        )}
-      </dd>
-    </div>
-    <div>
-      <dt>Remises traitées à la fois</dt>
-      <dd>{i.paralleles}</dd>
-    </div>
-    <div className={styles.pleine}>
-      <dt>Dernière erreur{i.derniereErreur && `, ${quand(i.derniereErreur.le)}`}</dt>
-      <dd>{i.derniereErreur ? i.derniereErreur.message : "Aucune depuis le démarrage"}</dd>
-    </div>
-  </dl>
-);
-
-const Legende = (): JSX.Element => (
-  <section className={clsx(styles.carte, styles.legende)} aria-labelledby="h-etats-serveurs">
-    <h2 id="h-etats-serveurs">Comprendre les états</h2>
-    <ul>
-      {(["corrige", "attente", "sans-ia", "muette", "arretee"] as const).map((e) => (
-        <li key={e}>
-          <Pictogramme etat={e} />
-          <strong>{LIBELLES[e].nom}</strong>
-          <span>{LIBELLES[e].aide}</span>
-        </li>
-      ))}
-    </ul>
-    <p className={styles.discret}>
-      Les instances se signalent à l'ouverture de cette page, au clic sur « Vérifier maintenant » et toutes les 30 minutes. Le nombre de corrections et les autres détails datent
-      du dernier signe et repartent à zéro au démarrage de l'instance.
-    </p>
-  </section>
-);

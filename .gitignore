@@ -19,5 +19,7 @@ serveur-correction/__pycache__/
 serveur-correction/.venv/
 serveur-correction/*.pyc
 serveur-correction/*.log
+# - propre à chaque serveur : verrous et état local de l'agent
+serveur-correction/etat/
 # Comptes de test (logins GitHub personnels) : voir outils/comptes-test.exemple.csv
 outils/comptes-test.csv

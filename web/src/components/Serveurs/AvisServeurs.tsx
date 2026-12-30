@@ -4,35 +4,37 @@ import { useCompte } from "../Compte/CompteContext";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import { ilYA } from "../Validation/validation";
 import { Pictogramme } from "./Serveurs";
-import { dernierSigneSiAucun } from "./etat";
+import { avisSiAucun } from "./etat";
 import { chargerServeurs } from "./useServeurs";
 import styles from "./Serveurs.module.css";
 
-/** Écran 28a, dans « Ça attend après toi » : une lecture par instance connue, sans rien écrire (administrateurs seulement). */
+/** Écran 28a, dans « Ça attend après toi » : une lecture par serveur connu, sans rien écrire (administrateurs seulement). */
 export default function AvisServeurs(): JSX.Element | null {
   const { admin } = useCompte();
-  const [dernier, setDernier] = useState<number | null>(null);
+  const [avis, setAvis] = useState<ReturnType<typeof avisSiAucun>>(null);
   useEffect(() => {
     if (!admin) return;
     let actif = true;
     void chargerServeurs()
-      .then((s) => s.lireInstances())
-      .then((i) => actif && setDernier(dernierSigneSiAucun(i, Date.now())))
+      .then((s) => s.lireServeurs())
+      .then((s) => actif && setAvis(avisSiAucun(s, Date.now())))
       .catch((e) => signalerErreur("serveurs.avis", e, { annonce: false }));
     return () => {
       actif = false;
     };
   }, [admin]);
-  return dernier === null ? null : <VueAvis dernier={dernier} />;
+  return avis && <VueAvis {...avis} />;
 }
 
-export const VueAvis = ({ dernier }: { dernier: number }): JSX.Element => (
+export const VueAvis = ({ genre, dernier }: { genre: "inactifs" | "panne"; dernier: number }): JSX.Element => (
   <div role="alert" className={styles.avis}>
-    <Pictogramme etat="muette" taille={20} />
+    <Pictogramme etat={genre === "panne" ? "muet" : "desactive"} taille={20} />
     <div>
-      <strong>Aucun serveur de correction en ligne</strong>
+      <strong>{genre === "panne" ? "Aucun serveur de correction en ligne" : "Aucun serveur de correction activé"}</strong>
       <br />
-      Dernier signe de vie il y a {ilYA(dernier, Date.now())}. Les nouvelles remises attendent le retour d'un serveur.
+      {genre === "panne"
+        ? `Dernier signe de vie il y a ${ilYA(dernier, Date.now())}. Les nouvelles remises attendent le retour d'un serveur.`
+        : "Les nouvelles remises attendent que tu en actives un."}
     </div>
     <Link className="button button--secondary button--sm" to="/mon-espace/administration?onglet=serveurs">
       Voir les serveurs

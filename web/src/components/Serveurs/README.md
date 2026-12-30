@@ -4,16 +4,16 @@
 
 | Fichier | Rôle |
 |---|---|
-| `Serveurs.tsx` | La page : une carte par machine, une ligne par instance |
-| `AvisServeurs.tsx` | « Aucun serveur de correction en ligne », dans « Ça attend après toi » |
-| `useServeurs.ts` | Écoute en temps réel et demande de vérification |
+| `Serveurs.tsx` | La page : une carte par machine; activer, désactiver, mettre à jour |
+| `AvisServeurs.tsx` | « Aucun serveur de correction en ligne » (ou « activé »), dans « Ça attend après toi » |
+| `useServeurs.ts` | Écoute en temps réel, renouvellement du direct et consignes |
 | `services.ts` | Accès Firestore |
 | `etat.ts` | Calculs sans React ni Firebase, testés par `npm run test:espace` |
 
-Chaque instance écrit elle-même son état : `serveur-correction/presence.py`.
+L'agent de chaque machine écrit son état dans `serveursCorrection/{machine}` (`serveur-correction/agent.py`).
 
-- **Vérification** : la page écrit `serveursDemande/verification`; chaque instance répond en réécrivant son document. À
-  l'ouverture, une demande de moins d'une minute est réutilisée. Sans réponse après 15 secondes : « Ne répond pas ».
-- **Sans demande** : un signe de vie toutes les 30 minutes. L'accueil avertit après 65 minutes de silence (`SILENCE`).
-- **Version** : empreinte du code chargé par l'instance. Elle change à chaque modification de `correcteur.py`,
-  `evaluation.py` ou `presence.py`; une instance non redémarrée garde l'ancienne.
+- **Consignes** : la page écrit l'état VOULU dans `serveursConsigne`; l'agent l'applique et publie l'état réel.
+- **En direct** : la page visible renouvelle `serveursDemande/verification` toutes les 45 secondes (`RENOUVELLEMENT`); les
+  serveurs publient chaque changement pendant 90 secondes (`DIRECT`). Sans réponse après 15 secondes : « Ne répond pas ».
+- **Page fermée** : un signe de vie toutes les 30 minutes. L'accueil avertit après 65 minutes de silence (`SILENCE`).
+- **Version** : commit du code chargé, et sa date.

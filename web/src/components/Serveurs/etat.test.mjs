@@ -1,51 +1,60 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { SILENCE, dernierSigneSiAucun, etatDe, parMachine, resumeMachine, versionsDifferentes } from "./etat.ts";
+import { RENOUVELLEMENT, SILENCE, avisSiAucun, etatDe, lignes } from "./etat.ts";
 
 const T = 1_800_000_000_000;
-const instance = (plus = {}) => ({ id: "A__1", machine: "A", numero: 1, version: "aaa", vuLe: T, arret: false, demande: null, ia: true, enCours: [], ...plus });
+const serveur = (plus = {}) => ({ machine: "A", etat: "actif", message: null, version: "5284877", versionLe: T, vuLe: T, arret: false, demande: null, ia: true, enCours: [], corrections: 0, ...plus });
 
 test("etatDe : sans demande, d'après le dernier signe de vie", () => {
-  const etat = (plus) => etatDe(instance(plus), null, false, T);
+  const etat = (plus) => etatDe(serveur(plus), null, 0, T);
   assert.equal(etat(), "attente");
   assert.equal(etat({ enCours: ["r05_cible"] }), "corrige");
   assert.equal(etat({ ia: false, enCours: ["r05_cible"] }), "sans-ia");
-  assert.equal(etat({ vuLe: T - SILENCE - 1 }), "muette");
-  assert.equal(etat({ arret: true, ia: null, vuLe: T - SILENCE - 1 }), "arretee");
+  for (const e of ["desactive", "demarrage", "arret", "mise-a-jour", "erreur"]) assert.equal(etat({ etat: e, ia: false }), e);
+  assert.equal(etat({ vuLe: T - SILENCE - 1 }), "muet");
+  assert.equal(etat({ arret: true, ia: null, vuLe: T - SILENCE - 1 }), "arrete");
 });
 
 test("etatDe : une demande sans réponse devient « Ne répond pas » après le délai", () => {
   const demande = { id: "d2", le: T };
-  const ancienne = instance({ demande: "d1", vuLe: T - 60_000 });
-  assert.equal(etatDe(ancienne, demande, false, T), "verification");
-  assert.equal(etatDe(ancienne, demande, true, T), "muette");
-  assert.equal(etatDe({ ...ancienne, demande: "d2" }, demande, true, T), "attente");
-  assert.equal(etatDe({ ...ancienne, vuLe: T + 1 }, demande, true, T), "attente", "démarrée après la demande");
+  const ancien = serveur({ demande: "d1", vuLe: T - 10 * 60_000 });
+  assert.equal(etatDe(ancien, demande, 0, T), "verification");
+  assert.equal(etatDe(ancien, demande, T, T), "muet");
+  assert.equal(etatDe({ ...ancien, demande: "d2" }, demande, T, T), "attente");
+  assert.equal(etatDe({ ...ancien, vuLe: T + 1 }, demande, T, T), "attente", "démarré après la demande");
 });
 
-test("parMachine et resumeMachine", () => {
-  const l = (machine, numero, etat) => ({ ...instance({ machine, numero }), etat });
-  const machines = parMachine([l("S10", 1, "muette"), l("S2", 2, "arretee"), l("S2", 1, "attente")]);
-  assert.deepEqual(machines.map((m) => [m.nom, m.instances.map((i) => i.numero)]), [["S2", [1, 2]], ["S10", [1]]]);
-  assert.deepEqual(machines.map(resumeMachine), ["1 instance en ligne, 1 arrêtée", "Aucune instance en ligne, 1 ne répond pas"]);
+test("etatDe : un renouvellement ne fait pas clignoter l'état", () => {
+  const demande = { id: "d3", le: T };
+  const precedente = T - RENOUVELLEMENT;
+  assert.equal(etatDe(serveur({ demande: "d2", vuLe: precedente + 500 }), demande, precedente, T), "attente");
+  assert.equal(etatDe(serveur({ demande: "d1", vuLe: precedente - 500 }), demande, precedente, T), "muet", "reste muet");
 });
 
-test("versionsDifferentes : seulement les instances en ligne", () => {
-  const l = (machine, version, etat = "attente") => ({ ...instance({ machine, version }), etat });
-  assert.equal(versionsDifferentes([l("A", "x"), l("B", "y", "arretee")]), null);
-  assert.deepEqual(versionsDifferentes([l("A", "x"), l("A", "x"), l("B", "y")]), { machines: ["B"], majorite: "x" });
-  assert.deepEqual(versionsDifferentes([l("A", "x"), l("B", "y")]), { machines: [], majorite: null });
+test("lignes : ordre, et demande envoyée mais pas encore appliquée", () => {
+  const l = (serveurs, consignes = {}) => lignes(serveurs, new Map(Object.entries(consignes)), null, 0, T);
+  assert.deepEqual(l([serveur({ machine: "S10" }), serveur({ machine: "S2" })]).map((s) => s.machine), ["S2", "S10"]);
+  const demandee = (etat, actif, plus = {}) => l([serveur({ etat, ...plus })], { A: actif })[0].demandee;
+  assert.equal(demandee("desactive", true), true);
+  assert.equal(demandee("actif", false), true);
+  assert.equal(demandee("demarrage", true), false);
+  assert.equal(demandee("arret", false), false);
+  assert.equal(demandee("mise-a-jour", true), false);
+  assert.equal(demandee("desactive", true, { vuLe: 0 }), false, "machine éteinte");
 });
 
-test("dernierSigneSiAucun : avis de l'accueil", () => {
-  assert.equal(dernierSigneSiAucun([], T), null);
-  assert.equal(dernierSigneSiAucun([instance(), instance({ arret: true })], T), null);
-  assert.equal(dernierSigneSiAucun([instance({ arret: true, vuLe: T - 5 }), instance({ vuLe: T - 2 * SILENCE })], T), T - 5);
+test("avisSiAucun : avis de l'accueil", () => {
+  assert.equal(avisSiAucun([], T), null);
+  assert.equal(avisSiAucun([serveur(), serveur({ arret: true })], T), null);
+  assert.deepEqual(avisSiAucun([serveur({ arret: true, vuLe: T - 5 }), serveur({ vuLe: T - 2 * SILENCE })], T), { genre: "panne", dernier: T - 5 });
+  assert.deepEqual(avisSiAucun([serveur({ etat: "desactive" }), serveur({ arret: true, vuLe: T - 5 })], T), { genre: "inactifs", dernier: T });
 });
 
-test("SILENCE suit l'intervalle du correcteur : deux signes manqués", () => {
+test("la page renouvelle sa demande avant la fin du direct, et SILENCE couvre deux signes manqués", () => {
   const py = readFileSync(new URL("../../../../serveur-correction/presence.py", import.meta.url), "utf8");
+  const [, secondes] = /^DIRECT = (\d+)/m.exec(py);
+  assert.ok(RENOUVELLEMENT * 1.5 < secondes * 1000);
   const [, minutes] = /^INTERVALLE = (\d+) \* 60/m.exec(py);
   assert.ok(SILENCE > 2 * minutes * 60_000 && SILENCE < 3 * minutes * 60_000);
 });

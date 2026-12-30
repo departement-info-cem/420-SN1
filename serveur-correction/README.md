@@ -31,7 +31,11 @@ pendant un traitement, Pub/Sub relivre le message à un autre. Un commit déjà 
 | `github_app.py` | Accès aux dépôts des étudiants par l'application GitHub (un jeton d'une heure par organisation) |
 | `test_github_app.py` | Tests de `github_app.py` : `python -m unittest test_github_app` |
 | `evaluation.py` | Exécution, message à Qwen, validation et encadrement de son statut (sans dépendance) |
-| `presence.py` | Signes de vie de l'instance, pour la page **Administration → Serveurs de correction** du site |
+| `agent.py` | Agent de la machine, toujours en marche : active, désactive et met à jour le serveur à la demande du site |
+| `lancer-agent.sh` | Garde l'agent en marche; revient au commit précédent si une mise à jour l'empêche de démarrer |
+| `machines/` | Scripts propres à une machine : `dgx/` (tmux et Basalt) et `modele/` (à adapter) |
+| `test_agent.py` | Tests de `agent.py` : `python -m unittest test_agent` |
+| `presence.py` | État du correcteur (local) et signes de vie de l'agent (Firestore), pour la page **Administration → Serveurs de correction** du site |
 | `test_presence.py` | Tests de `presence.py` : `python -m unittest test_presence` |
 | `test_evaluation.py` | Tests de `evaluation.py` : `python -m unittest test_evaluation` |
 | `catalogue.json` | Exercices et sujets des rencontres, **généré** (pas dans le dépôt). **Régénéré à chaque démarrage du correcteur** à partir des pages du cours (`CATALOGUE_AUTO=oui`, Node requis, correcteur placé dans une copie du dépôt `420-SN1`); sinon le fichier existant sert. À la main : `node serveur-correction/exporter-catalogue.cjs` depuis `420-SN1` |
@@ -68,61 +72,76 @@ pendant un traitement, Pub/Sub relivre le message à un autre. Un commit déjà 
 Prérequis : Python 3.10+, Docker (l'utilisateur du service doit pouvoir lancer `docker`), Qwen sur `http://127.0.0.1:8080/v1`.
 
 ```bash
-sudo mkdir -p /opt/sn1-correcteur && sudo chown $USER /opt/sn1-correcteur
-# copier : correcteur.py evaluation.py github_app.py presence.py test_evaluation.py verifier.py remplir-solutions.py requirements.txt
-#          exporter-catalogue.cjs correcteur.env.exemple
-#          catalogue.json : régénéré au démarrage si le serveur a une copie du dépôt 420-SN1 et Node
-#          (le plus simple : git clone du dépôt, puis git pull avant chaque redémarrage); sinon le copier
-# ne jamais copier dans un dépôt : correcteur.env, cle-correcteur.json
-cd /opt/sn1-correcteur
+mkdir -p ~/sn1 && cd ~/sn1 && git clone https://github.com/departement-info-cem/420-SN1.git
+cd 420-SN1/serveur-correction
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-cp correcteur.env.exemple correcteur.env && nano correcteur.env      # chemin de la clé (aucun jeton ici)
-chmod 600 correcteur.env cle-correcteur.json
+cp correcteur.env.exemple correcteur.env && nano correcteur.env      # chemin de la clé, scripts (aucun jeton ici)
+chmod 600 correcteur.env cle-correcteur.json                         # jamais dans un dépôt
 docker pull python:3.12-slim
-.venv/bin/python -m unittest test_evaluation   # facultatif (exécute en mode local)
-.venv/bin/python correcteur.py --une-fois      # essai : traite les messages en attente puis s'arrête
+.venv/bin/python verifier.py --sans-ia
 ```
 
-Service permanent (`/etc/systemd/system/sn1-correcteur.service`) :
+La copie doit rester sur la branche `main`, sans modification à la main : sinon, la mise à jour à distance est refusée.
+Avec Node, `catalogue.json` est régénéré à chaque démarrage; sinon, le copier.
 
-```ini
-[Unit]
-Description=Correcteur 420-SN1 (Pub/Sub -> exécution -> Qwen -> Firestore)
-After=network-online.target docker.service
-Wants=network-online.target
+### Scripts de la machine
 
-[Service]
-User=correcteur
-WorkingDirectory=/opt/sn1-correcteur
-ExecStart=/opt/sn1-correcteur/.venv/bin/python correcteur.py
-Restart=always
-RestartSec=10
+L'agent ne connaît ni l'IA ni la façon de la lancer : il appelle deux scripts, indiqués dans `correcteur.env`.
 
-[Install]
-WantedBy=multi-user.target
-```
+| Variable | Rôle |
+|---|---|
+| `SCRIPT_ACTIVER` | Démarre l'IA, puis `correcteur.py` |
+| `SCRIPT_DESACTIVER` | Arrête `correcteur.py`, puis l'IA |
+
+Un script renvoie 0 si tout va bien. Sinon, la dernière ligne de sa sortie d'erreur est montrée sur le site : ne jamais y
+écrire de donnée d'étudiant.
+
+- **DGX** : `bash machines/dgx/installer.sh` copie les scripts dans `~/sn1/` et complète `correcteur.env`. Ils se servent
+  de `~/sn1/demarrer-basalt.sh` et de `~/sn1/demarrer-correcteur.sh`.
+- **Autre machine** : copier `machines/modele/` **hors du dépôt** (une mise à jour ne les remplace pas) et l'adapter.
+
+### Démarrer l'agent
 
 ```bash
-sudo systemctl daemon-reload && sudo systemctl enable --now sn1-correcteur
-journalctl -u sn1-correcteur -f
+tmux new-session -d -s agent 'bash ~/sn1/420-SN1/serveur-correction/lancer-agent.sh'
 ```
 
-## Voir les serveurs en ligne
+Au démarrage de la machine (`crontab -e`) :
 
-Site → Administration → **Serveurs de correction** : une ligne par instance (état, IA, corrections, version du code).
+```
+@reboot sleep 30 && tmux new-session -d -s agent 'bash -l ~/sn1/420-SN1/serveur-correction/lancer-agent.sh'
+```
 
-- **Écritures** : au démarrage, à l'arrêt, à chaque vérification demandée depuis la page, sinon toutes les 30 minutes
-  (48 par jour et par instance). Rien au début ni à la fin d'une correction.
-- **Plusieurs instances sur une machine** : lancer simplement `correcteur.py` plusieurs fois. Chacune prend le premier
-  numéro libre (fichiers `sn1-correcteur-….verrou` du dossier temporaire). Elles partagent la même IA locale.
+L'agent ne prend aucune correction et n'occupe pas la carte graphique. Au premier lancement, le serveur est désactivé;
+ensuite, il **reprend son dernier état**. Après un redémarrage de la machine, un serveur activé relance donc l'IA.
+Journal : `agent.log`. L'arrêter (Ctrl+C) n'arrête ni l'IA ni le correcteur : désactiver d'abord le serveur sur le site.
+
+Un seul correcteur par machine. L'agent suit le site : un correcteur lancé à la main pendant que le serveur est désactivé
+est arrêté. Pour dépanner sans le site, arrêter d'abord l'agent, puis lancer `correcteur.py` ou `correcteur.py --une-fois`.
+
+## Piloter les serveurs à partir du site
+
+Site → Administration → **Serveurs de correction** (administrateurs seulement).
+
+- **Activer** : l'IA, puis le correcteur. Il s'abonne à Pub/Sub seulement quand l'IA répond (3 minutes au plus).
+- **Désactiver** : la correction en cours se termine (6 minutes au plus; sinon Pub/Sub la redonne plus tard), puis le
+  correcteur et l'IA s'arrêtent.
+- **Mettre à jour** : ressources libérées, `git pull`, dépendances, `verifier.py --sans-ia`, relance de l'agent, puis le
+  serveur reprend son état. En cas d'échec, retour au commit précédent et raison affichée. Une demande reçue plus de
+  10 minutes en retard est ignorée.
+- **Version** : commit du code chargé, et sa date.
+- **En direct** : tant que la page est visible, elle renouvelle `serveursDemande/verification` toutes les 45 secondes; les
+  serveurs publient alors chaque changement. Page fermée, le direct s'arrête après 90 secondes.
+- **Écritures** : personne ne regarde → une aux 30 minutes par serveur (48 par jour). Page ouverte → environ 80 par heure
+  pour la page et pour chaque serveur, plus les changements.
+- **Données** : `serveursCorrection/{machine}` (état) et `serveursConsigne` (demandes), voir `../firestore.rules`. Aucun nom
+  d'étudiant ni de dépôt. Rien de ce qui vient de Firestore n'est exécuté.
 - **Deux machines du même nom** (ou Windows et WSL) : donner un `NOM_SERVEUR` à chacune dans `correcteur.env`.
-- **Données** : `serveursCorrection/{machine}__{numéro}`, sans nom d'étudiant ni de dépôt. Le compte de service a déjà
-  le droit d'y écrire (Cloud Datastore User).
 
 ## Mise à jour des exercices
 
-1. Ajouter l'exercice à la page du cours : le catalogue est régénéré au redémarrage du correcteur (`git pull` d'abord,
-   puis `sudo systemctl restart sn1-correcteur` sur chaque serveur). Aucun fichier de tests à écrire.
+1. Ajouter l'exercice à la page du cours : le catalogue est régénéré au redémarrage du correcteur (site →
+   Serveurs de correction → **Mettre à jour**, pour chaque machine). Aucun fichier de tests à écrire.
 2. Au besoin, ajouter des règles pour l'exercice dans `regles-correction.md` du dépôt `420-SN1-prof`, et sa solution
    dans `code_solution` : aucune copie ni redémarrage, ils sont relus par le correcteur.
 
