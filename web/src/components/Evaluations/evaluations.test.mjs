@@ -286,9 +286,13 @@ test("trace : colonnes remplies sans nom de variable ou de portée", () => {
     { id: "p1", nom: "globale", variables: [{ id: "a", nom: "a" }, { id: "b", nom: " " }, { id: "vide", nom: "" }, { id: "n", nom: "5" }] },
     { id: "p2", nom: "", variables: [{ id: "x", nom: "x" }] },
   ];
+  const noms = [{ nom: "globale", variables: ["a", "b", "x"] }];
   const ligne = (valeurs) => ({ ligne: "1", contexte: "globale", valeurs, affichage: "" });
-  assert.deepEqual(colonnesANommer(portees, [ligne({ a: "1", b: "2", n: "5" }), ligne({ x: "3", vide: " " })]), ["b", "n", "x"]);
-  assert.deepEqual(colonnesANommer(portees, [ligne({ a: "1" })]), []);
+  assert.deepEqual(colonnesANommer(noms, portees, [ligne({ a: "1", b: "2", n: "5" }), ligne({ x: "3", vide: " " })]), ["b", "n", "x"]);
+  assert.deepEqual(colonnesANommer(noms, portees, [ligne({ a: "1" })]), []);
+  // Nom mal écrit, ou variable d'une autre portée.
+  const faute = [{ id: "p1", nom: "globale", variables: [{ id: "a", nom: "aa" }] }];
+  assert.deepEqual(colonnesANommer(noms, faute, [ligne({ a: "1" })]), ["a"]);
 });
 
 // Vrais contenus (questions ET réponses) : dépôt privé 420-SN1-prof, dossier evaluations/, jamais dans ce dépôt public.

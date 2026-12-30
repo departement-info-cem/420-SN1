@@ -17,6 +17,7 @@ import { IconeAlerte, IconeCadenas, IconeCloturee, IconeCoche, IconeGitHub, Icon
 import { bilan } from "./correction";
 import { LectureElement, NoteObtenue, Pointage } from "./Lecture";
 import { colonnesANommer } from "../TraceInteractive/correction";
+import { nomsDuCode } from "../TraceInteractive/noms";
 import { seancePourEtudiant, seancesAEssayer } from "./seances";
 import { suivre, type Envoi, type Signal } from "./suivi";
 import { SaisieElement, libelleGenre, texteMd } from "./Saisie";
@@ -522,10 +523,10 @@ function Parcours({
   // Réponses
   const c = etape.contenu;
   const sansReponse = c.elements.filter((e) => !estRepondu(e, reponses[e.id]));
-  // Traces dont des colonnes ont des valeurs, mais pas de nom (nom effacé après coup).
+  // Traces dont des colonnes ont des valeurs, mais pas de nom valide (nom effacé ou portée changée après coup).
   const aNommer = c.elements.flatMap((e) => {
     const r = reponses[e.id];
-    const n = r?.type === "trace" ? colonnesANommer(r.portees, r.lignes).length : 0;
+    const n = r?.type === "trace" && e.type === "trace" ? colonnesANommer(nomsDuCode(e.code), r.portees, r.lignes).length : 0;
     return n ? [{ e, n }] : [];
   });
   const changer = (id: string) => (r: Reponse) => setReponses((p) => ({ ...p, [id]: r }));
