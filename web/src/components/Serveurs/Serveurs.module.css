@@ -13,9 +13,11 @@
 .etat strong { display: block; }
 .etat p { margin: 0; font-size: 0.875rem; color: var(--ifm-color-emphasis-700); }
 .etat p.raison { color: var(--ex-erreur); }
+.version { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; }
 .alerte { margin: 0; padding: 0.55rem 0.8rem; border-radius: 4px; background: var(--ex-erreur-fond); font-size: 0.875rem; }
 .question { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.55rem 0.8rem; border-radius: 4px; background: var(--ex-ameliorer-fond); }
 .question > span { flex: 1 1 18rem; font-size: 0.9375rem; }
+.question > span > * { display: block; }
 
 /* Avis de l'accueil */
 .avis { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; padding: 0.8rem 1rem; border-left: 4px solid var(--ex-erreur); border-radius: 4px; background: var(--ex-erreur-fond); }

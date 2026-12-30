@@ -43,7 +43,7 @@ from google.cloud import firestore, pubsub_v1
 
 import evaluation as ev
 from github_app import ErreurApp, GithubApp
-from presence import Presence, ia_repond, lire_env
+from presence import DEMANDE_ARRET, Presence, ia_repond, lire_env
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 journal = logging.getLogger("correcteur")
@@ -681,6 +681,13 @@ def attendre_ia(url: str, arret: threading.Event, secondes: float = ATTENTE_IA) 
     return False
 
 
+def suivre_demande_arret(arret: threading.Event) -> None:
+    """Sous Windows, desactiver.py ne peut pas envoyer de Ctrl+C au correcteur : il crée ce fichier."""
+    while not arret.wait(1):
+        if os.path.exists(DEMANDE_ARRET):
+            arret.set()
+
+
 def principal() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--une-fois", action="store_true", help="traiter les messages en attente puis s'arrêter")
@@ -695,6 +702,8 @@ def principal() -> None:
         presence = Presence()
     except RuntimeError as e:
         raise SystemExit(str(e)) from None
+    if os.name == "nt":
+        threading.Thread(target=suivre_demande_arret, args=(arret,), daemon=True).start()
     try:
         corriger(presence, arret, args.une_fois)
     except SystemExit as e:  # message écrit ici, sans donnée d'étudiant : l'agent le montre sur le site

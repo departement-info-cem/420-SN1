@@ -13,6 +13,10 @@ export interface Serveur {
   /** Commit du code chargé, et sa date (0 : inconnue). */
   version: string;
   versionLe: number;
+  /** Rien à installer; null : inconnu (GitHub n'a pas répondu, ou agent d'avant cette vérification). */
+  aJour: boolean | null;
+  /** Date de la nouvelle version (0 : aucune connue). */
+  nouvelleLe: number;
   vuLe: number;
   /** Agent arrêté normalement (une panne ne s'annonce pas). */
   arret: boolean;

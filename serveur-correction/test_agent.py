@@ -24,7 +24,7 @@ class FausseMachine:
     """Joue les scripts : le « correcteur » est un verrou tenu par ce processus."""
 
     def __init__(self):
-        self.appels, self.correcteur = [], None
+        self.appels, self.correcteur, self.nouvelle = [], None, None
         self.echec_activer = self.echec_desactiver = self.echec_depot = self.echec_maj = self.echec_correcteur = None
 
     def activer(self):
@@ -47,6 +47,12 @@ class FausseMachine:
         if self.echec_desactiver:
             raise a.Echec(self.echec_desactiver)
         self.planter()
+
+    def nouvelle_version(self):
+        self.appels.append("nouvelle_version")
+        if isinstance(self.nouvelle, a.Echec):
+            raise self.nouvelle
+        return self.nouvelle
 
     def controler_depot(self):
         if self.echec_depot:
@@ -211,6 +217,24 @@ class MiseAJour(CasAgent):
         self.assertEqual(self.tour(), (["desactiver"], "actif"))
         self.assertFalse(self.agent._derniere_maj["ok"])
 
+    def test_nouvelle_version_annoncee(self):
+        def verifier():
+            self.machine.appels.clear()
+            self.agent.verifier_version()
+            etat = self.agent._etat()
+            return len(self.machine.appels), etat["aJour"], etat["nouvelleLe"]
+        self.assertIsNone(self.agent._etat()["aJour"])
+        self.assertEqual(verifier(), (1, True, None))
+        self.machine.nouvelle = self.temps
+        self.assertEqual(verifier(), (0, True, None))  # vérifié il y a un instant
+        self.agent._version_verifiee -= a.VERIF_VERSION_DIRECT + 1
+        self.assertEqual(verifier(), (0, True, None))  # personne ne regarde la page
+        self.agent._direct_jusqua = float("inf")
+        self.assertEqual(verifier(), (1, False, self.temps))
+        self.machine.nouvelle = a.Echec("GitHub")
+        self.agent._version_verifiee -= a.VERIF_VERSION_DIRECT + 1
+        self.assertEqual(verifier(), (1, None, None))
+
     def test_demande_perimee(self):
         self.demander(age=a.MAJ_PERIMEE + 60)
         self.assertEqual((self.tour()[0], self.agent.relancer), ([], False))
@@ -273,6 +297,34 @@ class Depot(CasAgent):
                 f.write("# à la main")
             with self.assertRaisesRegex(a.Echec, "modifiés"):
                 m.controler_depot()
+
+    def test_nouvelle_version(self):
+        self.source, copie = (os.path.join(p.DOSSIER_ETAT, d) for d in ("source", "copie"))
+        ici = os.path.join(copie, "serveur-correction")
+
+        def publier(chemin):
+            chemin = os.path.join(self.source, chemin)
+            os.makedirs(os.path.dirname(chemin), exist_ok=True)
+            with open(chemin, "a") as f:
+                f.write("x")
+            self.git(self.source, "add", ".")
+            self.git(self.source, "commit", "-qm", "v")
+        os.makedirs(self.source)
+        self.git(self.source, "init", "-qb", "main")
+        publier("serveur-correction/agent.py")
+        self.git(p.DOSSIER_ETAT, "clone", "-q", self.source, copie)
+        m = a.Machine("", "")
+        with mock.patch.object(p, "ICI", ici):
+            self.assertIsNone(m.nouvelle_version())
+            for sans_effet in ("web/src/page.tsx", "serveur-correction/README.md", "serveur-correction/test_agent.py"):
+                publier(sans_effet)
+                self.assertIsNone(m.nouvelle_version(), sans_effet)
+            publier("web/docs/01-cours/01-rencontre1.mdx")
+            self.assertEqual(m.nouvelle_version().isoformat(), a.datetime.fromisoformat(self.git(self.source, "log", "-1", "--format=%cI")).isoformat())
+            publier("web/src/page.tsx")
+            self.assertIsNotNone(m.nouvelle_version())
+            self.git(copie, "merge", "-q", "--ff-only", "FETCH_HEAD")
+            self.assertIsNone(m.nouvelle_version())
 
 
 class Boucle(CasAgent):

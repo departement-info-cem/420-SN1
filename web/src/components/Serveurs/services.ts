@@ -21,6 +21,8 @@ function versServeur(id: string, d: DocumentData): Serveur {
     message: texte(d.message) || null,
     version: texte(d.version),
     versionLe: ms(d.versionLe),
+    aJour: typeof d.aJour === "boolean" ? d.aJour : null,
+    nouvelleLe: ms(d.nouvelleLe),
     vuLe: ms(d.vuLe),
     arret: d.arret === true,
     demande: texte(d.demande) || null,

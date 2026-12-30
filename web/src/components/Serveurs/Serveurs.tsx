@@ -13,10 +13,10 @@ const LIBELLES: Record<EtatServeur, { nom: string; aide: string }> = {
   corrige: { nom: "Corrige", aide: "" },
   attente: { nom: "Activé", aide: "Prêt à corriger la prochaine remise." },
   "sans-ia": { nom: "Activé, mais l'IA ne répond pas", aide: "Les remises restent « En correction » jusqu'à son retour." },
-  desactive: { nom: "Désactivé", aide: "Ne prend aucune correction." },
+  desactive: { nom: "Désactivé", aide: "Ne corrige aucune remise. L'IA est arrêtée et la mémoire de la machine est libérée." },
   demarrage: { nom: "Démarrage…", aide: "Les corrections commencent dès que l'IA a chargé son modèle." },
-  arret: { nom: "Arrêt…", aide: "La correction en cours se termine, puis les ressources sont libérées." },
-  "mise-a-jour": { nom: "Mise à jour…", aide: "Ressources libérées, dernière version téléchargée et vérifiée, puis relance." },
+  arret: { nom: "Arrêt…", aide: "Le correcteur et l'IA s'arrêtent." },
+  "mise-a-jour": { nom: "Mise à jour de l'autocorrecteur…", aide: "Le serveur s'arrête, installe la dernière version, puis reprend son état." },
   erreur: { nom: "Erreur", aide: "" },
   muet: { nom: "Ne répond pas", aide: "Panne, machine éteinte ou réseau coupé. À son retour, il reprendra son dernier état." },
   arrete: { nom: "Agent arrêté", aide: "Relance lancer-agent.sh sur la machine pour la piloter d'ici." },
@@ -114,16 +114,9 @@ export function VueServeurs({ serveurs, direct, erreur, activer, mettreAJour, re
   );
 }
 
-/** Action en attente de confirmation. */
-interface Question {
-  texte: string;
-  bouton: string;
-  faire: () => void;
-}
-
 function Carte({ serveur: s, activer, mettreAJour, retirer }: { serveur: Ligne } & Pick<EtatServeurs, "activer" | "mettreAJour" | "retirer">): JSX.Element {
   const [envoi, setEnvoi] = useState(false);
-  const [question, setQuestion] = useState<Question | null>(null);
+  const [question, setQuestion] = useState<"desactiver" | "maj" | null>(null);
   const [probleme, setProbleme] = useState<string | null>(null);
   const etat = s.affiche;
   const bloque = envoi || s.demandee || !joignable(etat) || etat === "arret" || etat === "mise-a-jour";
@@ -142,6 +135,10 @@ function Carte({ serveur: s, activer, mettreAJour, retirer }: { serveur: Ligne }
       setEnvoi(false);
     }
   }
+  // Inconnu : le bouton reste, pour ne pas bloquer une mise à jour quand GitHub n'a pas répondu à l'agent.
+  const aInstaller = joignable(etat) && etat !== "mise-a-jour" && s.aJour !== true;
+  // Recalculé à chaque changement : une correction peut commencer ou finir pendant que la question est affichée.
+  const attente = s.enCours.length ? " La correction en cours se termine d'abord." : "";
   const basculer = (actif: boolean) => void executer("serveurs.activer", () => activer(s.machine, actif));
 
   return (
@@ -156,20 +153,6 @@ function Carte({ serveur: s, activer, mettreAJour, retirer }: { serveur: Ligne }
           )}
           {joignable(etat) && (
             <>
-              <button
-                type="button"
-                className="button button--sm button--secondary"
-                disabled={bloque || etat === "demarrage"}
-                onClick={() =>
-                  setQuestion({
-                    texte: `Mettre à jour ${s.machine}?${enService(etat) ? " La correction en cours se termine d'abord, puis le serveur se réactive tout seul." : ""}`,
-                    bouton: "Mettre à jour",
-                    faire: () => void executer("serveurs.miseAJour", () => mettreAJour(s.machine)),
-                  })
-                }
-              >
-                Mettre à jour
-              </button>
               {peutActiver && (
                 <button type="button" className="button button--sm button--primary" disabled={bloque} onClick={() => basculer(true)}>
                   {etat === "erreur" ? "Réessayer" : "Activer"}
@@ -180,11 +163,7 @@ function Carte({ serveur: s, activer, mettreAJour, retirer }: { serveur: Ligne }
                   type="button"
                   className="button button--sm button--secondary"
                   disabled={bloque}
-                  onClick={() =>
-                    etat === "erreur"
-                      ? basculer(false)
-                      : setQuestion({ texte: `Désactiver ${s.machine}? La correction en cours se termine d'abord.`, bouton: "Désactiver", faire: () => basculer(false) })
-                  }
+                  onClick={() => (etat === "erreur" ? basculer(false) : setQuestion("desactiver"))}
                 >
                   Désactiver
                 </button>
@@ -194,16 +173,14 @@ function Carte({ serveur: s, activer, mettreAJour, retirer }: { serveur: Ligne }
         </div>
       </div>
 
-      {question && (
-        <div className={styles.question} role="alertdialog" aria-label={question.bouton}>
-          <span>{question.texte}</span>
-          <button type="button" className="button button--sm button--primary" autoFocus onClick={question.faire}>
-            {question.bouton}
-          </button>
-          <button type="button" className="button button--sm button--secondary" onClick={() => setQuestion(null)}>
-            Annuler
-          </button>
-        </div>
+      {question === "desactiver" && !bloque && (
+        <Confirmation
+          titre={`Désactiver ${s.machine}?`}
+          texte={`Ce serveur ne corrigera plus de remises et son IA s'arrêtera, ce qui libère la mémoire de la machine. Les nouvelles remises seront corrigées par un autre serveur activé ou, s'il n'y en a pas, attendront jusqu'à 7 jours. Tu peux le réactiver ici en tout temps.${attente}`}
+          bouton="Désactiver"
+          confirmer={() => basculer(false)}
+          annuler={() => setQuestion(null)}
+        />
       )}
       {probleme && (
         <p role="alert" className={styles.alerte}>
@@ -242,10 +219,48 @@ function Carte({ serveur: s, activer, mettreAJour, retirer }: { serveur: Ligne }
           <strong>Mise à jour ratée, {quand(s.derniereMaj.le)}.</strong> {s.derniereMaj.message}
         </p>
       )}
-      <p className={styles.discret}>
-        Version <code>{s.version}</code>
-        {s.versionLe > 0 && ` du ${quand(s.versionLe)}`}
-      </p>
+      <div className={styles.version}>
+        <p className={styles.discret}>
+          Version de l'autocorrecteur : <code>{s.version}</code>
+          {s.versionLe > 0 && ` du ${quand(s.versionLe)}`}
+          {joignable(etat) && s.aJour && " · À jour"}
+          {aInstaller && s.nouvelleLe > 0 && (
+            <>
+              {" · "}
+              <strong>Nouvelle version du {quand(s.nouvelleLe)}</strong>
+            </>
+          )}
+        </p>
+        {aInstaller && (
+          <button type="button" className="button button--sm button--secondary" disabled={bloque || etat === "demarrage"} onClick={() => setQuestion("maj")}>
+            {s.aJour === null ? "Installer la dernière version" : "Installer la nouvelle version"}
+          </button>
+        )}
+      </div>
+      {question === "maj" && aInstaller && !bloque && (
+        <Confirmation
+          titre={`Installer la dernière version de l'autocorrecteur sur ${s.machine}?`}
+          texte={`${attente}${enService(etat) ? " Le serveur s'arrête pendant l'installation, puis se réactive tout seul." : ""}`}
+          bouton="Installer"
+          confirmer={() => void executer("serveurs.miseAJour", () => mettreAJour(s.machine))}
+          annuler={() => setQuestion(null)}
+        />
+      )}
     </section>
   );
 }
+
+const Confirmation = ({ titre, texte, bouton, confirmer, annuler }: { titre: string; texte: string; bouton: string; confirmer: () => void; annuler: () => void }): JSX.Element => (
+  <div className={styles.question} role="alertdialog" aria-label={titre}>
+    <span>
+      <strong>{titre}</strong>
+      {texte.trim() && <span>{texte.trim()}</span>}
+    </span>
+    <button type="button" className="button button--sm button--primary" autoFocus onClick={confirmer}>
+      {bouton}
+    </button>
+    <button type="button" className="button button--sm button--secondary" onClick={annuler}>
+      Annuler
+    </button>
+  </div>
+);

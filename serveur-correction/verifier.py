@@ -74,7 +74,8 @@ def principal() -> int:
         if not docker:
             tout &= ligne(False, "Docker", "commande « docker » introuvable dans le PATH")
         elif subprocess.run([docker, "info"], capture_output=True, text=True).returncode != 0:
-            tout &= ligne(False, "Docker", "le moteur ne répond pas : démarrer Docker Desktop")
+            # Serveur désactivé (--sans-ia, mise à jour) : sous Windows, activer.py démarre Docker au besoin.
+            tout &= ligne(False, "Docker", "le moteur ne répond pas : démarrer Docker Desktop") or "--sans-ia" in sys.argv[1:]
         else:
             r = subprocess.run([docker, "image", "inspect", cfg.image], capture_output=True, text=True)
             if r.returncode != 0:

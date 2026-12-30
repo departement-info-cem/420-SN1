@@ -40,6 +40,12 @@ DELAI_ACTIVER = 300  # le script lui-même (l'IA charge ensuite, voir DELAI_PRET
 DELAI_PRET = 240  # ATTENTE_IA de correcteur.py, et une marge
 DELAI_DESACTIVER = 480  # FIN_CORRECTIONS de correcteur.py, l'arrêt de l'IA, et une marge
 MAJ_PERIMEE = 600  # une demande plus vieille (machine éteinte entre-temps) est ignorée
+VERIF_VERSION = 30 * 60  # secondes entre deux « git fetch » pour savoir si une nouvelle version existe
+VERIF_VERSION_DIRECT = 60  # quand la page est ouverte
+# Ce que la mise à jour change pour l'autocorrecteur : son code, et les pages dont vient catalogue.json
+# (exporter-catalogue.cjs). Les autres commits du site ne comptent pas.
+CHEMINS_VERSION = [":(top)serveur-correction", ":(top)web/docs/01-cours", ":(top)web/plugins/exercices",
+                   ":(top,exclude)serveur-correction/README.md", ":(top,glob,exclude)serveur-correction/test_*.py"]
 MAX_PLANTAGES = 3  # relances du correcteur en une heure
 
 ETAT_AGENT = os.path.join(p.DOSSIER_ETAT, "agent.json")
@@ -124,6 +130,13 @@ class Machine:
         self._executer([sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt"], 600,
                        "Les dépendances Python n'ont pas pu être installées.")
 
+    def nouvelle_version(self) -> datetime | None:
+        """Date du dernier changement à installer; None si l'autocorrecteur est à jour. Ne modifie aucun fichier."""
+        probleme = "Impossible de savoir si une nouvelle version existe."
+        self._executer(["git", "fetch", "-q", "origin", "main"], 60, probleme)
+        date = self._executer(["git", "log", "-1", "--format=%cI", "HEAD..FETCH_HEAD", "--", *CHEMINS_VERSION], 30, probleme)
+        return datetime.fromisoformat(date) if date else None
+
     def telecharger(self) -> None:
         self._executer(["git", "fetch", "origin", "main"], 300, "Le téléchargement de la dernière version a échoué.")
         self._executer(["git", "merge", "--ff-only", "FETCH_HEAD"], 60,
@@ -153,6 +166,9 @@ class Agent(p.SignesDeVie):
         self._echec: tuple[str, datetime | None] | None = None  # (action ratée, consigne) : on ne réessaie qu'à la suivante
         self._plantages: list[float] = []
         self._maj: datetime | None = None
+        self._a_jour: bool | None = None  # None : inconnu (GitHub n'a pas répondu)
+        self._nouvelle_le: datetime | None = None
+        self._version_verifiee: float | None = None
         self._travail = threading.Event()
         self.relancer = False
         memoire = p.lire_json(ETAT_AGENT)
@@ -183,6 +199,7 @@ class Agent(p.SignesDeVie):
     def _etat(self) -> dict:
         c = p.lire_correcteur()
         return {**self._fixes, "etat": self.etat, "message": self.message, "derniereMaj": self._derniere_maj,
+                "aJour": self._a_jour, "nouvelleLe": self._nouvelle_le,
                 "enCours": c.get("enCours", []) if self.etat in ("actif", "arret") else [],
                 "corrections": c.get("corrections", 0), "derniereCorrection": c.get("derniereCorrection"),
                 "derniereErreur": c.get("derniereErreur")}
@@ -305,6 +322,18 @@ class Agent(p.SignesDeVie):
             self._noter_maj(False, str(e))
             self._passer(*avant)
 
+    def verifier_version(self) -> None:
+        delai = VERIF_VERSION_DIRECT if self.en_direct() else VERIF_VERSION
+        if self._version_verifiee is not None and time.monotonic() - self._version_verifiee < delai:
+            return
+        self._version_verifiee = time.monotonic()
+        try:
+            le = self.machine.nouvelle_version()
+        except Echec:
+            self._a_jour, self._nouvelle_le = None, None
+            return
+        self._a_jour, self._nouvelle_le = le is None, le
+
     # ── Boucle ──
 
     def tour(self) -> None:
@@ -354,6 +383,8 @@ class Agent(p.SignesDeVie):
             self._travail.clear()
             try:
                 self.tour()
+                if not self.relancer and not self._fin.is_set():
+                    self.verifier_version()
             except Exception:  # noqa: BLE001
                 journal.exception("Erreur inattendue de l'agent : nouvel essai")
             if not self.relancer:

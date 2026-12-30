@@ -40,6 +40,7 @@ SONDE = 5  # en direct : secondes entre deux contrôles de l'IA (écrit seulemen
 ESPACEMENT = 1  # secondes entre deux contrôles, donc entre deux écritures, en direct (limite de Firestore par document)
 REPRISE = 60  # nouvel essai après une écriture ratée, et contrôle de l'écoute des demandes (sans lecture ni écriture)
 DOSSIER_ETAT = os.path.join(ICI, "etat")  # verrous et état local (pas dans le dépôt)
+DEMANDE_ARRET = os.path.join(DOSSIER_ETAT, "arret-demande")  # Windows : tient lieu de Ctrl+C (machines/windows)
 
 
 def lire_env(chemin: str) -> None:

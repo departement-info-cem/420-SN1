@@ -99,7 +99,8 @@ rules_version = '2';
 //   { machine, version: commit, versionLe: timestamp|null, vuLe: timestamp, arret: bool, demande: string|null,
 //     etat: desactive|demarrage|actif|arret|mise-a-jour|erreur, message: string|null, ia: bool|null, enCours: [exercice],
 //     corrections: int, derniereCorrection: { exercice, le }|null, derniereErreur: { message, le }|null,
-//     derniereMaj: { ok: bool, message, le }|null }
+//     derniereMaj: { ok: bool, message, le }|null,
+//     aJour: bool|null (inconnu), nouvelleLe: timestamp|null (date de la version à installer) }
 //   ÉCRIT PAR LE SERVEUR SEULEMENT (serveur-correction/agent.py), sans nom d'étudiant ni de dépôt. Lu par les
 //   administrateurs, qui peuvent retirer une machine de la liste.
 // serveursConsigne/{machine} : { actif: bool, le: timestamp, par: identifiant } : la machine doit-elle corriger?

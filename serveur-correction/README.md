@@ -98,6 +98,7 @@ Un script renvoie 0 si tout va bien. Sinon, la dernière ligne de sa sortie d'er
 
 - **DGX** : `bash machines/dgx/installer.sh` copie les scripts dans `~/sn1/` et complète `correcteur.env`. Ils se servent
   de `~/sn1/demarrer-basalt.sh` et de `~/sn1/demarrer-correcteur.sh`.
+- **Windows, carte de 16 Go** : `machines/windows/` (voir ci-dessous).
 - **Autre machine** : copier `machines/modele/` **hors du dépôt** (une mise à jour ne les remplace pas) et l'adapter.
 
 ### Démarrer l'agent
@@ -116,6 +117,24 @@ L'agent ne prend aucune correction et n'occupe pas la carte graphique. Au premie
 ensuite, il **reprend son dernier état**. Après un redémarrage de la machine, un serveur activé relance donc l'IA.
 Journal : `agent.log`. L'arrêter (Ctrl+C) n'arrête ni l'IA ni le correcteur : désactiver d'abord le serveur sur le site.
 
+### Windows (Basalt et Docker Desktop)
+
+Une seule fois, à partir d'une copie du dépôt où `correcteur.env` et la clé fonctionnent déjà :
+
+```powershell
+python serveur-correction\machines\windows\installer.py
+```
+
+Le script crée `420-SN1-serveur` à côté de cette copie, y met `correcteur.env`, la clé et `.venv`, puis affiche la commande
+qui démarre l'agent (`lancer-agent.py`). Garder deux dossiers : la mise à jour à partir du site est refusée si des fichiers
+du dépôt ont été modifiés.
+
+- **Activer** démarre Docker Desktop au besoin, Basalt (modèle officiel, mêmes réglages que `demarrer-basalt.ps1`) et le
+  correcteur, sans fenêtre. Journaux : `basalt.log`, `correcteur.log`. Basalt déjà ouvert à la main : activation refusée.
+- **Désactiver** arrête le correcteur et Basalt. Docker Desktop reste ouvert.
+- Basalt ailleurs que dans `C:\GitHub\basalt` : ajouter `BASALT_DOSSIER` à `correcteur.env`.
+- Un ordinateur en veille ne corrige pas.
+
 Un seul correcteur par machine. L'agent suit le site : un correcteur lancé à la main pendant que le serveur est désactivé
 est arrêté. Pour dépanner sans le site, arrêter d'abord l'agent, puis lancer `correcteur.py` ou `correcteur.py --une-fois`.
 
@@ -126,10 +145,13 @@ Site → Administration → **Serveurs de correction** (administrateurs seulemen
 - **Activer** : l'IA, puis le correcteur. Il s'abonne à Pub/Sub seulement quand l'IA répond (3 minutes au plus).
 - **Désactiver** : la correction en cours se termine (6 minutes au plus; sinon Pub/Sub la redonne plus tard), puis le
   correcteur et l'IA s'arrêtent.
-- **Mettre à jour** : ressources libérées, `git pull`, dépendances, `verifier.py --sans-ia`, relance de l'agent, puis le
+- **Installer la nouvelle version** : ressources libérées, `git pull`, dépendances, `verifier.py --sans-ia`, relance de l'agent, puis le
   serveur reprend son état. En cas d'échec, retour au commit précédent et raison affichée. Une demande reçue plus de
   10 minutes en retard est ignorée.
-- **Version** : commit du code chargé, et sa date.
+- **Version** : commit du code chargé, et sa date. Le bouton d'installation n'apparaît que si une nouvelle version existe
+  (ou si GitHub n'a pas répondu) : l'agent fait un `git fetch` aux 30 minutes, et chaque minute quand la page est ouverte.
+  Seuls comptent les changements à `serveur-correction/` (sauf README et tests), aux pages du cours et à l'extraction des
+  exercices (`CHEMINS_VERSION`, `agent.py`).
 - **En direct** : tant que la page est visible, elle renouvelle `serveursDemande/verification` toutes les 45 secondes; les
   serveurs publient alors chaque changement. Page fermée, le direct s'arrête après 90 secondes.
 - **Écritures** : personne ne regarde → une aux 30 minutes par serveur (48 par jour). Page ouverte → environ 80 par heure
@@ -141,7 +163,7 @@ Site → Administration → **Serveurs de correction** (administrateurs seulemen
 ## Mise à jour des exercices
 
 1. Ajouter l'exercice à la page du cours : le catalogue est régénéré au redémarrage du correcteur (site →
-   Serveurs de correction → **Mettre à jour**, pour chaque machine). Aucun fichier de tests à écrire.
+   Serveurs de correction → **Installer la nouvelle version**, pour chaque machine). Aucun fichier de tests à écrire.
 2. Au besoin, ajouter des règles pour l'exercice dans `regles-correction.md` du dépôt `420-SN1-prof`, et sa solution
    dans `code_solution` : aucune copie ni redémarrage, ils sont relus par le correcteur.
 
