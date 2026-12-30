@@ -5,7 +5,7 @@
  * Ajouter un·e enseignant·e : ajouter ici le nom de son organisation, puis
  *   firebase deploy --only functions:relaisGithub --project cem-sn1
  */
-const ORGANISATIONS = ["kevinleduc-cem", "dupontmathieu"];
+const ORGANISATIONS = ["kevinleduc-cem", "dupontmathieu-sn1"];
 
 const organisationAcceptee = (login, liste = ORGANISATIONS) =>
   typeof login === "string" && liste.some((o) => o.toLowerCase() === login.toLowerCase());

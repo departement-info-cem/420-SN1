@@ -10,8 +10,6 @@ import {
   colonnesDe,
   colonnesSaisies,
   corriger,
-  estNomVariable,
-  fonctionsDuCode,
   formaterPoints,
   ligneAttendue,
   lignesUtiles,
@@ -25,8 +23,10 @@ import {
   porteeVide,
   sauvegardeNeuve,
   penalitesDe,
+  porteeDuCode,
   valeurAttendue,
   valeurSaisie,
+  variableExiste,
   type Colonne,
   type ColonneUnifiee,
   type Correction,
@@ -37,6 +37,7 @@ import {
   type PorteeSaisie,
   type Sauvegarde,
 } from "./correction";
+import { nomsDuCode } from "./noms";
 import { Changements, PanneauCode, VITESSES, md, mouvementReduit, nomPortee, useDecalageCollant } from "./partage";
 import styles from "./styles.module.css";
 
@@ -292,8 +293,9 @@ export function Edition({
   /** En-tête (portée ou variable) à nommer : l'étudiant·e a cliqué sur une case de cette colonne. */
   const [aNommer, setANommer] = useState<string | null>(null);
   const tableau = useRef<HTMLTableElement>(null);
-  // Suggestions tirées du code seulement (les fonctions définies), pour ne rien dévoiler de la solution.
-  const suggestions = useMemo(() => ["globale", ...fonctionsDuCode(code)], [code]);
+  // Choix tirés du code seulement (ses fonctions et leurs variables) : la solution n'est pas toujours connue.
+  const noms = useMemo(() => nomsDuCode(code), [code]);
+  const contextes = noms.map((p) => p.nom);
 
   // Les modifications qui créent une case à atteindre sont appliquées avec flushSync : la case existe
   // donc déjà au moment du focus, même si l'étudiant·e tape très vite.
@@ -371,23 +373,28 @@ export function Edition({
     if (e.key !== "Enter") return;
     e.preventDefault();
     if (!vid) focusEntete(p.variables[0].id);
-    // Entrée sur un nom de variable : nouvelle colonne juste après (ou, si le nom est vide, retour au tableau).
-    else if (estNomVariable(p.variables.find((v) => v.id === vid)?.nom ?? "")) ajouterVariable(p.id, vid);
-    else setANommer(vid);
+    // Entrée sur un nom de variable : nouvelle colonne juste après, s'il reste des variables dans la portée.
+    else if (!variableExiste(noms, p.nom, p.variables.find((v) => v.id === vid)?.nom ?? "")) setANommer(vid);
+    else if (peutAjouterVariable(p)) ajouterVariable(p.id, vid);
   };
 
   /**
    * Une valeur sans nom de variable ne peut pas être corrigée : les cases d'une colonne restent verrouillées tant
-   * que sa portée et sa variable ne sont pas nommées. Retourne l'en-tête à remplir (null : colonne ouverte).
+   * que sa portée et sa variable ne sont pas choisies (ou si elles n'existent pas dans le code). Retourne l'en-tête à remplir (null : colonne ouverte).
    */
   const enteteManquant = (vid: string): string | null => {
     const p = portees.find((x) => x.variables.some((v) => v.id === vid));
     if (!p) return null;
-    if (!p.nom.trim()) return p.id;
-    return estNomVariable(p.variables.find((v) => v.id === vid)!.nom) ? null : vid;
+    if (!porteeDuCode(noms, p.nom)) return p.id;
+    return variableExiste(noms, p.nom, p.variables.find((v) => v.id === vid)!.nom) ? null : vid;
   };
-  const sansNom = colonnesANommer(portees, lignes);
-  const nomRequis = (entete: string) => entete === aNommer || sansNom.some((vid) => enteteManquant(vid) === entete);
+  const sansNom = colonnesANommer(noms, portees, lignes);
+  /** Message sous un en-tête à corriger (null : rien à signaler). Un nom inconnu vient d'un changement de portée ou d'une ancienne sauvegarde. */
+  const alerteEntete = (id: string, nom: string, existe: boolean): string | null => {
+    if (existe) return null;
+    if (nom.trim()) return "N'existe pas ici";
+    return id === aNommer || sansNom.some((vid) => enteteManquant(vid) === id) ? "Nom requis" : null;
+  };
 
   /* ─── Lignes ─── */
 
@@ -462,18 +469,30 @@ export function Edition({
   }, [lignes]);
 
   const ligneMiseEnValeur = Number(normLigne(lignes[survol ?? active]?.ligne ?? "")) || null;
-  const contextes = [...new Set([...suggestions, ...portees.map((p) => p.nom.trim()).filter(Boolean)])];
   /** Choix de noms pour une portée : on retire ceux qu'une AUTRE portée utilise déjà. */
-  const suggestionsPortee = (p: PorteeSaisie) =>
-    suggestions.filter(
+  const choixPortee = (p: PorteeSaisie) =>
+    contextes.filter(
       (nom) => !portees.some((q) => q.id !== p.id && q.nom.trim() && normContexte(q.nom) === normContexte(nom)),
     );
 
-  /** Portées possibles : « globale » et les fonctions du code (rien de la solution). Toutes là : plus rien à ajouter. */
-  const peutAjouterPortee = portees.length < suggestions.length;
+  /** Choix de noms pour une variable : celles de la portée qui n'ont pas déjà une AUTRE colonne. */
+  const choixVariable = (p: PorteeSaisie, vid: string) =>
+    (porteeDuCode(noms, p.nom)?.variables ?? []).filter((nom) => !p.variables.some((v) => v.id !== vid && v.nom.trim() === nom));
+  const messageSansVariable = (p: PorteeSaisie) => {
+    const connue = porteeDuCode(noms, p.nom);
+    if (!connue) return "Choisir d'abord la portée";
+    return connue.variables.length ? "Toutes les variables ont déjà une colonne" : "Aucune variable dans cette portée";
+  };
 
-  const colonnesSansNom = colonnes.filter((c) => !c.variable.trim() && contientValeurs([c.id])).length;
-  const porteesSansNom = portees.filter((p) => !p.nom.trim()).length;
+  /** Toutes les portées (ou les variables d'une portée) du code sont là : plus rien à ajouter. */
+  const peutAjouterPortee = portees.length < noms.length;
+  const peutAjouterVariable = (p: PorteeSaisie) => {
+    const connue = porteeDuCode(noms, p.nom);
+    return !!connue && p.variables.length < connue.variables.length;
+  };
+
+  const colonnesSansNom = sansNom.length;
+  const porteesSansNom = portees.filter((p) => !porteeDuCode(noms, p.nom)).length;
 
   const demanderValidation = () => {
     const utiles = lignesUtiles(lignes);
@@ -486,8 +505,8 @@ export function Edition({
   const problemes = [
     !lignesUtiles(lignes).length && "Votre tableau est vide.",
     lignesUtiles(lignes).some((l) => !normLigne(l.ligne)) && "Certaines lignes n'ont pas de numéro de ligne.",
-    porteesSansNom > 0 && "Certaines portées n'ont pas de nom.",
-    colonnesSansNom > 0 && "Certaines colonnes contiennent des valeurs mais n'ont pas de nom de variable.",
+    porteesSansNom > 0 && "Certaines portées n'ont pas de nom valide.",
+    colonnesSansNom > 0 && "Certaines colonnes contiennent des valeurs mais n'ont pas de nom de variable valide.",
   ].filter(Boolean);
 
   return (
@@ -533,19 +552,22 @@ export function Edition({
                   <th rowSpan={3} className={styles.colActions} aria-label="Actions" />
                 </tr>
                 <tr>
-                  {portees.map((p) => (
+                  {portees.map((p) => {
+                    const alerte = alerteEntete(p.id, p.nom, !!porteeDuCode(noms, p.nom));
+                    return (
                     <th
                       key={p.id}
                       colSpan={p.variables.length}
-                      className={clsx(styles.entetePortee, styles.debutPortee, !p.nom.trim() && nomRequis(p.id) && styles.enteteRequis)}
+                      className={clsx(styles.entetePortee, styles.debutPortee, alerte && styles.enteteRequis)}
                     >
                       <span className={styles.enteteModifiable}>
                         <span className={styles.genreEntete} aria-hidden>
                           portée
                         </span>
-                        <ChampSuggestions
+                        <ChampChoix
                           valeur={p.nom}
-                          options={suggestionsPortee(p)}
+                          options={choixPortee(p)}
+                          largeur={7}
                           onChange={(v) => renommerPortee(p.id, v)}
                           onKeyDown={(e) => toucheEntete(e, p)}
                           proprietes={{
@@ -553,7 +575,6 @@ export function Edition({
                             placeholder: "nom",
                             "aria-label": "Nom de la portée",
                             className: styles.saisieEntete,
-                            style: { width: `calc(${Math.max(6, p.nom.length) + 2}ch + 1rem)` },
                           }}
                         />
                         {portees.length > 1 && (
@@ -568,32 +589,37 @@ export function Edition({
                           </button>
                         )}
                       </span>
-                      {!p.nom.trim() && nomRequis(p.id) && (
+                      {alerte && (
                         <span className={styles.etiquetteColonne} role="status">
-                          Nom requis
+                          {alerte}
                         </span>
                       )}
                     </th>
-                  ))}
+                    );
+                  })}
                 </tr>
                 <tr>
                   {portees.flatMap((p) =>
-                    p.variables.map((v, i) => (
-                      <th key={v.id} className={clsx(styles.enteteVariable, i === 0 && styles.debutPortee, !estNomVariable(v.nom) && nomRequis(v.id) && styles.enteteRequis)}>
+                    p.variables.map((v, i) => {
+                      const alerte = alerteEntete(v.id, v.nom, variableExiste(noms, p.nom, v.nom));
+                      return (
+                      <th key={v.id} className={clsx(styles.enteteVariable, i === 0 && styles.debutPortee, alerte && styles.enteteRequis)}>
                         <span className={styles.enteteModifiable}>
-                          <input
-                            data-entete={v.id}
-                            onFocus={() => setNommeVariable(true)}
-                            onBlur={() => setNommeVariable(false)}
-                            value={v.nom}
-                            onChange={(e) => renommerVariable(p.id, v.id, e.target.value)}
+                          <ChampChoix
+                            valeur={v.nom}
+                            options={choixVariable(p, v.id)}
+                            messageVide={messageSansVariable(p)}
+                            largeur={3}
+                            onChange={(nom) => renommerVariable(p.id, v.id, nom)}
                             onKeyDown={(e) => toucheEntete(e, p, v.id)}
-                            placeholder="var"
-                            aria-label={`Nom de la variable (portée ${p.nom || "sans nom"})`}
-                            spellCheck={false}
-                            autoComplete="off"
-                            className={styles.saisieEntete}
-                            style={{ width: `calc(${Math.max(3, v.nom.length) + 1}ch + 1rem)` }}
+                            proprietes={{
+                              "data-entete": v.id,
+                              onFocus: () => setNommeVariable(true),
+                              onBlur: () => setNommeVariable(false),
+                              placeholder: "var",
+                              "aria-label": `Nom de la variable (portée ${p.nom || "sans nom"})`,
+                              className: styles.saisieEntete,
+                            }}
                           />
                           {p.variables.length > 1 && (
                             <button
@@ -607,7 +633,7 @@ export function Edition({
                             </button>
                           )}
                           {/* Au bout des variables de la portée : là où la nouvelle colonne apparaît. */}
-                          {i === p.variables.length - 1 && (
+                          {i === p.variables.length - 1 && peutAjouterVariable(p) && (
                             <button
                               type="button"
                               className={clsx(styles.boutonPortee, styles.boutonVariable)}
@@ -619,13 +645,14 @@ export function Edition({
                             </button>
                           )}
                         </span>
-                        {!estNomVariable(v.nom) && nomRequis(v.id) && (
+                        {alerte && (
                           <span className={styles.etiquetteColonne} role="status">
-                            Nom requis
+                            {alerte}
                           </span>
                         )}
                       </th>
-                    )),
+                      );
+                    }),
                   )}
                 </tr>
               </thead>
@@ -670,7 +697,7 @@ export function Edition({
                         />
                       </td>
                       <td className={styles.colContexte}>
-                        <ChampSuggestions
+                        <ChampChoix
                           valeur={l.contexte}
                           options={contextes}
                           onChange={(v) => changer(r, 1, v)}
@@ -696,7 +723,7 @@ export function Edition({
                                 placeholder=" "
                                 aria-disabled
                                 aria-label={`Ligne ${r + 1} du tableau, colonne à nommer d'abord`}
-                                title="Écrire d'abord le nom de la variable (et de sa portée) dans l'en-tête"
+                                title="Choisir d'abord la variable (et sa portée) dans l'en-tête"
                                 className={clsx(styles.saisieVariable, styles.saisieVerrouillee)}
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={() => {
@@ -902,11 +929,12 @@ function Regles({ trace }: { trace: TraceExercice }): JSX.Element {
       <summary>📋 Comment remplir le tableau</summary>
       <ul>
         <li>
-          <strong>Construisez vos colonnes</strong> : écrivez le nom de chaque <strong>portée</strong> (
+          <strong>Construisez vos colonnes</strong> : choisissez chaque <strong>portée</strong> (
           <code>globale</code> ou le nom d'une fonction) et, en dessous, <strong>une colonne par variable</strong>{" "}
           (paramètres compris). Ajoutez une variable avec <span className={styles.exempleBouton}>＋ var</span> (ou{" "}
           <kbd>Entrée</kbd> dans un nom de variable) et une portée avec{" "}
           <span className={styles.exempleBouton}>＋ Portée</span> (offert seulement si le code contient une fonction).
+          Seuls les noms qui existent dans le code sont acceptés.
         </li>
         <li>
           <strong>Nommez chaque colonne avant de la remplir</strong> : ses cases sont verrouillées tant que la portée et
@@ -964,10 +992,11 @@ function ReglesEvaluation(): JSX.Element {
       <summary>📋 Comment remplir le tableau</summary>
       <ul>
         <li>
-          <strong>Construis tes colonnes</strong> : écris le nom de chaque <strong>portée</strong> (<code>globale</code> ou le
+          <strong>Construis tes colonnes</strong> : choisis chaque <strong>portée</strong> (<code>globale</code> ou le
           nom d'une fonction) et, en dessous, <strong>une colonne par variable</strong> (paramètres compris). Ajoute une
           variable avec <span className={styles.exempleBouton}>＋ var</span> (ou <kbd>Entrée</kbd> dans un nom de variable) et une
           portée avec <span className={styles.exempleBouton}>＋ Portée</span> (offert seulement si le code contient une fonction).
+          Seuls les noms qui existent dans le code sont acceptés.
         </li>
         <li>
           <strong>Nomme chaque colonne avant de la remplir</strong> : ses cases sont verrouillées tant que la portée et la
@@ -1003,31 +1032,44 @@ function ReglesEvaluation(): JSX.Element {
 }
 
 /**
- * Champ texte avec une liste de choix maison. Contrairement à <datalist>, qui ne montre que les
- * choix correspondant au texte déjà présent, la liste affiche TOUS les choix quand on l'ouvre
- * (clic ou Alt+↓) et ne filtre que pendant la frappe. ↑ ↓ pour choisir, Entrée pour valider, Échap pour fermer.
+ * Case à choix fermé : on choisit dans la liste, ou on tape pour la filtrer. Un caractère qui ne mène à aucun choix
+ * est refusé, et un nom incomplet est complété (un seul choix possible) ou annulé quand on quitte la case : `onChange`
+ * ne reçoit donc que des choix de la liste, ou "" quand on vide la case.
+ * La liste affiche TOUS les choix quand on l'ouvre (clic, ▾ ou Alt+↓) et ne filtre que pendant la frappe.
+ * ↑ ↓ pour choisir, Entrée pour valider, Échap pour annuler.
  */
-function ChampSuggestions({
+function ChampChoix({
   valeur,
   options,
   onChange,
   onKeyDown,
+  messageVide = "Aucun choix",
+  largeur,
   proprietes,
 }: {
   valeur: string;
   options: string[];
   onChange: (v: string) => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  /** Affiché à la place de la liste quand il n'y a rien à choisir. */
+  messageVide?: string;
+  /** Largeur ajustée au texte, avec ce minimum (en caractères). */
+  largeur?: number;
   proprietes: React.InputHTMLAttributes<HTMLInputElement> & { [cle: `data-${string}`]: string | number };
 }): JSX.Element {
   const [ouvert, setOuvert] = useState(false);
-  const [filtrer, setFiltrer] = useState(false);
+  /** Texte en cours de frappe (null : la case montre `valeur`). */
+  const [brouillon, setBrouillon] = useState<string | null>(null);
+  const [refus, setRefus] = useState(false);
   const [surligne, setSurligne] = useState(-1);
   const [position, setPosition] = useState<React.CSSProperties>({});
   const champ = useRef<HTMLInputElement>(null);
+  /** Valeur au début de la frappe : rétablie si la frappe ne donne aucun choix. */
+  const depart = useRef(valeur);
   const idListe = useId();
-  const texte = valeur.trim().toLowerCase();
-  const liste = filtrer && texte ? options.filter((o) => o.toLowerCase().includes(texte)) : options;
+  const texte = brouillon ?? valeur;
+  const filtrees = (t: string) => options.filter((o) => o.toLowerCase().includes(t.trim().toLowerCase()));
+  const liste = brouillon?.trim() ? filtrees(brouillon) : options;
 
   /** Position fixe : la liste n'est pas coupée par le défilement horizontal du tableau. */
   const placer = () => {
@@ -1037,17 +1079,59 @@ function ChampSuggestions({
     setPosition({ top: r.bottom + 4, left: Math.max(4, r.left), minWidth: Math.max(r.width, 160) });
     return true;
   };
-  const ouvrir = (avecFiltre: boolean) => {
+  const ouvrir = () => {
     placer();
-    setFiltrer(avecFiltre);
-    setSurligne(Math.max(0, options.indexOf(valeur.trim())));
+    setSurligne(Math.max(0, liste.indexOf(texte.trim())));
     setOuvert(true);
   };
   const choisir = (o: string) => {
-    onChange(o);
+    if (o !== valeur) onChange(o);
+    setBrouillon(null);
     setOuvert(false);
-    setFiltrer(false);
   };
+  const annuler = () => {
+    if (brouillon !== null && valeur !== depart.current) onChange(depart.current);
+    setBrouillon(null);
+    setOuvert(false);
+  };
+  /** On quitte la case : le nom tapé est gardé s'il désigne un seul choix. */
+  const terminer = () => {
+    const t = brouillon?.trim();
+    if (!t) choisir(brouillon === null ? valeur : "");
+    else if (options.includes(t)) choisir(t);
+    else if (filtrees(t).length === 1) choisir(filtrees(t)[0]);
+    else annuler();
+  };
+
+  const taper = (t: string, composition: boolean) => {
+    if (!composition && t.trim() && !filtrees(t).length) {
+      setRefus(true);
+      // Fin d'une composition (accent, clavier mobile) refusée : on revient au dernier texte valable.
+      if (brouillon !== null && !filtrees(brouillon).length) setBrouillon(null);
+      if (!ouvert) ouvrir();
+      return;
+    }
+    if (brouillon === null) depart.current = valeur;
+    setRefus(false);
+    setBrouillon(t);
+    const nom = t.trim();
+    // Un nom complet compte tout de suite, sans attendre qu'on quitte la case.
+    if ((!nom || options.includes(nom)) && nom !== valeur) onChange(nom);
+    const l = filtrees(t);
+    const exact = l.indexOf(nom);
+    setSurligne(exact >= 0 ? exact : Math.max(0, l.findIndex((o) => o.toLowerCase().startsWith(nom.toLowerCase()))));
+    if (!ouvert) {
+      placer();
+      setOuvert(true);
+    }
+  };
+
+  // Le signal de refus s'efface de lui-même.
+  useEffect(() => {
+    if (!refus) return;
+    const minuterie = setTimeout(() => setRefus(false), 600);
+    return () => clearTimeout(minuterie);
+  }, [refus]);
 
   // Si la page ou le tableau défile, la liste suit la case (elle se ferme si la case sort de l'écran).
   useEffect(() => {
@@ -1066,26 +1150,27 @@ function ChampSuggestions({
   }, [ouvert]);
 
   return (
-    <span className={styles.champSuggestions}>
+    <span className={clsx(styles.champSuggestions, refus && styles.saisieRefusee)}>
       <input
         {...proprietes}
         ref={champ}
-        value={valeur}
+        value={texte}
+        style={largeur ? { width: `calc(${Math.max(largeur, texte.length) + 1}ch + 1rem)` } : undefined}
         role="combobox"
         aria-expanded={ouvert}
         aria-controls={idListe}
         aria-autocomplete="list"
         spellCheck={false}
         autoComplete="off"
-        onChange={(e) => {
-          onChange(e.target.value);
-          if (!ouvert) ouvrir(true);
-          setFiltrer(true);
-          setSurligne(0);
+        onChange={(e) => taper(e.target.value, (e.nativeEvent as InputEvent).isComposing)}
+        onCompositionEnd={(e) => taper(e.currentTarget.value, false)}
+        onClick={() => (ouvert ? setOuvert(false) : ouvrir())}
+        onBlur={(e) => {
+          terminer();
+          proprietes.onBlur?.(e);
         }}
-        onClick={() => (ouvert ? setOuvert(false) : ouvrir(false))}
-        onBlur={() => setOuvert(false)}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (ouvert && liste.length) {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
@@ -1094,23 +1179,26 @@ function ChampSuggestions({
               return;
             }
             if (e.key === "Enter" && surligne >= 0 && surligne < liste.length) {
-              e.preventDefault();
+              const dejaTape = brouillon !== null && liste[surligne] === valeur;
               choisir(liste[surligne]);
-              return;
+              // Nom tapé au complet : Entrée passe tout de suite à la suite.
+              if (!dejaTape) {
+                e.preventDefault();
+                return;
+              }
             }
           }
           if (ouvert && e.key === "Escape") {
             e.preventDefault();
             e.stopPropagation();
-            setOuvert(false);
+            annuler();
             return;
           }
           if (e.altKey && e.key === "ArrowDown") {
             e.preventDefault();
-            ouvrir(false);
+            ouvrir();
             return;
           }
-          if (ouvert && e.key === "Tab") setOuvert(false);
           onKeyDown?.(e);
         }}
       />
@@ -1123,32 +1211,36 @@ function ChampSuggestions({
         onClick={() => {
           champ.current?.focus();
           if (ouvert) setOuvert(false);
-          else ouvrir(false);
+          else ouvrir();
         }}
       >
         ▾
       </button>
       {ouvert &&
-        liste.length > 0 &&
         // Portail dans <body> : le conteneur (requête de conteneur) serait sinon la référence de « position: fixed ».
         createPortal(
-        <ul id={idListe} role="listbox" className={styles.listeSuggestions} style={position}>
-          {liste.map((o, i) => (
-            <li
-              key={o}
-              role="option"
-              aria-selected={i === surligne}
-              className={clsx(i === surligne && styles.suggestionSurlignee, o === valeur.trim() && styles.suggestionChoisie)}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                choisir(o);
-              }}
-              onMouseEnter={() => setSurligne(i)}
-            >
-              {o}
-            </li>
-          ))}
-        </ul>,
+          <ul id={idListe} role="listbox" className={styles.listeSuggestions} style={position}>
+            {!liste.length && (
+              <li className={styles.suggestionVide} role="option" aria-disabled aria-selected={false} onMouseDown={(e) => e.preventDefault()}>
+                {messageVide}
+              </li>
+            )}
+            {liste.map((o, i) => (
+              <li
+                key={o}
+                role="option"
+                aria-selected={i === surligne}
+                className={clsx(i === surligne && styles.suggestionSurlignee, o === valeur.trim() && styles.suggestionChoisie)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  choisir(o);
+                }}
+                onMouseEnter={() => setSurligne(i)}
+              >
+                {o}
+              </li>
+            ))}
+          </ul>,
           document.body,
         )}
     </span>

@@ -2111,7 +2111,7 @@ th:focus-within .boutonDiscret {
   );
 }
 
-/* ─── Liste de choix (contexte, nom de portée) ─── */
+/* ─── Liste de choix (contexte, nom de portée, nom de variable) ─── */
 
 .champSuggestions {
   position: relative;
@@ -2183,6 +2183,19 @@ th:focus-within .boutonDiscret {
   letter-spacing: 0;
   color: var(--ifm-font-color-base);
   cursor: pointer;
+}
+
+.listeSuggestions .suggestionVide {
+  font-family: var(--ifm-font-family-base);
+  font-style: italic;
+  color: var(--ifm-color-emphasis-700);
+  cursor: default;
+}
+
+/* Caractère refusé : il ne mène à aucun choix. */
+.saisieRefusee {
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--tr-mauvais);
 }
 
 .suggestionSurlignee {

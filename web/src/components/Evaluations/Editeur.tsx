@@ -653,7 +653,7 @@ function EditionTrace({ element, corrige, onChange }: { element: Extract<Element
         (brut) => {
           if (annule) return;
           try {
-            const solution = solutionDepuis(brut);
+            const solution = solutionDepuis(brut, code);
             if (!memeSolution(solution, actuel.current.corrige)) actuel.current.onChange({}, solution);
             setEtat("pret");
           } catch (e) {

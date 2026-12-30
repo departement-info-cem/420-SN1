@@ -4,10 +4,11 @@
  * scripts/verifier-traces.js pour les traces des pages.
  */
 import type { ResultatBrut } from "../ExecutionPasAPas/moteur";
+import { nomsNonOfferts } from "../TraceInteractive/noms";
 import type { CorrigeTrace } from "./types";
 
 /** Lève une erreur (message affiché à l'enseignant·e) si le programme ne donne pas une trace complète. */
-export function solutionDepuis(brut: ResultatBrut): CorrigeTrace {
+export function solutionDepuis(brut: ResultatBrut, code: string): CorrigeTrace {
   if (brut.erreur) throw new Error(`${brut.erreur.type}${brut.erreur.ligne ? ` à la ligne ${brut.erreur.ligne}` : ""} : ${brut.erreur.message}`);
   if (brut.entreeManquante) throw new Error("une trace ne peut pas utiliser input().");
   if (brut.limiteAtteinte) throw new Error("trop d'étapes (boucle infinie ?).");
@@ -25,6 +26,9 @@ export function solutionDepuis(brut: ResultatBrut): CorrigeTrace {
     }
     return { ligne: l.ligne, contexte: l.contexte, valeurs, ...(l.affichage ? { affichage: l.affichage } : {}) };
   });
+  // Le tableau n'accepte que les noms trouvés dans le code : la trace doit pouvoir être remplie au complet.
+  const absents = nomsNonOfferts(code, { portees, etapes });
+  if (absents.length) throw new Error(`l'étudiant·e ne pourrait pas choisir ${absents.join(", ")} dans le tableau. Écris ce programme autrement.`);
   return { portees, etapes };
 }
 

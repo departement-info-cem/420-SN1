@@ -38,19 +38,22 @@ flowchart LR
   portée (`globale` ou nom de fonction) et, dessous, une colonne par variable (paramètres compris).
   `＋ var`, au bout des variables d'une portée, ajoute une colonne, <kbd>Entrée</kbd> dans un nom de variable en crée
   une juste après, `＋ Portée` ajoute une portée (masqué quand `globale` et toutes les fonctions du code y sont), `✕` supprime (confirmation si la colonne contient des
-  valeurs). Les suggestions de noms de portée viennent du code (`def`), jamais de la solution, et
-  un nom déjà utilisé par une autre portée n'est plus proposé.
+  valeurs).
   Les valeurs sont rattachées à la colonne : ajouter, retirer ou renommer une colonne ne les déplace pas.
-- **Colonne sans nom = cases verrouillées** : un clic amène dans l'en-tête à remplir (« Nom requis »). Un nom de variable
-  commence par une lettre ou `_`. Si le nom est effacé après coup, les valeurs restent visibles et l'en-tête est signalé.
+- **Contexte, portée et variable : choix fermé.** On choisit dans la liste (clic, bouton ▾ ou <kbd>Alt</kbd>+<kbd>↓</kbd>,
+  qui montre tous les choix) ou on tape pour la filtrer (<kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Entrée</kbd>, <kbd>Échap</kbd>).
+  Un caractère qui ne mène à aucun choix est refusé; en quittant la case, un nom incomplet est complété s'il ne reste
+  qu'un choix, sinon annulé. Les choix viennent **du code** (`noms.ts`), jamais de la solution (absente du navigateur
+  pendant une évaluation) : `globale` et les fonctions, puis les variables de la portée choisie. Un nom déjà utilisé par
+  une autre portée ou une autre colonne n'est plus proposé, et `＋ var` disparaît quand toutes les variables y sont.
+- **Colonne sans nom = cases verrouillées** : un clic amène dans l'en-tête à remplir (« Nom requis »). Un nom qui n'existe
+  pas dans la portée (portée changée après coup, ancienne sauvegarde) est signalé « N'existe pas ici ».
+  Si le nom est effacé après coup, les valeurs restent visibles et l'en-tête est signalé.
 - **Cliquer sur une ligne du code** l'ajoute à la trace (remplit `# ligne` de la ligne active,
   sinon crée une nouvelle ligne). Le nombre d'utilisations de chaque ligne s'affiche (`×2`).
 - **Recopier la ligne précédente** (activé par défaut) : une nouvelle ligne reprend le contexte et
   les valeurs de la précédente, comme on le fait sur papier. Bouton `⇣` par ligne pour recopier la
   ligne du dessus.
-- Les cases **contexte** et **nom de portée** ont une liste de choix (clic, bouton ▾ ou <kbd>Alt</kbd>+<kbd>↓</kbd>)
-  qui montre toujours **tous** les choix (`globale` + fonctions du code), même si la case est déjà remplie;
-  la liste ne filtre que pendant la frappe (<kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Entrée</kbd>, <kbd>Échap</kbd>).
 - Une variable laissée vide apparaît **barrée** (variable inexistante ou inaccessible).
 - Une valeur différente de la ligne précédente s'affiche **en vert**, comme sur les solutionnaires.
 - Clavier : <kbd>Entrée</kbd> ligne suivante (en crée une au besoin), <kbd>Maj</kbd>+<kbd>Entrée</kbd>
@@ -197,6 +200,7 @@ Le format est décrit dans `types.ts`. `valeurs` donne, par portée, les valeurs
 | `evaluation.tsx` | La trace dans une évaluation (`src/components/Evaluations`) : `TraceASaisir` (même tableau, sans coup de pouce ni validation : la solution n'est pas dans le navigateur) et `TraceCorrigee` (correction ramenée aux points de l'élément, sans pile d'appels ni nouvelle tentative; explications d'étapes générées si le corrigé n'en a pas) |
 | `partage.tsx` | Panneau de code, bouton Copier, liste des changements, vitesses : partagés avec l'exécution pas à pas des exemples (`src/components/ExecutionPasAPas`) |
 | `correction.ts` | Normalisation, alignement, score, diagnostics, pile d'appels, sauvegarde |
+| `noms.ts` | Portées et variables qui existent dans le code (choix offerts); `noms.test.mjs` vérifie toutes les traces du site (`npm run test:evaluations`) |
 | `types.ts` | Format des données |
 | `styles.module.css` | Style (palette du questionnaire `ValidationConnaissances`, requêtes de conteneur) |
 | `scripts/trace_python.py` | Traceur Python (conventions du cours), aussi utilisé dans le navigateur (Pyodide) pour exécuter les exemples du site |

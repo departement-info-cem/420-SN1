@@ -1,3 +1,4 @@
+import type { NomsPortee } from "./noms";
 import type { EtapeTrace, TraceExercice } from "./types";
 
 /* ═══════════════════════════════ Modèle du tableau ═══════════════════════════════ */
@@ -80,14 +81,19 @@ export const ligneVide = (): LigneSaisie => ({ ligne: "", contexte: "", valeurs:
 
 export const porteeVide = (nom = ""): PorteeSaisie => ({ id: nouvelId(), nom, variables: [{ id: nouvelId(), nom: "" }] });
 
-/** Un nom de variable commence par une lettre ou « _ » : une valeur tapée par erreur dans l'en-tête (« 5 ») n'en est pas un. */
-export const estNomVariable = (nom: string): boolean => /^[\p{L}_]/u.test(nom.trim());
+/** Portée du code qui porte ce nom (`Global` et `f()` sont acceptés); undefined : elle n'existe pas. */
+export const porteeDuCode = (noms: NomsPortee[], nom: string): NomsPortee | undefined =>
+  noms.find((n) => normContexte(n.nom) === normContexte(nom));
 
-/** Colonnes qui contiennent des valeurs, mais dont la variable ou la portée n'a pas de nom (elles seraient « en trop »). */
-export function colonnesANommer(portees: PorteeSaisie[], lignes: LigneSaisie[]): string[] {
+/** La variable existe-t-elle dans cette portée du code? */
+export const variableExiste = (noms: NomsPortee[], portee: string, variable: string): boolean =>
+  !!porteeDuCode(noms, portee)?.variables.includes(normVariable(variable));
+
+/** Colonnes qui contiennent des valeurs, mais dont la variable ou la portée n'existe pas (elles seraient « en trop »). */
+export function colonnesANommer(noms: NomsPortee[], portees: PorteeSaisie[], lignes: LigneSaisie[]): string[] {
   return portees.flatMap((p) =>
     p.variables
-      .filter((v) => (!estNomVariable(v.nom) || !p.nom.trim()) && lignes.some((l) => (l.valeurs[v.id] ?? "").trim() !== ""))
+      .filter((v) => !variableExiste(noms, p.nom, v.nom) && lignes.some((l) => (l.valeurs[v.id] ?? "").trim() !== ""))
       .map((v) => v.id),
   );
 }
@@ -100,11 +106,6 @@ export function ligneAttendue(trace: TraceExercice, etape: EtapeTrace): LigneAtt
     valeurs: trace.portees.flatMap((p) => p.variables.map((_, i) => etape.valeurs[p.nom]?.[i] ?? "")),
     affichage: etape.affichage ?? "",
   };
-}
-
-/** Noms des fonctions définies dans le code (suggestions de portées et de contextes). */
-export function fonctionsDuCode(code: string): string[] {
-  return [...code.matchAll(/^\s*def\s+(\w+)/gm)].map((m) => m[1]);
 }
 
 /* ═══════════════════════════════ Normalisation ═══════════════════════════════ */
