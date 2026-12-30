@@ -42,6 +42,7 @@
  *   Seulement dans un groupe de l'enseignant·e. Le groupe ne se modifie pas ensuite, comme pour un vrai étudiant.
  */
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
 const { publier } = require("./relais-github.js");
@@ -497,7 +498,7 @@ const traiterRemarque = onCall(OPTIONS, async (request) => {
 /**
  * Toutes les données Firebase d'un étudiant, SAUF son autorisation (l'appelant la supprime en dernier) : avancement,
  * consentements, profil, aide-mémoire, journal, rétroactions, évaluations en classe, comptesGithub, comptesTest, index du
- * suivi, cache des dépôts, compte Firebase Auth. Retourne le nombre de comptes (uid) trouvés. Toute NOUVELLE collection liée à un étudiant va ici.
+ * suivi, cache des dépôts, compte Firebase Auth. Retourne les comptes (uid) trouvés. Toute NOUVELLE collection liée à un étudiant va ici.
  */
 async function effacerEtudiant(identifiant) {
   const { app, db, FieldValue, FieldPath } = charger();
@@ -514,7 +515,9 @@ async function effacerEtudiant(identifiant) {
     await db.doc(`profils/${uid}`).delete();
     await db.doc(`aideMemoires/${uid}`).delete();
     const index = await db.collection("suiviGroupes").get();
-    for (const d of index.docs) if (d.data().etudiants?.[uid]) await d.ref.update(new FieldPath("etudiants", uid), FieldValue.delete());
+    for (const d of index.docs) {
+      for (const champ of ["etudiants", "consentements"]) if (d.data()[champ]?.[uid]) await d.ref.update(new FieldPath(champ, uid), FieldValue.delete());
+    }
     try {
       // app explicite : en production, la seule app est celle de firebase-functions, qui n'est pas l'app par défaut.
       await require("firebase-admin/auth").getAuth(app).deleteUser(uid);
@@ -540,7 +543,7 @@ async function effacerEtudiant(identifiant) {
   for (const d of depots.docs) {
     if ((d.data().etudiants ?? []).some((e) => e.identifiant === identifiant || ids.has(String(e.githubId)))) await d.ref.delete();
   }
-  return uids.size;
+  return [...uids].filter((u) => typeof u === "string" && u);
 }
 
 const supprimerEtudiant = onCall(OPTIONS, async (request) => {
@@ -557,9 +560,33 @@ const supprimerEtudiant = onCall(OPTIONS, async (request) => {
   const comptes = await effacerEtudiant(identifiant);
   await db.doc(`autorisations/${identifiant}`).delete();
   // Les autres enseignant·es du groupe gardent une copie de la liste : ce champ, qu'ils écoutent, la leur fait relire.
-  await db.doc(`suiviGroupes/${autorisation.groupe}`).set({ retraitLe: FieldValue.serverTimestamp() }, { merge: true });
+  // Son consentement y est retiré de nouveau : consentementSuivi a pu l'y remettre pendant l'effacement (il ne le peut
+  // plus sans autorisation).
+  const consentements = Object.fromEntries(comptes.map((uid) => [uid, FieldValue.delete()]));
+  await db.doc(`suiviGroupes/${autorisation.groupe}`).set({ retraitLe: FieldValue.serverTimestamp(), ...(comptes.length ? { consentements } : {}) }, { merge: true });
   logger.info("Étudiant supprimé", { par: prof.identifiant, identifiant, groupe: autorisation.groupe, comptes });
   return { supprime: true };
+});
+
+// ── Consentement en direct (écrans 8 à 10) ───────────────────────────────────
+
+/**
+ * À chaque décision d'un étudiant (accord, refus, retrait), la recopie dans l'index de son groupe, que ses enseignant·es
+ * écoutent déjà : suiviGroupes/{groupe}.consentements.{uid} = { iag: bool | null } (null : décision retirée).
+ * La décision est relue dans la transaction : les événements peuvent arriver en double ou dans le désordre.
+ */
+const consentementSuivi = onDocumentWritten({ document: "consentements/{uid}", region: OPTIONS.region }, async (event) => {
+  const { uid } = event.params;
+  const identifiant = (event.data.after.data() ?? event.data.before.data())?.identifiant;
+  if (typeof identifiant !== "string" || !identifiant) return;
+  const { db } = charger();
+  await db.runTransaction(async (t) => {
+    const [autorisation, consentement] = await t.getAll(db.doc(`autorisations/${identifiant}`), db.doc(`consentements/${uid}`));
+    const { role, groupe } = autorisation.data() ?? {};
+    if (role !== "etudiant" || !groupe) return; // étudiant supprimé : rien ne doit rester de lui
+    const iag = consentement.data()?.retroactionIag;
+    t.set(db.doc(`suiviGroupes/${groupe}`), { consentements: { [uid]: { iag: typeof iag === "boolean" ? iag : null } } }, { merge: true });
+  });
 });
 
 // ── Créer un compte de test (écrans 10 et 11) ────────────────────────────────
@@ -658,7 +685,7 @@ const supprimerGroupe = onCall({ ...OPTIONS, timeoutSeconds: 300 }, async (reque
   const etudiants = await db.collection("autorisations").where("role", "==", "etudiant").where("groupe", "==", numero).get();
   let comptes = 0;
   for (const d of etudiants.docs) {
-    comptes += await effacerEtudiant(d.id);
+    comptes += (await effacerEtudiant(d.id)).length;
     await d.ref.delete();
   }
   await db.doc(`suiviGroupes/${numero}`).delete();
@@ -669,4 +696,4 @@ const supprimerGroupe = onCall({ ...OPTIONS, timeoutSeconds: 300 }, async (reque
   return { etudiants: etudiants.size, enseignants: enseignants.size };
 });
 
-module.exports = { reglesCorrection, relancerCorrection, modifierEvaluation, traiterRemarque, verifierModification, supprimerEtudiant, creerCompteTest, supprimerGroupe, pseudonymes, nomsDepots, cheminParDefaut, verifierDemande };
+module.exports = { consentementSuivi, reglesCorrection, relancerCorrection, modifierEvaluation, traiterRemarque, verifierModification, supprimerEtudiant, creerCompteTest, supprimerGroupe, pseudonymes, nomsDepots, cheminParDefaut, verifierDemande };

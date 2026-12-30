@@ -8,7 +8,7 @@ register(
   "data:text/javascript," +
     encodeURIComponent(`export async function resolve(s, c, suivant) {
       if (s === "../Compte/CompteContext") return { url: "data:text/javascript,export const chargerServices = async () => globalThis.fauxServices;", shortCircuit: true };
-      if (s === "../Erreurs/signalerErreur") return { url: "data:text/javascript,export const codeDe = () => ''; export const signalerErreur = (c, e) => { globalThis.erreurs.push([c, String(e)]); return String(e); };", shortCircuit: true };
+      if (s === "../Erreurs/signalerErreur") return { url: "data:text/javascript,export const codeDe = (e) => e.code; export const signalerErreur = (c, e) => { globalThis.erreurs.push([c, String(e)]); return String(e); };", shortCircuit: true };
       return suivant(s, c);
     }`),
 );
@@ -21,10 +21,11 @@ globalThis.erreurs = [];
 let base; // identifiant → date d'ajout ou de modification
 let retraitLe;
 let ecoutes;
+let decisions;
 let lectures;
 globalThis.fauxServices = {
   ecouterSuiviGroupe(g, rappel) {
-    const e = { index: () => rappel(new Map(), retraitLe) };
+    const e = { index: () => rappel(new Map(), retraitLe, new Map(decisions)) };
     ecoutes.add(e);
     queueMicrotask(e.index);
     return () => ecoutes.delete(e);
@@ -67,6 +68,7 @@ beforeEach(() => {
   base = new Map([["e-1", ancien], ["e-2", ancien]]);
   retraitLe = 100;
   ecoutes = new Set();
+  decisions = [];
   lectures = [];
   erreurs.length = 0;
 });
@@ -110,4 +112,26 @@ test("copie d'avant ce champ : relue une fois", async () => {
   arret();
   await ouvrir("b");
   assert.deepEqual(lectures, ["tout", "tout", "delta"]);
+});
+
+test("consentement : décision et retrait visibles en direct, sans lecture; aucune décision : « pas encore répondu »", async () => {
+  let lus = 0;
+  Object.assign(fauxServices, {
+    lireEtudiantsDesGroupes: async ([groupe]) => [{ identifiant: "e-1", groupe, uid: "u1" }],
+    lireExercicesSuivi: async () => ({ exercices: new Map([["r05", { statut: "parfait" }]]), ids: ["r05"], vu: 1 }),
+    lireConsentement: async () => {
+      lus += 1;
+      throw { code: "permission-denied" };
+    },
+  });
+  const { suivi } = await ouvrir("c");
+  const iag = () => suivi.lire()[G].etudiants[0].iag;
+  assert.equal(iag(), null);
+  for (const decision of [true, false, null]) {
+    decisions = [["u1", decision]];
+    for (const e of ecoutes) e.index?.();
+    await pause();
+    assert.equal(iag(), decision);
+  }
+  assert.equal(lus, 1);
 });

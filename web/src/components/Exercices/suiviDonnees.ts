@@ -89,6 +89,8 @@ class Suivi {
   private readonly memoire = new Map<string, Map<string, ExerciceDoc>>();
   private readonly index = new Map<string, Map<string, EntreeSuivi>>();
   private readonly retraits = new Map<string, number>();
+  /** Décisions reçues en direct par l'index; elles remplacent celles lues une fois (consentements). */
+  private readonly decisions = new Map<string, boolean | null>();
   private readonly consentements = new Map<string, boolean | null | undefined>();
   private readonly etats = new Map<string, EtatGroupe>();
   private readonly ecoutes = new Map<string, () => void>();
@@ -172,8 +174,9 @@ class Suivi {
         if (this.ecoutes.has(g) || !this.utilisateurs.get(g)) continue;
         const arret = s.ecouterSuiviGroupe(
           g,
-          (index, retraitLe) => {
+          (index, retraitLe, consentements) => {
             this.index.set(g, index);
+            consentements.forEach((iag, uid) => this.decisions.set(uid, iag));
             this.retraits.set(g, retraitLe);
             this.planifier(g);
           },
@@ -310,7 +313,7 @@ class Suivi {
       ...(e.github ? { github: e.github } : {}),
       ...(e.uid && index.get(e.uid)?.depotChiffre ? { depotChiffre: index.get(e.uid)?.depotChiffre } : {}),
       exercices: (e.uid && this.memoire.get(e.uid)) || new Map<string, ExerciceDoc>(),
-      iag: e.uid ? this.consentements.get(e.uid) : undefined,
+      iag: e.uid ? (this.decisions.has(e.uid) ? this.decisions.get(e.uid) : this.consentements.get(e.uid)) : undefined,
     }));
     this.majEtat(g, { etudiants, pret: true, erreur: false, messageErreur: undefined, synchroLe: Date.now(), echecs, avertissement: this.avertissements.get(g) });
   }
@@ -379,11 +382,11 @@ class Suivi {
     }
   }
 
-  /** Consentement (cache journalier) : seulement pour qui a un statut IAG, sinon il ne change rien à l'affichage. */
+  /** Consentement absent de l'index (aucune décision depuis que le serveur l'y recopie), cache journalier : seulement pour qui a un statut IAG, sinon il ne change rien à l'affichage. */
   private async lireConsentements(uids: string[], tous = false): Promise<void> {
     const s = await this.svc();
     const aLire = uids.filter((uid) => {
-      if (this.consentements.has(uid)) return false;
+      if (this.consentements.has(uid) || this.decisions.has(uid)) return false;
       return tous || [...(this.memoire.get(uid)?.values() ?? [])].some((d) => d.statut || d.iagEnAttente);
     });
     await Promise.all(
@@ -391,8 +394,9 @@ class Suivi {
         try {
           const c = await s.lireConsentement(uid);
           this.consentements.set(uid, c ? c.retroactionIag : null);
-        } catch {
-          this.consentements.set(uid, undefined);
+        } catch (erreur) {
+          // Refus des règles : aucun document, donc aucune décision. Autre erreur : inconnu.
+          this.consentements.set(uid, codeDe(erreur) === "permission-denied" ? null : undefined);
         }
       }),
     );

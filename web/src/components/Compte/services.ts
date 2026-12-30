@@ -16,6 +16,7 @@ import {
 import {
   addDoc,
   collection,
+  type CollectionReference,
   count,
   doc,
   getDoc,
@@ -43,7 +44,7 @@ import {
 } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { normaliserExercice } from "../Exercices/normaliser";
-import { ecouterDelta, type CopieExercices } from "../Exercices/ecouteDelta";
+import { ecouterDelta, type CopieExercices, type SourceExercices } from "../Exercices/ecouteDelta";
 import { noterIdentite } from "../Identites/magasin";
 import { chiffrerIdentite, estIdentiteChiffree, partagerIdentite, type Destinataire, type Identite, type IdentiteChiffree } from "../Identites/chiffrement";
 import type { Consentement, EtatNotion, ExerciceDoc, RemarqueEtat, StatutIag } from "../Exercices/types";
@@ -336,18 +337,18 @@ export function ecouterProgression(
   );
 }
 
-/** Suit tous les questionnaires d'une personne (id → `donnees`) : une seule écoute, facturée par questionnaire existant. */
+/**
+ * Suit tous les questionnaires d'une personne (id → `donnees`) : ceux déjà lus viennent du cache, seuls ceux modifiés
+ * depuis sont écoutés (et facturés). Préfixe « sn1-suivi- » : copie effacée à la déconnexion (effacerCopieSuivi).
+ */
 export function ecouterQuestionnaires(uid: string, rappel: (questionnaires: Map<string, string>) => void, erreur: (erreur: unknown) => void): () => void {
-  return onSnapshot(
-    collection(db, "progression", uid, "questionnaires"),
-    (snap) => {
-      const tous = new Map<string, string>();
-      for (const d of snap.docs) {
-        const donnees: unknown = d.data().donnees;
-        if (typeof donnees === "string") tous.set(d.id, donnees);
-      }
-      rappel(tous);
+  return ecouterDelta(
+    sourceDelta(collection(db, "progression", uid, "questionnaires"), `sn1-suivi-questionnaires-v1-${uid}`),
+    (d) => {
+      const donnees = (d as { donnees?: unknown }).donnees;
+      return typeof donnees === "string" ? donnees : null;
     },
+    rappel,
     erreur,
   );
 }
@@ -455,39 +456,38 @@ export function ecouterExercices(
   rappel: (exercices: Map<string, ExerciceDoc>) => void,
   erreur: (erreur: unknown) => void,
 ): () => void {
-  const exercices = collection(db, "progression", uid, "exercices");
-  const cle = `sn1-exercices-v1-${uid}`;
-  return ecouterDelta(
-    {
-      lireCopie: () => {
-        try {
-          const c = JSON.parse(window.localStorage.getItem(cle) ?? "null") as CopieExercices | null;
-          return c && Array.isArray(c.ids) && typeof c.vu === "number" && typeof c.completeLe === "number" ? c : null;
-        } catch {
-          return null;
-        }
-      },
-      ecrireCopie: (copie) => {
-        try {
-          window.localStorage.setItem(cle, JSON.stringify(copie));
-        } catch {
-          /* localStorage indisponible : lecture complète à la prochaine visite */
-        }
-      },
-      lireCache: async () => (await getDocsFromCache(exercices)).docs,
-      ecouter: (depuis, recevoir, echec) =>
-        onSnapshot(
-          depuis === null ? exercices : query(exercices, where("majLe", ">", Timestamp.fromMillis(depuis))),
-          { includeMetadataChanges: true },
-          (snap) => recevoir(snap.docChanges(), !snap.metadata.fromCache),
-          echec,
-        ),
-      maintenant: () => Date.now(),
+  return ecouterDelta(sourceDelta(collection(db, "progression", uid, "exercices"), `sn1-exercices-v1-${uid}`), normaliserExercice, rappel, erreur);
+}
+
+/** Collection écoutée par delta (../Exercices/ecouteDelta.ts); `cle` : copie locale des identifiants et de la date vus. */
+function sourceDelta(documents: CollectionReference, cle: string, champDate = "majLe"): SourceExercices {
+  return {
+    lireCopie: () => {
+      try {
+        const c = JSON.parse(window.localStorage.getItem(cle) ?? "null") as CopieExercices | null;
+        return c && Array.isArray(c.ids) && typeof c.vu === "number" && typeof c.completeLe === "number" ? c : null;
+      } catch {
+        return null;
+      }
     },
-    normaliserExercice,
-    rappel,
-    erreur,
-  );
+    ecrireCopie: (copie) => {
+      try {
+        window.localStorage.setItem(cle, JSON.stringify(copie));
+      } catch {
+        /* localStorage indisponible : lecture complète à la prochaine visite */
+      }
+    },
+    lireCache: async () => (await getDocsFromCache(documents)).docs,
+    ecouter: (depuis, recevoir, echec) =>
+      onSnapshot(
+        depuis === null ? documents : query(documents, where(champDate, ">", Timestamp.fromMillis(depuis))),
+        { includeMetadataChanges: true },
+        (snap) => recevoir(snap.docChanges(), !snap.metadata.fromCache),
+        echec,
+      ),
+    maintenant: () => Date.now(),
+    champDate,
+  };
 }
 
 function exercicesDe(docs: { id: string; data: () => unknown }[]): Map<string, ExerciceDoc> {
@@ -526,7 +526,7 @@ export interface EntreeSuivi {
  */
 export function ecouterSuiviGroupe(
   groupe: string,
-  rappel: (index: Map<string, EntreeSuivi>, retraitLe: number) => void,
+  rappel: (index: Map<string, EntreeSuivi>, retraitLe: number, consentements: Map<string, boolean | null>) => void,
   erreur: (erreur: unknown) => void,
 ): () => void {
   return onSnapshot(
@@ -540,7 +540,11 @@ export function ecouterSuiviGroupe(
           index.set(uid, { majLe: millisDe(e.majLe), ...(typeof e.depotChiffre === "string" ? { depotChiffre: e.depotChiffre } : {}) });
         }
       }
-      rappel(index, snap.exists() ? millisDe(snap.data().retraitLe) : 0);
+      const consentements = new Map<string, boolean | null>();
+      for (const [uid, c] of Object.entries((snap.data()?.consentements ?? {}) as Record<string, { iag?: unknown } | null>)) {
+        consentements.set(uid, typeof c?.iag === "boolean" ? c.iag : null);
+      }
+      rappel(index, millisDe(snap.data()?.retraitLe), consentements);
     },
     erreur,
   );
@@ -1345,54 +1349,16 @@ export function lireMesRetroactions(uid: string): Promise<MaRetroaction[]> {
   return liste;
 }
 
-/** Suit toutes les rétroactions (enseignants seulement, voir firestore.rules). */
-export function ecouterRetroactions(
-  rappel: (documents: Array<Record<string, unknown> & { id: string }>) => void,
-  erreur: (erreur: unknown) => void,
-): () => void {
-  return onSnapshot(
-    collection(db, "retroactions"),
-    (snap) => rappel(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
-    erreur,
-  );
-}
-
 /** Nombre de rétroactions envoyées depuis cette date (accueil des enseignant·es) : une agrégation, sans lire les documents. */
 export async function compterRetroactionsDepuis(ms: number): Promise<number> {
   const snap = await getCountFromServer(query(collection(db, "retroactions"), where("submittedAt", ">", Timestamp.fromMillis(ms))));
   return snap.data().count;
 }
 
-/**
- * La visionneuse enseignant·e est servie depuis une copie locale (localStorage), puis rattrapée par
- * une requête delta (updatedAt > dernier sync) au lieu d'écouter toute la collection en temps réel.
- * Les notes internes d'un·e collègue (qui ne modifient pas updatedAt) n'apparaissent qu'à la resynchronisation
- * complète (« Actualiser ») : les commentaires restent alors dans le navigateur de l'enseignant·e
- * et sont effacés à la déconnexion.
- */
-const CLE_VUE_RETROACTIONS = "sn1-vue-retroactions-v3";
-// Les copies précédentes ont un ancien format (la première contenait les courriels des étudiant·es) : effacées.
-if (typeof window !== "undefined") for (const c of ["sn1-vue-retroactions", "sn1-vue-retroactions-v2"]) window.localStorage.removeItem(c);
-type DocumentVue = Record<string, unknown> & { id: string };
-
-function lireCopieVue(): { dernierSync: number; documents: DocumentVue[] } | null {
-  try {
-    const brut = window.localStorage.getItem(CLE_VUE_RETROACTIONS);
-    if (brut === null) return null;
-    const copie = JSON.parse(brut) as { dernierSync: number; documents: DocumentVue[] };
-    return Array.isArray(copie.documents) ? copie : null;
-  } catch {
-    return null;
-  }
-}
-
-function ecrireCopieVue(copie: { dernierSync: number; documents: DocumentVue[] }): void {
-  try {
-    window.localStorage.setItem(CLE_VUE_RETROACTIONS, JSON.stringify(copie));
-  } catch {
-    /* localStorage plein : la copie sera refaite à la prochaine visite */
-  }
-}
+// Copie locale de la visionneuse enseignant·e : identifiants et date vus (les rétroactions sont dans le cache de Firestore).
+const CLE_VUE_RETROACTIONS = "sn1-vue-retroactions-v4";
+// Les copies précédentes contenaient les commentaires (et la première, les courriels des étudiant·es) : effacées.
+if (typeof window !== "undefined") for (const c of ["", "-v2", "-v3"]) window.localStorage.removeItem(`sn1-vue-retroactions${c}`);
 
 /** Efface la copie locale du suivi des exercices (src/components/Exercices/suiviDonnees.ts), à la déconnexion. */
 export function effacerCopieSuivi(): void {
@@ -1417,42 +1383,27 @@ export function effacerCopieVueRetroactions(): void {
 }
 
 /**
- * Charge les rétroactions pour la visionneuse enseignant·e : copie locale immédiate puis requête delta.
- * Retourne une fonction d'annulation (pas d'écoute en continu : chaque chargement coûte au plus une
- * requête delta, souvent vide).
+ * Suit toutes les rétroactions, en temps réel (enseignants seulement, voir firestore.rules) : celles déjà lues viennent
+ * du cache, seules celles modifiées depuis (updatedAt, notes des collègues comprises) sont écoutées. À l'ouverture, le
+ * nombre de rétroactions est comparé à celui du serveur : si certaines ont été supprimées, tout est relu.
  */
-export function chargerRetroactionsEnseignants(
-  rappel: (documents: DocumentVue[]) => void,
+export function ecouterRetroactions(
+  rappel: (documents: Array<Record<string, unknown> & { id: string }>) => void,
   erreur: (erreur: unknown) => void,
 ): () => void {
-  let actif = true;
-  const copie = lireCopieVue();
-  if (copie) rappel(copie.documents);
-  void (async () => {
-    try {
-      const requete =
-        copie !== null
-          ? query(collection(db, "retroactions"), where("updatedAt", ">", Timestamp.fromMillis(copie.dernierSync)))
-          : query(collection(db, "retroactions"));
-      const snap = await getDocs(requete);
-      if (!actif) return;
-      const parId = new Map<string, DocumentVue>(copie?.documents.map((d) => [d.id, d]) ?? []);
-      snap.docs.forEach((d) => parId.set(d.id, { ...d.data(), id: d.id }));
-      const documents = [...parId.values()];
-      ecrireCopieVue({ dernierSync: Date.now(), documents });
-      rappel(documents);
-    } catch (e) {
-      if (actif) erreur(e);
-    }
-  })();
-  return () => {
-    actif = false;
-  };
+  const toutes = collection(db, "retroactions");
+  return ecouterDelta(
+    { ...sourceDelta(toutes, CLE_VUE_RETROACTIONS, "updatedAt"), compter: async () => (await getCountFromServer(toutes)).data().count },
+    (d) => d as Record<string, unknown>,
+    (documents) => rappel([...documents].map(([id, d]) => ({ ...d, id }))),
+    erreur,
+  );
 }
 
 /** Note interne d'un enseignant sur une rétroaction. */
 export function enregistrerNoteRetroaction(id: string, note: string): Promise<void> {
-  return updateDoc(doc(db, "retroactions", id), { note });
+  // updatedAt : les collègues, qui n'écoutent que ce qui a changé, reçoivent la note.
+  return updateDoc(doc(db, "retroactions", id), { note, updatedAt: serverTimestamp() });
 }
 
 /** Résumé d'un sondage pour les enseignants (composant <Feedback /> vu par un·e enseignant·e). */

@@ -263,7 +263,7 @@ export default function Visionneuse({
               type="button"
               className={styles.boutonOutil}
               onClick={actualiser}
-              title="Relire toutes les rétroactions depuis Firestore (les nouvelles rétroactions des autres appareils n'apparaissent qu'après une resynchronisation complète)"
+              title="Tout relire depuis Firestore. Les nouvelles rétroactions et les notes apparaissent toutes seules : utile seulement en cas de doute."
             >
               ⟳ Actualiser
             </button>

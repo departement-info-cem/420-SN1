@@ -17,9 +17,8 @@ export interface EtatRetroactions {
 }
 
 /**
- * Charge la visionneuse enseignant·e : la copie locale (localStorage) est servie immédiatement,
- * puis une requête delta (rétroactions modifiées depuis la dernière visite) la complète. Plus d'écoute en
- * continu de toute la collection : chaque visite ne coûte qu'une petite requête delta, souvent vide.
+ * Rétroactions de la visionneuse enseignant·e, en temps réel : le cache est affiché tout de suite, puis seules celles
+ * modifiées depuis la dernière visite sont écoutées (ecouterRetroactions, ../Compte/services.ts).
  * Les rétroactions des enseignants (envoyées avant qu'elles leur soient interdites) sont écartées.
  */
 export function useRetroactions(): EtatRetroactions {
@@ -46,7 +45,7 @@ export function useRetroactions(): EtatRetroactions {
       servicesRef.current = services;
       const enseignants = await services.lireCourrielsEnseignants().catch(() => new Set<string>());
       if (!actif) return;
-      arreter = services.chargerRetroactionsEnseignants(
+      arreter = services.ecouterRetroactions(
         (documents) =>
           setEtat({
             retroactions: documents
@@ -78,12 +77,18 @@ export function useRetroactions(): EtatRetroactions {
   }, [rechargement, actualiser]);
 
   // Auteur affiché : « Nom, Prénom (N°) » une fois la clé saisie, sinon « 🔒 chiffré », jamais l'identifiant. Les identités ne sont
-  // lues qu'à ce moment (une lecture par auteur).
+  // lues qu'à ce moment (une lecture par auteur, même si d'autres rétroactions arrivent ensuite).
+  const demandees = useRef<{ cle: unknown; pseudos: Set<string> }>({ cle: null, pseudos: new Set() });
   const cle = useCleDeverrouillee();
   const version = useVersionIdentites();
   const pseudos = [...new Set(etat.retroactions.map((r) => r.identifiant).filter(estChiffrable))].sort().join(",");
   useEffect(() => {
-    if (cle && pseudos) void chargerServices().then((s) => s.lireIdentitesEtudiants(pseudos.split(",")));
+    if (!cle || !pseudos) return;
+    if (demandees.current.cle !== cle) demandees.current = { cle, pseudos: new Set() };
+    const deja = demandees.current.pseudos;
+    const nouveaux = pseudos.split(",").filter((p) => !deja.has(p));
+    nouveaux.forEach((p) => deja.add(p));
+    if (nouveaux.length) void chargerServices().then((s) => s.lireIdentitesEtudiants(nouveaux));
   }, [cle, pseudos]);
   const retroactions = useMemo(
     () =>

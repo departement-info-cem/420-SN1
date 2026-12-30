@@ -64,7 +64,10 @@ rules_version = '2';
 //   progression/{uid}/revisions/{auto} : trace des décisions des enseignants (modifierEvaluation, traiterRemarque).
 //   ÉCRIT PAR LE SERVEUR SEULEMENT, lu par aucun client. { exercice, commitSha, notion?, action?, valeur?, par: identifiant de l'enseignant·e, le }
 // suiviGroupes/{groupe} : index du suivi des exercices (écrans enseignant 8 et 9, web/src/components/Exercices)
-//   { etudiants: { [uid]: { majLe: timestamp, depotChiffre?: string } }, majLe: timestamp, retraitLe?: timestamp }
+//   { etudiants: { [uid]: { majLe: timestamp, depotChiffre?: string } }, majLe: timestamp, retraitLe?: timestamp,
+//     consentements?: { [uid]: { iag: bool | null } } }
+//   consentements : décision actuelle, recopiée de consentements/{uid} par consentementSuivi (functions/enseignants.js);
+//     null si retirée, absente si rien n'a été décidé depuis l'ajout de ce champ.
 //   retraitLe : dernier étudiant supprimé du groupe; le site relit alors la liste (suiviDonnees.ts).
 //   depotChiffre : nom du dépôt chiffré par le serveur (fonction nomsDepots pour le relire).
 //   ÉCRIT PAR LE SERVEUR SEULEMENT (correcteur.py, après chaque exercice écrit). Le site lit ce seul document pour savoir
@@ -88,6 +91,7 @@ rules_version = '2';
 //   web/src/components/Retroactions)
 //   { uid, courriel, surveyId, rating: int 1-5, ratingLabel, comment, page, url, domain,
 //     createdAt, updatedAt, submittedAt: timestamp, note?: string (note interne de l'enseignant) }
+//   updatedAt : dernière écriture, note interne comprise (la visionneuse n'écoute que ce qui a changé depuis).
 //   Le courriel (celui de la session) permet à l'enseignant de savoir qui a répondu.
 //   Créée, modifiée et relue par l'étudiant·e connecté·e (pas par les enseignants) (le composant réaffiche sa rétroaction), lue par tous les
 //   enseignants.
@@ -548,7 +552,8 @@ service cloud.firestore {
         && retroactionValide(request.resource.data);
 
       allow update: if enseignant()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note', 'updatedAt'])
+        && request.resource.data.get('updatedAt', null) in [resource.data.get('updatedAt', null), request.time]
         && request.resource.data.note is string
         && request.resource.data.note.size() <= 2000;
     }

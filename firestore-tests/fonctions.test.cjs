@@ -22,7 +22,7 @@ require.cache[require.resolve("../functions/node_modules/@google-cloud/pubsub")]
   },
 };
 
-const { modifierEvaluation, traiterRemarque, supprimerEtudiant, creerCompteTest } = require("../functions/enseignants.js");
+const { modifierEvaluation, traiterRemarque, supprimerEtudiant, creerCompteTest, consentementSuivi } = require("../functions/enseignants.js");
 const { relaisGithub } = require("../functions/relais-github.js");
 const { pseudonymeGithub } = require("../functions/pseudonyme.js");
 const { CLIENT_ID, viderCache } = require("../functions/github-app.js");
@@ -177,6 +177,7 @@ const essais = {
       await db.doc("comptesTest/gh-1").set({ identifiant });
       await db.doc("comptesGithub/gh-1").set({ identifiant, uid: "uidTest" });
       await db.doc("progression/uidTest/exercices/r05_cible").set({ remis: true });
+      await db.doc("suiviGroupes/1110").set({ consentements: { uidTest: { iag: true }, autre: { iag: false } } }, { merge: true });
       await supprimerEtudiant.run({ data: { identifiant }, auth: { uid: "x", token: { identifiant: PROF } } });
       assert.deepEqual(comptesSupprimes, ["uidTest"]);
       for (const chemin of [`autorisations/${identifiant}`, "comptesTest/gh-1", "comptesGithub/gh-1", "progression/uidTest/exercices/r05_cible"]) {
@@ -186,11 +187,34 @@ const essais = {
       const index = (await db.doc("suiviGroupes/1110").get()).data();
       assert.ok(index.retraitLe.toMillis() > 0);
       assert.equal(index.etudiants.autre.depotChiffre, "v1.autre");
+      assert.deepEqual(index.consentements, { autre: { iag: false } });
     } finally {
       delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
       serveurAuth.close();
       serveurAuth.closeAllConnections();
     }
+  },
+  "consentement : chaque décision est recopiée dans l'index du groupe, sans rien changer d'autre": async () => {
+    const instantane = (d) => ({ data: () => d });
+    const signaler = (avant, apres) => consentementSuivi.run({ params: { uid: "eleve1" }, data: { before: instantane(avant), after: instantane(apres) } });
+    const index = async () => (await db.doc("suiviGroupes/1110").get()).data();
+    const doc = db.doc("consentements/eleve1");
+    const oui = { identifiant: ELEVE, retroactionIag: true };
+    const non = { identifiant: ELEVE, retroactionIag: false };
+    await signaler(undefined, oui);
+    assert.deepEqual((await index()).consentements, { eleve1: { iag: true } });
+    assert.equal((await index()).etudiants.eleve1.depotChiffre, "v1.depot");
+    await doc.set(non);
+    await signaler(undefined, oui); // événement en retard : c'est la décision actuelle qui compte
+    assert.deepEqual((await index()).consentements, { eleve1: { iag: false } });
+    await doc.delete();
+    await signaler(non, undefined);
+    assert.deepEqual((await index()).consentements, { eleve1: { iag: null } });
+    // Étudiant supprimé entre-temps : rien n'est écrit.
+    await db.doc("suiviGroupes/1110").set({});
+    await db.doc(`autorisations/${ELEVE}`).delete();
+    await signaler(oui, undefined);
+    assert.deepEqual(await index(), {});
   },
   "statut : la valeur automatique reste, la solution est copiée, le suivi est signalé": async () => {
     assert.deepEqual(await appeler({ statut: "parfait" }), { solutionManquante: false });

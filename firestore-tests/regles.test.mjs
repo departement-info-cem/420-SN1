@@ -581,6 +581,10 @@ await cas("A liste les enseignants de la liste d'autorisation", REFUSE, () =>
   getDocs(query(collection(db(etudiantA), "autorisations"), where("role", "==", "enseignant"))));
 await casRetro("prof 2020 lit une rétroaction importée", PERMIS, () => getDoc(retroactionDe(db(profGroupe2020), "retro-importee")));
 await casRetro("prof 1010 ajoute une note interne", PERMIS, () => updateDoc(retroactionDe(db(profGroupe1010), "retro-a"), { note: "Ajouter un exemple" }));
+await casRetro("prof 1010 ajoute une note interne, datée par le serveur", PERMIS, () =>
+  updateDoc(retroactionDe(db(profGroupe1010), "retro-a"), { note: "Ajouter un exemple", updatedAt: serverTimestamp() }));
+await casRetro("prof 1010 ajoute une note interne avec une fausse date", REFUSE, () =>
+  updateDoc(retroactionDe(db(profGroupe1010), "retro-a"), { note: "x", updatedAt: new Date(2020, 0, 1) }));
 await casRetro("prof 1010 ajoute une note interne de plus de 2000 caractères", REFUSE, () =>
   updateDoc(retroactionDe(db(profGroupe1010), "retro-a"), { note: "a".repeat(2001) }));
 await casRetro("prof 1010 change la note d'étoiles", REFUSE, () => updateDoc(retroactionDe(db(profGroupe1010), "retro-a"), { rating: 5 }));

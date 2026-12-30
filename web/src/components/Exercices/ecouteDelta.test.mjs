@@ -5,7 +5,7 @@ import { DUREE_COPIE, ecouterDelta } from "./ecouteDelta.ts";
 const doc = (id, ms, v = id) => ({ id, data: () => ({ v, majLe: { toMillis: () => ms } }) });
 const ajout = (d) => ({ type: "added", doc: d });
 
-async function lancer({ copie = null, cache = [], maintenant = 1000 } = {}) {
+async function lancer({ copie = null, cache = [], maintenant = 1000, compter } = {}) {
   const t = { ecrites: [], vues: [], depuis: undefined, emettre: null };
   t.arreter = ecouterDelta(
     {
@@ -18,6 +18,7 @@ async function lancer({ copie = null, cache = [], maintenant = 1000 } = {}) {
         return () => {};
       },
       maintenant: () => maintenant,
+      compter,
     },
     (d) => d.v,
     (m) => t.vues.push([...m.keys()].sort()),
@@ -64,4 +65,20 @@ test("écoute arrêtée avant la lecture du cache : aucune écoute Firestore", a
   arreter();
   await new Promise((r) => setImmediate(r));
   assert.equal(ecoutes, 0);
+});
+
+test("nombre différent sur le serveur (document supprimé) : tout est relu; nombre égal : non", async () => {
+  const etat = { copie: { ids: ["a", "b"], vu: 10, completeLe: 500 }, cache: [doc("a", 10), doc("b", 5)] };
+  const pareil = await lancer({ ...etat, compter: async () => 2 });
+  pareil.emettre([], true);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(pareil.depuis, 10);
+
+  const t = await lancer({ ...etat, compter: async () => 1 });
+  t.emettre([], true);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(t.depuis, null);
+  t.emettre([ajout(doc("a", 10))], true);
+  assert.deepEqual(t.vues.at(-1), ["a"]);
+  assert.deepEqual(t.ecrites.at(-1), { ids: ["a"], vu: 10, completeLe: 1000 });
 });

@@ -111,9 +111,12 @@ async function uidDe(idGh) {
 async function nettoyerIndex(uid, garder = null) {
   const snap = await db.collection("suiviGroupes").get();
   for (const d of snap.docs) {
-    if (d.id === garder || !d.data().etudiants?.[uid]) continue;
-    if (simuler) console.log(`    (simulé) retrait de l'index suiviGroupes/${d.id}`);
-    else await d.ref.update(new FieldPath("etudiants", uid), FieldValue.delete());
+    if (d.id === garder) continue;
+    for (const champ of ["etudiants", "consentements"]) {
+      if (!d.data()[champ]?.[uid]) continue;
+      if (simuler) console.log(`    (simulé) retrait de l'index suiviGroupes/${d.id} (${champ})`);
+      else await d.ref.update(new FieldPath(champ, uid), FieldValue.delete());
+    }
   }
 }
 
@@ -212,6 +215,7 @@ async function retirerCompte(idGh, courriel, login) {
   }
   await supprimerDoc(`comptesGithub/${idGh}`);
   await supprimerDoc(`autorisations/${courriel}`);
+  if (uid) await nettoyerIndex(uid); // de nouveau : consentementSuivi (functions/enseignants.js) a pu y réécrire
   await supprimerDoc(`comptesTest/${idGh}`);
 }
 

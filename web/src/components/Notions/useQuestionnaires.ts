@@ -54,7 +54,7 @@ const luDe = (donnees: string | null): Lu => ({ maitrise: lireMaitrise(donnees),
 
 /**
  * Résultats des questionnaires de ces étudiant·es, pour ces rencontres, en temps réel. En revenant sur la page, l'écoute
- * reprend dans le cache de Firestore : moins de 30 minutes après, seuls les questionnaires changés sont facturés. Un échec
+ * reprend dans le cache : au-delà de RENCONTRES_SEPAREES, seuls les questionnaires changés sont facturés. Un échec
  * n'empêche pas d'afficher les autres. `reessayer` : seulement après un échec.
  */
 export function useQuestionnaires(

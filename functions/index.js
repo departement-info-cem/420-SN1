@@ -186,6 +186,7 @@ exports.creerCompteTest = enseignants.creerCompteTest;
 exports.supprimerGroupe = enseignants.supprimerGroupe;
 exports.pseudonymes = enseignants.pseudonymes;
 exports.nomsDepots = enseignants.nomsDepots;
+exports.consentementSuivi = enseignants.consentementSuivi;
 
 // Aux 15 minutes : courriel si aucun serveur de correction n'est prêt (voir alerte-serveurs.js).
 exports.alerteServeurs = require("./alerte-serveurs.js").alerteServeurs;

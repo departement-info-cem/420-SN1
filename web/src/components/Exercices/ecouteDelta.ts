@@ -6,7 +6,9 @@
  * Une copie locale (localStorage) retient les identifiants vus et la plus grande date majLe. Lecture complète si elle
  * manque, si le cache n'a plus tous les documents (déconnexion, éviction) ou après DUREE_COPIE : la requête delta ne
  * voit pas les documents supprimés. Toute écriture d'un exercice doit donc mettre majLe à jour.
+ * `compter` (facultatif) le vérifie à chaque visite : s'il n'y a pas le même nombre de documents sur le serveur, tout est relu.
  *
+ * Sert aussi aux questionnaires (carte des notions) et aux rétroactions vues par les enseignant·es.
  * Module sans dépendance à Firebase (voir ecouterExercices, ../Compte/services.ts), pour être testé seul.
  */
 
@@ -42,6 +44,10 @@ export interface SourceExercices {
     erreur: (erreur: unknown) => void,
   ) => () => void;
   maintenant: () => number;
+  /** Date de la dernière écriture d'un document (« majLe » par défaut). */
+  champDate?: string;
+  /** Nombre de documents sur le serveur (une lecture par tranche de 1000). */
+  compter?: () => Promise<number>;
 }
 
 function millisDe(valeur: unknown): number {
@@ -64,7 +70,7 @@ export function ecouterDelta<T>(
   const placer = (d: DocLu) => {
     const donnees = d.data();
     ids.add(d.id);
-    vu = Math.max(vu, millisDe(donnees.majLe));
+    vu = Math.max(vu, millisDe(donnees[source.champDate ?? "majLe"]));
     const exercice = normaliser(donnees);
     if (exercice) exercices.set(d.id, exercice);
     else exercices.delete(d.id); // non conforme : affiché comme non commencé
@@ -85,12 +91,13 @@ export function ecouterDelta<T>(
 
     // Aucune date connue : la requête delta manquerait des documents, on écoute tout.
     const depuis = copie && vu > 0 ? vu : null;
-    const completeLe = depuis === null ? source.maintenant() : copie!.completeLe;
-    let affiche = false;
-    if (depuis !== null) {
-      affiche = true;
-      rappel(new Map(exercices));
-    }
+    if (depuis !== null) rappel(new Map(exercices));
+    ecouter(depuis, depuis === null ? source.maintenant() : copie!.completeLe);
+  };
+
+  const ecouter = (depuis: number | null, completeLe: number) => {
+    let affiche = depuis !== null;
+    let verifie = depuis === null || !source.compter;
     arreter = source.ecouter(
       depuis,
       (changements, duServeur) => {
@@ -105,6 +112,21 @@ export function ecouterDelta<T>(
         if (!affiche || changements.length > 0) {
           affiche = true;
           rappel(new Map(exercices));
+        }
+        if (duServeur && !verifie) {
+          verifie = true;
+          source.compter!().then(
+            (n) => {
+              if (arrete || n === ids.size) return;
+              // Des documents ont été supprimés : on repart de zéro (l'affichage reste jusqu'à la réponse).
+              arreter();
+              exercices.clear();
+              ids.clear();
+              vu = 0;
+              ecouter(null, source.maintenant());
+            },
+            () => {}, // vérifié à la prochaine visite
+          );
         }
       },
       erreur,
