@@ -611,7 +611,7 @@ export async function trouverUidEtudiant(identifiant: string): Promise<string | 
 export interface EtudiantDuGroupe {
   identifiant: string;
   groupe: string;
-  /** Absent tant que l'étudiant ne s'est jamais connecté et n'a pas créé son profil. */
+  /** Absent tant que l'étudiant ne s'est jamais connecté. */
   uid?: string;
   surnom?: string;
   /** Saisis par l'enseignant·e (écrans 10 et 11) : remplis à l'affichage seulement, une fois la clé saisie. */
@@ -640,9 +640,13 @@ export async function lireEtudiantsDesGroupes(groupes: string[], depuis: number 
     }),
   );
   const courriels: string[] = [];
+  // uid noté par le serveur à la connexion (functions/index.js).
+  const connectes = new Map<string, string>();
   lots.forEach((lot) => {
     lot.forEach((a) => {
       courriels.push(a.id);
+      const uid: unknown = a.data().uid;
+      if (typeof uid === "string") connectes.set(a.id, uid);
     });
   });
   // Profils par lots de 30 (la clause « in » de Firestore en accepte au plus 30).
@@ -658,10 +662,10 @@ export async function lireEtudiantsDesGroupes(groupes: string[], depuis: number 
       }
     });
   }
-  // Sans profil (avatar et surnom jamais enregistrés), l'uid vient de la fiche progression/{uid} (courriel), écrite par le
+  // Connecté avant que le serveur note l'uid, et sans profil : l'uid vient de la fiche progression/{uid} (courriel), écrite par le
   // relais GitHub ou le correcteur dès le premier exercice remis : une requête par étudiant concerné (filtrée sur le
   // courriel, seule forme permise par firestore.rules).
-  const sansProfil = courriels.filter((c) => !profilsParCourriel.has(c));
+  const sansProfil = courriels.filter((c) => !connectes.has(c) && !profilsParCourriel.has(c));
   const fiches = await Promise.all(
     sansProfil.map(async (c) => {
       try {
@@ -683,7 +687,7 @@ export async function lireEtudiantsDesGroupes(groupes: string[], depuis: number 
       etudiants.push({
         identifiant: a.id,
         groupe,
-        uid: profil?.uid,
+        uid: connectes.get(a.id) ?? profil?.uid,
         surnom: profil?.surnom,
         ...(donnees.identite ? { identite: donnees.identite as unknown } : {}),
         ...(donnees.github ? { github: donnees.github as unknown } : {}),
@@ -1155,10 +1159,14 @@ export async function lireConsentementsEtudiant(
   identifiant: string,
 ): Promise<{ actuel: (Consentement & { version: number }) | null; historique: LigneHistoriqueConsentement[] }> {
   const [actuel, historique] = await Promise.all([
-    getDoc(doc(db, "consentements", uid)),
+    // Refus des règles : aucun document, donc aucune décision.
+    getDoc(doc(db, "consentements", uid)).catch((e: { code?: string }) => {
+      if (e?.code === "permission-denied") return null;
+      throw e;
+    }),
     getDocs(query(collection(db, "consentements", uid, "historique"), where("identifiant", "==", identifiant))),
   ]);
-  const a = actuel.exists() ? actuel.data() : null;
+  const a = actuel?.exists() ? actuel.data() : null;
   const lignes = historique.docs
     .map((d) => {
       const x = d.data();

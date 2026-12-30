@@ -1011,6 +1011,17 @@ await cas("prof 1010 efface le nom GitHub", REFUSE, async () => {
   await avecGithub();
   return setDoc(autorisation(PSEUDO), etudiantNomme("1010"));
 });
+await cas("prof 1010 pose un uid à l'ajout", REFUSE, () => setDoc(autorisation(PSEUDO), etudiantNomme("1010", { uid: "x" })));
+await cas("prof 1010 pose un uid à un étudiant jamais connecté", REFUSE, () =>
+  updateDoc(autorisation(etudiantA.identifiant), { uid: "x", ajouteLe: serverTimestamp() }));
+await cas("prof 1010 modifie le nom d'un étudiant déjà connecté (uid écrit par le serveur)", PERMIS, async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "autorisations", etudiantA.identifiant), { uid: "u" }));
+  return updateDoc(autorisation(etudiantA.identifiant), { identite: identiteChiffree(), ajouteLe: serverTimestamp() });
+});
+await cas("prof 1010 change l'uid d'un étudiant", REFUSE, async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "autorisations", etudiantA.identifiant), { uid: "u" }));
+  return updateDoc(autorisation(etudiantA.identifiant), { uid: "autre", ajouteLe: serverTimestamp() });
+});
 await cas("prof 1010 pose un nom GitHub à l'ajout", REFUSE, () => setDoc(autorisation(PSEUDO), etudiantNomme("1010", { github: githubChiffre() })));
 await cas("prof 1010 ajoute un nom GitHub à un étudiant qui n'en a pas", REFUSE, () =>
   updateDoc(autorisation(etudiantA.identifiant), { github: githubChiffre(), ajouteLe: serverTimestamp() }));

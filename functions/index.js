@@ -142,7 +142,7 @@ exports.avantCreationCompte = beforeUserCreated(OPTIONS, async (event) => {
  * Pont compte GitHub → uid et pseudonyme, pour le relais GitHub (relais-github.js) : le webhook ne connaît que
  * l'identifiant numérique GitHub, rangé sous son pseudonyme. Réservé au serveur. Un échec ne bloque pas la connexion.
  * Écrit aussi le nom GitHub de l'étudiant dans son autorisation (champ « github »), CHIFFRÉ pour les enseignant·es du
- * groupe qui ont une clé; réécrit seulement s'il a changé.
+ * groupe qui ont une clé, et son uid : c'est ce qui dit aux enseignant·es qu'il s'est déjà connecté. Réécrits seulement s'ils ont changé.
  */
 async function noterCompteGithub(event, identifiant, autorisation) {
   const profil = event.additionalUserInfo?.profile;
@@ -151,14 +151,17 @@ async function noterCompteGithub(event, identifiant, autorisation) {
     const { FieldValue } = require("firebase-admin/firestore");
     await firestore().doc(`comptesGithub/${pseudonymeGithub(profil.id)}`).set({ uid: event.data.uid, identifiant, majLe: FieldValue.serverTimestamp() });
     // ajouteLe change aussi, pour que la liste en cache des enseignant·es (delta) le reçoive.
+    if (autorisation?.role !== "etudiant") return;
+    const changements = {};
+    if (autorisation.uid !== event.data.uid) changements.uid = event.data.uid;
     const login = typeof profil.login === "string" ? profil.login.toLowerCase() : null;
-    if (!login || autorisation?.role !== "etudiant") return;
-    const h = hacheLogin(login);
-    if (autorisation.github?.h === h) return;
-    const destinataires = await destinatairesDuGroupe(firestore(), autorisation.groupe);
-    if (!destinataires.length) return;
-    const github = { ...(await chiffrerPour({ login }, destinataires)), h };
-    await firestore().doc(`autorisations/${identifiant}`).update({ github, loginGithub: FieldValue.delete(), ajouteLe: FieldValue.serverTimestamp() });
+    const h = login && hacheLogin(login);
+    if (login && autorisation.github?.h !== h) {
+      const destinataires = await destinatairesDuGroupe(firestore(), autorisation.groupe);
+      if (destinataires.length) Object.assign(changements, { github: { ...(await chiffrerPour({ login }, destinataires)), h }, loginGithub: FieldValue.delete() });
+    }
+    if (!Object.keys(changements).length) return;
+    await firestore().doc(`autorisations/${identifiant}`).update({ ...changements, ajouteLe: FieldValue.serverTimestamp() });
   } catch (erreur) {
     console.error("comptesGithub non mis à jour :", erreur);
   }

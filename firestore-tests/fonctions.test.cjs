@@ -23,6 +23,7 @@ require.cache[require.resolve("../functions/node_modules/@google-cloud/pubsub")]
 };
 
 const { modifierEvaluation, traiterRemarque, supprimerEtudiant, creerCompteTest, consentementSuivi } = require("../functions/enseignants.js");
+const { avantConnexion } = require("../functions/index.js");
 const { relaisGithub } = require("../functions/relais-github.js");
 const { pseudonymeGithub } = require("../functions/pseudonyme.js");
 const { CLIENT_ID, viderCache } = require("../functions/github-app.js");
@@ -193,6 +194,20 @@ const essais = {
       serveurAuth.close();
       serveurAuth.closeAllConnections();
     }
+  },
+  "connexion : l'uid est noté dans la fiche de l'étudiant, une seule fois": async () => {
+    globalThis.fetch = async () => ({ ok: true, json: async () => [] }); // aucune adresse du Cégep : compte de test
+    const fiche = db.doc("autorisations/test-0a1b2c3e");
+    await fiche.set({ role: "etudiant", groupe: "1110" });
+    await db.doc(`comptesTest/${pseudonymeGithub(78)}`).set({ identifiant: "test-0a1b2c3e" });
+    const connecter = () =>
+      avantConnexion.run({ data: { uid: "uid78" }, credential: { providerId: "github.com", accessToken: "x" }, additionalUserInfo: { profile: { id: 78, login: "nouveau" } } });
+    assert.equal((await connecter()).sessionClaims.identifiant, "test-0a1b2c3e");
+    const premiere = (await fiche.get()).data();
+    assert.equal(premiere.uid, "uid78"); // même si aucun·e enseignant·e n'a de clé pour le nom GitHub
+    assert.ok(premiere.ajouteLe);
+    await connecter();
+    assert.ok((await fiche.get()).data().ajouteLe.isEqual(premiere.ajouteLe));
   },
   "consentement : chaque décision est recopiée dans l'index du groupe, sans rien changer d'autre": async () => {
     const instantane = (d) => ({ data: () => d });
