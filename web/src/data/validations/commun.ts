@@ -10,7 +10,7 @@ export const l = (...lignes: string[]): string => lignes.join("\n");
 export const CONSIGNES_SORTIE = l(
   "- Répondez **sans** PyCharm ni le site du cours : c'est ainsi que se déroulera le questionnaire en classe.",
   "- Pour chaque numéro, écrivez **exactement** ce que le code affiche dans la console.",
-  "- Toutes les réponses tiennent sur **une seule ligne**.",
-  '- Les espaces comptent : `print(x, end=" ")` remplace le saut de ligne par **une espace**.',
-  "- Les espaces à la toute fin de votre réponse sont ignorées.",
+  "- Écrivez **une ligne par ligne affichée** : chaque `print` change de ligne.",
+  "- Les espaces **à l'intérieur** d'une ligne comptent.",
+  "- Les espaces au début et à la fin de chaque ligne sont ignorées.",
 );

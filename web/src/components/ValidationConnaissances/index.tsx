@@ -4,6 +4,7 @@ import { useProgression, VoileProgression } from "../Progression";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import CodeBlock from "@theme/CodeBlock";
+import ConsoleReponse from "../ConsoleReponse";
 import QuestionText from "../Quiz/QuestionText";
 import type { Questionnaire, QuestionValidation, Variante } from "./types";
 import {
@@ -664,7 +665,7 @@ function Passation({
 }): JSX.Element {
   const [confirmation, setConfirmation] = useState<null | "terminer" | "abandonner">(null);
   const [sens, setSens] = useState<"avant" | "arriere">("avant");
-  const champ = useRef<HTMLInputElement>(null);
+  const champ = useRef<HTMLTextAreaElement>(null);
   const haut = useRef<HTMLDivElement>(null);
   const premierRendu = useRef(true);
 
@@ -779,42 +780,18 @@ function Passation({
           </CodeBlock>
         )}
 
-        <div className={clsx(styles.console, reponse.trim() && styles.consoleRemplie)}>
-          <div className={styles.consoleBarre} aria-hidden="true">
-            <span className={styles.consolePoints}>
-              <i />
-              <i />
-              <i />
-            </span>
-            <span>Console — votre réponse</span>
-          </div>
-          <label className={styles.consoleLigne}>
-            <span className={styles.srOnly}>Votre réponse : exactement ce qui s'affiche dans la console</span>
-            <span className={styles.consoleInvite} aria-hidden="true">
-              ›
-            </span>
-            <input
-              ref={champ}
-              type="text"
-              value={reponse}
-              onChange={(e) => repondre(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  derniere ? terminer() : allerA(position + 1);
-                }
-              }}
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              placeholder="Écrivez exactement ce qui s'affiche…"
-            />
-          </label>
-        </div>
+        <ConsoleReponse
+          champ={champ}
+          valeur={reponse}
+          onChange={repondre}
+          onSuite={() => (derniere ? terminer() : allerA(position + 1))}
+          titre="Console — votre réponse"
+          libelle="Votre réponse : exactement ce qui s'affiche dans la console"
+          placeholder="Écrivez exactement ce qui s'affiche, une ligne par ligne…"
+        />
         {variante.casse && <p className={styles.astuce}>Pour cette question, les majuscules et les minuscules comptent.</p>}
         <p className={styles.astuce}>
-          <kbd>Entrée</kbd> {derniere ? "pour terminer" : "pour passer à la suivante"}
+          <kbd>Entrée</kbd> pour changer de ligne · <kbd>Ctrl</kbd>+<kbd>Entrée</kbd> {derniere ? "pour terminer" : "pour passer à la suivante"}
         </p>
 
         <div className={styles.actions}>

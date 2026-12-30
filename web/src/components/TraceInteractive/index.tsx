@@ -1247,8 +1247,8 @@ function ChampChoix({
   );
 }
 
-/** En-tête du tableau corrigé : colonnes oubliées et en trop signalées. */
-function EnteteCorrection({ colonnes, trace }: { colonnes: ColonneUnifiee[]; trace: TraceExercice }): JSX.Element {
+/** En-tête du tableau corrigé : colonnes oubliées (sauf si seule la solution est affichée) et en trop signalées. */
+function EnteteCorrection({ colonnes, trace, solutionSeule }: { colonnes: ColonneUnifiee[]; trace: TraceExercice; solutionSeule: boolean }): JSX.Element {
   // Groupes de colonnes consécutives d'une même portée.
   const groupes: { portee: string; taille: number; inconnue: boolean }[] = [];
   colonnes.forEach((c) => {
@@ -1294,11 +1294,11 @@ function EnteteCorrection({ colonnes, trace }: { colonnes: ColonneUnifiee[]; tra
             className={clsx(
               styles.enteteVariable,
               c.debutPortee && styles.debutPortee,
-              c.saisie === null && styles.enteteOubliee,
+              c.saisie === null && !solutionSeule && styles.enteteOubliee,
               c.attendu === null && styles.enteteEnTrop,
             )}
             title={
-              c.saisie === null
+              c.saisie === null && !solutionSeule
                 ? "Colonne oubliée dans votre tableau"
                 : c.attendu === null
                   ? "Colonne en trop : cette variable n'existe pas dans cette portée"
@@ -1306,7 +1306,7 @@ function EnteteCorrection({ colonnes, trace }: { colonnes: ColonneUnifiee[]; tra
             }
           >
             {c.attendu === null ? <s>{c.variable || "?"}</s> : c.variable}
-            {c.saisie === null && <span className={styles.etiquetteColonne}>oubliée</span>}
+            {c.saisie === null && !solutionSeule && <span className={styles.etiquetteColonne}>oubliée</span>}
             {c.attendu === null && <span className={styles.etiquetteColonne}>en trop</span>}
           </th>
         ))}
@@ -1852,11 +1852,12 @@ export function Lecteur({
               type="button"
               className={clsx(
                 styles.segment,
-                k <= etape && styles[`segment_${verdicts[k]}`],
+                // Solution seule : simple progression, sans verdict sur la réponse.
+                k <= etape && (solutionSeule ? styles.segmentVu : styles[`segment_${verdicts[k]}`]),
                 k === etape && !apercu && styles.segmentCourant,
               )}
               onClick={() => (setLecture(false), allerA(k))}
-              title={`Étape ${k + 1}${k <= etape ? ` : ${libelleVerdict(verdicts[k])}` : ""}`}
+              title={`Étape ${k + 1}${k <= etape && !solutionSeule ? ` : ${libelleVerdict(verdicts[k])}` : ""}`}
               aria-label={`Aller à l'étape ${k + 1}`}
             />
           ))}
@@ -1952,7 +1953,8 @@ export function Lecteur({
               )}
               {fini && (
                 <p className={styles.finExecution}>
-                  🏁 Fin de l'exécution : {nbParfaites} ligne{nbParfaites > 1 ? "s" : ""} parfaite{nbParfaites > 1 ? "s" : ""} sur {nbNotees}.
+                  🏁 Fin de l'exécution
+                  {solutionSeule ? "." : ` : ${nbParfaites} ligne${nbParfaites > 1 ? "s" : ""} parfaite${nbParfaites > 1 ? "s" : ""} sur ${nbNotees}.`}
                 </p>
               )}
             </div>
@@ -1997,7 +1999,7 @@ export function Lecteur({
           <div className={styles.zoneTableau}>
             <div className={clsx(styles.defilementTableau, styles.defilementLecteur)} ref={tableau}>
               <table className={clsx(styles.tableau, styles.tableauCorrection)}>
-                <EnteteCorrection trace={trace} colonnes={correction.colonnes} />
+                <EnteteCorrection trace={trace} colonnes={correction.colonnes} solutionSeule={solutionSeule} />
                 <tbody>
                   {paires.map((p, k) => (
                     <LigneCorrigee
@@ -2191,7 +2193,8 @@ function LigneCorrigee({
       )}
     >
       <td className={styles.colIndex}>
-        {paire.saisie !== null ? paire.saisie + 1 : "—"}
+        {/* Solution seule : numéro de l'étape de la solution; correction : numéro de la ligne de l'étudiant·e. */}
+        {solutionSeule ? paire.attendu! + 1 : paire.saisie !== null ? paire.saisie + 1 : "—"}
         {revelee && !solutionSeule && verdict === "manquante" && <span className={styles.etiquetteManquante}>oubliée</span>}
         {revelee && !solutionSeule && verdict === "entrop" && <span className={styles.etiquetteEnTrop}>en trop</span>}
         {revelee && !solutionSeule && verdict === "deplacee" && <span className={styles.etiquetteDeplacee}>déplacée</span>}

@@ -1,0 +1,107 @@
+.console {
+  border-radius: 10px;
+  overflow: hidden;
+  background: #1e1e1e;
+  border: 2px solid #333;
+  max-width: 40rem;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.console:focus-within {
+  border-color: var(--ifm-color-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ifm-color-primary) 30%, transparent);
+}
+
+.consoleRemplie {
+  border-color: color-mix(in srgb, var(--ifm-color-primary) 60%, #333);
+}
+
+.consoleBarre {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  background: #2d2d2d;
+  color: #a3a3a3;
+  font-size: 0.75rem;
+  font-family: var(--ifm-font-family-monospace);
+}
+
+.consolePoints {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.consolePoints i {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+
+.consolePoints i:nth-child(2) {
+  background: #febc2e;
+}
+
+.consolePoints i:nth-child(3) {
+  background: #28c840;
+}
+
+.consoleLigne {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  margin: 0;
+  cursor: text;
+}
+
+.consoleInvite {
+  line-height: 1.6rem;
+  color: #4ade80;
+  font-family: var(--ifm-font-family-monospace);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.consoleLigne textarea {
+  padding: 0;
+  resize: none;
+  line-height: 1.6rem;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #f5f5f5;
+  caret-color: #4ade80;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 1.05rem;
+}
+
+.consoleLigne textarea::placeholder {
+  color: #737373;
+}
+
+/* Taille et interligne de .codePre (TraceInteractive). */
+.commeLeCode {
+  max-width: none;
+  border-radius: 12px;
+}
+
+.commeLeCode .consoleInvite,
+.commeLeCode textarea {
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

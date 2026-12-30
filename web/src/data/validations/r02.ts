@@ -10,7 +10,7 @@ import { CONSIGNES_SORTIE, l } from "./commun";
  *
  * Conventions :
  * - `code` : écrit collé à la marge (le premier et le dernier saut de ligne sont ignorés).
- * - `reponse` : exactement ce qu'affiche la console, sur une ligne (espaces de fin ignorés).
+ * - `reponse` : exactement ce qu'affiche la console, un `\n` entre les lignes (espaces de fin ignorés).
  * - `explication` / `justification` : markdown (une ligne par élément de `l(...)`, voir commun.ts).
  */
 
@@ -39,64 +39,64 @@ const questionnaire: Questionnaire = {
           code: `
 a = "5"
 b = "10"
-print(a + b, end=" ")
-print(len(a + b), end=" ")
+print(a + b)
+print(len(a + b))
 `,
-          reponse: "510 3",
+          reponse: "510\n3",
           explication: l(
             '1. `a` et `b` sont des **chaînes** (entre guillemets) : `a + b` colle `"5"` et `"10"` → `"510"`.',
             '2. `"510"` contient 3 caractères (`5`, `1`, `0`) : `len(a + b)` vaut `3`.',
-            "3. Les deux `print` sont séparés par une espace grâce à `end=\" \"` → `510 3`.",
+            "3. Chaque `print` affiche sur sa propre ligne → `510`, `3`.",
           ),
         },
         {
           code: `
 a = "20"
 b = "25"
-print(a + b, end=" ")
-print(len(a + b), end=" ")
+print(a + b)
+print(len(a + b))
 `,
-          reponse: "2025 4",
+          reponse: "2025\n4",
           explication: l(
             '1. `a + b` concatène `"20"` et `"25"` → `"2025"` (et non `45`).',
             '2. `"2025"` contient 4 caractères : `len(a + b)` vaut `4`.',
-            "3. Affichage : `2025 4`.",
+            "3. Affichage : `2025`, `4`.",
           ),
         },
         {
           code: `
 x = "3"
 y = "3"
-print(x + y, end=" ")
-print(len(x + y), end=" ")
+print(x + y)
+print(len(x + y))
 `,
-          reponse: "33 2",
+          reponse: "33\n2",
           explication: l(
             '1. `x + y` concatène `"3"` et `"3"` → `"33"` (et non `6`).',
             '2. `"33"` contient 2 caractères : `len(x + y)` vaut `2`.',
-            "3. Affichage : `33 2`.",
+            "3. Affichage : `33`, `2`.",
           ),
         },
         {
           code: `
 code = "9"
 suite = "100"
-print(code + suite, end=" ")
-print(len(code + suite), end=" ")
+print(code + suite)
+print(len(code + suite))
 `,
-          reponse: "9100 4",
+          reponse: "9100\n4",
           explication: l(
             '1. `code + suite` concatène `"9"` et `"100"` → `"9100"` (et non `109`).',
             '2. `"9100"` contient 4 caractères : `len(...)` vaut `4`.',
-            "3. Affichage : `9100 4`.",
+            "3. Affichage : `9100`, `4`.",
           ),
         },
         {
           code: `
-print(len("12" + "345"), end=" ")
+print(len("12" + "345"))
 print("12" + "345")
 `,
-          reponse: "5 12345",
+          reponse: "5\n12345",
           explication: l(
             '1. `"12" + "345"` colle les deux chaînes → `"12345"`.',
             "2. `len(...)` compte 5 caractères → `5`.",
@@ -107,10 +107,10 @@ print("12" + "345")
           code: `
 n = 7
 texte = "Agent 00" + str(n)
-print(texte, end=" ")
+print(texte)
 print(len(texte))
 `,
-          reponse: "Agent 007 9",
+          reponse: "Agent 007\n9",
           explication: l(
             "1. `str(n)` transforme l'entier `7` en chaîne `\"7\"` : on peut alors le coller avec `+`.",
             '2. `"Agent 00" + "7"` → `"Agent 007"`.',
@@ -121,23 +121,23 @@ print(len(texte))
           code: `
 a = "2"
 b = a + a + a
-print(b, end=" ")
+print(b)
 print(len(b) + 1)
 `,
-          reponse: "222 4",
+          reponse: "222\n4",
           explication: l(
             '1. `a + a + a` colle trois fois `"2"` → `"222"` (et non `6`).',
             "2. `len(b)` → `3`, puis `3 + 1` → `4` (ici, ce sont deux **entiers** : vraie addition).",
-            "3. Affichage : `222 4`.",
+            "3. Affichage : `222`, `4`.",
           ),
         },
         {
           code: `
 mot = "  ok  "
-print(len(mot), end=" ")
+print(len(mot))
 print(len(mot + "!"))
 `,
-          reponse: "6 7",
+          reponse: "6\n7",
           explication: l(
             "1. Les espaces sont des caractères comme les autres : `\"  ok  \"` contient 2 + 2 + 2 → `6` caractères.",
             '2. `mot + "!"` ajoute un caractère → `7`.',
@@ -157,10 +157,10 @@ print(x + x)
         {
           code: `
 annee = "20" + "26"
-print(annee, end=" ")
+print(annee)
 print(int(annee) + 1)
 `,
-          reponse: "2026 2027",
+          reponse: "2026\n2027",
           explication: l(
             '1. `"20" + "26"` colle les chaînes → `"2026"`.',
             '2. `int(annee)` convertit `"2026"` en entier, puis `+ 1` fait une vraie addition → `2027`.',
@@ -185,7 +185,7 @@ print(int(annee) + 1)
 a = "5"
 b = "10"
 c = int(a) + int(b)
-print(c, end=" ")
+print(c)
 `,
           reponse: "15",
           explication: l(
@@ -198,7 +198,7 @@ print(c, end=" ")
 a = "8"
 b = "12"
 c = int(b) + int(a)
-print(c, end=" ")
+print(c)
 `,
           reponse: "20",
           explication: l(
@@ -211,7 +211,7 @@ print(c, end=" ")
 a = "6"
 b = "7"
 c = int(a) * int(b)
-print(c, end=" ")
+print(c)
 `,
           reponse: "42",
           explication: l(
@@ -224,7 +224,7 @@ print(c, end=" ")
 a = "40"
 b = "2"
 c = int(a) - int(b)
-print(c, end=" ")
+print(c)
 `,
           reponse: "38",
           explication: l(
@@ -237,14 +237,14 @@ print(c, end=" ")
 prix = "15"
 quantite = 3
 total = int(prix) * quantite
-print(total, end=" ")
+print(total)
 print(prix + str(quantite))
 `,
-          reponse: "45 153",
+          reponse: "45\n153",
           explication: l(
             "1. `int(prix)` → `15`, puis `15 * 3` → `45` (vrai calcul).",
             '2. `prix` est resté une **chaîne** : `prix + str(quantite)` colle `"15"` et `"3"` → `153`.',
-            "3. Affichage : `45 153`.",
+            "3. Affichage : `45`, `153`.",
           ),
         },
         {
@@ -285,10 +285,10 @@ print(f"Dans un an : {age} ans")
         {
           code: `
 note = 87.9
-print(int(note), end=" ")
+print(int(note))
 print(round(note))
 `,
-          reponse: "87 88",
+          reponse: "87\n88",
           explication: l(
             "1. `int(87.9)` **coupe** la partie décimale (sans arrondir) → `87`.",
             "2. `round(87.9)` **arrondit** à l'entier le plus proche → `88`.",
@@ -327,64 +327,64 @@ print(int(a + b) // 2)
           code: `
 a = pow(2, 3)
 b = round(3.14159, 2)
-print(a, end=" ")
-print(b, end=" ")
+print(a)
+print(b)
 `,
-          reponse: "8 3.14",
+          reponse: "8\n3.14",
           explication: l(
             "1. `pow(2, 3)` calcule 2³ = 2 × 2 × 2 → `8`.",
             "2. `round(3.14159, 2)` arrondit à 2 décimales → `3.14`.",
-            "3. Affichage : `8 3.14`.",
+            "3. Affichage : `8`, `3.14`.",
           ),
         },
         {
           code: `
 a = pow(3, 2)
 b = round(2.71828, 3)
-print(a, end=" ")
-print(b, end=" ")
+print(a)
+print(b)
 `,
-          reponse: "9 2.718",
+          reponse: "9\n2.718",
           explication: l(
             "1. `pow(3, 2)` calcule 3² = 3 × 3 → `9` (attention à l'ordre : ce n'est pas 2³).",
             "2. `round(2.71828, 3)` arrondit à 3 décimales → `2.718` (le chiffre suivant, `2`, est plus petit que 5).",
-            "3. Affichage : `9 2.718`.",
+            "3. Affichage : `9`, `2.718`.",
           ),
         },
         {
           code: `
 a = pow(5, 2)
 b = round(1.41421, 1)
-print(a, end=" ")
-print(b, end=" ")
+print(a)
+print(b)
 `,
-          reponse: "25 1.4",
+          reponse: "25\n1.4",
           explication: l(
             "1. `pow(5, 2)` calcule 5² → `25`.",
             "2. `round(1.41421, 1)` arrondit à 1 décimale → `1.4`.",
-            "3. Affichage : `25 1.4`.",
+            "3. Affichage : `25`, `1.4`.",
           ),
         },
         {
           code: `
 a = pow(2, 5)
 b = round(9.87654, 2)
-print(a, end=" ")
-print(b, end=" ")
+print(a)
+print(b)
 `,
-          reponse: "32 9.88",
+          reponse: "32\n9.88",
           explication: l(
             "1. `pow(2, 5)` calcule 2⁵ = 2 × 2 × 2 × 2 × 2 → `32`.",
             "2. `round(9.87654, 2)` arrondit à 2 décimales : le 3ᵉ chiffre (`6`) est ≥ 5, on arrondit vers le haut → `9.88`.",
-            "3. Affichage : `32 9.88`.",
+            "3. Affichage : `32`, `9.88`.",
           ),
         },
         {
           code: `
-print(round(7.5), end=" ")
+print(round(7.5))
 print(round(2.567, 1))
 `,
-          reponse: "8 2.6",
+          reponse: "8\n2.6",
           explication: l(
             "1. Sans 2ᵉ paramètre, `round()` arrondit à l'**entier** : `round(7.5)` → `8` (un `int`, sans `.0`).",
             "2. `round(2.567, 1)` : 1 décimale, le chiffre suivant (`6`) est ≥ 5 → `2.6`.",
@@ -392,10 +392,10 @@ print(round(2.567, 1))
         },
         {
           code: `
-print(round(4.4), end=" ")
+print(round(4.4))
 print(round(4.4, 0))
 `,
-          reponse: "4 4.0",
+          reponse: "4\n4.0",
           explication: l(
             "1. `round(4.4)` (sans 2ᵉ paramètre) retourne un **entier** → `4`.",
             "2. `round(4.4, 0)` (avec le 2ᵉ paramètre) retourne un **float** → `4.0`.",
@@ -404,10 +404,10 @@ print(round(4.4, 0))
         },
         {
           code: `
-print(pow(10, 3), end=" ")
+print(pow(10, 3))
 print(pow(2, -1))
 `,
-          reponse: "1000 0.5",
+          reponse: "1000\n0.5",
           explication: l(
             "1. `pow(10, 3)` → 10³ → `1000`.",
             "2. `pow(2, -1)` : un exposant négatif donne l'inverse, 1 / 2 → `0.5`.",
@@ -416,10 +416,10 @@ print(pow(2, -1))
         {
           code: `
 x = pow(4, 0.5)
-print(x, end=" ")
+print(x)
 print(pow(3, 3) - 7)
 `,
-          reponse: "2.0 20",
+          reponse: "2.0\n20",
           explication: l(
             "1. Un exposant de `0.5` calcule une **racine carrée** : `pow(4, 0.5)` → `2.0` (un `float`).",
             "2. `pow(3, 3)` → 27, puis 27 − 7 → `20`.",
@@ -427,10 +427,10 @@ print(pow(3, 3) - 7)
         },
         {
           code: `
-print(round(1234.5678, 2), end=" ")
+print(round(1234.5678, 2))
 print(round(0.666, 1))
 `,
-          reponse: "1234.57 0.7",
+          reponse: "1234.57\n0.7",
           explication: l(
             "1. `round(1234.5678, 2)` : 2 décimales, le 3ᵉ chiffre (`7`) est ≥ 5 → `1234.57`.",
             "2. `round(0.666, 1)` : 1 décimale, le chiffre suivant (`6`) est ≥ 5 → `0.7`.",
@@ -612,19 +612,19 @@ print(f"{a / b}{a // b}")
         {
           code: `
 # a
-print("b", end=" ")
+print("b")
 6 / 2 * (1 + 2)
-print("c", end=" ")
-print( 2 * (4 + 1), end=" ")
+print("c")
+print( 2 * (4 + 1))
 x = 5
 y = 4
 resultat = x * y
-print(resultat, end=" ")
+print(resultat)
 x = 0
 y = resultat
-print(resultat, end=" ")
+print(resultat)
 `,
-          reponse: "b c 10 20 20",
+          reponse: "b\nc\n10\n20\n20",
           explication: l(
             "1. Ligne 1 : commentaire, ignoré.",
             "2. Ligne 2 : affiche `b`.",
@@ -632,25 +632,25 @@ print(resultat, end=" ")
             "4. Ligne 4 : affiche `c`. Ligne 5 : 2 × (4 + 1) → `10`.",
             "5. Ligne 8 : `resultat = 5 * 4` → `20`, affiché à la ligne 9.",
             "6. Lignes 10-11 : `x` et `y` changent, mais `resultat` n'est **pas recalculé** : il vaut toujours `20`.",
-            "7. Affichage : `b c 10 20 20`.",
+            "7. Affichage : `b`, `c`, `10`, `20`, `20`.",
           ),
         },
         {
           code: `
 # x
-print("y", end=" ")
+print("y")
 8 - 2 * 3
-print("z", end=" ")
-print(3 * (2 + 2), end=" ")
+print("z")
+print(3 * (2 + 2))
 a = 3
 b = 6
 total = a + b
-print(total, end=" ")
+print(total)
 a = 10
 b = total
-print(total, end=" ")
+print(total)
 `,
-          reponse: "y z 12 9 9",
+          reponse: "y\nz\n12\n9\n9",
           explication: l(
             "1. Ligne 1 : commentaire, ignoré (le `x` n'est pas affiché).",
             "2. Ligne 2 : affiche `y`.",
@@ -658,24 +658,24 @@ print(total, end=" ")
             "4. Ligne 4 : affiche `z`. Ligne 5 : 3 × (2 + 2) → `12`.",
             "5. Ligne 8 : `total = 3 + 6` → `9`, affiché à la ligne 9.",
             "6. Lignes 10-11 : `a` et `b` changent, mais `total` n'est **pas recalculé** : il vaut toujours `9`.",
-            "7. Affichage : `y z 12 9 9`.",
+            "7. Affichage : `y`, `z`, `12`, `9`, `9`.",
           ),
         },
         {
           code: `
-print("debut", end=" ")
-# print("cache", end=" ")
+print("debut")
+# print("cache")
 10 - 3 + 1
 n = 7
 m = 2
 produit = n * m
 n = 1
-print(produit, end=" ")
+print(produit)
 m = produit
-print(m, end=" ")
-print("fin", end=" ")
+print(m)
+print("fin")
 `,
-          reponse: "debut 14 14 fin",
+          reponse: "debut\n14\n14\nfin",
           explication: l(
             "1. Ligne 1 : affiche `debut`.",
             "2. Ligne 2 : c'est un commentaire (il commence par `#`), donc `cache` n'est **pas** affiché.",
@@ -683,31 +683,31 @@ print("fin", end=" ")
             "4. Ligne 6 : `produit = 7 * 2` → `14`.",
             "5. Ligne 7 : `n` devient `1`, mais `produit` n'est **pas recalculé** : il vaut toujours `14` (ligne 8).",
             "6. Ligne 9 : `m` reçoit la valeur de `produit` → `14` (ligne 10).",
-            "7. Ligne 11 : affiche `fin`. Affichage : `debut 14 14 fin`.",
+            "7. Ligne 11 : affiche `fin`. Affichage : `debut`, `14`, `14`, `fin`.",
           ),
         },
         {
           code: `
-# print("a", end=" ")
-print("a", end=" ")
+# print("a")
+print("a")
 (4 + 6) / 2
-print(4 + 6 / 2, end=" ")
+print(4 + 6 / 2)
 p = 2
 q = 9
 diff = q - p
-print(diff, end=" ")
+print(diff)
 p = diff
 q = 0
-print(diff, end=" ")
+print(diff)
 `,
-          reponse: "a 7.0 7 7",
+          reponse: "a\n7.0\n7\n7",
           explication: l(
             "1. Ligne 1 : commentaire, ignoré. Ligne 2 : affiche `a` (une seule fois).",
             "2. Ligne 3 : calcul sans `print` → rien n'est affiché.",
             "3. Ligne 4 : la division est faite **avant** l'addition : 4 + (6 / 2) = 4 + 3.0 → `7.0` (la division `/` donne toujours un `float`).",
             "4. Ligne 7 : `diff = 9 - 2` → `7`, affiché à la ligne 8.",
             "5. Lignes 9-10 : `p` et `q` changent, mais `diff` n'est **pas recalculé** : il vaut toujours `7`.",
-            "6. Affichage : `a 7.0 7 7`.",
+            "6. Affichage : `a`, `7.0`, `7`, `7`.",
           ),
         },
         {
@@ -715,18 +715,18 @@ print(diff, end=" ")
 x = 3
 y = x * 2
 x = 10
-print(y, end=" ")
+print(y)
 y = y + x
-print(y, end=" ")
+print(y)
 # y = 0
-print(x, end=" ")
+print(x)
 `,
-          reponse: "6 16 10",
+          reponse: "6\n16\n10",
           explication: l(
             "1. `y = 3 * 2` → `6`. Changer `x` ensuite ne change **pas** `y` : on affiche `6`.",
             "2. `y = y + x` utilise les valeurs **actuelles** : 6 + 10 → `16`.",
             "3. La ligne `# y = 0` est un commentaire : ignorée.",
-            "4. Affichage : `6 16 10`.",
+            "4. Affichage : `6`, `16`, `10`.",
           ),
         },
         {
@@ -750,15 +750,15 @@ a = 1
 b = a
 a = a + 1
 b = b + a
-print(a, end=" ")
-print(b, end=" ")
+print(a)
+print(b)
 `,
-          reponse: "2 3",
+          reponse: "2\n3",
           explication: l(
             "1. `b = a` copie la **valeur** actuelle de `a` : `b` vaut `1`.",
             "2. `a = 1 + 1` → `2` (`b` ne change pas).",
             "3. `b = 1 + 2` → `3`.",
-            "4. Affichage : `2 3`.",
+            "4. Affichage : `2`, `3`.",
           ),
         },
         {
@@ -778,12 +778,12 @@ print(gauche + droite)
         },
         {
           code: `
-print("A", end=" ")  # print("B", end=" ")
-print("C", end=" ")
+print("A")  # print("B")
+print("C")
 "D"
-print(len("E"), end=" ")
+print(len("E"))
 `,
-          reponse: "A C 1",
+          reponse: "A\nC\n1",
           explication: l(
             "1. Ligne 1 : affiche `A` ; tout ce qui suit `#` est un commentaire (le `B` n'est pas affiché).",
             "2. Ligne 2 : affiche `C`.",
@@ -797,10 +797,10 @@ n = 4
 carre = n ** 2
 n = n + 1
 cube = n ** 3
-print(carre, end=" ")
-print(cube, end=" ")
+print(carre)
+print(cube)
 `,
-          reponse: "16 125",
+          reponse: "16\n125",
           explication: l(
             "1. `carre = 4 ** 2` → `16`.",
             "2. `n` devient `5` ; `carre` n'est pas recalculé.",
@@ -964,11 +964,11 @@ print(len(str(racine)))
       variantes: [
         {
           code: `
-print(10 / 4, end=" ")
-print(10 % 4, end=" ")
-print(10 ** 2, end=" ")
+print(10 / 4)
+print(10 % 4)
+print(10 ** 2)
 `,
-          reponse: "2.5 2 100",
+          reponse: "2.5\n2\n100",
           explication: l(
             "1. `10 / 4` → `2.5`.",
             "2. `10 % 4` : 10 = 2 × 4 + **2** → le reste est `2`.",
@@ -977,11 +977,11 @@ print(10 ** 2, end=" ")
         },
         {
           code: `
-print(7 / 2, end=" ")
-print(7 % 2, end=" ")
-print(7 ** 2, end=" ")
+print(7 / 2)
+print(7 % 2)
+print(7 ** 2)
 `,
-          reponse: "3.5 1 49",
+          reponse: "3.5\n1\n49",
           explication: l(
             "1. `7 / 2` → `3.5`.",
             "2. `7 % 2` : 7 = 3 × 2 + **1** → le reste est `1`.",
@@ -990,11 +990,11 @@ print(7 ** 2, end=" ")
         },
         {
           code: `
-print(9 / 4, end=" ")
-print(9 % 4, end=" ")
-print(9 ** 2, end=" ")
+print(9 / 4)
+print(9 % 4)
+print(9 ** 2)
 `,
-          reponse: "2.25 1 81",
+          reponse: "2.25\n1\n81",
           explication: l(
             "1. `9 / 4` → `2.25`.",
             "2. `9 % 4` : 9 = 2 × 4 + **1** → le reste est `1`.",
@@ -1003,11 +1003,11 @@ print(9 ** 2, end=" ")
         },
         {
           code: `
-print(8 / 2, end=" ")
-print(8 % 3, end=" ")
-print(8 ** 2, end=" ")
+print(8 / 2)
+print(8 % 3)
+print(8 ** 2)
 `,
-          reponse: "4.0 2 64",
+          reponse: "4.0\n2\n64",
           explication: l(
             "1. `8 / 2` → `4.0` : même si la division « tombe juste », `/` donne un `float`.",
             "2. `8 % 3` : 8 = 2 × 3 + **2** → le reste est `2`.",
@@ -1016,11 +1016,11 @@ print(8 ** 2, end=" ")
         },
         {
           code: `
-print(12 / 5, end=" ")
-print(12 % 5, end=" ")
-print(2 ** 4, end=" ")
+print(12 / 5)
+print(12 % 5)
+print(2 ** 4)
 `,
-          reponse: "2.4 2 16",
+          reponse: "2.4\n2\n16",
           explication: l(
             "1. `12 / 5` → `2.4`.",
             "2. `12 % 5` : 12 = 2 × 5 + **2** → le reste est `2`.",
@@ -1029,11 +1029,11 @@ print(2 ** 4, end=" ")
         },
         {
           code: `
-print(17 // 5, end=" ")
-print(17 % 5, end=" ")
+print(17 // 5)
+print(17 % 5)
 print(17 / 5)
 `,
-          reponse: "3 2 3.4",
+          reponse: "3\n2\n3.4",
           explication: l(
             "1. `17 // 5` : combien de fois 5 entre dans 17 → `3`.",
             "2. `17 % 5` : ce qui reste, 17 − 15 → `2`.",
@@ -1065,11 +1065,11 @@ print(20 % 7 + 20 // 7)
         {
           code: `
 x = 15
-print(x % 2, end=" ")
-print(x % 10, end=" ")
+print(x % 2)
+print(x % 10)
 print(x // 10)
 `,
-          reponse: "1 5 1",
+          reponse: "1\n5\n1",
           explication: l(
             "1. `x % 2` → `1` : le reste de la division par 2 (un nombre impair donne 1).",
             "2. `x % 10` → `5` : le chiffre des **unités**.",
@@ -1078,10 +1078,10 @@ print(x // 10)
         },
         {
           code: `
-print(9 / 3 * 2, end=" ")
+print(9 / 3 * 2)
 print(9 / (3 * 2))
 `,
-          reponse: "6.0 1.5",
+          reponse: "6.0\n1.5",
           explication: l(
             "1. `/` et `*` ont la même priorité : on va de gauche à droite, 9 / 3 → 3.0, puis × 2 → `6.0`.",
             "2. Avec les parenthèses : 9 / 6 → `1.5`.",
@@ -1089,11 +1089,11 @@ print(9 / (3 * 2))
         },
         {
           code: `
-print(11 % 3, end=" ")
-print(12 / 4, end=" ")
+print(11 % 3)
+print(12 / 4)
 print(3 ** 2)
 `,
-          reponse: "2 3.0 9",
+          reponse: "2\n3.0\n9",
           explication: l(
             "1. `11 % 3` → `2` : le reste (11 = 3 × 3 + 2).",
             "2. `12 / 4` → `3.0` : `/` donne toujours un `float`.",
@@ -1288,29 +1288,29 @@ print(f"Solde : {solde} $")
           code: `
 ma_liste = ["a", "b", "c", "d", "e"]
 
-print(ma_liste[1], end=" ")
-print(ma_liste[4], end=" ")
-print(ma_liste[-1], end=" ")
+print(ma_liste[1])
+print(ma_liste[4])
+print(ma_liste[-1])
 `,
-          reponse: "b e e",
+          reponse: "b\ne\ne",
           explication: l(
             "Indices : `a`→0, `b`→1, `c`→2, `d`→3, `e`→4.",
             "",
             "1. `ma_liste[1]` → `b` (le **deuxième** élément).",
             "2. `ma_liste[4]` → `e`.",
             "3. `ma_liste[-1]` → le dernier élément, `e`.",
-            "4. `print` n'affiche pas les guillemets d'une chaîne → `b e e`.",
+            "4. `print` n'affiche pas les guillemets d'une chaîne → `b`, `e`, `e`.",
           ),
         },
         {
           code: `
 ma_liste = ["x", "y", "z", "w"]
 
-print(ma_liste[0], end=" ")
-print(ma_liste[2], end=" ")
-print(ma_liste[-2], end=" ")
+print(ma_liste[0])
+print(ma_liste[2])
+print(ma_liste[-2])
 `,
-          reponse: "x z z",
+          reponse: "x\nz\nz",
           explication: l(
             "Indices : `x`→0, `y`→1, `z`→2, `w`→3 (ou `w`→−1, `z`→−2, `y`→−3, `x`→−4).",
             "",
@@ -1323,11 +1323,11 @@ print(ma_liste[-2], end=" ")
           code: `
 jours = ["lun", "mar", "mer", "jeu", "ven"]
 
-print(jours[3], end=" ")
-print(jours[-1], end=" ")
-print(jours[-5], end=" ")
+print(jours[3])
+print(jours[-1])
+print(jours[-5])
 `,
-          reponse: "jeu ven lun",
+          reponse: "jeu\nven\nlun",
           explication: l(
             "Indices : `lun`→0, `mar`→1, `mer`→2, `jeu`→3, `ven`→4.",
             "",
@@ -1340,11 +1340,11 @@ print(jours[-5], end=" ")
           code: `
 nombres = [10, 20, 30, 40, 50, 60]
 
-print(nombres[2], end=" ")
-print(nombres[5], end=" ")
-print(nombres[-3], end=" ")
+print(nombres[2])
+print(nombres[5])
+print(nombres[-3])
 `,
-          reponse: "30 60 40",
+          reponse: "30\n60\n40",
           explication: l(
             "Indices : `10`→0, `20`→1, `30`→2, `40`→3, `50`→4, `60`→5.",
             "",
@@ -1358,29 +1358,29 @@ print(nombres[-3], end=" ")
 temperatures = [12.5, -3.0, 8.1, 20.4]
 lundi = temperatures[0]
 dernier = temperatures[-1]
-print(lundi, end=" ")
-print(dernier, end=" ")
-print(temperatures[2], end=" ")
+print(lundi)
+print(dernier)
+print(temperatures[2])
 `,
-          reponse: "12.5 20.4 8.1",
+          reponse: "12.5\n20.4\n8.1",
           explication: l(
             "Indices : `12.5`→0, `-3.0`→1, `8.1`→2, `20.4`→3.",
             "",
             "1. `temperatures[0]` → le premier élément, `12.5` (gardé dans `lundi`).",
             "2. `temperatures[-1]` → le dernier élément, `20.4` (gardé dans `dernier`).",
             "3. `temperatures[2]` → le **troisième** élément, `8.1`.",
-            "4. Affichage : `12.5 20.4 8.1`.",
+            "4. Affichage : `12.5`, `20.4`, `8.1`.",
           ),
         },
         {
           code: `
 planetes = ["Mercure", "Vénus", "Terre", "Mars"]
 
-print(planetes[-4], end=" ")
-print(planetes[1], end=" ")
-print(planetes[-2], end=" ")
+print(planetes[-4])
+print(planetes[1])
+print(planetes[-2])
 `,
-          reponse: "Mercure Vénus Terre",
+          reponse: "Mercure\nVénus\nTerre",
           explication: l(
             "Indices positifs : `Mercure`→0, `Vénus`→1, `Terre`→2, `Mars`→3.",
             "Indices négatifs : `Mars`→−1, `Terre`→−2, `Vénus`→−3, `Mercure`→−4.",
@@ -1394,11 +1394,11 @@ print(planetes[-2], end=" ")
           code: `
 codes = [404, 200, 301, 500, 302, 418, 201]
 
-print(codes[6], end=" ")
-print(codes[3], end=" ")
-print(codes[-7], end=" ")
+print(codes[6])
+print(codes[3])
+print(codes[-7])
 `,
-          reponse: "201 500 404",
+          reponse: "201\n500\n404",
           explication: l(
             "La liste contient 7 éléments : indices de `0` à `6` (ou de `-7` à `-1`).",
             "",
@@ -1413,11 +1413,11 @@ lettres = ["p", "y", "t", "h", "o", "n"]
 a = lettres[-6]
 b = lettres[5]
 c = lettres[-3]
-print(a, end=" ")
-print(b, end=" ")
-print(c, end=" ")
+print(a)
+print(b)
+print(c)
 `,
-          reponse: "p n h",
+          reponse: "p\nn\nh",
           explication: l(
             "Indices positifs : `p`→0, `y`→1, `t`→2, `h`→3, `o`→4, `n`→5.",
             "Indices négatifs : `n`→−1, `o`→−2, `h`→−3, `t`→−4, `y`→−5, `p`→−6.",
@@ -1425,18 +1425,18 @@ print(c, end=" ")
             "1. `a = lettres[-6]` → `p`.",
             "2. `b = lettres[5]` → `n` (le dernier, car la liste a 6 éléments).",
             "3. `c = lettres[-3]` → `h`.",
-            "4. Affichage : `p n h`.",
+            "4. Affichage : `p`, `n`, `h`.",
           ),
         },
         {
           code: `
 valeurs = [7, 14, 21]
 
-print(valeurs[2], end=" ")
-print(valeurs[-3], end=" ")
-print(valeurs[-1], end=" ")
+print(valeurs[2])
+print(valeurs[-3])
+print(valeurs[-1])
 `,
-          reponse: "21 7 21",
+          reponse: "21\n7\n21",
           explication: l(
             "Indices : `7`→0 (ou −3), `14`→1 (ou −2), `21`→2 (ou −1).",
             "",
@@ -1449,10 +1449,10 @@ print(valeurs[-1], end=" ")
           code: `
 saisons = ["hiver", "printemps", "ete", "automne"]
 i = len(saisons) - 1
-print(saisons[i], end=" ")
+print(saisons[i])
 print(saisons[i - 3])
 `,
-          reponse: "automne hiver",
+          reponse: "automne\nhiver",
           explication: l(
             "1. `len(saisons)` → 4, donc `i = 3` : le **dernier** indice d'une liste est toujours `len - 1`.",
             "2. `saisons[3]` → `automne`.",
@@ -1475,10 +1475,10 @@ print(notes[0] + notes[-1])
           code: `
 couleurs = ["rouge", "vert", "bleu"]
 couleurs.append("noir")
-print(couleurs[-1], end=" ")
+print(couleurs[-1])
 print(couleurs[2])
 `,
-          reponse: "noir bleu",
+          reponse: "noir\nbleu",
           explication: l(
             "1. Après `append` : `[\"rouge\", \"vert\", \"bleu\", \"noir\"]`.",
             "2. `couleurs[-1]` désigne maintenant le **nouvel** élément → `noir`.",
@@ -1501,10 +1501,10 @@ print(x[1] + x[-2])
           code: `
 mois = ["jan", "fev", "mar"]
 mois[-1] = "avr"
-print(mois[2], end=" ")
+print(mois[2])
 print(len(mois))
 `,
-          reponse: "avr 3",
+          reponse: "avr\n3",
           explication: l(
             "1. `mois[-1] = \"avr\"` remplace le dernier élément (`\"mar\"`) : `[\"jan\", \"fev\", \"avr\"]`.",
             "2. `mois[2]` et `mois[-1]` désignent le même élément → `avr`.",
@@ -1514,10 +1514,10 @@ print(len(mois))
         {
           code: `
 liste = [10, 20, 30]
-print(liste[-1], end=" ")
+print(liste[-1])
 print(liste[-3])
 `,
-          reponse: "30 10",
+          reponse: "30\n10",
           explication: l(
             "1. `liste[-1]` → le **dernier** élément : `30`.",
             "2. `liste[-3]` → le troisième en partant de la fin, donc le premier : `10`.",
@@ -1545,17 +1545,17 @@ liste_2 = [4, 5, 6]
 i = 1
 a = liste_1[i]
 b = liste_2[i]
-print(a + b, end=" ")
+print(a + b)
 
 i = i + 1
-print(liste_1[i] + liste_2[i], end=" ")
+print(liste_1[i] + liste_2[i])
 `,
-          reponse: "7 9",
+          reponse: "7\n9",
           explication: l(
             "1. `i = 1` : `liste_1[1]` → `2` et `liste_2[1]` → `5`. On affiche 2 + 5 → `7`.",
             "2. `i = i + 1` → `i` vaut `2`.",
             "3. `liste_1[2]` → `3` et `liste_2[2]` → `6`. On affiche 3 + 6 → `9`.",
-            "4. Affichage : `7 9`.",
+            "4. Affichage : `7`, `9`.",
           ),
         },
         {
@@ -1566,12 +1566,12 @@ liste_2 = [1, 2, 3]
 i = 0
 a = liste_1[i]
 b = liste_2[i]
-print(a + b, end=" ")
+print(a + b)
 
 i = i + 2
-print(liste_1[i] + liste_2[i], end=" ")
+print(liste_1[i] + liste_2[i])
 `,
-          reponse: "11 33",
+          reponse: "11\n33",
           explication: l(
             "1. `i = 0` : `liste_1[0]` → `10` et `liste_2[0]` → `1`. On affiche `11`.",
             "2. `i = i + 2` → `i` vaut `2`.",
@@ -1586,12 +1586,12 @@ liste_2 = [1, 1, 2]
 i = 2
 a = liste_1[i]
 b = liste_2[i]
-print(a + b, end=" ")
+print(a + b)
 
 i = i - 2
-print(liste_1[i] + liste_2[i], end=" ")
+print(liste_1[i] + liste_2[i])
 `,
-          reponse: "9 6",
+          reponse: "9\n6",
           explication: l(
             "1. `i = 2` : `liste_1[2]` → `7` et `liste_2[2]` → `2`. On affiche `9`.",
             "2. `i = i - 2` → `i` vaut `0`.",
@@ -1606,12 +1606,12 @@ liste_2 = [1, 3, 5, 7]
 i = 3
 a = liste_1[i]
 b = liste_2[i]
-print(a + b, end=" ")
+print(a + b)
 
 i = i - 1
-print(liste_1[i] + liste_2[i], end=" ")
+print(liste_1[i] + liste_2[i])
 `,
-          reponse: "15 11",
+          reponse: "15\n11",
           explication: l(
             "1. `i = 3` : `liste_1[3]` → `8` et `liste_2[3]` → `7`. On affiche `15`.",
             "2. `i = i - 1` → `i` vaut `2`.",
@@ -1622,11 +1622,11 @@ print(liste_1[i] + liste_2[i], end=" ")
           code: `
 noms = ["Ana", "Ben", "Cam", "Dom"]
 i = 3
-print(noms[i], end=" ")
+print(noms[i])
 i = i // 2
 print(noms[i])
 `,
-          reponse: "Dom Ben",
+          reponse: "Dom\nBen",
           explication: l(
             "1. `noms[3]` → `Dom`.",
             "2. `i = 3 // 2` → `1`.",
@@ -1679,10 +1679,10 @@ print(total)
           code: `
 x = [3, 0, 1]
 i = x[2]
-print(x[i], end=" ")
+print(x[i])
 print(x[x[1]])
 `,
-          reponse: "0 3",
+          reponse: "0\n3",
           explication: l(
             "1. `i = x[2]` → `1` : une **valeur** de la liste sert ensuite d'indice.",
             "2. `x[1]` → `0`.",
@@ -1694,10 +1694,10 @@ print(x[x[1]])
 temps = [12, 15, 9, 20]
 i = 1
 temps[i] = temps[i] + 5
-print(temps[i], end=" ")
+print(temps[i])
 print(temps[i + 1])
 `,
-          reponse: "20 9",
+          reponse: "20\n9",
           explication: l(
             "1. `temps[1] = 15 + 5` → la liste devient `[12, 20, 9, 20]`.",
             "2. `temps[1]` → `20`.",
@@ -1730,7 +1730,7 @@ ma_liste.append(33)
 ma_liste.remove(personnage)
 
 n = len(ma_liste)
-print(n, end=" ")
+print(n)
 `,
           reponse: "2",
           explication: l(
@@ -1751,7 +1751,7 @@ ma_liste.append("Lune")
 ma_liste.remove("Sciel")
 
 n = len(ma_liste)
-print(n, end=" ")
+print(n)
 `,
           reponse: "3",
           explication: l(
@@ -1769,7 +1769,7 @@ ma_liste.append("c")
 ma_liste.append("d")
 
 n = len(ma_liste)
-print(n, end=" ")
+print(n)
 `,
           reponse: "3",
           explication: l(
@@ -1789,7 +1789,7 @@ nombres.append(7)
 nombres.remove(5)
 
 n = len(nombres)
-print(n, end=" ")
+print(n)
 `,
           reponse: "2",
           explication: l(
@@ -1802,10 +1802,10 @@ print(n, end=" ")
           code: `
 file = ["A", "B"]
 file.insert(0, "Z")
-print(file[0], end=" ")
+print(file[0])
 print(len(file))
 `,
-          reponse: "Z 3",
+          reponse: "Z\n3",
           explication: l(
             "1. `insert(0, \"Z\")` ajoute `\"Z\"` à l'indice 0 (au **début**) : `[\"Z\", \"A\", \"B\"]`.",
             "2. `file[0]` → `Z`, `len(file)` → `3`.",
@@ -1815,10 +1815,10 @@ print(len(file))
           code: `
 pile = [1, 2, 3]
 dernier = pile.pop()
-print(dernier, end=" ")
+print(dernier)
 print(len(pile))
 `,
-          reponse: "3 2",
+          reponse: "3\n2",
           explication: l(
             "1. `pop()` retire le **dernier** élément et le **retourne** : `dernier` vaut `3`.",
             "2. Il reste `[1, 2]` → `len(pile)` vaut `2`.",
@@ -1829,14 +1829,14 @@ print(len(pile))
 liste = [4, 7, 4, 9]
 liste.remove(4)
 liste.append(4)
-print(liste[0], end=" ")
+print(liste[0])
 print(liste[-1])
 `,
-          reponse: "7 4",
+          reponse: "7\n4",
           explication: l(
             "1. `remove(4)` retire seulement le **premier** `4` : `[7, 4, 9]`.",
             "2. `append(4)` l'ajoute à la fin : `[7, 4, 9, 4]`.",
-            "3. Affichage : `7 4`.",
+            "3. Affichage : `7`, `4`.",
           ),
         },
         {
@@ -1845,24 +1845,24 @@ courses = []
 courses.append("lait")
 courses.append("pain")
 courses.insert(1, "oeufs")
-print(courses[1], end=" ")
+print(courses[1])
 print(courses[2])
 `,
-          reponse: "oeufs pain",
+          reponse: "oeufs\npain",
           explication: l(
             "1. Après les deux `append` : `[\"lait\", \"pain\"]`.",
             "2. `insert(1, \"oeufs\")` glisse `\"oeufs\"` à l'indice 1 et **décale** la suite : `[\"lait\", \"oeufs\", \"pain\"]`.",
-            "3. Affichage : `oeufs pain`.",
+            "3. Affichage : `oeufs`, `pain`.",
           ),
         },
         {
           code: `
 x = [10, 20, 30]
 x.append(len(x))
-print(x[-1], end=" ")
+print(x[-1])
 print(len(x))
 `,
-          reponse: "3 4",
+          reponse: "3\n4",
           explication: l(
             "1. `len(x)` est calculé **avant** l'ajout → `3`, et c'est ce `3` qui est ajouté : `[10, 20, 30, 3]`.",
             "2. `x[-1]` → `3`, `len(x)` → `4`.",
@@ -1873,10 +1873,10 @@ print(len(x))
 a = [5, 6, 7]
 a.pop(0)
 a.remove(7)
-print(a[0], end=" ")
+print(a[0])
 print(len(a))
 `,
-          reponse: "6 1",
+          reponse: "6\n1",
           explication: l(
             "1. `pop(0)` retire l'élément à l'**indice** 0 (le `5`) : il reste 6 et 7.",
             "2. `remove(7)` retire la **valeur** 7 : il ne reste que `6`.",
@@ -1904,16 +1904,16 @@ liste_1 = [5, 4]
 liste_2 = [1, 2]
 
 liste_3 = liste_1 + liste_2
-print(liste_3[0], end=" ")
+print(liste_3[0])
 
 liste_3 = sorted(liste_3)
-print(liste_3[0], end=" ")
+print(liste_3[0])
 `,
-          reponse: "5 1",
+          reponse: "5\n1",
           explication: l(
             "1. `liste_1 + liste_2` → `[5, 4, 1, 2]` : les éléments sont mis bout à bout. `liste_3[0]` → `5`.",
             "2. `sorted(liste_3)` → `[1, 2, 4, 5]`. `liste_3[0]` → `1`.",
-            "3. Affichage : `5 1`.",
+            "3. Affichage : `5`, `1`.",
           ),
         },
         {
@@ -1922,16 +1922,16 @@ liste_1 = [8, 3]
 liste_2 = [9, 0]
 
 liste_3 = liste_1 + liste_2
-print(liste_3[0], end=" ")
+print(liste_3[0])
 
 liste_3 = sorted(liste_3)
-print(liste_3[0], end=" ")
+print(liste_3[0])
 `,
-          reponse: "8 0",
+          reponse: "8\n0",
           explication: l(
             "1. `liste_1 + liste_2` → `[8, 3, 9, 0]`. `liste_3[0]` → `8`.",
             "2. `sorted(liste_3)` → `[0, 3, 8, 9]`. `liste_3[0]` → `0`.",
-            "3. Affichage : `8 0`.",
+            "3. Affichage : `8`, `0`.",
           ),
         },
         {
@@ -1940,16 +1940,16 @@ liste_1 = [7, 2]
 liste_2 = [3, 6]
 
 liste_3 = liste_2 + liste_1
-print(liste_3[0], end=" ")
+print(liste_3[0])
 
 liste_3 = sorted(liste_3)
-print(liste_3[-1], end=" ")
+print(liste_3[-1])
 `,
-          reponse: "3 7",
+          reponse: "3\n7",
           explication: l(
             "1. Attention à l'ordre : `liste_2 + liste_1` → `[3, 6, 7, 2]`. `liste_3[0]` → `3`.",
             "2. `sorted(liste_3)` → `[2, 3, 6, 7]`. `liste_3[-1]` (le dernier) → `7`.",
-            "3. Affichage : `3 7`.",
+            "3. Affichage : `3`, `7`.",
           ),
         },
         {
@@ -1958,16 +1958,16 @@ liste_1 = ["kiwi", "poire"]
 liste_2 = ["ananas"]
 
 liste_3 = liste_1 + liste_2
-print(liste_3[0], end=" ")
+print(liste_3[0])
 
 liste_3 = sorted(liste_3)
-print(liste_3[0], end=" ")
+print(liste_3[0])
 `,
-          reponse: "kiwi ananas",
+          reponse: "kiwi\nananas",
           explication: l(
             "1. `liste_1 + liste_2` → `[\"kiwi\", \"poire\", \"ananas\"]`. `liste_3[0]` → `kiwi`.",
             "2. `sorted` trie le texte en ordre alphabétique → `[\"ananas\", \"kiwi\", \"poire\"]`. `liste_3[0]` → `ananas`.",
-            "3. Affichage (sans guillemets) : `kiwi ananas`.",
+            "3. Affichage (sans guillemets) : `kiwi`, `ananas`.",
           ),
         },
         {
@@ -1975,10 +1975,10 @@ print(liste_3[0], end=" ")
 a = [3, 1]
 b = [2]
 c = sorted(a + b)
-print(c[0], c[1], c[2], end=" ")
+print(c[0], c[1], c[2])
 print(a[0])
 `,
-          reponse: "1 2 3 3",
+          reponse: "1 2 3\n3",
           explication: l(
             "1. `a + b` colle les deux listes, puis `sorted(...)` les trie : `c` contient 1, 2 et 3, dans cet ordre.",
             "2. `sorted` crée une **nouvelle** liste : `a` n'est pas modifiée, son premier élément est toujours `3`.",
@@ -1988,10 +1988,10 @@ print(a[0])
           code: `
 x = [9, 4, 7]
 x.sort()
-print(x[0], end=" ")
+print(x[0])
 print(x[-1])
 `,
-          reponse: "4 9",
+          reponse: "4\n9",
           explication: l(
             "1. `x.sort()` trie la liste **elle-même** (pas besoin de réaffecter) : `[4, 7, 9]`.",
             "2. `x[0]` → `4`, `x[-1]` → `9`.",
@@ -2000,10 +2000,10 @@ print(x[-1])
         {
           code: `
 lettres = sorted(["b", "c", "a"]) + ["z"]
-print(lettres[0], lettres[2], lettres[-1], end=" ")
+print(lettres[0], lettres[2], lettres[-1])
 print(len(lettres))
 `,
-          reponse: "a c z 4",
+          reponse: "a c z\n4",
           explication: l(
             "1. `sorted` met les lettres en ordre alphabétique : a, b, c.",
             "2. `+ [\"z\"]` ajoute `z` à la fin.",
@@ -2014,10 +2014,10 @@ print(len(lettres))
           code: `
 l1 = [1, 2]
 l2 = l1 + l1
-print(len(l2), end=" ")
+print(len(l2))
 print(l2[2])
 `,
-          reponse: "4 1",
+          reponse: "4\n1",
           explication: l(
             "1. `l1 + l1` → `[1, 2, 1, 2]` : 4 éléments.",
             "2. `l2[2]` → le **troisième** élément, `1`.",
@@ -2028,15 +2028,15 @@ print(l2[2])
 notes = [70, 85, 60]
 notes = sorted(notes)
 notes.sort(reverse=True)
-print(notes[0], end=" ")
+print(notes[0])
 print(max(notes) - min(notes))
 `,
-          reponse: "85 25",
+          reponse: "85\n25",
           explication: l(
             "1. `sorted` → `[60, 70, 85]`, puis `sort(reverse=True)` trie en ordre décroissant → `[85, 70, 60]`.",
             "2. `notes[0]` → `85`.",
             "3. `max - min` → 85 − 60 → `25`.",
-            "4. Affichage : `85 25`.",
+            "4. Affichage : `85`, `25`.",
           ),
         },
         {
@@ -2045,10 +2045,10 @@ a = [5]
 b = [10, 1]
 c = a + b
 d = sorted(b + a)
-print(c[0], c[1], end=" ")
+print(c[0], c[1])
 print(d[0], d[-1])
 `,
-          reponse: "5 10 1 10",
+          reponse: "5 10\n1 10",
           explication: l(
             "1. `a + b` met les listes bout à bout, sans tri : `c` commence par 5, puis 10.",
             "2. `sorted(b + a)` trie tout : `d` commence par `1` et finit par `10`.",
@@ -2075,7 +2075,7 @@ liste_1 = [1, 3, 2, 4]
 s = sum(liste_1)
 n = len(liste_1)
 
-print(s / n, end=" ")
+print(s / n)
 `,
           reponse: "2.5",
           explication: l(
@@ -2091,7 +2091,7 @@ liste_1 = [2, 4, 6]
 s = sum(liste_1)
 n = len(liste_1)
 
-print(s / n, end=" ")
+print(s / n)
 `,
           reponse: "4.0",
           explication: l(
@@ -2107,7 +2107,7 @@ liste_1 = [10, 20, 30, 40, 50]
 s = sum(liste_1)
 n = len(liste_1)
 
-print(s / n, end=" ")
+print(s / n)
 `,
           reponse: "30.0",
           explication: l(
@@ -2123,7 +2123,7 @@ liste_1 = [7, 8]
 s = sum(liste_1)
 n = len(liste_1)
 
-print(s / n, end=" ")
+print(s / n)
 `,
           reponse: "7.5",
           explication: l(
@@ -2147,23 +2147,23 @@ print(sum(temps) / len(temps))
           code: `
 notes = [80, 90, 100]
 moyenne = sum(notes) / len(notes)
-print(round(moyenne), end=" ")
+print(round(moyenne))
 print(moyenne)
 `,
-          reponse: "90 90.0",
+          reponse: "90\n90.0",
           explication: l(
             "1. `270 / 3` → `90.0` (un `float`).",
             "2. `round(90.0)` → `90` (un `int`).",
-            "3. Affichage : `90 90.0`.",
+            "3. Affichage : `90`, `90.0`.",
           ),
         },
         {
           code: `
 x = [1, 2, 3, 4, 5, 6]
-print(sum(x) // len(x), end=" ")
+print(sum(x) // len(x))
 print(sum(x) / len(x))
 `,
-          reponse: "3 3.5",
+          reponse: "3\n3.5",
           explication: l(
             "1. `sum(x)` → 21 et `len(x)` → 6.",
             "2. `21 // 6` → `3` (division entière : on perd la partie décimale).",
@@ -2231,18 +2231,18 @@ personnages_kh = [
     ["Xion", 2009, "Nintendo DS"],
 ]
 
-print(len(personnages_kh), end=" ")
-print(len(personnages_kh[0]), end=" ")
-print(personnages_kh[2][1], end=" ")
-print(personnages_kh[0][2], end=" ")
+print(len(personnages_kh))
+print(len(personnages_kh[0]))
+print(personnages_kh[2][1])
+print(personnages_kh[0][2])
 `,
-          reponse: "4 3 2010 PS2",
+          reponse: "4\n3\n2010\nPS2",
           explication: l(
             "1. `len(personnages_kh)` : 4 sous-listes → `4`.",
             "2. `len(personnages_kh[0])` : `[\"Sora\", 2002, \"PS2\"]` contient 3 éléments → `3`.",
             "3. `personnages_kh[2]` → `[\"Aqua\", 2010, \"PSP\"]`, puis `[1]` → `2010`.",
             "4. `personnages_kh[0]` → `[\"Sora\", 2002, \"PS2\"]`, puis `[2]` → `PS2`.",
-            "5. Affichage : `4 3 2010 PS2`.",
+            "5. Affichage : `4`, `3`, `2010`, `PS2`.",
           ),
         },
         {
@@ -2253,18 +2253,18 @@ planetes = [
     ["Jupiter", 95, "gazeuse"],
 ]
 
-print(len(planetes), end=" ")
-print(len(planetes[1]), end=" ")
-print(planetes[2][1], end=" ")
-print(planetes[0][0], end=" ")
+print(len(planetes))
+print(len(planetes[1]))
+print(planetes[2][1])
+print(planetes[0][0])
 `,
-          reponse: "3 3 95 Mercure",
+          reponse: "3\n3\n95\nMercure",
           explication: l(
             "1. `len(planetes)` : 3 sous-listes → `3`.",
             "2. `len(planetes[1])` : `[\"Terre\", 1, \"rocheuse\"]` contient 3 éléments → `3`.",
             "3. `planetes[2]` → `[\"Jupiter\", 95, \"gazeuse\"]`, puis `[1]` → `95`.",
             "4. `planetes[0]` → `[\"Mercure\", 0, \"rocheuse\"]`, puis `[0]` → `Mercure`.",
-            "5. Affichage : `3 3 95 Mercure`.",
+            "5. Affichage : `3`, `3`, `95`, `Mercure`.",
           ),
         },
         {
@@ -2277,18 +2277,18 @@ eleves = [
     ["Eli", 77],
 ]
 
-print(len(eleves), end=" ")
-print(len(eleves[3]), end=" ")
-print(eleves[1][1], end=" ")
-print(eleves[-1][0], end=" ")
+print(len(eleves))
+print(len(eleves[3]))
+print(eleves[1][1])
+print(eleves[-1][0])
 `,
-          reponse: "5 2 72 Eli",
+          reponse: "5\n2\n72\nEli",
           explication: l(
             "1. `len(eleves)` : 5 sous-listes → `5`.",
             "2. `len(eleves[3])` : `[\"Dee\", 64]` contient 2 éléments → `2`.",
             "3. `eleves[1]` → `[\"Bo\", 72]`, puis `[1]` → `72`.",
             "4. `eleves[-1]` (la dernière sous-liste) → `[\"Eli\", 77]`, puis `[0]` → `Eli`.",
-            "5. Affichage : `5 2 72 Eli`.",
+            "5. Affichage : `5`, `2`, `72`, `Eli`.",
           ),
         },
         {
@@ -2298,18 +2298,18 @@ elements = [
     ["C", 6, 12.011, "solide"],
 ]
 
-print(len(elements), end=" ")
-print(len(elements[0]), end=" ")
-print(elements[1][2], end=" ")
-print(elements[0][3], end=" ")
+print(len(elements))
+print(len(elements[0]))
+print(elements[1][2])
+print(elements[0][3])
 `,
-          reponse: "2 4 12.011 gaz",
+          reponse: "2\n4\n12.011\ngaz",
           explication: l(
             "1. `len(elements)` : 2 sous-listes → `2`.",
             "2. `len(elements[0])` : `[\"H\", 1, 1.008, \"gaz\"]` contient 4 éléments → `4`.",
             "3. `elements[1]` → `[\"C\", 6, 12.011, \"solide\"]`, puis `[2]` → `12.011`.",
             "4. `elements[0]` → la sous-liste de `H`, puis `[3]` → `gaz`.",
-            "5. Affichage : `2 4 12.011 gaz`.",
+            "5. Affichage : `2`, `4`, `12.011`, `gaz`.",
           ),
         },
         {
@@ -2327,10 +2327,10 @@ print(grille[1][0] + grille[0][2])
         {
           code: `
 m = [["a", "b"], ["c", "d"], ["e", "f"]]
-print(m[-1][-1], end=" ")
+print(m[-1][-1])
 print(len(m))
 `,
-          reponse: "f 3",
+          reponse: "f\n3",
           explication: l(
             "1. `m[-1]` → la dernière sous-liste `[\"e\", \"f\"]`, puis `[-1]` → `f`.",
             "2. `len(m)` → `3` sous-listes.",
@@ -2340,10 +2340,10 @@ print(len(m))
           code: `
 donnees = [[10, 20], [30]]
 donnees[1].append(40)
-print(len(donnees[1]), end=" ")
+print(len(donnees[1]))
 print(donnees[1][1])
 `,
-          reponse: "2 40",
+          reponse: "2\n40",
           explication: l(
             "1. `donnees[1]` est la sous-liste `[30]` : `append(40)` la modifie → `[30, 40]`.",
             "2. `len(donnees[1])` → `2`, `donnees[1][1]` → `40`.",
@@ -2353,10 +2353,10 @@ print(donnees[1][1])
           code: `
 t = [[5, 6], [7, 8]]
 ligne = t[0]
-print(ligne[0], end=" ")
+print(ligne[0])
 print(ligne[1] * 2)
 `,
-          reponse: "5 12",
+          reponse: "5\n12",
           explication: l(
             "1. `t[0]` est une **liste** : `ligne` est la première sous-liste (5 et 6).",
             "2. `ligne[0]` → `5`.",
@@ -2379,10 +2379,10 @@ print(len(equipes[2]) - len(equipes[1]))
           code: `
 tab = [[1, 2], [3, 4]]
 tab[0][1] = 9
-print(tab[0][0], tab[0][1], end=" ")
+print(tab[0][0], tab[0][1])
 print(sum(tab[1]))
 `,
-          reponse: "1 9 7",
+          reponse: "1 9\n7",
           explication: l(
             "1. `tab[0][1] = 9` remplace le `2` de la première sous-liste.",
             "2. `tab[0][0]` → `1` et `tab[0][1]` → `9`.",
@@ -2409,7 +2409,7 @@ print(sum(tab[1]))
           code: `
 texte = "   Python AMI! "
 texte = texte.strip().upper()
-print(texte, end=" ")
+print(texte)
 `,
           reponse: "PYTHON AMI!",
           casse: true,
@@ -2423,7 +2423,7 @@ print(texte, end=" ")
           code: `
 texte = "  bonjour monde  "
 texte = texte.strip().upper()
-print(texte, end=" ")
+print(texte)
 `,
           reponse: "BONJOUR MONDE",
           casse: true,
@@ -2437,7 +2437,7 @@ print(texte, end=" ")
           code: `
 texte = "  allo Toi "
 texte = texte.strip().upper()
-print(texte, end=" ")
+print(texte)
 `,
           reponse: "ALLO TOI",
           casse: true,
@@ -2451,7 +2451,7 @@ print(texte, end=" ")
           code: `
 texte = "    Sciences Nat   "
 texte = texte.upper().strip()
-print(texte, end=" ")
+print(texte)
 `,
           reponse: "SCIENCES NAT",
           casse: true,
@@ -2464,10 +2464,10 @@ print(texte, end=" ")
         {
           code: `
 s = "bonjour"
-print(s.capitalize(), end=" ")
+print(s.capitalize())
 print(s)
 `,
-          reponse: "Bonjour bonjour",
+          reponse: "Bonjour\nbonjour",
           casse: true,
           explication: l(
             "1. `capitalize()` met la **première** lettre en majuscule → `Bonjour`.",
@@ -2527,15 +2527,15 @@ print(nom.upper().strip() + "!")
         {
           code: `
 s = "Python"
-print(s.upper(), end=" ")
+print(s.upper())
 print(s.upper().capitalize())
 `,
-          reponse: "PYTHON Python",
+          reponse: "PYTHON\nPython",
           casse: true,
           explication: l(
             "1. `s.upper()` → `PYTHON`.",
             "2. De gauche à droite : `PYTHON` → `Python` (`capitalize()` ne garde que la première lettre en majuscule).",
-            "3. Affichage : `PYTHON Python`.",
+            "3. Affichage : `PYTHON`, `Python`.",
           ),
         },
       ],
@@ -2687,10 +2687,10 @@ mots = ["  python ", "est", " Cool"]
 premier = mots[0].strip().upper()
 dernier = mots[-1].strip().upper()
 phrase = premier + " " + mots[1].upper() + " " + dernier
-print(phrase, end=" ")
-print(len(phrase), end=" ")
+print(phrase)
+print(len(phrase))
 `,
-          reponse: "PYTHON EST COOL 15",
+          reponse: "PYTHON EST COOL\n15",
           casse: true,
           explication: l(
             "1. `mots[0].strip().upper()` → `\"PYTHON\"`.",
@@ -2698,7 +2698,7 @@ print(len(phrase), end=" ")
             "3. `mots[1].upper()` → `\"EST\"`.",
             "4. **Concaténation** avec les espaces ajoutées → `\"PYTHON EST COOL\"`.",
             "5. `len(phrase)` : 6 + 1 + 3 + 1 + 4 → `15` caractères.",
-            "6. Affichage : `PYTHON EST COOL 15`.",
+            "6. Affichage : `PYTHON EST COOL`, `15`.",
           ),
         },
         {
@@ -2707,17 +2707,17 @@ noms = [" ana", "BEA ", " Cleo "]
 a = noms[0].strip().upper()
 b = noms[-1].strip()
 duo = a + "&" + b
-print(duo, end=" ")
-print(len(duo), end=" ")
+print(duo)
+print(len(duo))
 `,
-          reponse: "ANA&Cleo 8",
+          reponse: "ANA&Cleo\n8",
           casse: true,
           explication: l(
             "1. `noms[0].strip().upper()` : `\" ana\"` → `\"ana\"` → `\"ANA\"`.",
             "2. `noms[-1].strip()` : `\" Cleo \"` → `\"Cleo\"` (la casse ne change pas).",
             "3. **Concaténation** : `\"ANA\" + \"&\" + \"Cleo\"` → `\"ANA&Cleo\"` (aucune espace).",
             "4. `len(duo)` : 3 + 1 + 4 → `8`.",
-            "5. Affichage : `ANA&Cleo 8`.",
+            "5. Affichage : `ANA&Cleo`, `8`.",
           ),
         },
         {
@@ -2726,17 +2726,17 @@ etapes = ["  lire ", " Coder", "TESTER  "]
 debut = etapes[1].strip().upper()
 fin = etapes[-1].strip().upper()
 texte = debut + " et " + fin
-print(texte, end=" ")
-print(len(etapes), end=" ")
+print(texte)
+print(len(etapes))
 `,
-          reponse: "CODER et TESTER 3",
+          reponse: "CODER et TESTER\n3",
           casse: true,
           explication: l(
             "1. `etapes[1]` → `\" Coder\"`, puis `strip().upper()` → `\"CODER\"`.",
             "2. `etapes[-1]` → `\"TESTER  \"`, puis `strip().upper()` → `\"TESTER\"`.",
             "3. **Concaténation** → `\"CODER et TESTER\"`.",
             "4. `len(etapes)` compte les **éléments de la liste** (3), pas des caractères.",
-            "5. Affichage : `CODER et TESTER 3`.",
+            "5. Affichage : `CODER et TESTER`, `3`.",
           ),
         },
         {
@@ -2744,17 +2744,17 @@ print(len(etapes), end=" ")
 mots = ["  bonjour", "LE ", " monde  "]
 a = mots[0].strip().upper()
 b = mots[-1].strip()
-print(a + b, end=" ")
-print(len(a + b), end=" ")
+print(a + b)
+print(len(a + b))
 `,
-          reponse: "BONJOURmonde 12",
+          reponse: "BONJOURmonde\n12",
           casse: true,
           explication: l(
             "1. `mots[0].strip().upper()` : `\"  bonjour\"` → `\"bonjour\"` → `\"BONJOUR\"`.",
             "2. `mots[-1].strip()` : `\" monde  \"` → `\"monde\"`.",
             "3. **Concaténation** : `a + b` → `\"BONJOURmonde\"` : `+` n'ajoute **pas** d'espace.",
             "4. `len(a + b)` : 7 + 5 → `12`.",
-            "5. Affichage : `BONJOURmonde 12`.",
+            "5. Affichage : `BONJOURmonde`, `12`.",
           ),
         },
         {
@@ -2762,42 +2762,42 @@ print(len(a + b), end=" ")
 villes = ["  montreal", "QUEBEC ", " Laval "]
 v = villes[1].strip().capitalize()
 villes.append(v)
-print(v + "/" + villes[0].strip().upper(), end=" ")
+print(v + "/" + villes[0].strip().upper())
 print(len(villes))
 `,
-          reponse: "Quebec/MONTREAL 4",
+          reponse: "Quebec/MONTREAL\n4",
           casse: true,
           explication: l(
             "1. `villes[1].strip().capitalize()` : `\"QUEBEC \"` → `\"QUEBEC\"` → `\"Quebec\"` (capitalize met aussi le reste en minuscules).",
             "2. **append** : la liste a maintenant 4 éléments.",
             "3. `villes[0].strip().upper()` → `\"MONTREAL\"`.",
-            "4. Affichage : `Quebec/MONTREAL 4`.",
+            "4. Affichage : `Quebec/MONTREAL`, `4`.",
           ),
         },
         {
           code: `
 mots = ["un", "DEUX", "trois"]
 texte = mots[-1].upper() + "-" + mots[0]
-print(texte, end=" ")
+print(texte)
 print(len(texte))
 `,
-          reponse: "TROIS-un 8",
+          reponse: "TROIS-un\n8",
           casse: true,
           explication: l(
             "1. `mots[-1]` est le dernier élément, `trois` → `upper()` → `TROIS`.",
             "2. `mots[0]` → `un`.",
             "3. **Concaténation** → `TROIS-un`, soit 5 + 1 + 2 → `8` caractères.",
-            "4. Affichage : `TROIS-un 8`.",
+            "4. Affichage : `TROIS-un`, `8`.",
           ),
         },
         {
           code: `
 codes = [" a1 ", "B2", " c3"]
 codes.remove("B2")
-print(codes[0].strip() + codes[-1].strip().upper(), end=" ")
+print(codes[0].strip() + codes[-1].strip().upper())
 print(len(codes))
 `,
-          reponse: "a1C3 2",
+          reponse: "a1C3\n2",
           casse: true,
           explication: l(
             "1. **remove** : `[\" a1 \", \" c3\"]`.",
@@ -2830,17 +2830,17 @@ x = 16
 r = math.sqrt(x)
 x = x % 5
 resultat = round(r / 3, 2)
-print(x, end=" ")
-print(resultat, end=" ")
-print(r + x, end=" ")
+print(x)
+print(resultat)
+print(r + x)
 `,
-          reponse: "1 1.33 5.0",
+          reponse: "1\n1.33\n5.0",
           explication: l(
             "1. `r = math.sqrt(16)` → `4.0` (un `float`), calculé **avant** que `x` change.",
             "2. `x = 16 % 5` → `1` (16 = 3 × 5 + 1).",
             "3. `round(4.0 / 3, 2)` : 4.0 / 3 = 1.333… → `1.33`.",
             "4. `r + x` : 4.0 + 1 → `5.0` (`float` + `int` donne un `float`).",
-            "5. Affichage : `1 1.33 5.0`.",
+            "5. Affichage : `1`, `1.33`, `5.0`.",
           ),
         },
         {
@@ -2851,17 +2851,17 @@ a = 25
 b = math.sqrt(a)
 a = a % 7
 c = round(a / 3, 1)
-print(a, end=" ")
-print(c, end=" ")
-print(b * a, end=" ")
+print(a)
+print(c)
+print(b * a)
 `,
-          reponse: "4 1.3 20.0",
+          reponse: "4\n1.3\n20.0",
           explication: l(
             "1. `b = math.sqrt(25)` → `5.0`, calculé avec l'**ancienne** valeur de `a`.",
             "2. `a = 25 % 7` → `4` (25 = 3 × 7 + 4).",
             "3. `round(4 / 3, 1)` : 1.333… → `1.3`.",
             "4. `b * a` : 5.0 × 4 → `20.0`.",
-            "5. Affichage : `4 1.3 20.0`.",
+            "5. Affichage : `4`, `1.3`, `20.0`.",
           ),
         },
         {
@@ -2872,16 +2872,16 @@ n = 9
 racine = math.sqrt(n)
 n = n ** 2 % 10
 moyenne = round((racine + n) / 2, 2)
-print(n, end=" ")
-print(racine, end=" ")
-print(moyenne, end=" ")
+print(n)
+print(racine)
+print(moyenne)
 `,
-          reponse: "1 3.0 2.0",
+          reponse: "1\n3.0\n2.0",
           explication: l(
             "1. `racine = math.sqrt(9)` → `3.0`.",
             "2. `n ** 2 % 10` : `**` est évalué en premier → 81, puis `81 % 10` → `1`.",
             "3. `(3.0 + 1) / 2` → `2.0`, et `round(2.0, 2)` → `2.0`.",
-            "4. Affichage : `1 3.0 2.0`.",
+            "4. Affichage : `1`, `3.0`, `2.0`.",
           ),
         },
         {
@@ -2891,16 +2891,16 @@ import math
 v = 49
 w = math.sqrt(v) + 1
 v = v % 10 * 2
-print(v, end=" ")
-print(w, end=" ")
-print(round(v / w, 3), end=" ")
+print(v)
+print(w)
+print(round(v / w, 3))
 `,
-          reponse: "18 8.0 2.25",
+          reponse: "18\n8.0\n2.25",
           explication: l(
             "1. `w = math.sqrt(49) + 1` → 7.0 + 1 → `8.0`.",
             "2. `v % 10 * 2` : `%` et `*` ont la même priorité, on va de gauche à droite → `49 % 10` = 9, puis `9 * 2` → `18`.",
             "3. `round(18 / 8.0, 3)` : 18 / 8.0 = 2.25 → `2.25` (pas de zéros ajoutés).",
-            "4. Affichage : `18 8.0 2.25`.",
+            "4. Affichage : `18`, `8.0`, `2.25`.",
           ),
         },
         {
@@ -2910,11 +2910,11 @@ import math
 r = 3
 aire = round(math.pi * r ** 2, 1)
 r = r // 2
-print(aire, end=" ")
-print(r, end=" ")
+print(aire)
+print(r)
 print(aire // 10)
 `,
-          reponse: "28.3 1 2.0",
+          reponse: "28.3\n1\n2.0",
           explication: l(
             "1. `math.pi * 3 ** 2` → π × 9 = 28.27…, arrondi → `28.3`.",
             "2. `r = 3 // 2` → `1` (l'aire, déjà calculée, ne change pas).",
@@ -2928,11 +2928,11 @@ import math
 a = 2
 b = math.sqrt(a ** 4)
 a = a ** 2 % 3
-print(b, end=" ")
-print(a, end=" ")
+print(b)
+print(a)
 print(round(b / 3, 2))
 `,
-          reponse: "4.0 1 1.33",
+          reponse: "4.0\n1\n1.33",
           explication: l(
             "1. `math.sqrt(2 ** 4)` → `math.sqrt(16)` → `4.0`.",
             "2. `a ** 2 % 3` : `**` d'abord → 4, puis `4 % 3` → `1`.",
@@ -2946,10 +2946,10 @@ import math
 x = 10
 y = math.sqrt(x * 10) - x // 3
 x = x % 4 + y
-print(y, end=" ")
+print(y)
 print(x)
 `,
-          reponse: "7.0 9.0",
+          reponse: "7.0\n9.0",
           explication: l(
             "1. `math.sqrt(100)` → `10.0`, et `10 // 3` → `3` : `y = 10.0 - 3` → `7.0`.",
             "2. `x = 10 % 4 + 7.0` → 2 + 7.0 → `9.0`.",

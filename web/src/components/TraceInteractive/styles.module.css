@@ -1487,6 +1487,10 @@
   transform: scaleY(1.4);
 }
 
+.segmentVu {
+  background: var(--tr-accent);
+}
+
 .segment_parfaite {
   background: var(--tr-bon);
 }

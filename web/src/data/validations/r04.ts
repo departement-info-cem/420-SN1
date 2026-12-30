@@ -33,16 +33,16 @@ const questionnaire: Questionnaire = {
 a = 10
 b = 20
 c = 30
-print(a > 10 or a < b, end=" ")
-print(a < b and b - 10 != b, end=" ")
-print(not a < b, end=" ")
+print(a > 10 or a < b)
+print(a < b and b - 10 != b)
+print(not a < b)
 `,
-          reponse: "True True False",
+          reponse: "True\nTrue\nFalse",
           explication: l(
             "1. `a > 10` → `False` (10 n'est pas plus grand que 10), `a < b` → `True`. `False or True` → `True`.",
             "2. `a < b` → `True` ; `b - 10 != b` → `10 != 20` → `True`. `True and True` → `True`.",
             "3. `a < b` → `True`, donc `not True` → `False`.",
-            "4. Affichage : `True True False`.",
+            "4. Affichage : `True`, `True`, `False`.",
           ),
         },
         {
@@ -50,16 +50,16 @@ print(not a < b, end=" ")
 a = 5
 b = 15
 c = 25
-print(a > 5 or a < b, end=" ")
-print(a < b and b - 5 != b, end=" ")
-print(not a < b, end=" ")
+print(a > 5 or a < b)
+print(a < b and b - 5 != b)
+print(not a < b)
 `,
-          reponse: "True True False",
+          reponse: "True\nTrue\nFalse",
           explication: l(
             "1. `a > 5` → `False` (`a` vaut exactement 5) ; `a < b` → `True`. Le `or` donne `True`.",
             "2. `a < b` → `True` ; `b - 5 != b` → `10 != 15` → `True`. Le `and` donne `True`.",
             "3. `a < b` → `True`, et `not` inverse : `False`.",
-            "4. Affichage : `True True False`.",
+            "4. Affichage : `True`, `True`, `False`.",
           ),
         },
         {
@@ -67,16 +67,16 @@ print(not a < b, end=" ")
 a = 2
 b = 8
 c = 9
-print(a > 2 or a < b, end=" ")
-print(a < b and b - 2 != b, end=" ")
-print(not a > b, end=" ")
+print(a > 2 or a < b)
+print(a < b and b - 2 != b)
+print(not a > b)
 `,
-          reponse: "True True True",
+          reponse: "True\nTrue\nTrue",
           explication: l(
             "1. `a > 2` → `False` (`a` vaut exactement 2) ; `a < b` → `True`. Le `or` donne `True`.",
             "2. `a < b` → `True` ; `b - 2 != b` → `6 != 8` → `True`. Le `and` donne `True`.",
             "3. `a > b` → `False`, et `not` inverse : `True`.",
-            "4. Affichage : `True True True`.",
+            "4. Affichage : `True`, `True`, `True`.",
           ),
         },
         {
@@ -84,16 +84,16 @@ print(not a > b, end=" ")
 a = 20
 b = 30
 c = 40
-print(a > 20 or a < b, end=" ")
-print(a < b and b - 20 != b, end=" ")
-print(not a == b, end=" ")
+print(a > 20 or a < b)
+print(a < b and b - 20 != b)
+print(not a == b)
 `,
-          reponse: "True True True",
+          reponse: "True\nTrue\nTrue",
           explication: l(
             "1. `a > 20` → `False` (`a` vaut exactement 20) ; `a < b` → `True`. Le `or` donne `True`.",
             "2. `a < b` → `True` ; `b - 20 != b` → `10 != 30` → `True`. Le `and` donne `True`.",
             "3. `a == b` → `False`, et `not` inverse : `True`.",
-            "4. Affichage : `True True True`.",
+            "4. Affichage : `True`, `True`, `True`.",
           ),
         },
         {
@@ -101,16 +101,16 @@ print(not a == b, end=" ")
 a = 30
 b = 10
 c = 50
-print(a > 30 or a < b, end=" ")
-print(a < b and b - 30 != b, end=" ")
-print(not a < b, end=" ")
+print(a > 30 or a < b)
+print(a < b and b - 30 != b)
+print(not a < b)
 `,
-          reponse: "False False True",
+          reponse: "False\nFalse\nTrue",
           explication: l(
             "1. `a > 30` → `False` (`a` vaut exactement 30) ; `a < b` → `False`. Le `or` donne `False`.",
             "2. `a < b` → `False` ; `b - 30 != b` → `-20 != 10` → `True`. Le `and` donne `False`.",
             "3. `a < b` → `False`, et `not` inverse : `True`.",
-            "4. Affichage : `False False True`.",
+            "4. Affichage : `False`, `False`, `True`.",
           ),
         },
         {
@@ -118,16 +118,16 @@ print(not a < b, end=" ")
 a = 3
 b = 4
 c = 5
-print(a > 3 or a < b, end=" ")
-print(a < b and b - 3 != b, end=" ")
-print(not a >= b, end=" ")
+print(a > 3 or a < b)
+print(a < b and b - 3 != b)
+print(not a >= b)
 `,
-          reponse: "True True True",
+          reponse: "True\nTrue\nTrue",
           explication: l(
             "1. `a > 3` → `False` (`a` vaut exactement 3) ; `a < b` → `True`. Le `or` donne `True`.",
             "2. `a < b` → `True` ; `b - 3 != b` → `1 != 4` → `True`. Le `and` donne `True`.",
             "3. `a >= b` → `False`, et `not` inverse : `True`.",
-            "4. Affichage : `True True True`.",
+            "4. Affichage : `True`, `True`, `True`.",
           ),
         },
         {
@@ -135,16 +135,16 @@ print(not a >= b, end=" ")
 a = 15
 b = 25
 c = 35
-print(a > 15 or a < b, end=" ")
-print(a < b and b - 15 != b, end=" ")
-print(not a != b, end=" ")
+print(a > 15 or a < b)
+print(a < b and b - 15 != b)
+print(not a != b)
 `,
-          reponse: "True True False",
+          reponse: "True\nTrue\nFalse",
           explication: l(
             "1. `a > 15` → `False` (`a` vaut exactement 15) ; `a < b` → `True`. Le `or` donne `True`.",
             "2. `a < b` → `True` ; `b - 15 != b` → `10 != 25` → `True`. Le `and` donne `True`.",
             "3. `a != b` → `True`, et `not` inverse : `False`.",
-            "4. Affichage : `True True False`.",
+            "4. Affichage : `True`, `True`, `False`.",
           ),
         },
         {
@@ -152,16 +152,16 @@ print(not a != b, end=" ")
 a = 50
 b = 40
 c = 60
-print(a > 50 or a < b, end=" ")
-print(a < b and b - 50 != b, end=" ")
-print(not a > b, end=" ")
+print(a > 50 or a < b)
+print(a < b and b - 50 != b)
+print(not a > b)
 `,
-          reponse: "False False False",
+          reponse: "False\nFalse\nFalse",
           explication: l(
             "1. `a > 50` → `False` (`a` vaut exactement 50) ; `a < b` → `False`. Le `or` donne `False`.",
             "2. `a < b` → `False` ; `b - 50 != b` → `-10 != 40` → `True`. Le `and` donne `False`.",
             "3. `a > b` → `True`, et `not` inverse : `False`.",
-            "4. Affichage : `False False False`.",
+            "4. Affichage : `False`, `False`, `False`.",
           ),
         },
         {
@@ -169,16 +169,16 @@ print(not a > b, end=" ")
 a = 1
 b = 9
 c = 7
-print(a > 1 or a < b, end=" ")
-print(a < b and b - 1 != b, end=" ")
-print(not a <= b, end=" ")
+print(a > 1 or a < b)
+print(a < b and b - 1 != b)
+print(not a <= b)
 `,
-          reponse: "True True False",
+          reponse: "True\nTrue\nFalse",
           explication: l(
             "1. `a > 1` → `False` (`a` vaut exactement 1) ; `a < b` → `True`. Le `or` donne `True`.",
             "2. `a < b` → `True` ; `b - 1 != b` → `8 != 9` → `True`. Le `and` donne `True`.",
             "3. `a <= b` → `True`, et `not` inverse : `False`.",
-            "4. Affichage : `True True False`.",
+            "4. Affichage : `True`, `True`, `False`.",
           ),
         },
         {
@@ -186,16 +186,16 @@ print(not a <= b, end=" ")
 a = 100
 b = 200
 c = 300
-print(a > 100 or a < b, end=" ")
-print(a < b and b - 100 != b, end=" ")
-print(not a == b, end=" ")
+print(a > 100 or a < b)
+print(a < b and b - 100 != b)
+print(not a == b)
 `,
-          reponse: "True True True",
+          reponse: "True\nTrue\nTrue",
           explication: l(
             "1. `a > 100` → `False` (`a` vaut exactement 100) ; `a < b` → `True`. Le `or` donne `True`.",
             "2. `a < b` → `True` ; `b - 100 != b` → `100 != 200` → `True`. Le `and` donne `True`.",
             "3. `a == b` → `False`, et `not` inverse : `True`.",
-            "4. Affichage : `True True True`.",
+            "4. Affichage : `True`, `True`, `True`.",
           ),
         },
       ],
@@ -214,161 +214,161 @@ print(not a == b, end=" ")
         {
           code: `
 a = 2
-print("a", end=" ")
+print("a")
 if a > 2 :
-    print("b", end=" ")
-print("c", end=" ")
+    print("b")
+print("c")
 `,
-          reponse: "a c",
+          reponse: "a\nc",
           explication: l(
             "1. Affiche `a`.",
             "2. `a > 2` → `2 > 2` → `False` : la ligne 4 est sautée.",
             "3. La ligne 5 n'est pas dans le `if` : elle s'exécute toujours → `c`.",
-            "4. Affichage : `a c`.",
+            "4. Affichage : `a`, `c`.",
           ),
         },
         {
           code: `
 a = 5
-print("a", end=" ")
+print("a")
 if a > 5 :
-    print("b", end=" ")
-print("c", end=" ")
+    print("b")
+print("c")
 `,
-          reponse: "a c",
+          reponse: "a\nc",
           explication: l(
             "1. Affiche `a`.",
             "2. `a > 5` → `5 > 5` → `False` : le bloc du `if` est sauté.",
             "3. La dernière ligne n'est pas dans le `if` : elle affiche toujours `c`.",
-            "4. Affichage : `a c`.",
+            "4. Affichage : `a`, `c`.",
           ),
         },
         {
           code: `
 a = 3
-print("d", end=" ")
+print("d")
 if a < 3 :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "d f",
+          reponse: "d\nf",
           explication: l(
             "1. Affiche `d`.",
             "2. `a < 3` → `3 < 3` → `False` : le bloc du `if` est sauté.",
             "3. La dernière ligne n'est pas dans le `if` : elle affiche toujours `f`.",
-            "4. Affichage : `d f`.",
+            "4. Affichage : `d`, `f`.",
           ),
         },
         {
           code: `
 a = 10
-print("x", end=" ")
+print("x")
 if a > 10 :
-    print("y", end=" ")
-print("z", end=" ")
+    print("y")
+print("z")
 `,
-          reponse: "x z",
+          reponse: "x\nz",
           explication: l(
             "1. Affiche `x`.",
             "2. `a > 10` → `10 > 10` → `False` : le bloc du `if` est sauté.",
             "3. La dernière ligne n'est pas dans le `if` : elle affiche toujours `z`.",
-            "4. Affichage : `x z`.",
+            "4. Affichage : `x`, `z`.",
           ),
         },
         {
           code: `
 a = 7
-print("m", end=" ")
+print("m")
 if a != 7 :
-    print("n", end=" ")
-print("p", end=" ")
+    print("n")
+print("p")
 `,
-          reponse: "m p",
+          reponse: "m\np",
           explication: l(
             "1. Affiche `m`.",
             "2. `a != 7` → `7 != 7` → `False` : le bloc du `if` est sauté.",
             "3. La dernière ligne n'est pas dans le `if` : elle affiche toujours `p`.",
-            "4. Affichage : `m p`.",
+            "4. Affichage : `m`, `p`.",
           ),
         },
         {
           code: `
 a = 4
-print("r", end=" ")
+print("r")
 if a < 4 :
-    print("s", end=" ")
-print("t", end=" ")
+    print("s")
+print("t")
 `,
-          reponse: "r t",
+          reponse: "r\nt",
           explication: l(
             "1. Affiche `r`.",
             "2. `a < 4` → `4 < 4` → `False` : le bloc du `if` est sauté.",
             "3. La dernière ligne n'est pas dans le `if` : elle affiche toujours `t`.",
-            "4. Affichage : `r t`.",
+            "4. Affichage : `r`, `t`.",
           ),
         },
         {
           code: `
 a = 8
-print("1", end=" ")
+print("1")
 if a > 8 :
-    print("2", end=" ")
-print("3", end=" ")
+    print("2")
+print("3")
 `,
-          reponse: "1 3",
+          reponse: "1\n3",
           explication: l(
             "1. Affiche `1`.",
             "2. `a > 8` → `8 > 8` → `False` : le bloc du `if` est sauté.",
             "3. La dernière ligne n'est pas dans le `if` : elle affiche toujours `3`.",
-            "4. Affichage : `1 3`.",
+            "4. Affichage : `1`, `3`.",
           ),
         },
         {
           code: `
 a = 6
-print("go", end=" ")
+print("go")
 if a != 6 :
-    print("non", end=" ")
-print("fin", end=" ")
+    print("non")
+print("fin")
 `,
-          reponse: "go fin",
+          reponse: "go\nfin",
           explication: l(
             "1. Affiche `go`.",
             "2. `a != 6` → `6 != 6` → `False` : le bloc du `if` est sauté.",
             "3. La dernière ligne n'est pas dans le `if` : elle affiche toujours `fin`.",
-            "4. Affichage : `go fin`.",
+            "4. Affichage : `go`, `fin`.",
           ),
         },
         {
           code: `
 a = 1
-print("u", end=" ")
+print("u")
 if a < 1 :
-    print("v", end=" ")
-print("w", end=" ")
+    print("v")
+print("w")
 `,
-          reponse: "u w",
+          reponse: "u\nw",
           explication: l(
             "1. Affiche `u`.",
             "2. `a < 1` → `1 < 1` → `False` : le bloc du `if` est sauté.",
             "3. La dernière ligne n'est pas dans le `if` : elle affiche toujours `w`.",
-            "4. Affichage : `u w`.",
+            "4. Affichage : `u`, `w`.",
           ),
         },
         {
           code: `
 a = 20
-print("k", end=" ")
+print("k")
 if a > 20 :
-    print("l", end=" ")
-print("m", end=" ")
+    print("l")
+print("m")
 `,
-          reponse: "k m",
+          reponse: "k\nm",
           explication: l(
             "1. Affiche `k`.",
             "2. `a > 20` → `20 > 20` → `False` : le bloc du `if` est sauté.",
             "3. La dernière ligne n'est pas dans le `if` : elle affiche toujours `m`.",
-            "4. Affichage : `k m`.",
+            "4. Affichage : `k`, `m`.",
           ),
         },
       ],
@@ -385,160 +385,160 @@ print("m", end=" ")
         {
           code: `
 a = 2
-print("a", end=" ")
+print("a")
 if a >= 2 :
-    print("b", end=" ")
-print("c", end=" ")
+    print("b")
+print("c")
 `,
-          reponse: "a b c",
+          reponse: "a\nb\nc",
           explication: l(
             "1. Affiche `a`.",
             "2. `a >= 2` → `2 >= 2` → `True` : le bloc du `if` s'exécute → `b`.",
-            "3. Affiche `c`. Affichage : `a b c`.",
+            "3. Affiche `c`. Affichage : `a`, `b`, `c`.",
           ),
         },
         {
           code: `
 a = 5
-print("a", end=" ")
+print("a")
 if a >= 5 :
-    print("b", end=" ")
-print("c", end=" ")
+    print("b")
+print("c")
 `,
-          reponse: "a b c",
+          reponse: "a\nb\nc",
           explication: l(
             "1. Affiche `a`.",
             "2. `a >= 5` → `5 >= 5` → `True` (l'égalité suffit) : le bloc du `if` s'exécute → `b`.",
             "3. Affiche ensuite `c`.",
-            "4. Affichage : `a b c`.",
+            "4. Affichage : `a`, `b`, `c`.",
           ),
         },
         {
           code: `
 a = 3
-print("d", end=" ")
+print("d")
 if a <= 3 :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "d e f",
+          reponse: "d\ne\nf",
           explication: l(
             "1. Affiche `d`.",
             "2. `a <= 3` → `3 <= 3` → `True` (l'égalité suffit) : le bloc du `if` s'exécute → `e`.",
             "3. Affiche ensuite `f`.",
-            "4. Affichage : `d e f`.",
+            "4. Affichage : `d`, `e`, `f`.",
           ),
         },
         {
           code: `
 a = 10
-print("x", end=" ")
+print("x")
 if a >= 10 :
-    print("y", end=" ")
-print("z", end=" ")
+    print("y")
+print("z")
 `,
-          reponse: "x y z",
+          reponse: "x\ny\nz",
           explication: l(
             "1. Affiche `x`.",
             "2. `a >= 10` → `10 >= 10` → `True` (l'égalité suffit) : le bloc du `if` s'exécute → `y`.",
             "3. Affiche ensuite `z`.",
-            "4. Affichage : `x y z`.",
+            "4. Affichage : `x`, `y`, `z`.",
           ),
         },
         {
           code: `
 a = 7
-print("m", end=" ")
+print("m")
 if a == 7 :
-    print("n", end=" ")
-print("p", end=" ")
+    print("n")
+print("p")
 `,
-          reponse: "m n p",
+          reponse: "m\nn\np",
           explication: l(
             "1. Affiche `m`.",
             "2. `a == 7` → `7 == 7` → `True` (l'égalité suffit) : le bloc du `if` s'exécute → `n`.",
             "3. Affiche ensuite `p`.",
-            "4. Affichage : `m n p`.",
+            "4. Affichage : `m`, `n`, `p`.",
           ),
         },
         {
           code: `
 a = 4
-print("r", end=" ")
+print("r")
 if a <= 4 :
-    print("s", end=" ")
-print("t", end=" ")
+    print("s")
+print("t")
 `,
-          reponse: "r s t",
+          reponse: "r\ns\nt",
           explication: l(
             "1. Affiche `r`.",
             "2. `a <= 4` → `4 <= 4` → `True` (l'égalité suffit) : le bloc du `if` s'exécute → `s`.",
             "3. Affiche ensuite `t`.",
-            "4. Affichage : `r s t`.",
+            "4. Affichage : `r`, `s`, `t`.",
           ),
         },
         {
           code: `
 a = 8
-print("1", end=" ")
+print("1")
 if a >= 8 :
-    print("2", end=" ")
-print("3", end=" ")
+    print("2")
+print("3")
 `,
-          reponse: "1 2 3",
+          reponse: "1\n2\n3",
           explication: l(
             "1. Affiche `1`.",
             "2. `a >= 8` → `8 >= 8` → `True` (l'égalité suffit) : le bloc du `if` s'exécute → `2`.",
             "3. Affiche ensuite `3`.",
-            "4. Affichage : `1 2 3`.",
+            "4. Affichage : `1`, `2`, `3`.",
           ),
         },
         {
           code: `
 a = 6
-print("go", end=" ")
+print("go")
 if a == 6 :
-    print("oui", end=" ")
-print("fin", end=" ")
+    print("oui")
+print("fin")
 `,
-          reponse: "go oui fin",
+          reponse: "go\noui\nfin",
           explication: l(
             "1. Affiche `go`.",
             "2. `a == 6` → `6 == 6` → `True` (l'égalité suffit) : le bloc du `if` s'exécute → `oui`.",
             "3. Affiche ensuite `fin`.",
-            "4. Affichage : `go oui fin`.",
+            "4. Affichage : `go`, `oui`, `fin`.",
           ),
         },
         {
           code: `
 a = 1
-print("u", end=" ")
+print("u")
 if a <= 1 :
-    print("v", end=" ")
-print("w", end=" ")
+    print("v")
+print("w")
 `,
-          reponse: "u v w",
+          reponse: "u\nv\nw",
           explication: l(
             "1. Affiche `u`.",
             "2. `a <= 1` → `1 <= 1` → `True` (l'égalité suffit) : le bloc du `if` s'exécute → `v`.",
             "3. Affiche ensuite `w`.",
-            "4. Affichage : `u v w`.",
+            "4. Affichage : `u`, `v`, `w`.",
           ),
         },
         {
           code: `
 a = 20
-print("k", end=" ")
+print("k")
 if a >= 20 :
-    print("l", end=" ")
-print("m", end=" ")
+    print("l")
+print("m")
 `,
-          reponse: "k l m",
+          reponse: "k\nl\nm",
           explication: l(
             "1. Affiche `k`.",
             "2. `a >= 20` → `20 >= 20` → `True` (l'égalité suffit) : le bloc du `if` s'exécute → `l`.",
             "3. Affiche ensuite `m`.",
-            "4. Affichage : `k l m`.",
+            "4. Affichage : `k`, `l`, `m`.",
           ),
         },
       ],
@@ -555,180 +555,180 @@ print("m", end=" ")
         {
           code: `
 a = 2
-print("a", end=" ")
+print("a")
 if a > 2 :
-    print("b", end=" ")
+    print("b")
 else :
-    print("c", end=" ")
-print("d", end=" ")
+    print("c")
+print("d")
 `,
-          reponse: "a c d",
+          reponse: "a\nc\nd",
           explication: l(
             "1. Affiche `a`.",
             "2. `2 > 2` → `False` : le bloc du `else` s'exécute → `c`.",
-            "3. Affiche `d`. Affichage : `a c d`.",
+            "3. Affiche `d`. Affichage : `a`, `c`, `d`.",
           ),
         },
         {
           code: `
 a = 5
-print("a", end=" ")
+print("a")
 if a > 3 :
-    print("b", end=" ")
+    print("b")
 else :
-    print("c", end=" ")
-print("d", end=" ")
+    print("c")
+print("d")
 `,
-          reponse: "a b d",
+          reponse: "a\nb\nd",
           explication: l(
             "1. Affiche `a`.",
             "2. `5 > 3` → `True` : c'est le bloc du `if` qui s'exécute → `b`.",
             "3. Affiche `d`.",
-            "4. Affichage : `a b d`.",
+            "4. Affichage : `a`, `b`, `d`.",
           ),
         },
         {
           code: `
 a = 4
-print("a", end=" ")
+print("a")
 if a < 4 :
-    print("b", end=" ")
+    print("b")
 else :
-    print("c", end=" ")
-print("d", end=" ")
+    print("c")
+print("d")
 `,
-          reponse: "a c d",
+          reponse: "a\nc\nd",
           explication: l(
             "1. Affiche `a`.",
             "2. `4 < 4` → `False` : c'est le bloc du `else` qui s'exécute → `c`.",
             "3. Affiche `d`.",
-            "4. Affichage : `a c d`.",
+            "4. Affichage : `a`, `c`, `d`.",
           ),
         },
         {
           code: `
 a = 7
-print("e", end=" ")
+print("e")
 if a > 9 :
-    print("f", end=" ")
+    print("f")
 else :
-    print("g", end=" ")
-print("h", end=" ")
+    print("g")
+print("h")
 `,
-          reponse: "e g h",
+          reponse: "e\ng\nh",
           explication: l(
             "1. Affiche `e`.",
             "2. `7 > 9` → `False` : c'est le bloc du `else` qui s'exécute → `g`.",
             "3. Affiche `h`.",
-            "4. Affichage : `e g h`.",
+            "4. Affichage : `e`, `g`, `h`.",
           ),
         },
         {
           code: `
 a = 8
-print("m", end=" ")
+print("m")
 if a == 8 :
-    print("n", end=" ")
+    print("n")
 else :
-    print("p", end=" ")
-print("q", end=" ")
+    print("p")
+print("q")
 `,
-          reponse: "m n q",
+          reponse: "m\nn\nq",
           explication: l(
             "1. Affiche `m`.",
             "2. `8 == 8` → `True` : c'est le bloc du `if` qui s'exécute → `n`.",
             "3. Affiche `q`.",
-            "4. Affichage : `m n q`.",
+            "4. Affichage : `m`, `n`, `q`.",
           ),
         },
         {
           code: `
 a = 6
-print("r", end=" ")
+print("r")
 if a < 2 :
-    print("s", end=" ")
+    print("s")
 else :
-    print("t", end=" ")
-print("u", end=" ")
+    print("t")
+print("u")
 `,
-          reponse: "r t u",
+          reponse: "r\nt\nu",
           explication: l(
             "1. Affiche `r`.",
             "2. `6 < 2` → `False` : c'est le bloc du `else` qui s'exécute → `t`.",
             "3. Affiche `u`.",
-            "4. Affichage : `r t u`.",
+            "4. Affichage : `r`, `t`, `u`.",
           ),
         },
         {
           code: `
 a = 10
-print("1", end=" ")
+print("1")
 if a >= 10 :
-    print("2", end=" ")
+    print("2")
 else :
-    print("3", end=" ")
-print("4", end=" ")
+    print("3")
+print("4")
 `,
-          reponse: "1 2 4",
+          reponse: "1\n2\n4",
           explication: l(
             "1. Affiche `1`.",
             "2. `10 >= 10` → `True` : c'est le bloc du `if` qui s'exécute → `2`.",
             "3. Affiche `4`.",
-            "4. Affichage : `1 2 4`.",
+            "4. Affichage : `1`, `2`, `4`.",
           ),
         },
         {
           code: `
 a = 3
-print("w", end=" ")
+print("w")
 if a != 3 :
-    print("x", end=" ")
+    print("x")
 else :
-    print("y", end=" ")
-print("z", end=" ")
+    print("y")
+print("z")
 `,
-          reponse: "w y z",
+          reponse: "w\ny\nz",
           explication: l(
             "1. Affiche `w`.",
             "2. `3 != 3` → `False` : c'est le bloc du `else` qui s'exécute → `y`.",
             "3. Affiche `z`.",
-            "4. Affichage : `w y z`.",
+            "4. Affichage : `w`, `y`, `z`.",
           ),
         },
         {
           code: `
 a = 12
-print("k", end=" ")
+print("k")
 if a <= 11 :
-    print("l", end=" ")
+    print("l")
 else :
-    print("m", end=" ")
-print("n", end=" ")
+    print("m")
+print("n")
 `,
-          reponse: "k m n",
+          reponse: "k\nm\nn",
           explication: l(
             "1. Affiche `k`.",
             "2. `12 <= 11` → `False` : c'est le bloc du `else` qui s'exécute → `m`.",
             "3. Affiche `n`.",
-            "4. Affichage : `k m n`.",
+            "4. Affichage : `k`, `m`, `n`.",
           ),
         },
         {
           code: `
 a = 9
-print("5", end=" ")
+print("5")
 if a > 1 :
-    print("6", end=" ")
+    print("6")
 else :
-    print("7", end=" ")
-print("8", end=" ")
+    print("7")
+print("8")
 `,
-          reponse: "5 6 8",
+          reponse: "5\n6\n8",
           explication: l(
             "1. Affiche `5`.",
             "2. `9 > 1` → `True` : c'est le bloc du `if` qui s'exécute → `6`.",
             "3. Affiche `8`.",
-            "4. Affichage : `5 6 8`.",
+            "4. Affichage : `5`, `6`, `8`.",
           ),
         },
       ],
@@ -745,230 +745,230 @@ print("8", end=" ")
         {
           code: `
 a = 6
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 elif a > 5 :
-    print("c", end=" ")
+    print("c")
 elif a > 3 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a c f",
+          reponse: "a\nc\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. `6 > 10` → faux. `6 > 5` → vrai : affiche `c`.",
             "3. `6 > 3` est vrai aussi, mais ce `elif` est **sauté** : un bloc de la chaîne a déjà été exécuté.",
-            "4. Affiche `f`. Affichage : `a c f`.",
+            "4. Affiche `f`. Affichage : `a`, `c`, `f`.",
           ),
         },
         {
           code: `
 a = 12
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 elif a > 5 :
-    print("c", end=" ")
+    print("c")
 elif a > 3 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a b f",
+          reponse: "a\nb\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Les conditions sont testées dans l'ordre : `12 > 10` → `True`, `12 > 5` → `True`, `12 > 3` → `True`.",
             "3. **Seul** le bloc de la première condition vraie (sinon le `else`) s'exécute : `b`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a b f`.",
+            "5. Affichage : `a`, `b`, `f`.",
           ),
         },
         {
           code: `
 a = 4
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 elif a > 5 :
-    print("c", end=" ")
+    print("c")
 elif a > 3 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a d f",
+          reponse: "a\nd\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Les conditions sont testées dans l'ordre : `4 > 10` → `False`, `4 > 5` → `False`, `4 > 3` → `True`.",
             "3. **Seul** le bloc de la première condition vraie (sinon le `else`) s'exécute : `d`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a d f`.",
+            "5. Affichage : `a`, `d`, `f`.",
           ),
         },
         {
           code: `
 a = 2
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 elif a > 5 :
-    print("c", end=" ")
+    print("c")
 elif a > 3 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a e f",
+          reponse: "a\ne\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Les conditions sont testées dans l'ordre : `2 > 10` → `False`, `2 > 5` → `False`, `2 > 3` → `False`.",
             "3. **Seul** le bloc de la première condition vraie (sinon le `else`) s'exécute : `e`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a e f`.",
+            "5. Affichage : `a`, `e`, `f`.",
           ),
         },
         {
           code: `
 a = 8
-print("a", end=" ")
+print("a")
 if a > 20 :
-    print("b", end=" ")
+    print("b")
 elif a > 7 :
-    print("c", end=" ")
+    print("c")
 elif a > 1 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a c f",
+          reponse: "a\nc\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Les conditions sont testées dans l'ordre : `8 > 20` → `False`, `8 > 7` → `True`, `8 > 1` → `True`.",
             "3. **Seul** le bloc de la première condition vraie (sinon le `else`) s'exécute : `c`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a c f`.",
+            "5. Affichage : `a`, `c`, `f`.",
           ),
         },
         {
           code: `
 a = 15
-print("a", end=" ")
+print("a")
 if a > 20 :
-    print("b", end=" ")
+    print("b")
 elif a > 10 :
-    print("c", end=" ")
+    print("c")
 elif a > 5 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a c f",
+          reponse: "a\nc\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Les conditions sont testées dans l'ordre : `15 > 20` → `False`, `15 > 10` → `True`, `15 > 5` → `True`.",
             "3. **Seul** le bloc de la première condition vraie (sinon le `else`) s'exécute : `c`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a c f`.",
+            "5. Affichage : `a`, `c`, `f`.",
           ),
         },
         {
           code: `
 a = 25
-print("a", end=" ")
+print("a")
 if a > 20 :
-    print("b", end=" ")
+    print("b")
 elif a > 10 :
-    print("c", end=" ")
+    print("c")
 elif a > 5 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a b f",
+          reponse: "a\nb\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Les conditions sont testées dans l'ordre : `25 > 20` → `True`, `25 > 10` → `True`, `25 > 5` → `True`.",
             "3. **Seul** le bloc de la première condition vraie (sinon le `else`) s'exécute : `b`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a b f`.",
+            "5. Affichage : `a`, `b`, `f`.",
           ),
         },
         {
           code: `
 a = 7
-print("a", end=" ")
+print("a")
 if a > 9 :
-    print("b", end=" ")
+    print("b")
 elif a > 7 :
-    print("c", end=" ")
+    print("c")
 elif a > 4 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a d f",
+          reponse: "a\nd\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Les conditions sont testées dans l'ordre : `7 > 9` → `False`, `7 > 7` → `False`, `7 > 4` → `True`.",
             "3. **Seul** le bloc de la première condition vraie (sinon le `else`) s'exécute : `d`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a d f`.",
+            "5. Affichage : `a`, `d`, `f`.",
           ),
         },
         {
           code: `
 a = 50
-print("a", end=" ")
+print("a")
 if a > 40 :
-    print("b", end=" ")
+    print("b")
 elif a > 30 :
-    print("c", end=" ")
+    print("c")
 elif a > 20 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a b f",
+          reponse: "a\nb\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Les conditions sont testées dans l'ordre : `50 > 40` → `True`, `50 > 30` → `True`, `50 > 20` → `True`.",
             "3. **Seul** le bloc de la première condition vraie (sinon le `else`) s'exécute : `b`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a b f`.",
+            "5. Affichage : `a`, `b`, `f`.",
           ),
         },
         {
           code: `
 a = 6
-print("a", end=" ")
+print("a")
 if a > 8 :
-    print("b", end=" ")
+    print("b")
 elif a > 6 :
-    print("c", end=" ")
+    print("c")
 elif a > 6 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a e f",
+          reponse: "a\ne\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Les conditions sont testées dans l'ordre : `6 > 8` → `False`, `6 > 6` → `False`, `6 > 6` → `False`.",
             "3. **Seul** le bloc de la première condition vraie (sinon le `else`) s'exécute : `e`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a e f`.",
+            "5. Affichage : `a`, `e`, `f`.",
           ),
         },
       ],
@@ -985,231 +985,231 @@ print("f", end=" ")
         {
           code: `
 a = 6
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 if a > 5 :
-    print("c", end=" ")
+    print("c")
 if a > 3 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a c d f",
+          reponse: "a\nc\nd\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Premier `if` : `6 > 10` → faux, rien.",
             "3. Deuxième `if` (indépendant) : `6 > 5` → vrai, affiche `c`.",
             "4. Troisième `if` (indépendant) : `6 > 3` → vrai, affiche `d`. Le `else` n'appartient qu'à ce `if` : il est sauté.",
-            "5. Affiche `f`. Affichage : `a c d f`.",
+            "5. Affiche `f`. Affichage : `a`, `c`, `d`, `f`.",
           ),
         },
         {
           code: `
 a = 12
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 if a > 5 :
-    print("c", end=" ")
+    print("c")
 if a > 3 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a b c d f",
+          reponse: "a\nb\nc\nd\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Premier `if` : `12 > 10` → `True`. Deuxième (indépendant) : `12 > 5` → `True`.",
             "3. Troisième : `12 > 3` → `True` ; son `else` n'appartient qu'à lui, on affiche donc `d`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a b c d f`.",
+            "5. Affichage : `a`, `b`, `c`, `d`, `f`.",
           ),
         },
         {
           code: `
 a = 4
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 if a > 5 :
-    print("c", end=" ")
+    print("c")
 if a > 3 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a d f",
+          reponse: "a\nd\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Premier `if` : `4 > 10` → `False`. Deuxième (indépendant) : `4 > 5` → `False`.",
             "3. Troisième : `4 > 3` → `True` ; son `else` n'appartient qu'à lui, on affiche donc `d`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a d f`.",
+            "5. Affichage : `a`, `d`, `f`.",
           ),
         },
         {
           code: `
 a = 2
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 if a > 5 :
-    print("c", end=" ")
+    print("c")
 if a > 3 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a e f",
+          reponse: "a\ne\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Premier `if` : `2 > 10` → `False`. Deuxième (indépendant) : `2 > 5` → `False`.",
             "3. Troisième : `2 > 3` → `False` ; son `else` n'appartient qu'à lui, on affiche donc `e`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a e f`.",
+            "5. Affichage : `a`, `e`, `f`.",
           ),
         },
         {
           code: `
 a = 8
-print("a", end=" ")
+print("a")
 if a > 20 :
-    print("b", end=" ")
+    print("b")
 if a > 7 :
-    print("c", end=" ")
+    print("c")
 if a > 1 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a c d f",
+          reponse: "a\nc\nd\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Premier `if` : `8 > 20` → `False`. Deuxième (indépendant) : `8 > 7` → `True`.",
             "3. Troisième : `8 > 1` → `True` ; son `else` n'appartient qu'à lui, on affiche donc `d`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a c d f`.",
+            "5. Affichage : `a`, `c`, `d`, `f`.",
           ),
         },
         {
           code: `
 a = 15
-print("a", end=" ")
+print("a")
 if a > 20 :
-    print("b", end=" ")
+    print("b")
 if a > 10 :
-    print("c", end=" ")
+    print("c")
 if a > 5 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a c d f",
+          reponse: "a\nc\nd\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Premier `if` : `15 > 20` → `False`. Deuxième (indépendant) : `15 > 10` → `True`.",
             "3. Troisième : `15 > 5` → `True` ; son `else` n'appartient qu'à lui, on affiche donc `d`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a c d f`.",
+            "5. Affichage : `a`, `c`, `d`, `f`.",
           ),
         },
         {
           code: `
 a = 25
-print("a", end=" ")
+print("a")
 if a > 20 :
-    print("b", end=" ")
+    print("b")
 if a > 10 :
-    print("c", end=" ")
+    print("c")
 if a > 5 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a b c d f",
+          reponse: "a\nb\nc\nd\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Premier `if` : `25 > 20` → `True`. Deuxième (indépendant) : `25 > 10` → `True`.",
             "3. Troisième : `25 > 5` → `True` ; son `else` n'appartient qu'à lui, on affiche donc `d`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a b c d f`.",
+            "5. Affichage : `a`, `b`, `c`, `d`, `f`.",
           ),
         },
         {
           code: `
 a = 7
-print("a", end=" ")
+print("a")
 if a > 9 :
-    print("b", end=" ")
+    print("b")
 if a > 7 :
-    print("c", end=" ")
+    print("c")
 if a > 4 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a d f",
+          reponse: "a\nd\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Premier `if` : `7 > 9` → `False`. Deuxième (indépendant) : `7 > 7` → `False`.",
             "3. Troisième : `7 > 4` → `True` ; son `else` n'appartient qu'à lui, on affiche donc `d`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a d f`.",
+            "5. Affichage : `a`, `d`, `f`.",
           ),
         },
         {
           code: `
 a = 50
-print("a", end=" ")
+print("a")
 if a > 40 :
-    print("b", end=" ")
+    print("b")
 if a > 30 :
-    print("c", end=" ")
+    print("c")
 if a > 20 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a b c d f",
+          reponse: "a\nb\nc\nd\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Premier `if` : `50 > 40` → `True`. Deuxième (indépendant) : `50 > 30` → `True`.",
             "3. Troisième : `50 > 20` → `True` ; son `else` n'appartient qu'à lui, on affiche donc `d`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a b c d f`.",
+            "5. Affichage : `a`, `b`, `c`, `d`, `f`.",
           ),
         },
         {
           code: `
 a = 6
-print("a", end=" ")
+print("a")
 if a > 8 :
-    print("b", end=" ")
+    print("b")
 if a > 3 :
-    print("c", end=" ")
+    print("c")
 if a > 6 :
-    print("d", end=" ")
+    print("d")
 else :
-    print("e", end=" ")
-print("f", end=" ")
+    print("e")
+print("f")
 `,
-          reponse: "a c e f",
+          reponse: "a\nc\ne\nf",
           explication: l(
             "1. Affiche `a`.",
             "2. Premier `if` : `6 > 8` → `False`. Deuxième (indépendant) : `6 > 3` → `True`.",
             "3. Troisième : `6 > 6` → `False` ; son `else` n'appartient qu'à lui, on affiche donc `e`.",
             "4. Affiche `f`.",
-            "5. Affichage : `a c e f`.",
+            "5. Affichage : `a`, `c`, `e`, `f`.",
           ),
         },
       ],
@@ -1226,280 +1226,280 @@ print("f", end=" ")
         {
           code: `
 a = 6
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 if a > 5 :
-    print("c", end=" ")
+    print("c")
     if a >= 6 :
-        print("d", end=" ")
+        print("d")
     else:
-        print("e", end=" ")
-    print("f", end=" ")
+        print("e")
+    print("f")
 if a > 3 :
-    print("g", end=" ")
+    print("g")
 else :
-    print("h", end=" ")
-print("i", end=" ")
+    print("h")
+print("i")
 `,
-          reponse: "a c d f g i",
+          reponse: "a\nc\nd\nf\ng\ni",
           explication: l(
             "1. Affiche `a`. `6 > 10` → faux.",
             "2. `6 > 5` → vrai : affiche `c`, puis teste le `if` intérieur : `6 >= 6` → vrai, affiche `d`. Ligne 11 (dans le bloc extérieur) : affiche `f`.",
             "3. `6 > 3` → vrai : affiche `g` (le `else` est sauté).",
-            "4. Affiche `i`. Affichage : `a c d f g i`.",
+            "4. Affiche `i`. Affichage : `a`, `c`, `d`, `f`, `g`, `i`.",
           ),
         },
         {
           code: `
 a = 12
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 if a > 5 :
-    print("c", end=" ")
+    print("c")
     if a >= 6 :
-        print("d", end=" ")
+        print("d")
     else:
-        print("e", end=" ")
-    print("f", end=" ")
+        print("e")
+    print("f")
 if a > 3 :
-    print("g", end=" ")
+    print("g")
 else :
-    print("h", end=" ")
-print("i", end=" ")
+    print("h")
+print("i")
 `,
-          reponse: "a b c d f g i",
+          reponse: "a\nb\nc\nd\nf\ng\ni",
           explication: l(
             "1. Affiche `a`. `12 > 10` → `True`.",
             "2. `12 > 5` → `True` : on entre dans le bloc (c, puis d ou e selon `a >= 6`, puis f).",
             "3. `12 > 3` → `True` : affiche `g`.",
             "4. Affiche `i`.",
-            "5. Affichage : `a b c d f g i`.",
+            "5. Affichage : `a`, `b`, `c`, `d`, `f`, `g`, `i`.",
           ),
         },
         {
           code: `
 a = 6
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 if a > 5 :
-    print("c", end=" ")
+    print("c")
     if a >= 8 :
-        print("d", end=" ")
+        print("d")
     else:
-        print("e", end=" ")
-    print("f", end=" ")
+        print("e")
+    print("f")
 if a > 3 :
-    print("g", end=" ")
+    print("g")
 else :
-    print("h", end=" ")
-print("i", end=" ")
+    print("h")
+print("i")
 `,
-          reponse: "a c e f g i",
+          reponse: "a\nc\ne\nf\ng\ni",
           explication: l(
             "1. Affiche `a`. `6 > 10` → `False`.",
             "2. `6 > 5` → `True` : on entre dans le bloc (c, puis d ou e selon `a >= 8`, puis f).",
             "3. `6 > 3` → `True` : affiche `g`.",
             "4. Affiche `i`.",
-            "5. Affichage : `a c e f g i`.",
+            "5. Affichage : `a`, `c`, `e`, `f`, `g`, `i`.",
           ),
         },
         {
           code: `
 a = 4
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 if a > 5 :
-    print("c", end=" ")
+    print("c")
     if a >= 6 :
-        print("d", end=" ")
+        print("d")
     else:
-        print("e", end=" ")
-    print("f", end=" ")
+        print("e")
+    print("f")
 if a > 3 :
-    print("g", end=" ")
+    print("g")
 else :
-    print("h", end=" ")
-print("i", end=" ")
+    print("h")
+print("i")
 `,
-          reponse: "a g i",
+          reponse: "a\ng\ni",
           explication: l(
             "1. Affiche `a`. `4 > 10` → `False`.",
             "2. `4 > 5` → `False` : tout le bloc imbriqué est sauté.",
             "3. `4 > 3` → `True` : affiche `g`.",
             "4. Affiche `i`.",
-            "5. Affichage : `a g i`.",
+            "5. Affichage : `a`, `g`, `i`.",
           ),
         },
         {
           code: `
 a = 2
-print("a", end=" ")
+print("a")
 if a > 10 :
-    print("b", end=" ")
+    print("b")
 if a > 5 :
-    print("c", end=" ")
+    print("c")
     if a >= 6 :
-        print("d", end=" ")
+        print("d")
     else:
-        print("e", end=" ")
-    print("f", end=" ")
+        print("e")
+    print("f")
 if a > 3 :
-    print("g", end=" ")
+    print("g")
 else :
-    print("h", end=" ")
-print("i", end=" ")
+    print("h")
+print("i")
 `,
-          reponse: "a h i",
+          reponse: "a\nh\ni",
           explication: l(
             "1. Affiche `a`. `2 > 10` → `False`.",
             "2. `2 > 5` → `False` : tout le bloc imbriqué est sauté.",
             "3. `2 > 3` → `False` : affiche `h`.",
             "4. Affiche `i`.",
-            "5. Affichage : `a h i`.",
+            "5. Affichage : `a`, `h`, `i`.",
           ),
         },
         {
           code: `
 a = 8
-print("a", end=" ")
+print("a")
 if a > 20 :
-    print("b", end=" ")
+    print("b")
 if a > 7 :
-    print("c", end=" ")
+    print("c")
     if a >= 8 :
-        print("d", end=" ")
+        print("d")
     else:
-        print("e", end=" ")
-    print("f", end=" ")
+        print("e")
+    print("f")
 if a > 1 :
-    print("g", end=" ")
+    print("g")
 else :
-    print("h", end=" ")
-print("i", end=" ")
+    print("h")
+print("i")
 `,
-          reponse: "a c d f g i",
+          reponse: "a\nc\nd\nf\ng\ni",
           explication: l(
             "1. Affiche `a`. `8 > 20` → `False`.",
             "2. `8 > 7` → `True` : on entre dans le bloc (c, puis d ou e selon `a >= 8`, puis f).",
             "3. `8 > 1` → `True` : affiche `g`.",
             "4. Affiche `i`.",
-            "5. Affichage : `a c d f g i`.",
+            "5. Affichage : `a`, `c`, `d`, `f`, `g`, `i`.",
           ),
         },
         {
           code: `
 a = 15
-print("a", end=" ")
+print("a")
 if a > 20 :
-    print("b", end=" ")
+    print("b")
 if a > 10 :
-    print("c", end=" ")
+    print("c")
     if a >= 18 :
-        print("d", end=" ")
+        print("d")
     else:
-        print("e", end=" ")
-    print("f", end=" ")
+        print("e")
+    print("f")
 if a > 5 :
-    print("g", end=" ")
+    print("g")
 else :
-    print("h", end=" ")
-print("i", end=" ")
+    print("h")
+print("i")
 `,
-          reponse: "a c e f g i",
+          reponse: "a\nc\ne\nf\ng\ni",
           explication: l(
             "1. Affiche `a`. `15 > 20` → `False`.",
             "2. `15 > 10` → `True` : on entre dans le bloc (c, puis d ou e selon `a >= 18`, puis f).",
             "3. `15 > 5` → `True` : affiche `g`.",
             "4. Affiche `i`.",
-            "5. Affichage : `a c e f g i`.",
+            "5. Affichage : `a`, `c`, `e`, `f`, `g`, `i`.",
           ),
         },
         {
           code: `
 a = 25
-print("a", end=" ")
+print("a")
 if a > 20 :
-    print("b", end=" ")
+    print("b")
 if a > 10 :
-    print("c", end=" ")
+    print("c")
     if a >= 30 :
-        print("d", end=" ")
+        print("d")
     else:
-        print("e", end=" ")
-    print("f", end=" ")
+        print("e")
+    print("f")
 if a > 5 :
-    print("g", end=" ")
+    print("g")
 else :
-    print("h", end=" ")
-print("i", end=" ")
+    print("h")
+print("i")
 `,
-          reponse: "a b c e f g i",
+          reponse: "a\nb\nc\ne\nf\ng\ni",
           explication: l(
             "1. Affiche `a`. `25 > 20` → `True`.",
             "2. `25 > 10` → `True` : on entre dans le bloc (c, puis d ou e selon `a >= 30`, puis f).",
             "3. `25 > 5` → `True` : affiche `g`.",
             "4. Affiche `i`.",
-            "5. Affichage : `a b c e f g i`.",
+            "5. Affichage : `a`, `b`, `c`, `e`, `f`, `g`, `i`.",
           ),
         },
         {
           code: `
 a = 7
-print("a", end=" ")
+print("a")
 if a > 9 :
-    print("b", end=" ")
+    print("b")
 if a > 4 :
-    print("c", end=" ")
+    print("c")
     if a >= 7 :
-        print("d", end=" ")
+        print("d")
     else:
-        print("e", end=" ")
-    print("f", end=" ")
+        print("e")
+    print("f")
 if a > 8 :
-    print("g", end=" ")
+    print("g")
 else :
-    print("h", end=" ")
-print("i", end=" ")
+    print("h")
+print("i")
 `,
-          reponse: "a c d f h i",
+          reponse: "a\nc\nd\nf\nh\ni",
           explication: l(
             "1. Affiche `a`. `7 > 9` → `False`.",
             "2. `7 > 4` → `True` : on entre dans le bloc (c, puis d ou e selon `a >= 7`, puis f).",
             "3. `7 > 8` → `False` : affiche `h`.",
             "4. Affiche `i`.",
-            "5. Affichage : `a c d f h i`.",
+            "5. Affichage : `a`, `c`, `d`, `f`, `h`, `i`.",
           ),
         },
         {
           code: `
 a = 30
-print("a", end=" ")
+print("a")
 if a > 40 :
-    print("b", end=" ")
+    print("b")
 if a > 20 :
-    print("c", end=" ")
+    print("c")
     if a >= 30 :
-        print("d", end=" ")
+        print("d")
     else:
-        print("e", end=" ")
-    print("f", end=" ")
+        print("e")
+    print("f")
 if a > 10 :
-    print("g", end=" ")
+    print("g")
 else :
-    print("h", end=" ")
-print("i", end=" ")
+    print("h")
+print("i")
 `,
-          reponse: "a c d f g i",
+          reponse: "a\nc\nd\nf\ng\ni",
           explication: l(
             "1. Affiche `a`. `30 > 40` → `False`.",
             "2. `30 > 20` → `True` : on entre dans le bloc (c, puis d ou e selon `a >= 30`, puis f).",
             "3. `30 > 10` → `True` : affiche `g`.",
             "4. Affiche `i`.",
-            "5. Affichage : `a c d f g i`.",
+            "5. Affichage : `a`, `c`, `d`, `f`, `g`, `i`.",
           ),
         },
       ],
@@ -1525,18 +1525,18 @@ l1 = [3,4,5]
 l2 = [5,2,4]
 
 i = 0
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 `,
-          reponse: "0 1 1",
+          reponse: "0\n1\n1",
           explication: l(
             "1. `i = 0` : `ma_fonction(3, 5)` → `3 > 5` est faux → retourne `0`.",
             "2. `i = 1` : `ma_fonction(4, 2)` → `4 > 2` est vrai → retourne `1`.",
             "3. `i = 2` : `ma_fonction(5, 4)` → `5 > 4` est vrai → retourne `1`.",
-            "4. Affichage : `0 1 1`.",
+            "4. Affichage : `0`, `1`, `1`.",
           ),
         },
         {
@@ -1551,19 +1551,19 @@ l1 = [6, 1, 8]
 l2 = [2, 5, 3]
 
 i = 0
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 `,
-          reponse: "1 0 1",
+          reponse: "1\n0\n1",
           explication: l(
             "1. `i = 0` : `6 > 2` → `True`.",
             "2. `i = 1` : `1 > 5` → `False`.",
             "3. `i = 2` : `8 > 3` → `True`.",
             "4. `True` fait retourner `1`, `False` retourne `0`.",
-            "5. Affichage : `1 0 1`.",
+            "5. Affichage : `1`, `0`, `1`.",
           ),
         },
         {
@@ -1578,19 +1578,19 @@ l1 = [2, 7, 4]
 l2 = [5, 3, 9]
 
 i = 0
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 `,
-          reponse: "1 0 1",
+          reponse: "1\n0\n1",
           explication: l(
             "1. `i = 0` : `2 < 5` → `True`.",
             "2. `i = 1` : `7 < 3` → `False`.",
             "3. `i = 2` : `4 < 9` → `True`.",
             "4. `True` fait retourner `1`, `False` retourne `0`.",
-            "5. Affichage : `1 0 1`.",
+            "5. Affichage : `1`, `0`, `1`.",
           ),
         },
         {
@@ -1605,19 +1605,19 @@ l1 = [10, 20, 30]
 l2 = [10, 15, 35]
 
 i = 0
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 `,
-          reponse: "0 1 0",
+          reponse: "0\n1\n0",
           explication: l(
             "1. `i = 0` : `10 > 10` → `False`.",
             "2. `i = 1` : `20 > 15` → `True`.",
             "3. `i = 2` : `30 > 35` → `False`.",
             "4. `True` fait retourner `1`, `False` retourne `0`.",
-            "5. Affichage : `0 1 0`.",
+            "5. Affichage : `0`, `1`, `0`.",
           ),
         },
         {
@@ -1632,19 +1632,19 @@ l1 = [1, 2, 3]
 l2 = [1, 5, 3]
 
 i = 0
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 `,
-          reponse: "1 0 1",
+          reponse: "1\n0\n1",
           explication: l(
             "1. `i = 0` : `1 == 1` → `True`.",
             "2. `i = 1` : `2 == 5` → `False`.",
             "3. `i = 2` : `3 == 3` → `True`.",
             "4. `True` fait retourner `1`, `False` retourne `0`.",
-            "5. Affichage : `1 0 1`.",
+            "5. Affichage : `1`, `0`, `1`.",
           ),
         },
         {
@@ -1659,19 +1659,19 @@ l1 = [4, 4, 4]
 l2 = [5, 4, 3]
 
 i = 0
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 `,
-          reponse: "0 1 1",
+          reponse: "0\n1\n1",
           explication: l(
             "1. `i = 0` : `4 >= 5` → `False`.",
             "2. `i = 1` : `4 >= 4` → `True`.",
             "3. `i = 2` : `4 >= 3` → `True`.",
             "4. `True` fait retourner `1`, `False` retourne `0`.",
-            "5. Affichage : `0 1 1`.",
+            "5. Affichage : `0`, `1`, `1`.",
           ),
         },
         {
@@ -1686,19 +1686,19 @@ l1 = [8, 8, 1]
 l2 = [9, 2, 6]
 
 i = 0
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 `,
-          reponse: "1 0 1",
+          reponse: "1\n0\n1",
           explication: l(
             "1. `i = 0` : `8 < 9` → `True`.",
             "2. `i = 1` : `8 < 2` → `False`.",
             "3. `i = 2` : `1 < 6` → `True`.",
             "4. `True` fait retourner `1`, `False` retourne `0`.",
-            "5. Affichage : `1 0 1`.",
+            "5. Affichage : `1`, `0`, `1`.",
           ),
         },
         {
@@ -1713,19 +1713,19 @@ l1 = [7, 9, 2]
 l2 = [3, 4, 6]
 
 i = 0
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 `,
-          reponse: "1 1 0",
+          reponse: "1\n1\n0",
           explication: l(
             "1. `i = 0` : `7 > 3` → `True`.",
             "2. `i = 1` : `9 > 4` → `True`.",
             "3. `i = 2` : `2 > 6` → `False`.",
             "4. `True` fait retourner `1`, `False` retourne `0`.",
-            "5. Affichage : `1 1 0`.",
+            "5. Affichage : `1`, `1`, `0`.",
           ),
         },
         {
@@ -1740,19 +1740,19 @@ l1 = [5, 6, 7]
 l2 = [5, 9, 7]
 
 i = 0
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 `,
-          reponse: "0 1 0",
+          reponse: "0\n1\n0",
           explication: l(
             "1. `i = 0` : `5 != 5` → `False`.",
             "2. `i = 1` : `6 != 9` → `True`.",
             "3. `i = 2` : `7 != 7` → `False`.",
             "4. `True` fait retourner `1`, `False` retourne `0`.",
-            "5. Affichage : `0 1 0`.",
+            "5. Affichage : `0`, `1`, `0`.",
           ),
         },
         {
@@ -1767,19 +1767,19 @@ l1 = [3, 6, 9]
 l2 = [3, 5, 10]
 
 i = 0
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 i = i + 1
-print(ma_fonction(l1[i], l2[i]), end=" ")
+print(ma_fonction(l1[i], l2[i]))
 `,
-          reponse: "1 0 1",
+          reponse: "1\n0\n1",
           explication: l(
             "1. `i = 0` : `3 <= 3` → `True`.",
             "2. `i = 1` : `6 <= 5` → `False`.",
             "3. `i = 2` : `9 <= 10` → `True`.",
             "4. `True` fait retourner `1`, `False` retourne `0`.",
-            "5. Affichage : `1 0 1`.",
+            "5. Affichage : `1`, `0`, `1`.",
           ),
         },
       ],
@@ -1957,172 +1957,172 @@ print(a)
         {
           code: `
 a = 2
-print("a", end=" ")
+print("a")
 while a < 7:
-    print(a, end=" ")
+    print(a)
     a += 2
-print("c", end=" ")
+print("c")
 `,
-          reponse: "a 2 4 6 c",
+          reponse: "a\n2\n4\n6\nc",
           explication: l(
             "1. Affiche `a`.",
             "2. `2 < 7` → vrai : affiche `2`, `a` devient 4.",
             "3. `4 < 7` → vrai : affiche `4`, `a` devient 6.",
             "4. `6 < 7` → vrai : affiche `6`, `a` devient 8.",
-            "5. `8 < 7` → faux : la boucle s'arrête. Affiche `c`. Affichage : `a 2 4 6 c`.",
+            "5. `8 < 7` → faux : la boucle s'arrête. Affiche `c`. Affichage : `a`, `2`, `4`, `6`, `c`.",
           ),
         },
         {
           code: `
 a = 1
-print("a", end=" ")
+print("a")
 while a < 8:
-    print(a, end=" ")
+    print(a)
     a += 3
-print("c", end=" ")
+print("c")
 `,
-          reponse: "a 1 4 7 c",
+          reponse: "a\n1\n4\n7\nc",
           explication: l(
             "1. Affiche `a`.",
-            "2. La boucle affiche `a` puis l'augmente de 3, tant que `a < 8` : `1 4 7`.",
+            "2. La boucle affiche `a` puis l'augmente de 3, tant que `a < 8` : `1`, `4`, `7`.",
             "3. Dès que `a < 8` est faux, on sort de la boucle et on affiche `c`.",
-            "4. Affichage : `a 1 4 7 c`.",
+            "4. Affichage : `a`, `1`, `4`, `7`, `c`.",
           ),
         },
         {
           code: `
 a = 0
-print("a", end=" ")
+print("a")
 while a < 10:
-    print(a, end=" ")
+    print(a)
     a += 5
-print("c", end=" ")
+print("c")
 `,
-          reponse: "a 0 5 c",
+          reponse: "a\n0\n5\nc",
           explication: l(
             "1. Affiche `a`.",
-            "2. La boucle affiche `a` puis l'augmente de 5, tant que `a < 10` : `0 5`.",
+            "2. La boucle affiche `a` puis l'augmente de 5, tant que `a < 10` : `0`, `5`.",
             "3. Dès que `a < 10` est faux, on sort de la boucle et on affiche `c`.",
-            "4. Affichage : `a 0 5 c`.",
+            "4. Affichage : `a`, `0`, `5`, `c`.",
           ),
         },
         {
           code: `
 a = 3
-print("d", end=" ")
+print("d")
 while a < 10:
-    print(a, end=" ")
+    print(a)
     a += 3
-print("f", end=" ")
+print("f")
 `,
-          reponse: "d 3 6 9 f",
+          reponse: "d\n3\n6\n9\nf",
           explication: l(
             "1. Affiche `d`.",
-            "2. La boucle affiche `a` puis l'augmente de 3, tant que `a < 10` : `3 6 9`.",
+            "2. La boucle affiche `a` puis l'augmente de 3, tant que `a < 10` : `3`, `6`, `9`.",
             "3. Dès que `a < 10` est faux, on sort de la boucle et on affiche `f`.",
-            "4. Affichage : `d 3 6 9 f`.",
+            "4. Affichage : `d`, `3`, `6`, `9`, `f`.",
           ),
         },
         {
           code: `
 a = 5
-print("m", end=" ")
+print("m")
 while a < 12:
-    print(a, end=" ")
+    print(a)
     a += 2
-print("p", end=" ")
+print("p")
 `,
-          reponse: "m 5 7 9 11 p",
+          reponse: "m\n5\n7\n9\n11\np",
           explication: l(
             "1. Affiche `m`.",
-            "2. La boucle affiche `a` puis l'augmente de 2, tant que `a < 12` : `5 7 9 11`.",
+            "2. La boucle affiche `a` puis l'augmente de 2, tant que `a < 12` : `5`, `7`, `9`, `11`.",
             "3. Dès que `a < 12` est faux, on sort de la boucle et on affiche `p`.",
-            "4. Affichage : `m 5 7 9 11 p`.",
+            "4. Affichage : `m`, `5`, `7`, `9`, `11`, `p`.",
           ),
         },
         {
           code: `
 a = 10
-print("a", end=" ")
+print("a")
 while a < 40:
-    print(a, end=" ")
+    print(a)
     a += 10
-print("b", end=" ")
+print("b")
 `,
-          reponse: "a 10 20 30 b",
+          reponse: "a\n10\n20\n30\nb",
           explication: l(
             "1. Affiche `a`.",
-            "2. La boucle affiche `a` puis l'augmente de 10, tant que `a < 40` : `10 20 30`.",
+            "2. La boucle affiche `a` puis l'augmente de 10, tant que `a < 40` : `10`, `20`, `30`.",
             "3. Dès que `a < 40` est faux, on sort de la boucle et on affiche `b`.",
-            "4. Affichage : `a 10 20 30 b`.",
+            "4. Affichage : `a`, `10`, `20`, `30`, `b`.",
           ),
         },
         {
           code: `
 a = 1
-print("x", end=" ")
+print("x")
 while a < 5:
-    print(a, end=" ")
+    print(a)
     a += 1
-print("z", end=" ")
+print("z")
 `,
-          reponse: "x 1 2 3 4 z",
+          reponse: "x\n1\n2\n3\n4\nz",
           explication: l(
             "1. Affiche `x`.",
-            "2. La boucle affiche `a` puis l'augmente de 1, tant que `a < 5` : `1 2 3 4`.",
+            "2. La boucle affiche `a` puis l'augmente de 1, tant que `a < 5` : `1`, `2`, `3`, `4`.",
             "3. Dès que `a < 5` est faux, on sort de la boucle et on affiche `z`.",
-            "4. Affichage : `x 1 2 3 4 z`.",
+            "4. Affichage : `x`, `1`, `2`, `3`, `4`, `z`.",
           ),
         },
         {
           code: `
 a = 4
-print("r", end=" ")
+print("r")
 while a < 13:
-    print(a, end=" ")
+    print(a)
     a += 4
-print("s", end=" ")
+print("s")
 `,
-          reponse: "r 4 8 12 s",
+          reponse: "r\n4\n8\n12\ns",
           explication: l(
             "1. Affiche `r`.",
-            "2. La boucle affiche `a` puis l'augmente de 4, tant que `a < 13` : `4 8 12`.",
+            "2. La boucle affiche `a` puis l'augmente de 4, tant que `a < 13` : `4`, `8`, `12`.",
             "3. Dès que `a < 13` est faux, on sort de la boucle et on affiche `s`.",
-            "4. Affichage : `r 4 8 12 s`.",
+            "4. Affichage : `r`, `4`, `8`, `12`, `s`.",
           ),
         },
         {
           code: `
 a = 0
-print("g", end=" ")
+print("g")
 while a < 9:
-    print(a, end=" ")
+    print(a)
     a += 3
-print("h", end=" ")
+print("h")
 `,
-          reponse: "g 0 3 6 h",
+          reponse: "g\n0\n3\n6\nh",
           explication: l(
             "1. Affiche `g`.",
-            "2. La boucle affiche `a` puis l'augmente de 3, tant que `a < 9` : `0 3 6`.",
+            "2. La boucle affiche `a` puis l'augmente de 3, tant que `a < 9` : `0`, `3`, `6`.",
             "3. Dès que `a < 9` est faux, on sort de la boucle et on affiche `h`.",
-            "4. Affichage : `g 0 3 6 h`.",
+            "4. Affichage : `g`, `0`, `3`, `6`, `h`.",
           ),
         },
         {
           code: `
 a = 2
-print("u", end=" ")
+print("u")
 while a < 11:
-    print(a, end=" ")
+    print(a)
     a += 4
-print("v", end=" ")
+print("v")
 `,
-          reponse: "u 2 6 10 v",
+          reponse: "u\n2\n6\n10\nv",
           explication: l(
             "1. Affiche `u`.",
-            "2. La boucle affiche `a` puis l'augmente de 4, tant que `a < 11` : `2 6 10`.",
+            "2. La boucle affiche `a` puis l'augmente de 4, tant que `a < 11` : `2`, `6`, `10`.",
             "3. Dès que `a < 11` est faux, on sort de la boucle et on affiche `v`.",
-            "4. Affichage : `u 2 6 10 v`.",
+            "4. Affichage : `u`, `2`, `6`, `10`, `v`.",
           ),
         },
       ],
@@ -2139,170 +2139,170 @@ print("v", end=" ")
         {
           code: `
 a = 5
-print("a", end=" ")
+print("a")
 while a > 8:
-    print(a, end=" ")
+    print(a)
     a -= 2
-print("c", end=" ")
+print("c")
 `,
-          reponse: "a c",
+          reponse: "a\nc",
           explication: l(
             "1. Affiche `a`.",
             "2. `5 > 8` → faux dès le premier test : le bloc de la boucle n'est jamais exécuté.",
-            "3. Affiche `c`. Affichage : `a c`.",
+            "3. Affiche `c`. Affichage : `a`, `c`.",
           ),
         },
         {
           code: `
 a = 3
-print("a", end=" ")
+print("a")
 while a > 6:
-    print(a, end=" ")
+    print(a)
     a -= 1
-print("c", end=" ")
+print("c")
 `,
-          reponse: "a c",
+          reponse: "a\nc",
           explication: l(
             "1. Affiche `a`.",
             "2. `3 > 6` → `False` dès le premier test : le bloc de la boucle n'est jamais exécuté.",
             "3. Affiche `c`.",
-            "4. Affichage : `a c`.",
+            "4. Affichage : `a`, `c`.",
           ),
         },
         {
           code: `
 a = 10
-print("a", end=" ")
+print("a")
 while a < 5:
-    print(a, end=" ")
+    print(a)
     a += 1
-print("c", end=" ")
+print("c")
 `,
-          reponse: "a c",
+          reponse: "a\nc",
           explication: l(
             "1. Affiche `a`.",
             "2. `10 < 5` → `False` dès le premier test : le bloc de la boucle n'est jamais exécuté.",
             "3. Affiche `c`.",
-            "4. Affichage : `a c`.",
+            "4. Affichage : `a`, `c`.",
           ),
         },
         {
           code: `
 a = 4
-print("d", end=" ")
+print("d")
 while a > 4:
-    print(a, end=" ")
+    print(a)
     a -= 2
-print("f", end=" ")
+print("f")
 `,
-          reponse: "d f",
+          reponse: "d\nf",
           explication: l(
             "1. Affiche `d`.",
             "2. `4 > 4` → `False` dès le premier test : le bloc de la boucle n'est jamais exécuté.",
             "3. Affiche `f`.",
-            "4. Affichage : `d f`.",
+            "4. Affichage : `d`, `f`.",
           ),
         },
         {
           code: `
 a = 8
-print("m", end=" ")
+print("m")
 while a < 8:
-    print(a, end=" ")
+    print(a)
     a += 2
-print("p", end=" ")
+print("p")
 `,
-          reponse: "m p",
+          reponse: "m\np",
           explication: l(
             "1. Affiche `m`.",
             "2. `8 < 8` → `False` dès le premier test : le bloc de la boucle n'est jamais exécuté.",
             "3. Affiche `p`.",
-            "4. Affichage : `m p`.",
+            "4. Affichage : `m`, `p`.",
           ),
         },
         {
           code: `
 a = 1
-print("x", end=" ")
+print("x")
 while a > 9:
-    print(a, end=" ")
+    print(a)
     a -= 3
-print("z", end=" ")
+print("z")
 `,
-          reponse: "x z",
+          reponse: "x\nz",
           explication: l(
             "1. Affiche `x`.",
             "2. `1 > 9` → `False` dès le premier test : le bloc de la boucle n'est jamais exécuté.",
             "3. Affiche `z`.",
-            "4. Affichage : `x z`.",
+            "4. Affichage : `x`, `z`.",
           ),
         },
         {
           code: `
 a = 20
-print("r", end=" ")
+print("r")
 while a < 10:
-    print(a, end=" ")
+    print(a)
     a += 5
-print("s", end=" ")
+print("s")
 `,
-          reponse: "r s",
+          reponse: "r\ns",
           explication: l(
             "1. Affiche `r`.",
             "2. `20 < 10` → `False` dès le premier test : le bloc de la boucle n'est jamais exécuté.",
             "3. Affiche `s`.",
-            "4. Affichage : `r s`.",
+            "4. Affichage : `r`, `s`.",
           ),
         },
         {
           code: `
 a = 0
-print("g", end=" ")
+print("g")
 while a > 0:
-    print(a, end=" ")
+    print(a)
     a -= 1
-print("h", end=" ")
+print("h")
 `,
-          reponse: "g h",
+          reponse: "g\nh",
           explication: l(
             "1. Affiche `g`.",
             "2. `0 > 0` → `False` dès le premier test : le bloc de la boucle n'est jamais exécuté.",
             "3. Affiche `h`.",
-            "4. Affichage : `g h`.",
+            "4. Affichage : `g`, `h`.",
           ),
         },
         {
           code: `
 a = 7
-print("u", end=" ")
+print("u")
 while a < 3:
-    print(a, end=" ")
+    print(a)
     a += 2
-print("v", end=" ")
+print("v")
 `,
-          reponse: "u v",
+          reponse: "u\nv",
           explication: l(
             "1. Affiche `u`.",
             "2. `7 < 3` → `False` dès le premier test : le bloc de la boucle n'est jamais exécuté.",
             "3. Affiche `v`.",
-            "4. Affichage : `u v`.",
+            "4. Affichage : `u`, `v`.",
           ),
         },
         {
           code: `
 a = 5
-print("k", end=" ")
+print("k")
 while a > 12:
-    print(a, end=" ")
+    print(a)
     a -= 2
-print("l", end=" ")
+print("l")
 `,
-          reponse: "k l",
+          reponse: "k\nl",
           explication: l(
             "1. Affiche `k`.",
             "2. `5 > 12` → `False` dès le premier test : le bloc de la boucle n'est jamais exécuté.",
             "3. Affiche `l`.",
-            "4. Affichage : `k l`.",
+            "4. Affichage : `k`, `l`.",
           ),
         },
       ],
@@ -2360,13 +2360,13 @@ print(signe(3), signe(0), signe(-2))
 x = 1
 while x < 20:
     x *= 3
-    print(x, end=" ")
+    print(x)
 `,
-          reponse: "3 9 27",
+          reponse: "3\n9\n27",
           explication: l(
             "1. `x` devient 3, puis 9, puis 27, et est affiché après chaque multiplication.",
             "2. La condition n'est vérifiée qu'au début d'un tour : `27` est affiché avant la sortie.",
-            "3. Affichage : `3 9 27`.",
+            "3. Affichage : `3`, `9`, `27`.",
           ),
         },
         {
@@ -2379,15 +2379,15 @@ def verifie(age):
 i = 0
 ages = [20, 15, -1]
 while i < len(ages):
-    print(verifie(ages[i]), end=" ")
+    print(verifie(ages[i]))
     i += 1
 `,
-          reponse: "True False erreur",
+          reponse: "True\nFalse\nerreur",
           explication: l(
             "1. `20 >= 18` → `True`.",
             "2. `15 >= 18` → `False`.",
             "3. `-1 < 0` : la fonction retourne tout de suite `erreur`.",
-            "4. Affichage : `True False erreur`.",
+            "4. Affichage : `True`, `False`, `erreur`.",
           ),
         },
         {
@@ -2449,13 +2449,13 @@ i = 10
 while i > 0:
     i -= 3
     if i < 5:
-        print(i, end=" ")
+        print(i)
 `,
-          reponse: "4 1 -2",
+          reponse: "4\n1\n-2",
           explication: l(
             "1. `i` prend les valeurs 7, 4, 1, -2.",
-            "2. Seules les valeurs sous 5 sont affichées : `4 1 -2`.",
-            "3. Affichage : `4 1 -2`.",
+            "2. Seules les valeurs sous 5 sont affichées : `4`, `1`, `-2`.",
+            "3. Affichage : `4`, `1`, `-2`.",
           ),
         },
         {
@@ -2486,16 +2486,16 @@ def diviser(a, b):
     return a // b
 
 r = diviser(9, 2)
-print(r, end=" ")
-print(diviser(5, 0), end=" ")
+print(r)
+print(diviser(5, 0))
 print(r > 3 and diviser(8, 4) == 2)
 `,
-          reponse: "4 impossible True",
+          reponse: "4\nimpossible\nTrue",
           explication: l(
             "1. `9 // 2` → `4`.",
             "2. Comme `b` vaut 0, la fonction retourne `impossible`.",
             "3. `4 > 3` et `8 // 4 == 2` sont vrais → `True`.",
-            "4. Affichage : `4 impossible True`.",
+            "4. Affichage : `4`, `impossible`, `True`.",
           ),
         },
         {

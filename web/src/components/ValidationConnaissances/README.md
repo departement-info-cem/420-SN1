@@ -61,7 +61,7 @@ flowchart LR
   pleine indique une question répondue, une ★ une question « marquée à revoir ».
 - Chaque question affiche la notion évaluée, l'énoncé, le code Python (coloré et numéroté)
   et une **fausse console** où l'étudiant·e tape exactement ce qui s'affiche.
-- `Entrée` passe à la question suivante (ou termine, à la dernière).
+- `Entrée` change de ligne dans la réponse; `Ctrl+Entrée` passe à la question suivante (ou termine, à la dernière).
 - **Aucune bonne réponse n'est montrée avant la correction.**
 - Terminer avec des questions sans réponse, ou abandonner, demande une confirmation
   (affichée dans la page, pas dans une fenêtre du navigateur).
@@ -137,7 +137,7 @@ Chaque question du fichier possède plusieurs **variantes** : même notion éval
 ### Correction des réponses
 
 - La comparaison ignore la casse, les espaces répétées (`2  5` = `2 5`), les espaces au début et à la
-  fin, un `.0` inutile (`5` = `5.0`) et accepte la virgule décimale (`2,5` = `2.5`). Une espace manquante
+  fin de chaque ligne, un `.0` inutile (`5` = `5.0`) et accepte la virgule décimale (`2,5` = `2.5`). Une espace manquante
   (`25` pour `2 5`) reste une erreur, tout comme un retour à la ligne oublié.
   Avec `casse: true` sur une variante (questions sur `upper()`, `capitalize()`), la casse compte.
 - `acceptees` permet d'accepter d'autres réponses pour une variante (rarement utile).
@@ -145,7 +145,8 @@ Chaque question du fichier possède plusieurs **variantes** : même notion éval
 
 | Erreur détectée | Indice affiché |
 |---|---|
-| Bonnes valeurs, mauvais espacement | Vérifiez le paramètre `end=" "` et les espaces |
+| Bonnes valeurs, mauvais changements de ligne | Chaque `print()` affiche sur sa propre ligne |
+| Bonnes valeurs, mauvais espacement | Vérifiez les espaces dans les chaînes et entre les valeurs |
 | Guillemets en trop | `print()` n'affiche pas les guillemets d'une chaîne |
 
 ### Maîtrise d'une notion
@@ -226,7 +227,7 @@ const questionnaire: Questionnaire = {
     {
       code: `
 ma_liste = ["a", "b", "c"]
-print(ma_liste[-1], end=" ")
+print(ma_liste[-1])
 `,
       reponse: "c",                   // exactement ce qu'affiche la console
       explication: l("1. ...", "2. ..."),
@@ -275,7 +276,7 @@ question porte sur la version n° i ; une tentative utilise une seule version, p
   le piège. Avec des variantes trop semblables, l'étudiant·e reconnaît le code et retient
   la réponse au lieu de raisonner.
 - **Une explication par étape**, en nommant la notion utilisée à chaque étape.
-- **Des réponses sur une seule ligne** (utiliser `end=" "`), comme le précisent les consignes.
+- **Une ligne de réponse par ligne affichée** (`reponse: "5\n4"`) : des `print` simples, sans `end=" "`.
 - Le code s'écrit **collé à la marge** dans le gabarit `` `...` `` : le premier et le dernier
   saut de ligne sont ignorés.
 - `l(...)` joint des lignes de markdown, ce qui évite d'écrire des `\n`.

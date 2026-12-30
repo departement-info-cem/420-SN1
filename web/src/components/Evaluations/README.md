@@ -31,7 +31,7 @@ les groupes visés y sont envoyés, même de la maison.
 | `services.ts` | Accès Firestore (chargé à la demande). |
 | `seances.ts` | Choix de la séance d'une machine ou d'un·e étudiant·e parmi celles en cours. |
 | `PorteEvaluation.tsx` | Redirection vers l'évaluation pendant une séance. |
-| `PageEtudiant.tsx`, `Saisie.tsx`, `Lecture.tsx` | Parcours étudiant·e ; saisie et lecture des trois genres d'éléments. |
+| `PageEtudiant.tsx`, `Saisie.tsx`, `Lecture.tsx` | Parcours étudiant·e ; saisie et lecture des trois genres d'éléments. La réponse à une question s'écrit dans `../ConsoleReponse`, partagée avec `ValidationConnaissances`. |
 | `PageEnseignant.tsx`, `Seance.tsx`, `Editeur.tsx`, `Apercu.tsx`, `Resultats.tsx` | Espace enseignant. |
 
 ## Données (Firestore, préfixe `eval`)

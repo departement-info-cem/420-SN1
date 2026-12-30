@@ -48,8 +48,11 @@ export function diagnostic(reponse: string, variante: Variante): string | null {
   if (variante.casse && forme(r) === forme(a)) {
     return "Presque! Ici, les majuscules et les minuscules comptent : vérifiez ce que fait chaque méthode.";
   }
+  if (forme(r).replace(/\s+/g, " ") === forme(a).replace(/\s+/g, " ")) {
+    return "Presque! Les valeurs sont bonnes, mais pas les changements de ligne : chaque print() affiche sur sa propre ligne.";
+  }
   if (sansEspaces(r) === sansEspaces(a)) {
-    return "Presque! Les valeurs sont bonnes, mais pas les espaces. Vérifiez le paramètre end=\" \" et les espaces dans les chaînes.";
+    return "Presque! Les valeurs sont bonnes, mais pas les espaces. Vérifiez les espaces dans les chaînes et entre les valeurs.";
   }
   if (sansGuillemets(r) === forme(a)) {
     return "Presque! print() n'affiche pas les guillemets qui entourent une chaîne.";

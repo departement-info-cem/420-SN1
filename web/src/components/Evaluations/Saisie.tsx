@@ -1,12 +1,14 @@
 /**
  * Saisie des trois genres d'éléments d'une évaluation (parcours étudiant·e, maquette 7).
- *  - question : même présentation que ValidationConnaissances (énoncé, code, réponse à écrire);
+ *  - question : même présentation que ValidationConnaissances (énoncé, code, réponse dans la console partagée ConsoleReponse);
  *  - trace : le tableau de TraceInteractive, sans coup de pouce ni validation (voir TraceInteractive/evaluation.tsx);
- *  - code à écrire : boîte de texte brut à chasse fixe, comme TentativeExercice, sans exécution.
+ *  - code à écrire : l'éditeur de TentativeExercice (numéros de ligne, sans coloration), sans exécution.
  * Aucune bonne réponse n'est montrée ici.
  */
 import React, { type JSX } from "react";
 import Markdown from "markdown-to-jsx";
+import ConsoleReponse from "../ConsoleReponse";
+import { Editeur as EditeurCode } from "../TentativeExercice";
 import { PanneauCode } from "../TraceInteractive/partage";
 import { nettoyerCode } from "../TraceInteractive/correction";
 import { TraceASaisir } from "../TraceInteractive/evaluation";
@@ -40,17 +42,14 @@ function SaisieQuestion({ element, reponse, onChange }: { element: ElementQuesti
   return (
     <>
       {element.code && <PanneauCode code={nettoyerCode(element.code)} />}
-      <label className={styles.champ}>
-        <span className={styles.libelle}>Ta réponse</span>
-        <textarea
-          className={styles.saisieCourte}
-          rows={Math.min(6, Math.max(1, valeur.split("\n").length))}
-          value={valeur}
-          spellCheck={false}
-          onChange={(e) => onChange({ type: "question", texte: e.target.value })}
-        />
-        <span className={styles.aide}>Écris exactement ce qui s'affiche dans la console (une ligne par ligne affichée).</span>
-      </label>
+      <ConsoleReponse
+        commeLeCode
+        valeur={valeur}
+        onChange={(texte) => onChange({ type: "question", texte })}
+        titre="Console — ta réponse"
+        libelle="Ta réponse : exactement ce qui s'affiche dans la console, une ligne par ligne affichée"
+        placeholder="Écris exactement ce qui s'affiche, une ligne par ligne…"
+      />
     </>
   );
 }
@@ -58,31 +57,14 @@ function SaisieQuestion({ element, reponse, onChange }: { element: ElementQuesti
 function SaisieCode({ element, reponse, onChange }: { element: ElementCode; reponse?: ReponseCode; onChange: (r: Reponse) => void }): JSX.Element {
   // Le code de départ (données fournies) est déjà dans la zone; il ne compte comme réponse qu'une fois modifié.
   const valeur = reponse?.code ?? element.depart ?? "";
-  const id = `code-${element.id}`;
   return (
-    <div className={styles.champ}>
-      <label htmlFor={id} className={styles.libelle}>
+    // Pas .champ : ses styles de textarea décaleraient le texte par rapport aux numéros de ligne.
+    <div className={styles.champEditeur}>
+      <span className={styles.libelle}>
         Ton code <span className={styles.discret}>· texte brut, sans exécution, comme sur papier</span>
-      </label>
-      <textarea
-        id={id}
-        className={styles.zoneCode}
-        rows={Math.max(10, valeur.split("\n").length + 2)}
-        spellCheck={false}
-        value={valeur}
-        placeholder="Écris ton code Python ici"
-        onKeyDown={(e) => {
-          if (e.key !== "Tab" || e.shiftKey) return;
-          e.preventDefault();
-          const t = e.currentTarget;
-          const debut = t.selectionStart;
-          const suite = `${valeur.slice(0, debut)}    ${valeur.slice(t.selectionEnd)}`;
-          onChange({ type: "code", code: suite });
-          requestAnimationFrame(() => t.setSelectionRange(debut + 4, debut + 4));
-        }}
-        onChange={(e) => onChange({ type: "code", code: e.target.value })}
-      />
-      <span className={styles.aide}>Tabulation = 4 espaces. Ton code sera envoyé tel quel au moment de la soumission.</span>
+      </span>
+      <EditeurCode titre="programme.py" etiquette="Ton code Python" valeur={valeur} onChange={(code) => onChange({ type: "code", code })} numeros />
+      <span className={styles.aide}>Ton code sera envoyé tel quel au moment de la soumission.</span>
     </div>
   );
 }

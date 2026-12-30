@@ -69,6 +69,11 @@
   min-height: 1lh;
 }
 
+/* Sans coloration : le texte d'ExecutionPasAPas (.zoneTexte) est transparent, on le rend visible ici. */
+.pile .zoneTexte:not(.zoneColoree) {
+  color: var(--ifm-font-color-base);
+}
+
 .pile .zoneColoree {
   position: relative;
   color: transparent;

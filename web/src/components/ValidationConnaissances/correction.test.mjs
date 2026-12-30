@@ -24,7 +24,10 @@ test("listes et lignes", () => {
   assert.ok(estCorrecte("[1, 2.0]", v("[1.0, 2]")));
   assert.ok(estCorrecte("[1,2]", v("[1,2]")));
   assert.ok(estCorrecte("a  \nB", v("a\nb")));
+  // Espaces ajoutées par erreur au début ou à la fin de chaque ligne.
+  assert.ok(estCorrecte(" a \n  4.0\t\n b \n", v("a\n4\nb")));
   assert.ok(!estCorrecte("a b", v("a\nb")));
+  assert.match(diagnostic("a b", v("a\nb")), /changements de ligne/);
 });
 
 test("casse obligatoire quand la variante le demande", () => {

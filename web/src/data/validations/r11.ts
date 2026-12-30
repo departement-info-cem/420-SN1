@@ -399,15 +399,15 @@ print(resultat["id"].tolist()[0])
 df_formatif = obtenir_dataframe()
 resultat = df_formatif[df_formatif["substance"] != "Acide"].sort_values(by="temp", ascending=False)[["id"]].head(3)
 for i, v in resultat.iterrows():
-    print(f"{v['id']}", end=" ")
+    print(f"{v['id']}")
 `,
-          reponse: "100 70 40",
-          acceptees: ["100 40 70"],
+          reponse: "100\n70\n40",
+          acceptees: ["100\n40\n70"],
           explication: l(
             "1. On retire les Acides. La ligne id 100 (substance manquante) est gardée, car `NaN != \"Acide\"` est vrai.",
             "2. Tri par température décroissante : 24 (id 100), 22 (id 40 et 70), 20, 20, 19, 18.",
             "3. `head(3)` garde les ids 100, 40 et 70. Les ids 40 et 70 sont à égalité (22) : leur ordre n'est pas garanti, les deux ordres sont acceptés.",
-            "4. Affichage : `100 70 40` (ou `100 40 70`).",
+            "4. Affichage : `100`, `70`, `40` (ou `100`, `40`, `70`).",
           ),
         },
         {
@@ -415,15 +415,15 @@ for i, v in resultat.iterrows():
 df_formatif = obtenir_dataframe()
 resultat = df_formatif[df_formatif["espece"] != "Renard"].sort_values(by="age", ascending=False)[["id"]].head(3)
 for i, v in resultat.iterrows():
-    print(f"{v['id']}", end=" ")
+    print(f"{v['id']}")
 `,
-          reponse: "8 7 4",
-          acceptees: ["8 4 7"],
+          reponse: "8\n7\n4",
+          acceptees: ["8\n4\n7"],
           explication: l(
             "1. On retire les Renards. Les lignes sans espèce sont gardées.",
             "2. Tri par âge décroissant : 11 (id 8), puis 9 (id 4 et 7).",
             "3. `head(3)` garde les ids 8, 4 et 7. Les deux ordres des ids à égalité sont acceptés.",
-            "4. Affichage : `8 7 4`.",
+            "4. Affichage : `8`, `7`, `4`.",
           ),
         },
         {
@@ -431,14 +431,14 @@ for i, v in resultat.iterrows():
 df_formatif = obtenir_dataframe()
 resultat = df_formatif[df_formatif["type"] != "Comete"].sort_values(by="magnitude", ascending=False)[["id"]].head(3)
 for i, v in resultat.iterrows():
-    print(f"{v['id']}", end=" ")
+    print(f"{v['id']}")
 `,
-          reponse: "10 6 5",
+          reponse: "10\n6\n5",
           explication: l(
             "1. On retire les comètes. La ligne sans type (id 10) est gardée.",
             "2. Tri par magnitude décroissante : 10 (id 10), 9 (id 6), 8 (id 5).",
             "3. `head(3)` garde les ids 10, 6 et 5.",
-            "4. Affichage : `10 6 5`.",
+            "4. Affichage : `10`, `6`, `5`.",
           ),
         },
       ],
@@ -514,15 +514,15 @@ print(resultat)
 df_formatif = obtenir_dataframe()
 df_formatif["colonne_mystere"] = df_formatif["ph"] >= 11.2
 resultat = len(df_formatif.columns.tolist())
-print(resultat, end=" ")
+print(resultat)
 resultat = len(df_formatif[df_formatif["colonne_mystere"] == True])
 print(resultat)
 `,
-          reponse: "5 2",
+          reponse: "5\n2",
           explication: l(
             "1. Le DataFrame avait 4 colonnes ; on en ajoute une → `5`.",
             "2. `colonne_mystere` vaut `True` quand le pH est ≥ 11.2 : 11.2 et 12.5 → `2` lignes.",
-            "3. Affichage : `5 2`.",
+            "3. Affichage : `5`, `2`.",
           ),
         },
         {
@@ -530,15 +530,15 @@ print(resultat)
 df_formatif = obtenir_dataframe()
 df_formatif["colonne_mystere"] = df_formatif["masse"] >= 15.0
 resultat = len(df_formatif.columns.tolist())
-print(resultat, end=" ")
+print(resultat)
 resultat = len(df_formatif[df_formatif["colonne_mystere"] == True])
 print(resultat)
 `,
-          reponse: "5 3",
+          reponse: "5\n3",
           explication: l(
             "1. Le DataFrame avait 4 colonnes ; on en ajoute une → `5`.",
             "2. Les masses ≥ 15.0 sont 20.0, 25.5 et 15.0 → `3` lignes.",
-            "3. Affichage : `5 3`.",
+            "3. Affichage : `5`, `3`.",
           ),
         },
         {
@@ -546,15 +546,15 @@ print(resultat)
 df_formatif = obtenir_dataframe()
 df_formatif["colonne_mystere"] = df_formatif["distance"] >= 8.0
 resultat = len(df_formatif.columns.tolist())
-print(resultat, end=" ")
+print(resultat)
 resultat = len(df_formatif[df_formatif["colonne_mystere"] == True])
 print(resultat)
 `,
-          reponse: "5 4",
+          reponse: "5\n4",
           explication: l(
             "1. Le DataFrame avait 4 colonnes ; on en ajoute une → `5`.",
             "2. Les distances ≥ 8.0 sont 8.0, 12.0, 40.0 et 25.0 → `4` lignes.",
-            "3. Affichage : `5 4`.",
+            "3. Affichage : `5`, `4`.",
           ),
         },
       ],
@@ -632,21 +632,21 @@ df_formatif = obtenir_dataframe()
 df_formatif = df_formatif.dropna(subset=["substance"])
 resultat1 = df_formatif['ph'].count()
 resultat2 = len(df_formatif)
-print(resultat1, end=" ")
-print(resultat2, end=" ")
+print(resultat1)
+print(resultat2)
 
 df_formatif = obtenir_dataframe()
 df_formatif = df_formatif.dropna()
 resultat3 = df_formatif['ph'].count()
 resultat4 = len(df_formatif)
-print(resultat3, end=" ")
-print(resultat4, end=" ")
+print(resultat3)
+print(resultat4)
 `,
-          reponse: "9 9 8 8",
+          reponse: "9\n9\n8\n8",
           explication: l(
-            "1. `dropna(subset=[\"substance\"])` retire la ligne id 100 (substance manquante) : il reste 9 lignes, et aucun pH n'y est manquant → `9 9`.",
-            "2. `dropna()` retire aussi la ligne id 90 (température manquante) : il reste 8 lignes → `8 8`.",
-            "3. Affichage : `9 9 8 8`.",
+            "1. `dropna(subset=[\"substance\"])` retire la ligne id 100 (substance manquante) : il reste 9 lignes, et aucun pH n'y est manquant → `9`, `9`.",
+            "2. `dropna()` retire aussi la ligne id 90 (température manquante) : il reste 8 lignes → `8`, `8`.",
+            "3. Affichage : `9`, `9`, `8`, `8`.",
           ),
         },
         {
@@ -655,21 +655,21 @@ df_formatif = obtenir_dataframe()
 df_formatif = df_formatif.dropna(subset=["espece"])
 resultat1 = df_formatif['masse'].count()
 resultat2 = len(df_formatif)
-print(resultat1, end=" ")
-print(resultat2, end=" ")
+print(resultat1)
+print(resultat2)
 
 df_formatif = obtenir_dataframe()
 df_formatif = df_formatif.dropna()
 resultat3 = df_formatif['masse'].count()
 resultat4 = len(df_formatif)
-print(resultat3, end=" ")
-print(resultat4, end=" ")
+print(resultat3)
+print(resultat4)
 `,
-          reponse: "8 8 7 7",
+          reponse: "8\n8\n7\n7",
           explication: l(
-            "1. `dropna(subset=[\"espece\"])` retire les id 8 et 10 : il reste 8 lignes, toutes avec une masse → `8 8`.",
-            "2. `dropna()` retire aussi l'id 9 (âge manquant) : `7 7`.",
-            "3. Affichage : `8 8 7 7`.",
+            "1. `dropna(subset=[\"espece\"])` retire les id 8 et 10 : il reste 8 lignes, toutes avec une masse → `8`, `8`.",
+            "2. `dropna()` retire aussi l'id 9 (âge manquant) : `7`, `7`.",
+            "3. Affichage : `8`, `8`, `7`, `7`.",
           ),
         },
         {
@@ -678,21 +678,21 @@ df_formatif = obtenir_dataframe()
 df_formatif = df_formatif.dropna(subset=["type"])
 resultat1 = df_formatif['distance'].count()
 resultat2 = len(df_formatif)
-print(resultat1, end=" ")
-print(resultat2, end=" ")
+print(resultat1)
+print(resultat2)
 
 df_formatif = obtenir_dataframe()
 df_formatif = df_formatif.dropna()
 resultat3 = df_formatif['distance'].count()
 resultat4 = len(df_formatif)
-print(resultat3, end=" ")
-print(resultat4, end=" ")
+print(resultat3)
+print(resultat4)
 `,
-          reponse: "9 9 7 7",
+          reponse: "9\n9\n7\n7",
           explication: l(
-            "1. `dropna(subset=[\"type\"])` retire l'id 10 : il reste 9 lignes, toutes avec une distance → `9 9`.",
-            "2. `dropna()` retire aussi les id 7 et 9 (magnitude manquante) : `7 7`.",
-            "3. Affichage : `9 9 7 7`.",
+            "1. `dropna(subset=[\"type\"])` retire l'id 10 : il reste 9 lignes, toutes avec une distance → `9`, `9`.",
+            "2. `dropna()` retire aussi les id 7 et 9 (magnitude manquante) : `7`, `7`.",
+            "3. Affichage : `9`, `9`, `7`, `7`.",
           ),
         },
       ],
