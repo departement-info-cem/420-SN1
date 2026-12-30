@@ -10,10 +10,11 @@
  *     dernière date vue (requête majLe > date) : le delta, pas tout.
  *  4. Une copie locale (localStorage) garde la liste des étudiants de chaque groupe et, par étudiant, les identifiants
  *     des documents vus et les dates : elle permet de vérifier que le cache IndexedDB est complet (sinon : relecture).
- *  5. La liste des étudiants de chaque groupe est complétée une fois par visite par un delta (autorisations modifiées
- *     depuis la dernière lecture, champ ajouteLe), relue quand l'index contient un étudiant inconnu (première connexion)
- *     et, comme tout le reste, une fois par semaine (DUREE_COPIE). Un retrait fait par un·e collègue ne se voit qu'ainsi,
- *     ou avec « Recharger » (offert seulement sans temps réel); ceux faits sur ce poste (écran 10) sont appliqués tout de suite.
+ *  5. La liste des étudiants de chaque groupe est complétée par un delta (autorisations modifiées depuis la dernière
+ *     lecture, champ ajouteLe) à chaque visite, puis dès qu'un·e collègue ajoute ou modifie quelqu'un (ecouterListeGroupe).
+ *     Elle est relue en entier quand l'index signale une suppression (retraitLe) ou contient un étudiant inconnu (première
+ *     connexion) et, comme tout le reste, une fois par semaine (DUREE_COPIE). Les changements faits sur ce poste
+ *     (écran 10) sont appliqués tout de suite.
  * Le consentement n'est lu que pour les étudiants qui ont au moins un statut IAG (cache journalier, services.ts).
  * La copie locale est effacée à la déconnexion (CompteContext), avec le cache IndexedDB.
  *
@@ -34,6 +35,8 @@ type Services = Awaited<ReturnType<typeof chargerServices>>;
 
 /** Au-delà, la copie locale est jetée et tout est relu (suppressions, étudiants retirés, surnoms changés). */
 export const DUREE_COPIE = 7 * 24 * 3600 * 1000;
+/** L'horloge du poste peut différer de l'heure du serveur. */
+const MARGE_HORLOGE = 10 * 60 * 1000;
 /** Lectures d'étudiants en parallèle (première visite). */
 const PARALLELE = 8;
 
@@ -49,7 +52,8 @@ interface CopieEtudiant {
 interface Copie {
   version: 1;
   creeLe: number;
-  listes: Record<string, { chargeLe: number; etudiants: EtudiantDuGroupe[] }>;
+  /** retraitVu : dernière suppression (retraitLe de l'index) déjà prise en compte. */
+  listes: Record<string, { chargeLe: number; retraitVu?: number; etudiants: EtudiantDuGroupe[] }>;
   etudiants: Record<string, CopieEtudiant>;
 }
 
@@ -84,6 +88,7 @@ class Suivi {
   readonly cle: string;
   private readonly memoire = new Map<string, Map<string, ExerciceDoc>>();
   private readonly index = new Map<string, Map<string, EntreeSuivi>>();
+  private readonly retraits = new Map<string, number>();
   private readonly consentements = new Map<string, boolean | null | undefined>();
   private readonly etats = new Map<string, EtatGroupe>();
   private readonly ecoutes = new Map<string, () => void>();
@@ -167,20 +172,35 @@ class Suivi {
         if (this.ecoutes.has(g) || !this.utilisateurs.get(g)) continue;
         const arret = s.ecouterSuiviGroupe(
           g,
-          (index) => {
+          (index, retraitLe) => {
             this.index.set(g, index);
+            this.retraits.set(g, retraitLe);
             this.planifier(g);
           },
           (erreur) => {
             // Sans index, on affiche quand même le groupe : cache, puis lecture complète des étudiants jamais lus.
             signalerErreur("suivi.index", erreur, { annonce: false });
+            this.ecoutes.get(g)?.();
             this.ecoutes.delete(g);
             this.index.set(g, new Map());
             this.majEtat(g, { sansIndex: true });
             this.planifier(g);
           },
         );
-        this.ecoutes.set(g, arret);
+        const arretListe = s.ecouterListeGroupe(
+          g,
+          Date.now() - MARGE_HORLOGE,
+          () => {
+            this.listesAJour.delete(g);
+            this.planifier(g);
+          },
+          // Sans cette écoute, la liste reste vérifiée à chaque visite.
+          (erreur) => signalerErreur("suivi.liste-ecoute", erreur, { annonce: false }),
+        );
+        this.ecoutes.set(g, () => {
+          arret();
+          arretListe();
+        });
       }
       this.publier();
     });
@@ -222,12 +242,12 @@ class Suivi {
   private async listeDe(g: string, forcer: boolean): Promise<EtudiantDuGroupe[]> {
     const copie = this.copie.listes[g];
     if (copie && !forcer) {
-      // Delta une fois par visite : ajouts et modifications (y compris par un·e collègue) depuis la dernière lecture.
+      // Delta à chaque visite et à chaque changement signalé : ajouts et modifications depuis la dernière lecture.
       if (!this.listesAJour.has(g)) {
         this.listesAJour.add(g);
         try {
           const s = await this.svc();
-          const depuis = copie.chargeLe - 10 * 60 * 1000; // marge : horloge du poste vs heure du serveur
+          const depuis = copie.chargeLe - MARGE_HORLOGE;
           const debut = Date.now();
           const delta = await s.lireEtudiantsDesGroupes([g], depuis);
           for (const e of delta) this.placer(e);
@@ -243,8 +263,9 @@ class Suivi {
       return this.copie.listes[g].etudiants;
     }
     const s = await this.svc();
+    const retraitVu = this.retraits.get(g) ?? 0; // avant la lecture : une suppression faite pendant la fera refaire
     const etudiants = await s.lireEtudiantsDesGroupes([g]);
-    this.copie.listes[g] = { chargeLe: Date.now(), etudiants };
+    this.copie.listes[g] = { chargeLe: Date.now(), retraitVu, etudiants };
     this.ecrireCopie();
     return etudiants;
   }
@@ -252,7 +273,10 @@ class Suivi {
   private async synchroniserGroupe(g: string): Promise<void> {
     this.avertissements.delete(g);
     const index = this.index.get(g) ?? new Map<string, EntreeSuivi>();
-    let liste = await this.listeDe(g, false);
+    // Étudiant supprimé, par un·e collègue ou ici, depuis la dernière lecture complète : le delta ne le montre pas.
+    // Copie sans retraitVu (d'avant ce champ) : relue une fois, elle peut contenir des étudiants supprimés.
+    const vu = this.copie.listes[g]?.retraitVu;
+    let liste = await this.listeDe(g, vu === undefined || (this.retraits.get(g) ?? 0) > vu);
     // Un étudiant de l'index absent de la liste : il s'est connecté depuis (uid), ou a été ajouté. Une relecture par visite.
     const connus = new Set(liste.map((e) => e.uid).filter(Boolean));
     if ([...index.keys()].some((uid) => !connus.has(uid)) && !this.listesRafraichies.has(g)) {

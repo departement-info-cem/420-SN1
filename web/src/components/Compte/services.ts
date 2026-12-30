@@ -526,7 +526,7 @@ export interface EntreeSuivi {
  */
 export function ecouterSuiviGroupe(
   groupe: string,
-  rappel: (index: Map<string, EntreeSuivi>) => void,
+  rappel: (index: Map<string, EntreeSuivi>, retraitLe: number) => void,
   erreur: (erreur: unknown) => void,
 ): () => void {
   return onSnapshot(
@@ -540,7 +540,22 @@ export function ecouterSuiviGroupe(
           index.set(uid, { majLe: millisDe(e.majLe), ...(typeof e.depotChiffre === "string" ? { depotChiffre: e.depotChiffre } : {}) });
         }
       }
-      rappel(index);
+      rappel(index, snap.exists() ? millisDe(snap.data().retraitLe) : 0);
+    },
+    erreur,
+  );
+}
+
+/**
+ * Prévient quand un étudiant du groupe est ajouté ou modifié (par un·e collègue, ou à sa connexion) après `depuis`. Une
+ * lecture à l'ouverture, puis une par changement. Un étudiant SUPPRIMÉ ne passe pas par ici : voir retraitLe, ci-dessus.
+ */
+export function ecouterListeGroupe(groupe: string, depuis: number, rappel: () => void, erreur: (erreur: unknown) => void): () => void {
+  return onSnapshot(
+    query(collection(db, "autorisations"), where("role", "==", "etudiant"), where("groupe", "==", groupe), where("ajouteLe", ">", Timestamp.fromMillis(depuis))),
+    (snap) => {
+      // Les écritures de ce poste, pas encore confirmées, sont déjà appliquées à la liste (écran 10).
+      if (!snap.metadata.hasPendingWrites && snap.docChanges().some((c) => c.type !== "removed")) rappel();
     },
     erreur,
   );

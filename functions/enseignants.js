@@ -547,7 +547,7 @@ const supprimerEtudiant = onCall(OPTIONS, async (request) => {
   const prof = await enseignant(request);
   const identifiant = request.data?.identifiant;
   if (typeof identifiant !== "string" || !/^(e-[0-9a-f]{32}|test-[a-z0-9-]{1,60})$/.test(identifiant)) throw new HttpsError("invalid-argument", "Identifiant invalide.");
-  const { db } = charger();
+  const { db, FieldValue } = charger();
   const autorisation = (await db.doc(`autorisations/${identifiant}`).get()).data();
   if (!autorisation) throw new HttpsError("not-found", "Cet·te étudiant·e n'est plus dans la liste.");
   if (autorisation.role !== "etudiant" || !prof.groupes.includes(autorisation.groupe)) {
@@ -556,6 +556,8 @@ const supprimerEtudiant = onCall(OPTIONS, async (request) => {
 
   const comptes = await effacerEtudiant(identifiant);
   await db.doc(`autorisations/${identifiant}`).delete();
+  // Les autres enseignant·es du groupe gardent une copie de la liste : ce champ, qu'ils écoutent, la leur fait relire.
+  await db.doc(`suiviGroupes/${autorisation.groupe}`).set({ retraitLe: FieldValue.serverTimestamp() }, { merge: true });
   logger.info("Étudiant supprimé", { par: prof.identifiant, identifiant, groupe: autorisation.groupe, comptes });
   return { supprime: true };
 });

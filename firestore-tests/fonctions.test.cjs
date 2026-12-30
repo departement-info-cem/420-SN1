@@ -182,6 +182,10 @@ const essais = {
       for (const chemin of [`autorisations/${identifiant}`, "comptesTest/gh-1", "comptesGithub/gh-1", "progression/uidTest/exercices/r05_cible"]) {
         assert.equal((await db.doc(chemin).get()).exists, false, chemin);
       }
+      // Signalé aux autres enseignant·es du groupe, sans toucher au reste de l'index.
+      const index = (await db.doc("suiviGroupes/1110").get()).data();
+      assert.ok(index.retraitLe.toMillis() > 0);
+      assert.equal(index.etudiants.autre.depotChiffre, "v1.autre");
     } finally {
       delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
       serveurAuth.close();
