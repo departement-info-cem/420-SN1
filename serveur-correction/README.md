@@ -160,6 +160,19 @@ Site → Administration → **Serveurs de correction** (administrateurs seulemen
   d'étudiant ni de dépôt. Rien de ce qui vient de Firestore n'est exécuté.
 - **Deux machines du même nom** (ou Windows et WSL) : donner un `NOM_SERVEUR` à chacune dans `correcteur.env`.
 
+## Alerte par courriel
+
+`functions/alerte-serveurs.js` vérifie aux 15 minutes qu'un serveur est activé et que son IA répond. Si aucun n'est prêt,
+deux contrôles de suite, un courriel part (un seul par panne), puis un autre au retour d'un serveur.
+
+1. Expéditeur : une adresse Gmail avec un mot de passe d'application (validation en deux étapes requise), jamais dans le
+   dépôt : `firebase functions:secrets:set ALERTE_COURRIEL --project cem-sn1`, puis coller `adresse@gmail.com:motdepasse`.
+2. `firebase deploy --only functions:alerteServeurs --project cem-sn1`
+3. Destinataires : dans la console Firestore, document `serveursAlerte/destinataires`, champ `courriels` (tableau). Le champ
+   `essai` (booléen) à `true` envoie un courriel d'essai au prochain passage.
+
+Tests : `npm run test:alerte` dans `firestore-tests/`.
+
 ## Mise à jour des exercices
 
 1. Ajouter l'exercice à la page du cours : le catalogue est régénéré au redémarrage du correcteur (site →

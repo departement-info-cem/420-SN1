@@ -109,6 +109,7 @@ rules_version = '2';
 // serveursDemande/verification : { id: string, le: timestamp }. Écrit par un administrateur : les serveurs se
 //   signalent, puis publient chaque changement EN DIRECT pendant 90 s. La page renouvelle la demande tant qu'elle est
 //   visible; chacun recopie « id » dans son champ « demande ».
+// serveursAlerte/{etat, destinataires} : réservés au serveur (functions/alerte-serveurs.js), AUCUNE règle.
 // comptesGithub/{gh-…} et depots/{d-…} : réservés au serveur (functions/relais-github.js), AUCUNE règle :
 //   tout client est refusé (contiennent uid et courriel). Voir l'en-tête de functions/relais-github.js.
 // comptesTest/{gh-…} : alias de test « test-… » d'un compte GitHub sans adresse du Cégep,

@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node lancer.mjs",
-    "test:fonctions": "node lancer.mjs fonctions.test.cjs"
+    "test:fonctions": "node lancer.mjs fonctions.test.cjs",
+    "test:alerte": "node lancer.mjs alerte-serveurs.test.cjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",
