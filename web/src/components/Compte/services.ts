@@ -508,7 +508,7 @@ export async function lireExercicesEtudiant(uid: string): Promise<Map<string, Ex
   return exercicesDe(snap.docs);
 }
 
-// ── Suivi des exercices par les enseignants (écrans 8 et 9, src/components/Exercices/suiviDonnees.ts) ──────────
+// ── Suivi des activités par les enseignants (écrans 8 et 9, src/components/Exercices/suiviDonnees.ts) ──────────
 
 function millisDe(valeur: unknown): number {
   const v = valeur as { toMillis?: () => number } | null | undefined;
@@ -1371,7 +1371,7 @@ const CLE_VUE_RETROACTIONS = "sn1-vue-retroactions-v4";
 // Les copies précédentes contenaient les commentaires (et la première, les courriels des étudiant·es) : effacées.
 if (typeof window !== "undefined") for (const c of ["", "-v2", "-v3"]) window.localStorage.removeItem(`sn1-vue-retroactions${c}`);
 
-/** Efface la copie locale du suivi des exercices (src/components/Exercices/suiviDonnees.ts), à la déconnexion. */
+/** Efface la copie locale du suivi des activités (src/components/Exercices/suiviDonnees.ts), à la déconnexion. */
 export function effacerCopieSuivi(): void {
   try {
     const aEffacer: string[] = [];

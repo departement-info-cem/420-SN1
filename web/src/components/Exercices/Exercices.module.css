@@ -219,6 +219,10 @@
 .boutonCellule:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 1px; }
 /* Préparation à la maison (questionnaire et traces), avant les exercices : fond bleu, filet à droite de la dernière. */
 .matrice thead th.colPreparation { background: var(--ex-correction-fond); font-weight: 600; min-width: 5.5rem; }
+/* Au-dessus des colonnes : préparation à la maison, puis exercices faits en classe */
+.tableauSuivi thead .bande { padding: 0.4rem 0.5rem; border-bottom: 0; border-radius: 0 8px 0 0; background: #555b63; color: #fff; font-weight: 700; text-align: center; }
+.tableauSuivi thead .bandeMaison { border-right: 2px solid var(--ex-fond); border-radius: 8px 0 0 0; background: #1f5f99; }
+.tableauSuivi thead .bandeVide { position: sticky; left: -1px; z-index: 1; border-bottom: 0; background: var(--ex-fond); }
 .cellulePreparation { background: color-mix(in srgb, var(--ex-correction-fond) 40%, var(--ex-fond)); }
 .colPreparation:not(:has(+ .colPreparation)), .cellulePreparation:not(:has(+ .cellulePreparation)) { border-right: 2px solid var(--ex-correction) !important; }
 .boutonTravail { flex-direction: column; align-items: center; gap: 0.1rem; min-width: 4.5rem; min-height: 2.6rem; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -230,6 +234,9 @@
 .detailsTravail dt, .detailsTravail dd { white-space: nowrap; }
 .detailsTravail dt { font-weight: 400; color: var(--ifm-color-emphasis-700); }
 .detailsTravail dd { margin: 0; font-weight: 600; text-align: right; }
+/* Réponses ou trace ouvertes en grand depuis la petite fenêtre */
+.corpsReponses { margin-top: 1rem; }
+.corpsReponses .reponseEnCours { border-color: var(--ex-bord); background: var(--ifm-color-emphasis-100); }
 .titreDetailsTravail { margin: 0.75rem 0 0; font-size: 0.8125rem; font-weight: 700; }
 .listeTravail { margin: 0.2rem 0 0; padding-left: 1.1rem; }
 .aRevoir { color: var(--ex-erreur); }

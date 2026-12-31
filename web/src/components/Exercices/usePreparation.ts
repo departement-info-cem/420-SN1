@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import { aDesTraces, aUnQuestionnaire, idQuestionnaire, questionnaireDe, tracesDe } from "../Notions/sources";
 import { useProgressions } from "../Notions/useProgressions";
+import type { TraceCours } from "../TraceInteractive/cours";
 import type { Questionnaire } from "../ValidationConnaissances/types";
 import type { EtudiantSuivi } from "./groupe";
 import { resultatQuestionnaire, resultatTrace, type Lecture } from "./preparation";
@@ -12,6 +13,7 @@ export interface Travail {
   cle: string;
   titre: string;
   questionnaire?: Questionnaire;
+  trace?: TraceCours;
 }
 
 interface Contenu {
@@ -28,7 +30,7 @@ const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 export function usePreparation(
   etudiants: readonly EtudiantSuivi[],
   rencontre: number,
-): { travaux: Travail[]; lecture: (e: EtudiantSuivi, t: Travail) => Lecture; /** « 1 auto-évaluation », « 2 traces ». */ resume: string[]; echec: boolean; reessayer: () => void } {
+): { travaux: Travail[]; lecture: (e: EtudiantSuivi, t: Travail) => Lecture; /** Sauvegarde (JSON) de ce travail. */ donnees: (e: EtudiantSuivi, t: Travail) => string | null; /** « 1 auto-évaluation », « 2 traces ». */ resume: string[]; echec: boolean; reessayer: () => void } {
   const [jeton, setJeton] = useState(0);
   const [contenu, setContenu] = useState<Contenu | null>(null);
   useEffect(() => {
@@ -42,7 +44,7 @@ export function usePreparation(
         rencontre,
         travaux: [
           ...(questionnaire ? [{ cle: `questionnaires/${idQuestionnaire(rencontre)}`, titre: "Auto-évaluation", questionnaire }] : []),
-          ...(t.status === "fulfilled" ? t.value.map((x) => ({ cle: `traces/${x.id}`, titre: x.titre.replace(/^Exercice\s*-\s*/, "") })) : []),
+          ...(t.status === "fulfilled" ? t.value.map((x) => ({ cle: `traces/${x.id}`, titre: x.titre.replace(/^Exercice\s*-\s*/, ""), trace: x })) : []),
         ],
         echec: q.status === "rejected" || t.status === "rejected",
       });
@@ -89,6 +91,7 @@ export function usePreparation(
   return {
     travaux,
     lecture,
+    donnees: (e, t) => (e.uid && lus.get(`${e.uid}/${t.cle}`)) || null,
     resume: [...(travaux.length > nbTraces ? ["1 auto-évaluation"] : []), ...(nbTraces ? [pluriel(nbTraces, "trace")] : [])],
     echec: echecContenu || echecs > 0,
     reessayer,

@@ -35,7 +35,7 @@ L'écran « Traces » (`../EditeurTraces`) est décrit dans `../TraceInteractive
 - **À aller voir** : 3 notions à revoir ou 3 exercices en erreur à la dernière rencontre donnée, ou aucune remise depuis
   10 jours (constantes dans `apercu.ts`). Les statuts IAG ne comptent qu'avec le consentement de l'étudiant·e.
 - **Dates** : calendriers de `sidebars.js`. Un groupe absent des calendriers est situé d'après ses remises.
-- **Comptes de test** : exclus ou non selon le réglage du suivi des exercices. « Rétroactions à valider » les compte
+- **Comptes de test** : exclus ou non selon le réglage du suivi des activités. « Rétroactions à valider » les compte
   toujours, comme la page de validation.
 
 ## Lectures Firestore

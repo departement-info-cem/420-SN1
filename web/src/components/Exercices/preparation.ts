@@ -32,6 +32,8 @@ export interface ResultatPreparation {
   aRevoir: string[];
   bonnes?: number;
   total?: number;
+  /** Il y a des réponses à montrer : seule la dernière tentative les garde. */
+  consultable: boolean;
   /** Trace : indices consultés à la dernière tentative soumise. */
   indices?: number;
 }
@@ -54,12 +56,14 @@ export function resultatQuestionnaire(q: Questionnaire, donnees: string | null):
   const seuil = q.seuilReussite ?? SEUIL_PREPARATION;
   const derniere = s.historique.filter((h) => !h.partielle && h.total > 0).at(-1);
   const t = s.tentative && !s.tentative.fin ? s.tentative : null;
+  const repondues = s.tentative?.reponses.filter((r) => r?.trim()).length ?? 0;
   return {
     etat: derniere ? "fait" : t || s.historique.length ? "commence" : "pas-fait",
     ...(derniere ? { ...noter((100 * derniere.bonnes) / derniere.total, seuil), bonnes: derniere.bonnes, total: derniere.total } : { seuil }),
     essais: s.historique.map((h) => ({ date: h.date, resultat: `${h.bonnes} / ${h.total}`, ...(h.partielle ? { partiel: true } : {}) })).reverse(),
-    ...(t ? { enCours: { debut: t.debut, avancement: `${accorder(t.reponses.filter((r) => r?.trim()).length, "réponse", "réponses")} sur ${t.items.length}` } } : {}),
+    ...(t ? { enCours: { debut: t.debut, avancement: `${accorder(repondues, "réponse", "réponses")} sur ${t.items.length}` } } : {}),
     aRevoir: q.questions.filter((x) => s.maitrise[x.id] === false).map((x) => x.notion),
+    consultable: !!s.tentative?.fin || repondues > 0,
   };
 }
 
@@ -67,13 +71,15 @@ export function resultatTrace(donnees: string | null): ResultatPreparation {
   const s = lireTrace(donnees);
   const enPourcent = (total: number) => (100 * total) / POINTS_TRACE;
   const derniere = s.historique.at(-1);
-  const lignes = s.corrigee ? 0 : lignesUtiles(s.lignes).length;
+  const remplies = lignesUtiles(s.lignes).length;
+  const lignes = s.corrigee ? 0 : remplies;
   return {
     etat: derniere ? "fait" : lignes ? "commence" : "pas-fait",
     ...(derniere ? { ...noter(enPourcent(derniere.total), SEUIL_PREPARATION), indices: derniere.indices } : { seuil: SEUIL_PREPARATION }),
     essais: s.historique.map((h) => ({ date: h.date, resultat: `${noter(enPourcent(h.total), SEUIL_PREPARATION).pourcent} %` })).reverse(),
     ...(lignes ? { enCours: { debut: s.debut, avancement: accorder(lignes, "ligne remplie", "lignes remplies") } } : {}),
     aRevoir: [],
+    consultable: remplies > 0,
   };
 }
 

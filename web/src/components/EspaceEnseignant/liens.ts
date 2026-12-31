@@ -18,7 +18,7 @@ const outil = (cle: CleOutilEnseignant, nom: string, vers: string, icone: string
 export const ACCUEIL = outil("accueil", "Aperçu", "/mon-espace", "M4 11l8-7 8 7v9h-5v-6H9v6H4z");
 export const VALIDATION = outil("validation", "Rétroactions à valider", "/mon-espace/remarques-a-valider", "M4 5h16v11H9l-5 4zM8.500 10.500l2.500 2.500 4.500-4.500");
 export const NOTIONS = outil("notions", "Carte des notions", "/mon-espace/carte-notions", "M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16");
-export const SUIVI = outil("suivi", "Suivi des exercices", "/mon-espace/suivi-exercices", "M4 20h16M7 16v-5M12 16V5M17 16v-8");
+export const SUIVI = outil("suivi", "Suivi des activités", "/mon-espace/suivi-exercices", "M4 20h16M7 16v-5M12 16V5M17 16v-8");
 export const EVALUATIONS = outil("evaluations", "Évaluations", "/mon-espace/evaluations", "M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3");
 export const CLE = outil("cle", "Ma clé", "/mon-espace/cle", "M8 11a4 4 0 1 0 0 8a4 4 0 1 0 0-8M11 12l8-8M16 7l3 3");
 

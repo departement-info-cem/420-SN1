@@ -1,6 +1,6 @@
 # Mes groupes
 
-Éléments communs au Suivi des exercices, à la Carte des notions et à Étudiant·es : même ordre, mêmes noms, mêmes réglages.
+Éléments communs au Suivi des activités, à la Carte des notions et à Étudiant·es : même ordre, mêmes noms, mêmes réglages.
 
 De haut en bas : `EntetePage` (titre, nombre, temps réel, actions à droite), `ChoixGroupe` (`ChoixGroupeProgression` dans le Suivi et la Carte :
 progression de chaque groupe en couleur), `ChoixRencontre`, `Outils` (recherche, menu `Options`), `TitreTableau` (titre et légende), puis le tableau (`.tableauSuivi`, première colonne : `NomEtudiant`).

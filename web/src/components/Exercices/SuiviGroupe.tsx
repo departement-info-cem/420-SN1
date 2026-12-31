@@ -14,6 +14,7 @@ import FenetreRelance, { type ChoixRelance } from "./FenetreRelance";
 import { IconeStatut } from "./IconeStatut";
 import { CelluleTravail, FenetreTravail, IconeCommence, PiedTravail } from "./ColonnesPreparation";
 import { estLue, faitsPourcent } from "./preparation";
+import FenetreReponses from "./FenetreReponses";
 import { usePreparation } from "./usePreparation";
 import { dateLisible, estRevise, LIBELLES, libelleExecution, lectureNotions, rencontresDe, exercicesDeRencontre } from "./calculs";
 import {
@@ -392,6 +393,9 @@ function DetailRencontre({
   const prep = usePreparation(etudiants, rencontre);
   const [travailOuvert, setTravailOuvert] = useState<{ identifiant: string; travail: string; ancre: DOMRect } | null>(null);
   const fermerTravail = useCallback(() => setTravailOuvert(null), []);
+  // Réponses ou trace ouvertes en grand, par identifiants comme les autres fenêtres.
+  const [consulte, setConsulte] = useState<{ identifiant: string; travail: string } | null>(null);
+  const fermerConsulte = useCallback(() => setConsulte(null), []);
   const comptabilises = useMemo(() => (exclureTests ? toutes.filter((l) => !estCompteTest(l.etudiant)) : toutes).map((l) => l.etudiant), [toutes, exclureTests]);
   const presents = useMemo(() => new Set(lignes.flatMap((l) => l.cellules.map((c) => c.statut))), [lignes]);
   const aValider = lignes.some((l) => l.cellules.some((c) => c.enAttente));
@@ -406,6 +410,10 @@ function DetailRencontre({
   const etudiantTravail = travailOuvert ? lignes.find((l) => l.etudiant.identifiant === travailOuvert.identifiant)?.etudiant : undefined;
   const travail = travailOuvert ? prep.travaux.find((t) => t.cle === travailOuvert.travail) : undefined;
   const lectureTravail = etudiantTravail && travail ? prep.lecture(etudiantTravail, travail) : null;
+  // Dans `toutes` : la fenêtre reste ouverte même si la recherche change.
+  const etudiantConsulte = consulte ? toutes.find((l) => l.etudiant.identifiant === consulte.identifiant)?.etudiant : undefined;
+  const travailConsulte = consulte ? prep.travaux.find((t) => t.cle === consulte.travail) : undefined;
+  const lectureConsulte = etudiantConsulte && travailConsulte ? prep.lecture(etudiantConsulte, travailConsulte) : null;
   const commences = lignes.some((l) => prep.travaux.some((t) => {
     const r = prep.lecture(l.etudiant, t);
     return estLue(r) && r.etat === "commence";
@@ -433,8 +441,19 @@ function DetailRencontre({
       ) : (
         <div className={styles.tableauSuivi}>
           <table className={styles.matrice}>
-            <caption className="sr-only">Statut de chaque exercice de la rencontre {rencontre} par étudiant·e</caption>
+            <caption className="sr-only">Statut de chaque activité de la rencontre {rencontre} par étudiant·e</caption>
             <thead>
+              {prep.travaux.length > 0 && (
+                <tr>
+                  <td className={styles.bandeVide} />
+                  <th scope="colgroup" colSpan={prep.travaux.length} className={clsx(styles.bande, styles.bandeMaison)}>
+                    À faire à la maison
+                  </th>
+                  <th scope="colgroup" colSpan={exercices.length + 1} className={styles.bande}>
+                    À faire en classe
+                  </th>
+                </tr>
+              )}
               <tr>
                 <EnTeteTri ordre={ordre} par="nom">Étudiant·e</EnTeteTri>
                 {prep.travaux.map((x) => (
@@ -531,7 +550,20 @@ function DetailRencontre({
         </div>
       )}
       {travailOuvert && etudiantTravail && travail && estLue(lectureTravail) && (
-        <FenetreTravail etudiant={etudiantTravail} rencontre={rencontre} travail={travail} resultat={lectureTravail} ancre={travailOuvert.ancre} fermer={fermerTravail} />
+        <FenetreTravail etudiant={etudiantTravail} rencontre={rencontre} travail={travail} resultat={lectureTravail} ancre={travailOuvert.ancre} fermer={fermerTravail} consulter={() => {
+          setConsulte({ identifiant: travailOuvert.identifiant, travail: travailOuvert.travail });
+          setTravailOuvert(null);
+        }} />
+      )}
+      {etudiantConsulte && travailConsulte && estLue(lectureConsulte) && (
+        <FenetreReponses
+          etudiant={etudiantConsulte}
+          rencontre={rencontre}
+          travail={travailConsulte}
+          resultat={lectureConsulte}
+          donnees={prep.donnees(etudiantConsulte, travailConsulte)}
+          fermer={fermerConsulte}
+        />
       )}
       {ouverte && ligneOuverte && cellule && (
         <FenetreCellule
@@ -591,7 +623,7 @@ function DetailRencontre({
         <p className={styles.note}>
           {prep.travaux.length > 0 && (
             <>
-              Colonnes bleues : préparation à la maison, avec le résultat de la dernière tentative complète. Elles ne comptent pas dans le total. Une case
+              À la maison : résultat de la dernière tentative complète. Ces activités ne comptent pas dans le total. Une case
               ouvre les détails.{" "}
             </>
           )}
@@ -626,7 +658,7 @@ export default function SuiviGroupe(): JSX.Element {
   if (!groupes?.length) {
     return (
       <div className={clsx(styles.carte, styles.pageSuivi)}>
-        <h1>Suivi des exercices</h1>
+        <h1>Suivi des activités</h1>
         <p className={styles.note}>Aucun groupe n'est associé à ton autorisation.</p>
       </div>
     );
@@ -672,7 +704,7 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
 
   return (
     <div className={clsx(styles.carte, styles.pageSuivi)}>
-      <EntetePage titre="Suivi des exercices" nb={etudiants.length} etats={etats} groupes={groupesChoisis} toutRecharger={toutRecharger}>
+      <EntetePage titre="Suivi des activités" nb={etudiants.length} etats={etats} groupes={groupesChoisis} toutRecharger={toutRecharger}>
         <button type="button" className="button button--sm button--secondary" onClick={() => ouvrirRelance({ rencontre: rencontre === SESSION ? null : rencontre })}>
           ↻ Relancer la correction…
         </button>

@@ -50,6 +50,17 @@ test("trace : vide, commencée, puis reprise après une soumission", () => {
   assert.deepEqual([reprise.etat, reprise.pourcent, !!reprise.enCours], ["fait", 70, true]);
 });
 
+test("réponses à montrer : dernière tentative seulement", () => {
+  const items = ["a", "b"].map((questionId) => ({ questionId, variante: 0 }));
+  const tentative = (reponses, fin) => quest({ tentative: { items, reponses, aRevoir: [false, false], position: 0, debut: 9, partielle: false, ...(fin ? { fin } : {}) }, historique: [essai(1, 1, 2)] });
+  assert.equal(resultatQuestionnaire(q, tentative(["", ""], 10)).consultable, true, "soumise vide : ses oublis se voient");
+  assert.equal(resultatQuestionnaire(q, tentative(["1", ""])).consultable, true);
+  assert.equal(resultatQuestionnaire(q, tentative(["", " "])).consultable, false, "recommencée, rien d'écrit");
+  assert.equal(resultatQuestionnaire(q, quest({ historique: [essai(1, 1, 2)] })).consultable, false, "tentative abandonnée");
+  assert.equal(resultatTrace(trace({ corrigee: true, lignes: [ligne("1")], historique: [note(1, 2)] })).consultable, true);
+  assert.equal(resultatTrace(trace({ historique: [note(1, 2)] })).consultable, false);
+});
+
 test("part du groupe : attend toutes les lectures, ignore les échecs", () => {
   const fait = resultatTrace(trace({ corrigee: true, historique: [note(1, 2)] }));
   const pasFait = resultatTrace(null);

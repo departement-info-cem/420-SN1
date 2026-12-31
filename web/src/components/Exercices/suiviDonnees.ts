@@ -1,5 +1,5 @@
 /**
- * Données du suivi des exercices (écrans enseignant 8 et 9), avec le moins de lectures Firestore possible.
+ * Données du suivi des activités (écrans enseignant 8 et 9), avec le moins de lectures Firestore possible.
  *
  * Principe (voir aussi serveur-correction/correcteur.py, signaler_suivi) :
  *  1. Le serveur tient un petit index par groupe, suiviGroupes/{groupe} : pour chaque étudiant, la date de son dernier

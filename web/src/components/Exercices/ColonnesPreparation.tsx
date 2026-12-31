@@ -62,7 +62,20 @@ export function PiedTravail({ pourcent }: { pourcent: number | null }): JSX.Elem
   );
 }
 
+export const libelleConsulter = (t: Travail): string => (t.questionnaire ? "Voir ses réponses" : "Voir sa trace");
+
 const BADGES = { atteint: styles.badgeParfait, sous: styles.badgeAmeliorer, commence: styles.badgeCorrection, "pas-fait": styles.badgeNeutre };
+
+/** Résultat dans une pastille de couleur. */
+export function BadgeTravail({ r }: { r: ResultatPreparation }): JSX.Element {
+  const texte = texteDe(r);
+  return (
+    <span className={clsx(styles.badge, BADGES[r.etat === "fait" ? (r.atteint ? "atteint" : "sous") : r.etat])}>
+      <IconeTravail r={r} taille={12} />
+      {texte.charAt(0).toUpperCase() + texte.slice(1)}
+    </span>
+  );
+}
 
 /** Fenêtre d'une case : résultat, date, tentatives et questions à revoir. */
 export function FenetreTravail({
@@ -72,6 +85,7 @@ export function FenetreTravail({
   resultat: r,
   ancre,
   fermer,
+  consulter,
 }: {
   etudiant: EtudiantSuivi;
   rencontre: number;
@@ -79,9 +93,9 @@ export function FenetreTravail({
   resultat: ResultatPreparation;
   ancre: DOMRect;
   fermer: () => void;
+  consulter: () => void;
 }): JSX.Element {
   const derniere = r.essais.find((e) => !e.partiel);
-  const texte = texteDe(r);
   const debut = dateLisible(r.enCours?.debut ?? 0);
   return (
     <FenetreAncree ancre={ancre} fermer={fermer} largeur={370} nom={`${libelleSuivi(etudiant)}, ${travail.titre}`}>
@@ -92,10 +106,7 @@ export function FenetreTravail({
         R{rencontre} · {travail.titre}
       </div>
       <div className={styles.fenetreCelluleMeta}>
-        <span className={clsx(styles.badge, BADGES[r.etat === "fait" ? (r.atteint ? "atteint" : "sous") : r.etat])}>
-          <IconeTravail r={r} taille={12} />
-          {texte.charAt(0).toUpperCase() + texte.slice(1)}
-        </span>
+        <BadgeTravail r={r} />
         {r.etat === "fait" && <span>{r.atteint ? "Résultat atteint" : `Sous le seuil de ${r.seuil} %`}</span>}
       </div>
       {r.etat === "pas-fait" && <p className={styles.note}>Aucune tentative.</p>}
@@ -152,6 +163,11 @@ export function FenetreTravail({
             ))}
           </dl>
         </>
+      )}
+      {r.consultable && (
+        <button type="button" className={clsx("button button--sm button--primary", styles.boutonFenetre)} onClick={consulter}>
+          {libelleConsulter(travail)}
+        </button>
       )}
     </FenetreAncree>
   );

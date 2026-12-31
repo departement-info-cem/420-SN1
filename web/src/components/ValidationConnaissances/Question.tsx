@@ -137,12 +137,15 @@ export function CorrectionQuestion({
   variante,
   reponse,
   correcte,
+  enseignant = false,
 }: ItemResolu & {
   questionnaire: Questionnaire;
   idAncre: string;
   rang: number;
   reponse: string;
   correcte: boolean;
+  /** Lue par l'enseignant·e : « Sa réponse ». */
+  enseignant?: boolean;
 }): JSX.Element {
   const indice = correcte ? null : diagnostic(reponse, variante);
   const vide = !reponse.trim();
@@ -172,7 +175,7 @@ export function CorrectionQuestion({
 
       <div className={styles.comparaison}>
         <div className={clsx(styles.sortieBloc, correcte ? styles.sortieBlocBon : styles.sortieBlocMauvais)}>
-          <span className={styles.sortieEtiquette}>Votre réponse</span>
+          <span className={styles.sortieEtiquette}>{enseignant ? "Sa réponse" : "Votre réponse"}</span>
           {vide ? <em className={styles.aucune}>(aucune réponse)</em> : <code className={styles.sortie}>{reponse.trim()}</code>}
         </div>
         {!correcte && (

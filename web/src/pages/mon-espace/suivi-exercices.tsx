@@ -6,7 +6,7 @@ import SuiviGroupe from "@site/src/components/Exercices/SuiviGroupe";
 
 export default function PageMonEspaceSuiviExercices(): JSX.Element {
   return (
-    <Layout title="Suivi des exercices" description="Suivi des exercices de programmation des groupes (espace enseignant).">
+    <Layout title="Suivi des activités" description="Auto-évaluations, traces et exercices de programmation des groupes (espace enseignant).">
       <main>
         <BrowserOnly>
           {() => (

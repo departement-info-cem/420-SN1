@@ -183,7 +183,7 @@ export default function PreparerCours({ situations, choisie, choisir, etudiants,
       )}
       <div className={styles.actions}>
         <Link className="button button--primary" to={lien("suivi-exercices")}>
-          Suivi des exercices du groupe
+          Suivi des activités du groupe
         </Link>
         <Link className="button button--secondary" to={lien("carte-notions")}>
           Carte des notions du groupe

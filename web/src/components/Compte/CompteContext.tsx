@@ -34,7 +34,7 @@ export interface EtatCompte {
   identifiant?: string;
   role?: Role;
   groupe?: string;
-  /** Groupes de l'enseignant (suivi des exercices). */
+  /** Groupes de l'enseignant (suivi des activités). */
   groupes?: string[];
   /** Administrateur (écrans 18 et 19). */
   admin?: boolean;

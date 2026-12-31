@@ -42,7 +42,7 @@ import { premierDuMois } from "../../utils/premierDuMois";
  * l'enseignant·e (autorisations), avec nom, prénom, N° étudiant, groupe et consentement IAG. Ajouter, modifier, retirer
  * (panneau de droite), exporter et importer un classeur Excel (écran 11), consulter les consentements (écran 12).
  * Les données viennent du cache du suivi (suiviDonnees.ts) : aucune relecture en arrivant sur la page, et chaque
- * changement fait ici est appliqué tout de suite au suivi des exercices.
+ * changement fait ici est appliqué tout de suite au suivi des activités.
  */
 export default function GestionEtudiants(): JSX.Element {
   const { statut, role, uid, groupes, horsLigne, demarrer, rafraichirAutorisation } = useCompte();

@@ -3,6 +3,7 @@
  * les pages du cours, mais les réponses sont gérées par l'évaluation (pas de compte, d'historique ni de tentatives).
  *  - TraceASaisir : pendant l'évaluation. La solution n'est pas dans le navigateur : ni coup de pouce, ni validation.
  *  - TraceCorrigee : après la soumission (étudiant·e) et en correction (enseignant·e).
+ * TraceConsultee : une trace du cours, telle que l'étudiant·e l'a laissée, en lecture seule (suivi des activités).
  */
 import React, { useMemo, useRef, useState, type JSX } from "react";
 import clsx from "clsx";
@@ -10,6 +11,7 @@ import { corriger, lignesUtiles, nettoyerCode, sauvegardeNeuve, type LigneSaisie
 import { BoutonPleinEcran, Edition, Lecteur, VueCorrection, usePleinEcran } from "./index";
 import { avecExplications } from "./explications";
 import type { TraceExercice } from "./types";
+import { PanneauCode, nomPortee } from "./partage";
 import styles from "./styles.module.css";
 
 interface Tableau {
@@ -115,6 +117,86 @@ export function TraceCorrigee({
           pleinEcran={pleinEcran}
           onPleinEcran={() => setPleinEcran(true)}
         />
+      )}
+    </Cadre>
+  );
+}
+
+/** Tableau pas encore soumis : ce qui est rempli jusqu'ici, sans correction. */
+function TableauEnCours({ code, portees, lignes }: Tableau & { code: string }): JSX.Element {
+  return (
+    <div className={styles.dispositionEdition}>
+      <div className={styles.zoneCode}>
+        <PanneauCode code={code} />
+      </div>
+      <div className={styles.zoneTableau}>
+        <div className={styles.defilementTableau}>
+          <table className={styles.tableau}>
+            <thead>
+              <tr>
+                <th rowSpan={2} className={styles.colLigne}>
+                  # ligne
+                </th>
+                <th rowSpan={2} className={styles.colContexte}>
+                  contexte
+                </th>
+                {portees.map((p) => (
+                  <th key={p.id} colSpan={Math.max(1, p.variables.length)} className={clsx(styles.entetePortee, styles.debutPortee)}>
+                    {p.nom.trim() ? nomPortee(p.nom) : "?"}
+                  </th>
+                ))}
+                <th rowSpan={2} className={styles.colAffichage}>
+                  affichage
+                </th>
+              </tr>
+              <tr>
+                {portees.flatMap((p) =>
+                  p.variables.length
+                    ? p.variables.map((v, i) => (
+                        <th key={v.id} className={clsx(styles.enteteVariable, i === 0 && styles.debutPortee)}>
+                          {v.nom.trim() || "?"}
+                        </th>
+                      ))
+                    : [<th key={p.id} />],
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {lignes.map((l, i) => (
+                <tr key={i}>
+                  <td>{l.ligne}</td>
+                  <td>{l.contexte}</td>
+                  {portees.flatMap((p) =>
+                    p.variables.length
+                      ? p.variables.map((v) => <td key={v.id}>{l.valeurs[v.id]}</td>)
+                      : [<td key={p.id} />],
+                  )}
+                  <td>{l.affichage}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Trace du cours remplie par un·e étudiant·e : même correction que dans son compte, sans pouvoir la modifier. */
+export function TraceConsultee({ trace: brute, sauvegarde }: { trace: TraceExercice; sauvegarde: Sauvegarde }): JSX.Element {
+  const [pleinEcran, setPleinEcran] = usePleinEcran();
+  const { trace, code, lignes, correction } = useMemo(() => {
+    const c = nettoyerCode(brute.code);
+    const t = avecExplications(brute, c);
+    const utiles = lignesUtiles(sauvegarde.lignes);
+    return { trace: t, code: c, lignes: utiles, correction: sauvegarde.corrigee ? corriger(t, sauvegarde.portees, utiles) : null };
+  }, [brute, sauvegarde]);
+  return (
+    <Cadre titre={brute.titre} pleinEcran={pleinEcran} onPleinEcran={() => setPleinEcran((p) => !p)}>
+      {correction ? (
+        <VueCorrection trace={trace} code={code} sauvegarde={sauvegarde} correction={correction} pleinEcran={pleinEcran} onPleinEcran={() => setPleinEcran(true)} />
+      ) : (
+        <TableauEnCours code={code} portees={sauvegarde.portees} lignes={lignes} />
       )}
     </Cadre>
   );
