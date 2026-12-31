@@ -1,3 +1,5 @@
+import TraceExemple, { ResultatTrace } from "@site/src/components/TraceInteractive/TraceExemple";
+
 ### Code
 Si on a le code suivant :
 
@@ -19,64 +21,11 @@ affiche_resultat()
 
 On aura la trace suivante :
 
-<table>
-    <thead>
-    <tr>
-        <th colspan="2"></th>
-        <th colspan="5">Portées et variables</th>
-        <th></th>
-    </tr>
-    <tr>
-        <th colspan="2"></th>
-        <th>globale</th>
-        <th colspan="3">`affiche_resultat`</th>
-        <th>`carre`</th>
-        <th></th>
-    </tr>
-    <tr>
-        <th>#ligne</th>
-        <th>contexte</th>
-        <th>z</th>
-        <th>a</th>
-        <th>b</th>
-        <th>total</th>
-        <th>n</th>
-        <th>affichage</th>
-    </tr>
-    </thead>
-    <tbody>
-    <tr>
-        <td>10</td><td>globale</td><td>42</td><td></td><td></td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-        <td>11</td><td>globale</td><td>42</td><td></td><td></td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-        <td>5</td><td>`affiche_resultat`</td><td>42</td><td>2</td><td></td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-        <td>6</td><td>`affiche_resultat`</td><td>42</td><td>2</td><td>3</td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-        <td>7</td><td>`affiche_resultat`</td><td>42</td><td>2</td><td>3</td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-        <td>2</td><td>`carre`</td><td>42</td><td></td><td></td><td></td><td>2</td><td></td>
-    </tr>
-    <tr>
-        <td>7</td><td>`affiche_resultat`</td><td>42</td><td>2</td><td>3</td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-        <td>2</td><td>`carre`</td><td>42</td><td></td><td></td><td></td><td>3</td><td></td>
-    </tr>
-    <tr>
-        <td>7</td><td>`affiche_resultat`</td><td>42</td><td>2</td><td>3</td><td>13</td><td></td><td></td>
-    </tr>
-    <tr>
-        <td>8</td><td>`affiche_resultat`</td><td>42</td><td>2</td><td>3</td><td>13</td><td></td><td>La somme des carrés est : 13</td>
-    </tr>
-    </tbody>
-</table>
+<ResultatTrace exemple="fonctions" />
+
+{props.exercice && <TraceExemple exemple="fonctions" titre="À vous de la refaire, avec le guide" />}
+
+{props.recette && <TraceExemple exemple="fonctions" titre="À vous de la refaire, avec le guide" premiereFois="Pour votre première trace avec des fonctions" />}
 
 ## Explications
 
@@ -131,49 +80,9 @@ print(f'dans main, x vaut toujours {x}')
 ```
 
 ### Trace
-<table>
-  <thead>
-    <tr>
-        <th colspan="2"></th>
-        <th colspan="3">Portées et variables</th>
-        <th></th>
-    </tr>
-    <tr>
-      <th colspan="2"></th>
-      <th>globale</th>
-      <th colspan="2">`ma_fonction`</th>
-      <th></th>
-    </tr>
-    <tr>
-      <th>#ligne</th>
-      <th>contexte</th>
-      <th>x</th>
-      <th>y</th>
-      <th>x</th>
-      <th>affichage</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-        <td>5</td><td>globale</td><td>5</td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-        <td>6</td><td>globale</td><td>5</td><td></td><td></td><td>dans main, x vaut 5</td>
-    </tr>
-    <tr>
-        <td>7</td><td>globale</td><td>5</td><td></td><td></td><td></td>
-    </tr>
-    <tr>
-        <td>2</td><td>`ma_fonction`</td><td>5</td><td>100</td><td>103</td><td></td>
-    </tr>
-    <tr>
-        <td>3</td><td>`ma_fonction`</td><td>5</td><td>100</td><td>103</td><td>dans ma_fonction, x vaut 103</td>
-    </tr>
-    <tr>
-        <td>8</td><td>globale</td><td>5</td><td></td><td></td><td>dans main, x vaut toujours 5</td>
-    </tr>
-  </tbody>
-</table>
+<ResultatTrace exemple="portee" />
+
+{props.recette && <TraceExemple exemple="portee" titre="À vous de la refaire, avec le guide" premiereFois="Si les portées vous mélangent encore" />}
 
 :::warning Portée des variables
 - On voit que la variable `x` dans la portée de `ma_fonction()` n'a rien à voir avec la variable `x` dans la portée globale.

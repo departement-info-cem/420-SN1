@@ -8,6 +8,7 @@ import TabItem from '@theme/TabItem';
 import TraceFonction from '@site/docs/_components/TraceFonction.mdx';
 import TraceBoucle from '@site/docs/_components/TraceBoucle.mdx';
 import TraceCondition from '@site/docs/_components/TraceCondition.mdx';
+import TraceExemple, { ResultatTrace } from "@site/src/components/TraceInteractive/TraceExemple";
 
 # 🕵️‍♂️ Trace d’exécution
 
@@ -58,42 +59,12 @@ print(f'salut {b}')
     ### Trace
     On aura la trace suivante :
 
-    {/*| ligne exécutée | effet |
-    |-----------------|-----------------------------------|
-    | a = 3 + 4 | a: 7 |
-    | b = a * 2 | a: 7, b: 14 |
-    | print(f'salut \{b\}') | a: 7, b: 14 <br/> affiche "salut 14" |*/}
-
-    <table>
-        <thead>
-        <tr>
-            <th colspan="2"></th>
-            <th colspan="2">portée globale</th>
-            <th></th>
-        </tr>
-        <tr>
-            <th>#ligne</th>
-            <th>contexte</th>
-            <th>a</th>
-            <th>b</th>
-            <th>affichage</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr>
-            <td>1</td><td>globale</td><td>7</td><td></td><td></td>
-        </tr>
-        <tr>
-            <td>2</td><td>globale</td><td>7</td><td>14</td><td></td>
-        </tr>
-        <tr>
-            <td>3</td><td>globale</td><td>7</td><td>14</td><td>salut 14</td>
-        </tr>
-        </tbody>
-    </table>
+    <ResultatTrace exemple="simple" />
 
 </Column>
 </Row>
+
+<TraceExemple exemple="simple" titre="À vous de la refaire, avec le guide" premiereFois="Pour votre toute première trace" />
 
 Dans le cas d'une séquence d'instructions, on peut voir que les instructions sont exécutées dans
 l'ordre de lecture du code. Simple!
@@ -102,19 +73,19 @@ l'ordre de lecture du code. Simple!
 
 <TabItem value="Avec fonction" label="Avec fonction">
 
-    <TraceFonction />
+    <TraceFonction recette />
 
 </TabItem>
 
 <TabItem value="condition" label="Avec condition">
 
-    <TraceCondition />
+    <TraceCondition recette />
 
 </TabItem>
 
 <TabItem value="Avec boucle" label="Avec boucle">
 
-    <TraceBoucle />
+    <TraceBoucle recette />
 
 </TabItem>
 

@@ -21,7 +21,9 @@ function selecteur(c: CibleGuide): string {
     case "entete":
       return `[data-entete="${c.id}"]`;
     case "ajouterVariable":
-      return '[data-guide="variable"]';
+      return `[data-guide="variable-${c.portee}"]`;
+    case "ajouterPortee":
+      return '[data-guide="portee"]';
     case "case":
       return `[data-r="${c.r}"][data-c="${c.c}"]`;
     case "supprimerLigne":

@@ -551,6 +551,7 @@ export function Edition({
                       {peutAjouterPortee && (
                         <button
                           type="button"
+                          data-guide="portee"
                           className={styles.boutonPortee}
                           onClick={ajouterPortee}
                           title="Ajouter une portée (une fonction)"
@@ -650,7 +651,7 @@ export function Edition({
                           {i === p.variables.length - 1 && peutAjouterVariable(p) && (
                             <button
                               type="button"
-                              data-guide="variable"
+                              data-guide={`variable-${p.id}`}
                               className={clsx(styles.boutonPortee, styles.boutonVariable)}
                               onClick={() => ajouterVariable(p.id)}
                               title={`Ajouter une variable (colonne) à la portée ${p.nom || "sans nom"}`}

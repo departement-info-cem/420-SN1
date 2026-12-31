@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { corriger, ligneVide, nouvelId, sauvegardeNeuve } from "./correction.ts";
+import { corriger, ligneVide, nettoyerCode, nouvelId, porteeVide, sauvegardeNeuve } from "./correction.ts";
+import { EXEMPLES } from "./exemples.ts";
 import { guideOffert, prochaineEtape } from "./etapesGuide.ts";
 
 const code = 'a = 10\nb = a * 2\na = 5\nprint(f"{a} {b}")';
@@ -21,9 +22,10 @@ const trace = {
 function agir(s, e, recopier) {
   const reponse = e.reponse?.match(/`([^`]*)`/)?.[1] ?? "";
   const c = e.cible;
-  const colonnes = s.portees[0].variables;
-  if (c.type === "ajouterVariable") colonnes.push({ id: nouvelId(), nom: "" });
-  else if (c.type === "entete") colonnes.find((v) => v.id === c.id).nom = reponse;
+  const colonnes = s.portees.flatMap((p) => p.variables);
+  if (c.type === "ajouterVariable") s.portees.find((p) => p.id === c.portee).variables.push({ id: nouvelId(), nom: "" });
+  else if (c.type === "ajouterPortee") s.portees.push(porteeVide());
+  else if (c.type === "entete") [...s.portees, ...colonnes].find((x) => x.id === c.id).nom = reponse;
   else if (c.type === "supprimerLigne") s.lignes.splice(c.r, 1);
   else if (c.type === "code") {
     const l = s.lignes[c.r];
@@ -107,7 +109,69 @@ test("premier script (R02) : commentaires, ligne sans effet, print d'un texte et
   assert.match(indices["l3-valeur-x"], /écrite à droite/);
 });
 
-test("offert seulement quand tout est dans la portée globale", () => {
+for (const [nom, t] of Object.entries(EXEMPLES)) {
+  for (const recopier of [true, false]) {
+    test(`exemple « ${nom} » : trace parfaite (recopier : ${recopier})`, () => {
+      const c = nettoyerCode(t.code);
+      const s = sauvegardeNeuve();
+      const vues = {};
+      let e;
+      for (let i = 0; (e = prochaineEtape(t, c, s.portees, s.lignes)).cible.type !== "valider"; i++) {
+        assert.ok(i < 150, `le guide tourne en rond : ${e.cle}`);
+        vues[e.cle] = e;
+        agir(s, e, recopier);
+      }
+      assert.equal(corriger(t, s.portees, s.lignes).total, 2);
+      if (process.env.VOIR && recopier) for (const x of Object.values(vues)) console.log(`${x.cle} | ${x.titre} | ${x.consigne} | ${x.indice ?? ""} | ${x.reponse ?? ""}`);
+      if (nom === "condition") {
+        assert.match(vues["l1-ligne"].consigne, /teste une condition/);
+        assert.match(vues["l2-ligne"].consigne, /`a > 100`, donc `42 > 100`, vaut `False`.*`elif`/);
+        assert.match(vues["l3-ligne"].consigne, /`42 > 10`, vaut `True`/);
+        assert.match(vues["l4-ligne"].consigne, /saute tous les `elif` et `else`/);
+        assert.match(vues["l5-ligne"].consigne, /bloc du `else`.*ne le note pas/);
+      }
+      if (nom === "tantQue") {
+        assert.match(vues["l2-ligne"].consigne, /`0 < 2`, vaut `True`/);
+        assert.match(vues["l4-ligne"].consigne, /remonte à la ligne du `while`/);
+        assert.match(vues["l8-ligne"].consigne, /`2 < 2`, vaut `False`.*sort de la boucle/);
+      }
+      if (nom === "pour") {
+        assert.match(vues["l0-boucle-j"].consigne, /première valeur/);
+        assert.match(vues["l2-ligne"].consigne, /remonte à la ligne du `for`/);
+        assert.match(vues["l2-boucle-j"].consigne, /prochaine valeur/);
+        if (!recopier) assert.match(vues["l4-boucle-j"].consigne, /garde sa dernière valeur/);
+        assert.match(vues["l5-ligne"].consigne, /plus de valeur/);
+      }
+      if (nom !== "fonctions") return;
+      assert.match(vues["l2-ligne"].consigne, /appelle\*\* `affiche_resultat`/);
+      assert.match(vues["l5-parametre-carre.n"].consigne, /reçoit/);
+      if (recopier) assert.match(vues["l5-vide-affiche_resultat.a"].consigne, /pas accessible/);
+      if (recopier) assert.match(vues["l6-vide-carre.n"].consigne, /n'existe plus/);
+      assert.match(vues["l6-ligne"].consigne, /revient à la ligne de l'appel/);
+      assert.match(vues["l6-reprise-affiche_resultat.b"].consigne, /reprend là où elle était/);
+      assert.match(vues["l8-valeur-affiche_resultat.total"].indice, /carre\(2\) \+ carre\(3\)/);
+    });
+  }
+}
+
+test("structures imbriquées : if dans un for, break", () => {
+  const code = "for n in [1, 5]:\n    if n > 3:\n        break\n    else:\n        print(n)\nprint('fin')";
+  const e = (ligne, n, affichage) => ({ ligne, contexte: "globale", valeurs: { globale: [n] }, affichage });
+  const t = { id: "s", titre: "s", code, portees: [{ nom: "globale", variables: ["n"] }], etapes: [e(1, "1"), e(2, "1"), e(5, "1", "1"), e(1, "5"), e(2, "5"), e(3, "5"), e(6, "5", "fin")] };
+  const s = sauvegardeNeuve();
+  const titres = {};
+  let etape;
+  for (let i = 0; (etape = prochaineEtape(t, code, s.portees, s.lignes)).cible.type !== "valider"; i++) {
+    assert.ok(i < 40);
+    titres[etape.cle] = etape.titre;
+    agir(s, etape, true);
+  }
+  assert.equal(corriger(t, s.portees, s.lignes).total, 2);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((i) => titres[`l${i}-ligne`]), ["Entrer dans la boucle", "Entrer dans le else", "Remonter à la boucle", "Entrer dans la boucle", "Entrer dans le bloc", "Sortir de la boucle"]);
+});
+
+test("offert pour les fonctions, les conditions et les boucles, pas pour les autres structures", () => {
   assert.ok(guideOffert(trace));
-  assert.ok(!guideOffert({ ...trace, portees: [...trace.portees, { nom: "f", variables: ["x"] }] }));
+  for (const t of Object.values(EXEMPLES)) assert.ok(guideOffert(t));
+  assert.ok(!guideOffert({ ...trace, code: "try:\n    x = 1\nexcept ValueError:\n    x = 2" }));
 });

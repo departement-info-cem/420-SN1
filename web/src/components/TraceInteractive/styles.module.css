@@ -2414,3 +2414,28 @@ th:focus-within .boutonDiscret {
 
 /* Sans session, la trace n'est pas connue : place de l'invitation à se connecter. */
 .sansSession { min-height: 24rem; }
+
+/* ─── Résultat attendu d'un exemple (TraceExemple.tsx) : l'apparence du tableau à remplir, en lecture seule ─── */
+
+.resultat {
+  padding: 1rem;
+}
+
+.tableauResultat tbody td {
+  height: 2.4rem;
+  padding: 0 0.4rem;
+}
+
+.tableauResultat tbody td:not(.colIndex) {
+  font-family: var(--ifm-font-family-monospace);
+}
+
+/* Rien à saisir : colonnes à la largeur du contenu, pour tenir à côté du code (demi-colonne). */
+.tableauResultat :is(th, td) {
+  width: auto;
+  min-width: 0;
+}
+
+.tableauResultat .colAffichage {
+  min-width: 6.5rem;
+}

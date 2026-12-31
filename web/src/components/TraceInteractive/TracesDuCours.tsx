@@ -20,7 +20,7 @@ export const Introduction = ({ texte }: { texte: string }): JSX.Element => (
  * Usage (MDX) :
  *   <TracesDuCours rencontre={4} />                                        activités à faire à la maison, dans l'ordre
  *   <TracesDuCours rencontre={1} id="r01-trace-variables-varient" />       une trace placée ailleurs dans la page
- * Ajouter `guide` pour offrir le guide pas à pas (Guide.tsx), si la trace s'y prête (une seule portée : globale).
+ * Ajouter `guide` pour offrir le guide pas à pas (Guide.tsx), si la trace s'y prête (voir `guideOffert`).
  */
 export default function TracesDuCours({ rencontre, id, guide }: { rencontre: number; id?: string; guide?: boolean }): JSX.Element {
   const { contenu, etat, reessayer } = useContenu(tracesEnregistrees, `r${String(rencontre).padStart(2, "0")}`, "traces.version");
