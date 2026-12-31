@@ -30,7 +30,7 @@ On aura la trace suivante :
 ## Explications
 
 :::tip Le lien avec le débogage pas à pas
-La colonne `#ligne` correspond exactement aux numéros de lignes que vous voyez défiler dans votre éditeur lorsque vous exécutez votre programme en mode débogage (pas à pas). Chaque ligne de la trace représente un moment précis de l'exécution, tout comme chaque fois que vous appuyez sur **Pas suivant** (Step Over / Step Into) dans le débogueur.
+La colonne `# ligne` correspond exactement aux numéros de lignes que vous voyez défiler dans votre éditeur lorsque vous exécutez votre programme en mode débogage (pas à pas). Chaque ligne de la trace représente un moment précis de l'exécution, tout comme chaque fois que vous appuyez sur **Pas suivant** (Step Over / Step Into) dans le débogueur.
 
 Produire une trace à la main, c'est donc faire le travail du débogueur dans votre tête.
 :::
@@ -38,13 +38,13 @@ Produire une trace à la main, c'est donc faire le travail du débogueur dans vo
 ---
 
 :::info Portée des variables
-On indique la portée des variables en les regroupant par portée (première ligne).<br/>
-Ici, on a la portée globale (variables définies en dehors de toute fonction), la portée de `affiche_resultat()` et la portée de `carre()`.<br/>
+Les variables sont regroupées par portée, dans l'en-tête du tableau (sous « Portées et variables »).<br/>
+Ici, on a la portée globale (variables définies en dehors de toute fonction), la portée de `affiche_resultat()` et la portée de `carre()`.
 
-On remarque que la variable `n` n'existe que dans la portée de la fonction `carre()`, et que les variables `a`, `b` et `total` n'existent que dans la portée de la fonction `affiche_resultat()`.<br/>
+- La variable `z` est dans la portée globale : elle est visible dans toute la trace.
+- Les variables `a`, `b` et `total` n'existent que dans la portée de `affiche_resultat()`, et la variable `n`, que dans celle de `carre()`.
 
-La variable `z` est dans la portée globale, c'est pourquoi elle est visible dans toute la trace.
-
+👉 Une **case barrée** indique que la variable n'existe pas ou n'est pas accessible à ce moment-là. Par exemple, `a` et `b` sont barrées pendant l'exécution de `carre()` : elles existent encore, mais `carre()` n'y a pas accès. Elles retrouvent leur valeur au retour dans `affiche_resultat()`.
 :::
 
 ---
@@ -59,6 +59,9 @@ Dans l'exemple ci-dessus :
 - Aux lignes 5 à 8, on exécute le code de `affiche_resultat` : le contexte est `affiche_resultat`.
 - À la ligne 7, `carre(a)` est appelée : la ligne suivante (ligne 2) s'exécute dans le contexte `carre`.
 - Une fois le `return` exécuté, on revient à la ligne 7, de nouveau dans le contexte `affiche_resultat`.
+- Il reste `carre(b)` à appeler : on retourne à la ligne 2, puis on revient encore à la ligne 7.
+
+La ligne 7 apparaît donc **trois fois** dans la trace : avant le premier appel, entre les deux appels, puis après le deuxième. C'est seulement à la troisième que `total` reçoit sa valeur (`4 + 9`), car Python a besoin des deux résultats pour faire l'addition.
 
 👉 Le contexte indique quelles variables sont accessibles : seules celles de la portée globale et de la portée du contexte courant ont une valeur sur cette ligne de la trace.
 :::
@@ -84,9 +87,9 @@ print(f'dans main, x vaut toujours {x}')
 
 {props.recette && <TraceExemple exemple="portee" titre="À vous de la refaire, avec le guide" premiereFois="Si les portées vous mélangent encore" />}
 
-:::warning Portée des variables
-- On voit que la variable `x` dans la portée de `ma_fonction()` n'a rien à voir avec la variable `x` dans la portée globale.
-- Cette dernière n'est pas modifiée par l'exécution de `ma_fonction()`, malgré le fait qu'on ait une instruction `x = 3 + y` dans `ma_fonction()` et que la variable globale `x` soit aussi accessible dans `ma_fonction()` (car elle est globale).
-- La raison est que l'instruction `x = 3 + y` crée une nouvelle variable ***locale*** `x` dans la portée de `ma_fonction()`, qui masque la variable ***globale*** `x`.
+:::warning Deux variables du même nom
+- La variable `x` dans la portée de `ma_fonction()` n'a rien à voir avec la variable `x` dans la portée globale : ce sont deux variables différentes, chacune dans sa colonne.
+- L'instruction `x = 3 + y` crée une nouvelle variable ***locale*** `x` dans la portée de `ma_fonction()`. Elle **masque** la variable ***globale*** `x` : dans cette fonction, le nom `x` désigne toujours la variable locale.
+- La variable globale `x` existe encore pendant l'appel, et sa valeur ne change pas : elle vaut `5` du début à la fin de la trace.
 - Si on voulait modifier la variable globale `x` dans `ma_fonction()`, il faudrait utiliser le mot-clé `global` (ce qui est déconseillé en général).
 :::
