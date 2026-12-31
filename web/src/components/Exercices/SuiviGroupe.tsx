@@ -300,6 +300,13 @@ function LienDepot({ etudiant }: { etudiant: EtudiantSuivi }): JSX.Element {
 
 // ── Écran 9 : détail d'une rencontre ──
 
+/** Une rétroaction déjà traitée reste modifiable (écran de validation). */
+const BOUTON_RETROACTION = {
+  "en-attente": "Valider la rétroaction",
+  validee: "Modifier la rétroaction publiée",
+  "non-publiee": "Revoir la rétroaction non publiée",
+} as const;
+
 function FenetreCellule({
   etudiant,
   exo,
@@ -339,6 +346,8 @@ function FenetreCellule({
     };
   }, [fermer]);
   const doc = cellule.doc;
+  // Mêmes conditions que la liste de l'écran de validation (itemsDe), qui l'ouvre dans l'état où elle est.
+  const retroaction = etudiant.uid && iagEtudiant(etudiant) && doc?.commitSha && doc.remarqueEtat !== "aucune" ? doc.remarqueEtat : null;
   const execution = libelleExecution(doc);
   const date = dateLisible(doc?.retroactionLe ?? 0);
   const largeur = 300;
@@ -382,13 +391,13 @@ function FenetreCellule({
       {cellule.statut === "remis" && !doc?.codeEtudiant && (
         <p className={styles.note}>Sans consentement à la rétroaction par IAG : remis, sans vérification ni code conservé.</p>
       )}
-      {cellule.enAttente && etudiant.uid && (
+      {retroaction && (
         <button
           type="button"
-          className={clsx("button button--sm button--primary", styles.boutonFenetre)}
+          className={clsx("button button--sm", retroaction === "en-attente" ? "button--primary" : "button--secondary", styles.boutonFenetre)}
           onClick={() => history.push(withBaseUrl("/mon-espace/remarques-a-valider"), { uid: etudiant.uid, exercice: exo.id })}
         >
-          Valider la rétroaction
+          {BOUTON_RETROACTION[retroaction]}
         </button>
       )}
       {modifier && (

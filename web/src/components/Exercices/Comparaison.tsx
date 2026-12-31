@@ -188,7 +188,7 @@ export default function Comparaison({
                       : "Une rétroaction préparée par l'IAG attend la validation d'un·e enseignant·e : l'étudiant·e ne la voit pas encore."
                     : iagEnPreparation
                       ? "La rétroaction IAG est en préparation : elle s'affichera ici une fois validée par ton enseignant"
-                      : "La rétroaction n'a pas encore été validée par ton enseignant"}
+                      : "Une rétroaction plus détaillée peut être disponible sur demande. Si tu en ressens le besoin, parles-en à ton enseignant·e."}
                 </p>
                 {!enseignant && doc.statut === "a-ameliorer" && !doc.statutRevise && (
                   <p className={styles.remarque}>
@@ -225,19 +225,17 @@ export default function Comparaison({
                 </li>
               ))}
             </ul>
-            <p className={styles.note}>« Non démontrée » veut dire que l'exercice ne permet pas de conclure. Ce n'est pas un échec.</p>
+            {notions.some((n) => n.etat === "non-demontree") && (
+              <p className={styles.note}>« Non démontrée » veut dire que l'exercice ne permet pas de conclure. Ce n'est pas un échec.</p>
+            )}
           </section>
         )}
 
-        {!enseignant && (
-          <p className={styles.note}>
-            {sansSolution
-              ? "Corrige ton code, puis remets-le. Tu pourras le comparer avec la solution possible quand il ne sera plus « En erreur »."
-              : "Ta solution peut être différente et quand même bonne. Compare surtout la logique, pas les noms de variables."}
-          </p>
+        {!enseignant && !sansSolution && (
+          <p className={styles.note}>Ta solution peut être différente et quand même bonne. Compare surtout la logique, pas les noms de variables.</p>
         )}
 
-        <div className={clsx(styles.colonnes, sansSolution && styles.colonneSeule)}>
+        <div className={styles.colonnes}>
           <div className={styles.colonne}>
             <h3>{enseignant ? "Sa dernière version" : "Ta dernière version"}</h3>
             {doc.codeEtudiant ? (
@@ -252,16 +250,20 @@ export default function Comparaison({
               </p>
             )}
           </div>
-          {!sansSolution && (
-            <div className={styles.colonne}>
-              <h3>Solution possible</h3>
-              {doc.solutionPossible ? (
-                <CodeNumerote code={doc.solutionPossible} titre="Solution possible" />
-              ) : (
-                <p className={styles.vide}>Aucune solution possible n'est disponible pour cet exercice.</p>
-              )}
-            </div>
-          )}
+          <div className={styles.colonne}>
+            <h3>Solution possible</h3>
+            {sansSolution ? (
+              <p className={styles.vide}>
+                Corrige ton code, puis remets-le.
+                <br />
+                Tu pourras le comparer avec la solution possible quand il ne sera plus « En erreur ».
+              </p>
+            ) : doc.solutionPossible ? (
+              <CodeNumerote code={doc.solutionPossible} titre="Solution possible" />
+            ) : (
+              <p className={styles.vide}>Aucune solution possible n'est disponible pour cet exercice.</p>
+            )}
+          </div>
         </div>
       </div>
     </div>

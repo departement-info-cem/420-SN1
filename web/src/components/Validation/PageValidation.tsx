@@ -80,17 +80,6 @@ export function VueValidation({
       }),
     [etudiants, catalogue, faits],
   );
-  // Ouverture depuis le suivi : une seule fois, dès que la remarque est chargée.
-  const demandee = useRef(ouvrir);
-  useEffect(() => {
-    const d = demandee.current;
-    const i = d && items.find((x) => x.uid === d.uid && x.exo.id === d.exercice);
-    if (!i) return;
-    demandee.current = undefined;
-    setFiltres((f) => ({ ...f, etat: i.etat }));
-    setChoisie(i.cle);
-  }, [items]);
-
   const sansStatut = useMemo(() => filtrer(items, filtres), [items, filtres]);
   const visibles = filtres.statut ? sansStatut.filter((i) => i.doc.statut === filtres.statut) : sansStatut;
   const compteEtat = (e: EtatValidation) => items.filter((i) => i.etat === e).length;
@@ -103,6 +92,17 @@ export function VueValidation({
     if (remonter.current) barre.current?.scrollIntoView({ block: "nearest" });
     remonter.current = false;
   }, [cle]);
+  // Ouverture depuis le suivi : une seule fois, dès que la remarque est chargée. Doit rester APRÈS l'effet qui
+  // retient la première : les deux s'exécutent au premier affichage, et le dernier choix l'emporte.
+  const demandee = useRef(ouvrir);
+  useEffect(() => {
+    const d = demandee.current;
+    const i = d && items.find((x) => x.uid === d.uid && x.exo.id === d.exercice);
+    if (!i) return;
+    demandee.current = undefined;
+    setFiltres((f) => ({ ...f, etat: i.etat }));
+    setChoisie(i.cle);
+  }, [items]);
   const rencontres = rencontresDe(catalogue);
   const changer = (f: Partial<Filtres>) => {
     setFiltres({ ...filtres, ...f });
