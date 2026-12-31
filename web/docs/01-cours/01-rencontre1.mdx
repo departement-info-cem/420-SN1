@@ -15,6 +15,7 @@ import SchemaExecutionPython from "@site/src/components/SchemaExecutionPython";
 import TracesDuCours from "@site/src/components/TraceInteractive/TracesDuCours";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 import AideMemoireOperateursArithmetiques from '@site/docs/_components/AideMemoireOperateursArithmetiques.mdx';
+import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.mdx';
 
 # Intro - aperçu - premier code
 
@@ -356,6 +357,8 @@ import AideMemoireOperateursArithmetiques from '@site/docs/_components/AideMemoi
         Faites quand même une hypothèse, même au hasard : se tromper puis découvrir la bonne réponse aide à **mieux retenir** que de lire directement l'explication.
         :::
 
+        :::::
+
         ::::info 1️⃣ Une variable contient un résultat, pas une formule
 
         Une **variable**, c'est comme une boîte avec une étiquette (son nom) dans laquelle on range une valeur. \
@@ -410,7 +413,7 @@ import AideMemoireOperateursArithmetiques from '@site/docs/_components/AideMemoi
 
         ::::
 
-        ::::info 2️⃣ Des opérateurs moins connus
+        ::::note 2️⃣ Des opérateurs moins connus
 
         ```python executable
         n = 10
@@ -546,7 +549,7 @@ import AideMemoireOperateursArithmetiques from '@site/docs/_components/AideMemoi
 
         ::::
 
-        ::::info 4️⃣ Quand Python ne comprend pas : les erreurs
+        ::::warning 4️⃣ Quand Python ne comprend pas : les erreurs
 
         Faire des erreurs est **normal**, même pour les programmeurs d'expérience! L'important, c'est d'apprendre à **lire le message** que Python affiche.
 
@@ -609,8 +612,6 @@ import AideMemoireOperateursArithmetiques from '@site/docs/_components/AideMemoi
         </details>
 
         ::::
-
-        :::::
 
         <Feedback surveyId="Rencontre #1 - On commence!" />
     </TabItem>
@@ -828,34 +829,45 @@ import AideMemoireOperateursArithmetiques from '@site/docs/_components/AideMemoi
 
         Voici les [types de données](../aidememoire/types) de base pour débuter en Python :
 
-        | Type | Description | Exemple |
-        |-----------|------------------------|--------------------|
-        | <C><B>int</B></C> | Nombre entier | <C><N>42</N></C> |
-        | <C><B>float</B></C> | Nombre décimal | <C><N>3.14</N></C> |
-        | <C><B>str</B></C> | Chaîne de caractères | <C><S>"Alice"</S></C> |
-        | <C><B>bool</B></C> | Booléen (vrai ou faux) | <C><K>True</K></C> |
+        <AideMemoireTypesBase />
 
         ::::info-nt
 
-        - Un nombre entier (`int`) s'écrit simplement avec des chiffres, comme `42` ou `-99`.
-        - Un nombre décimal (`float`) s'écrit avec une partie entière et une partie décimale séparées par un point, comme `3.14` ou `-0.001`.
+        ### `int`
+
+        Un nombre entier (`int`) s'écrit simplement avec des chiffres, comme `42` ou `-99`.
+
+        ---
+
+        ### `float`
+
+        Un nombre décimal (`float`) s'écrit avec une partie entière et une partie décimale, séparées par un point, comme `3.14` ou `-0.001`.
+
+        ---
+
+        ### `str`
         - Une chaîne de caractères (`str`) s'écrit entre guillemets, comme `"Alice"` ou `'Bonjour!'`.
-        On peut utiliser des guillemets simples (`''`) ou doubles (`""`), mais il faut être cohérent.
-            :::warning-nt
-            L'expression `"123"` est une chaîne de caractères, pas un nombre entier!\
-            Si vous voulez un nombre entier, il faut écrire `123` sans guillemets.
-            :::
-        - Un booléen (`bool`) est une valeur qui peut être soit `True` (vrai) soit `False` (faux). Ce sont les deux seules valeurs possibles pour un booléen.
-            :::warning-nt
-            L'expression `True` est un booléen, pas une chaîne de caractères!\
-            Si vous voulez une chaîne de caractères, il faut écrire `"True"` ou `'True'` entre guillemets.
-            :::
+        - On peut utiliser des guillemets simples (`''`) ou doubles (`""`), mais il faut être cohérent.
+        :::warning-nt
+        - L'expression `"123"` est une chaîne de caractères, pas un nombre entier!\
+        - Si vous voulez un nombre entier, il faut écrire `123` sans guillemets.
+        :::
+
+        ---
+
+        ### `bool`
+        - Un booléen (`bool`) est une valeur qui peut être soit `True` (vrai) soit `False` (faux).
+        - Ce sont les deux seules valeurs possibles pour un booléen.
+        :::warning-nt
+        - L'expression `True` est un booléen, pas une chaîne de caractères!\
+        - Si vous voulez une chaîne de caractères, il faut écrire `"True"` ou `'True'` entre guillemets.
+        :::
 
         ::::
 
         ---
 
-        :::info `type()`
+        :::note `type()`
 
         Python possède une fonction permettant de connaître le type d'une expression, la fonction **`type()`**.
 
@@ -875,7 +887,7 @@ import AideMemoireOperateursArithmetiques from '@site/docs/_components/AideMemoi
 
         ---
 
-        :::info Changement de type
+        :::tip Changement de type
 
         On peut changer le type d'une expression en utilisant des fonctions de conversion.\
         Par exemple, pour convertir un entier en chaîne de caractères, on utilise la fonction **`str()`**.\
@@ -909,7 +921,7 @@ import AideMemoireOperateursArithmetiques from '@site/docs/_components/AideMemoi
 
         ---
 
-        :::tip Types composés
+        :::warning Types composés
         Il existe aussi des structures de données plus complexes pour stocker des données, comme les `list`, les `set`, les `tuple` ou les `dict`, que nous verrons plus tard.
         :::
 
