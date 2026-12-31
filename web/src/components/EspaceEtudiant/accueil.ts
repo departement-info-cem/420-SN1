@@ -192,7 +192,7 @@ export function etapeTrace(trace: Pick<TraceExercice, "id" | "titre">, brut: str
 const DEVOIRS: Record<number, (Omit<Etape, "cle" | "fait" | "vers"> & { fait?: boolean; vers?: string; exercice?: string })[]> = {
   1: [
     // Toujours fait : la connexion au site passe par GitHub.
-    { titre: "Créer ton compte GitHub", fait: true, detail: "Tu te connectes ici avec GitHub. Envoie aussi ton nom d'utilisateur avec le formulaire.", action: "Voir le devoir" },
+    { titre: "Préparer ton compte GitHub et te connecter au site", fait: true, detail: "Fait : ton adresse du Cégep est validée et tu es connecté·e au site.", action: "Voir le devoir" },
     { titre: "Installer PyCharm", detail: "Facultatif : seulement pour travailler sur ton ordinateur", action: "Voir la recette", vers: "/recettes/installer-pyCharm", aCocher: true },
   ],
   3: [{ titre: "Portée des variables", detail: "Exercice de compréhension, sur papier ou dans ton dépôt", action: "Voir l'exercice", exercice: "r03_portee_variables" }],

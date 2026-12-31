@@ -1,25 +1,136 @@
-# 🔒 Créer un compte GitHub
-
-GitHub sert à créer des répertoires de code. C'est exactement la même chose qu'un répertoire (ou dossier) sur votre ordinateur, à la différence que vous avez accès au contenu de ce répertoire à partir de n'importe où dans le monde.
-Tout le code que vous allez créer dans le cours sera déposé dans des répertoires sur GitHub.
-
-[github.com](https://github.com) est sans doute le site le plus courant pour stocker des projets de code.
-Il est probable que vous utilisiez ce site quand vous coderez des projets, quelque soit votre discipline.
-
+---
+sidebar_label: 🔒 Compte GitHub
+hide_table_of_contents: true
 ---
 
-<VideoYouTube id="ZH6tPWNRWek" titre="créer un compte GitHub" largeur={560} />
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
 
----
+import CompteGithubFormulaire from '@site/docs/_components/CompteGithubFormulaire.mdx';
+import CompteGithubOutlook from '@site/docs/_components/CompteGithubOutlook.mdx';
+import CompteGithubAjouterAdresse from '@site/docs/_components/CompteGithubAjouterAdresse.mdx';
+import CompteGithubValiderAdresse from '@site/docs/_components/CompteGithubValiderAdresse.mdx';
+import CompteGithubTermine from '@site/docs/_components/CompteGithubTermine.mdx';
 
-:::info-nt
-Pour créer un compte GitHub, suivez les étapes suivantes :
-1. Allez sur [github.com](https://github.com).
-2. Cliquez sur "Sign up".
-3. Saisissez votre adresse courriel, un nom d'utilisateur et un mot de passe.
-4. Cliquez sur "Create account".
-5. Ouvrez vos courriels et récupérez le code de vérification.
-6. Saisissez le code de vérification dans le formulaire d'inscription.
-7. Cliquez sur "Continue".
-8. Tentez de vous connecter.
+# 🔒 Créer et préparer votre compte GitHub
+
+[GitHub](https://github.com) est un site où l'on dépose des projets de code. Dans ce cours, il sert à **déposer votre code** et à **vous connecter au site du cours**.
+
+Vous pouvez créer votre compte avec l'adresse courriel de votre choix :
+- **votre adresse du Cégep** (`1234567@cegepmontpetit.ca`, où `1234567` est votre matricule);
+- **votre adresse personnelle**. Vous devrez ensuite ajouter celle du Cégep comme adresse secondaire, car c'est elle que le site du cours utilise pour vous reconnaître.
+
+## 👇 Choisissez votre situation
+
+Suivez **un seul onglet**, du début à la fin.
+
+Vous avez **déjà un compte créé avec votre adresse du Cégep**? Il est prêt : passez directement à la partie B du [devoir #1](/cours/rencontre1?onglet=Activités).
+
+<Tabs queryString="situation">
+<TabItem value="adresse-cegep" label="🏫 Créer un compte avec mon adresse du Cégep">
+
+:::tip-nt
+Le chemin le plus court : il n'y a pas d'adresse à ajouter ensuite.
 :::
+
+### Étape 1 : Créer le compte
+
+<CompteGithubFormulaire adresse={<>votre adresse du Cégep, <code>1234567@cegepmontpetit.ca</code>, avec <strong>votre</strong> matricule</>} />
+
+Gardez cette page ouverte : GitHub vous a envoyé un **code de vérification** à votre adresse du Cégep.
+
+### Étape 2 : Ouvrir votre courriel du Cégep
+
+Dans un **nouvel onglet** de votre navigateur :
+
+<CompteGithubOutlook />
+
+### Étape 3 : Entrer le code de vérification
+
+1. Dans Outlook, ouvrez le message de **GitHub** et copiez le **code de vérification**. \
+   Vous ne le voyez pas? Regardez dans l'onglet **Autres** et dans le dossier **Courrier indésirable**.
+2. Entrez ce code dans la page de GitHub, puis cliquez sur **Continue**.
+3. Connectez-vous à GitHub avec votre nouveau compte.
+
+### Étape 4 : Vous connecter au site du cours
+
+<CompteGithubTermine />
+
+</TabItem>
+<TabItem value="adresse-personnelle" label="🆕 Créer un compte avec mon adresse personnelle">
+
+:::tip-nt
+Ce choix demande **quelques étapes de plus**, mais vous pourrez garder facilement votre compte GitHub après le Cégep.
+:::
+
+### Étape 1 : Créer le compte
+
+<CompteGithubFormulaire adresse="votre adresse personnelle" />
+
+4. Ouvrez vos courriels personnels : GitHub vous a envoyé un **code de vérification**.
+5. Entrez ce code dans la page de GitHub, puis cliquez sur **Continue**.
+6. Connectez-vous à GitHub avec votre nouveau compte.
+
+### Étape 2 : Ajouter votre adresse du Cégep
+
+<CompteGithubAjouterAdresse />
+
+### Étape 3 : Ouvrir votre courriel du Cégep
+
+<CompteGithubOutlook />
+
+### Étape 4 : Valider votre adresse du Cégep
+
+<CompteGithubValiderAdresse />
+
+### Étape 5 : Vous connecter au site du cours
+
+<CompteGithubTermine />
+
+</TabItem>
+<TabItem value="compte-existant" label="✅ J'ai déjà un compte avec mon adresse personnelle">
+
+:::tip-nt
+Gardez votre compte : vous n'avez pas besoin d'en créer un autre.
+:::
+
+### Étape 1 : Vérifier les adresses de votre compte
+
+Connectez-vous à GitHub, puis ouvrez [github.com/settings/emails](https://github.com/settings/emails). Votre adresse du Cégep est-elle dans la liste, avec la mention verte **Verified**?
+
+- **Oui** : votre compte est déjà prêt! Retournez au [devoir #1](/cours/rencontre1?onglet=Activités) et faites la **partie B**.
+- **Non** : continuez à l'étape 2.
+
+### Étape 2 : Ajouter votre adresse du Cégep
+
+Si votre adresse du Cégep est déjà dans la liste, mais **sans** la mention *Verified*, cliquez plutôt sur **Resend verification email**, puis passez à l'étape 3.
+
+<CompteGithubAjouterAdresse />
+
+### Étape 3 : Ouvrir votre courriel du Cégep
+
+<CompteGithubOutlook />
+
+### Étape 4 : Valider votre adresse du Cégep
+
+<CompteGithubValiderAdresse />
+
+### Étape 5 : Vous connecter au site du cours
+
+<CompteGithubTermine />
+
+</TabItem>
+</Tabs>
+
+---
+
+## 🆘 En cas de problème {/* #problemes */}
+
+| Problème | Solution |
+| :--- | :--- |
+| Je n'ai pas reçu le courriel de GitHub | Dans [Settings → Emails](https://github.com/settings/emails), vérifiez l'orthographe de l'adresse, puis cliquez sur **Resend verification email**. |
+| J'ai oublié mon mot de passe | Pour le mot de passe de votre compte réseau (celui d'Outlook), suivez la page [Compte réseau](https://techno.cegepmontpetit.ca/compte-reseau/) du Cégep. |
+| Je n'arrive pas à faire la double authentification | Suivez la page [Double authentification](https://techno.cegepmontpetit.ca/cybersecurite/2fae/) du Cégep. |
+| Je n'arrive toujours pas à ouvrir Outlook | Écrivez au Centre de services du Cégep : **2020etudiants@cegepmontpetit.ca**, ou appelez au 450 679-2631, poste 2020. |
+| Le site dit que mon compte n'a **aucune adresse du Cégep vérifiée** | Si votre compte est créé avec votre adresse personnelle, ouvrez [Settings → Emails](https://github.com/settings/emails) : votre adresse du Cégep doit être dans la liste, avec la mention **Verified**. |
+| Le site dit que mon compte **n'est pas inscrit au cours** | La liste des étudiant·es qui ont accès au site n'est peut-être pas à jour. Écrivez à votre enseignant·e pour y être ajouté·e. |

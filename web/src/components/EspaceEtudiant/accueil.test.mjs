@@ -115,7 +115,7 @@ test("rétroaction : la plus récente, validée, et jamais sans consentement", (
 test("devoirs à la maison : GitHub toujours fait et PyCharm à cocher à la rencontre 1; exercice du catalogue remis; aucun ailleurs", () => {
   const r1 = etapesDevoirs(1, new Map(), new Set());
   assert.deepEqual(r1.map((e) => [e.titre, e.fait, e.vers]), [
-    ["Créer ton compte GitHub", true, "/cours/rencontre1?onglet=Activités"], ["Installer PyCharm", false, "/recettes/installer-pyCharm"],
+    ["Préparer ton compte GitHub et te connecter au site", true, "/cours/rencontre1?onglet=Activités"], ["Installer PyCharm", false, "/recettes/installer-pyCharm"],
   ]);
   assert.deepEqual(etapesDevoirs(1, new Map(), new Set([r1[1].cle])).map((e) => e.fait), [true, true]);
   assert.equal(etapesDevoirs(9, new Map(), new Set(["devoirs/9-1"]))[0].fait, false); // pas une case à cocher

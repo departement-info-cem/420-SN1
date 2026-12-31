@@ -8,7 +8,6 @@ import Row from "../../src/components/Row";
 import Column from "../../src/components/Column";
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
-import RappelFonctionnementClasseInverse from '@site/docs/_components/RappelFonctionnementClasseInverse.mdx';
 import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/MessageSolutionsGuidees";
 import Feedback from "../../src/components/Feedback";
 import SchemaExecutionPython from "@site/src/components/SchemaExecutionPython";
@@ -2224,27 +2223,66 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
     <TabItem value="Activités" label="Activités">
 
-        <RappelFonctionnementClasseInverse/>
         <Tabs>
 
             <TabItem value="1" label="🏠 Activités à faire à la maison">
                 ## 🧰 Exercices d'environnement de travail
 
-                Complétez les exercices de cette section avant de poursuivre avec les autres exercices plus bas.
+                :::danger ⏰ À terminer au moins 24 heures AVANT le premier cours
+                Le **devoir #1 est obligatoire**. Faites-le chez vous : prévoyez environ 15 minutes.
 
-                :::info Devoir #1 - Créer un Compte GitHub
-                En suivant [cette recette](/recettes/creer-compte-github), créez-vous un compte GitHub si vous n'en avez pas déjà un. \
-                Vous pouvez utiliser votre adresse courriel personnelle ou celle du Cégep, selon votre préférence.
-
-                Une fois votre compte créé, remplissez [ce formulaire](https://docs.google.com/forms/d/e/1FAIpQLSeMUdT5pTM0BjvoIlFnkbQ50OVKWSxgwCYNe1rAiS0OZZttrg/viewform) pour indiquer votre **nom d'utilisateur GitHub** à votre enseignant.
+                **Pourquoi 24 heures avant?** Quand vous vous connectez au site, votre enseignant·e obtient votre nom d'utilisateur GitHub. Il lui faut ensuite du temps pour vous **donner accès au matériel du premier cours**. Sans cet accès, vous ne pourrez pas suivre les explications sur votre ordinateur.
                 :::
+
+                ::::info Devoir #1 - Préparer votre compte GitHub et vous connecter au site (obligatoire)
+
+                À la fin de ce devoir, vous serez connecté·e au site du cours avec votre compte GitHub.
+
+                #### Partie A : Préparer votre compte GitHub
+
+                Ouvrez la recette [Créer et préparer votre compte GitHub](/recettes/creer-compte-github) et suivez **l'onglet qui correspond à votre situation** :
+                - [Créer un compte avec mon adresse du Cégep](/recettes/creer-compte-github?situation=adresse-cegep)
+                - [Créer un compte avec mon adresse personnelle](/recettes/creer-compte-github?situation=adresse-personnelle)
+                - [J'ai déjà un compte avec mon adresse personnelle](/recettes/creer-compte-github?situation=compte-existant)
+
+                Vous avez **déjà un compte créé avec votre adresse du Cégep**? Passez directement à la partie B.
+
+                #### Partie B : Vous connecter au site du cours
+
+                1. Allez sur la page [Se connecter](/connexion) (ou cliquez sur 👤, en haut à droite du site).
+                2. Cliquez sur **Se connecter avec GitHub**.
+
+                <img className="capture-ecran" src={require('/img/cours/r01-connexion-site.png').default} alt="Page de connexion du site du cours, avec le bouton vert Se connecter avec GitHub" width="480" />
+
+                3. Une fenêtre de GitHub s'ouvre. Connectez-vous si on vous le demande, puis **autorisez** l'accès (bouton *Authorize*).
+
+                #### Partie C : Vérifier que vous avez réussi
+
+                Vous devez arriver sur **votre espace**, une page qui ressemble à celle-ci :
+
+                <img className="capture-ecran" src={require('/img/cours/r01-connexion-reussie.png').default} alt="Mon espace après une première connexion réussie : le mot Bienvenue, les onglets et la liste À faire pour la rencontre 1" />
+
+                ✅ **Vous voyez cette page? Le devoir est terminé.** Vous n'avez rien à envoyer à votre enseignant·e.
+
+                :::danger Vous ne voyez pas cette page?
+                Sans cette connexion, vous **n'aurez pas accès au matériel du premier cours**.
+                1. Lisez le message affiché : il indique souvent quoi corriger.
+                2. Consultez la section [En cas de problème](/recettes/creer-compte-github#problemes) de la recette.
+                3. Toujours bloqué·e? **Écrivez à votre enseignant·e au moins 24 heures avant le premier cours**.
+                :::
+                ::::
 
                 ---
 
                 :::info Devoir #2 - Installer PyCharm (facultatif)
                 L'achat d'un ordinateur n'est pas requis pour ce cours. \
-                Si vous comptez travaillez exclusivement sur les ordinateurs du Cégep, vous pouvez sauter cette étape. \
-                Sinon, vous pouvez suivre [cette recette](/recettes/installer-pyCharm) pour installer PyCharm sur votre ordinateur personnel.
+                Si vous comptez travailler seulement sur les ordinateurs du Cégep, vous pouvez sauter ce devoir.
+
+                Sinon, suivez la recette [Installer PyCharm](/recettes/installer-pyCharm) sur votre ordinateur personnel :
+                1. **installez** PyCharm et testez l'installation;
+                2. **configurez** PyCharm en suivant la section [Configurer PyCharm pour le cours](/recettes/installer-pyCharm#configurer-pycharm-pour-le-cours).
+
+                ⚠️ **Ne sautez pas la configuration.** Elle désactive l'autocomplétion et certaines annotations, pour que vous travailliez dans les **mêmes conditions qu'en classe et aux examens**.
                 :::
 
             </TabItem>
