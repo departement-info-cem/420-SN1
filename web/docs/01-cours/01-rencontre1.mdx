@@ -947,7 +947,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         ```
         - `nom_de_ma_variable` est le nom de la variable, qui doit être unique.
         - `=` est l'opérateur d'affectation, qui permet de stocker la valeur de l'expression dans la variable.
-        - `expression` est une expression qui peut être : une valeur, une opération mathématique, ou même une chaîne de caractères.
+        - `expression` peut être, par exemple, un nombre (`5`), une chaîne de caractères (`"Bonjour"`), le nom d'une variable déjà définie (`x`) ou un calcul (`2 * x`).
 
         L'expression est d'abord évaluée, puis la valeur résultante est stockée dans la variable.
 
@@ -992,7 +992,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         ---
 
-        :::info Voir le contenu d'une variable
+        :::note Voir le contenu d'une variable
         Pour voir ce qui est stocké dans une variable, il suffit de taper son nom dans la console et d'appuyer sur `Entrée`.\
         Par exemple, si vous avez créé une variable `x`, tapez simplement `x` dans la console et appuyez sur `Entrée`.\
         Vous verrez la valeur de `x` s'afficher :
@@ -1017,9 +1017,9 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         Par exemple, si on stocke la température d'une journée, on pourrait nommer la variable `temperature_journee`.
 
         ## Règles pour nommer une variable
-        - Les noms de variables peuvent **contenir uniquement** des lettres, des chiffres (0-9) et des underscores `_`.
+        - Les noms de variables peuvent **contenir uniquement** des lettres (`a-z`, `A-Z`), des chiffres (`0-9`) et des underscores (`_`).
         - Les noms de variables **ne peuvent pas commencer** par un chiffre.
-        - Les noms de variables ne peuvent pas contenir d'espaces, de caractères spéciaux (comme `!`, `@`, `#`, etc.)
+        - Les noms de variables ne peuvent pas contenir d'espaces, ni de caractères spéciaux (comme `!`, `@`, `#`, etc.).
         - Les noms de variables ne doivent pas être des mots réservés du langage Python (comme `if`, `else`, `while`, `for`, etc.).
         - Il est fortement recommandé de **ne pas utiliser d'accents** dans les noms de variables, même si Python les accepte.
         - Par convention :
@@ -1050,7 +1050,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         ---
 
-        ::::info Les variables peuvent... varier!
+        ::::tip Les variables peuvent... varier!
 
         Le contenu d'une variable peut être modifié au fur et à mesure de l'exécution des instructions à l'aide de
         l'opérateur d'assignation `=`.
