@@ -17,6 +17,7 @@ import {
   nouvellesVersions,
   texteNouvellesVersions,
   peutComparer,
+  peutVoirErreurs,
   remarqueVisible,
   statutDe,
 } from "./calculs";
@@ -75,6 +76,8 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
   const remarque = iag ? remarqueVisible(doc) : null;
   // Solution possible seulement pour « parfait » et « à améliorer » (statuts IAG, donc avec consentement).
   const comparable = peutComparer(doc, iagAutorise);
+  // « En erreur » : la même fenêtre, sans la solution possible.
+  const erreurs = peutVoirErreurs(doc, iag);
   const execution = libelleExecution(doc);
   const remisLe = dateLisible(doc?.retroactionLe ?? 0);
 
@@ -122,9 +125,9 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
           )}
           {iagAutorise && estRevise(doc) && <span className={styles.badgeRevise}>Révisé par ton enseignant·e</span>}
           <span className={styles.espace} />
-          {comparable && (
+          {(comparable || erreurs) && (
             <button type="button" className={styles.lien} onClick={() => setComparaison(true)}>
-              Comparer avec la solution possible
+              {erreurs ? "Voir mes erreurs" : "Comparer avec la solution possible"}
             </button>
           )}
         </div>
@@ -159,7 +162,7 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
           </p>
         )}
       </div>
-      {comparaison && doc && comparable && (
+      {comparaison && doc && (comparable || erreurs) && (
         <Comparaison exo={exo} doc={doc} notions={notions} iag={iag} onClose={() => setComparaison(false)} />
       )}
     </>

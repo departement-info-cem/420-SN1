@@ -89,11 +89,13 @@ export function CodeNumerote({ code, lignes = [], titre }: { code: string; ligne
 }
 
 /**
- * Écran 3 — Comparaison (offerte pour « parfait » et « à améliorer » seulement, voir peutComparer) :
+ * Écran 3 — Comparaison (offerte pour « parfait » et « à améliorer », voir peutComparer) :
  * la dernière version corrigée de l'étudiant, lignes signalées surlignées, à côté de la solution possible.
  * La remarque et les justifications n'apparaissent qu'une fois validées par l'enseignant; les notions et la remarque
  * ne sont montrées qu'avec le consentement à la rétroaction IAG. Ouvrir la comparaison est journalisé
  * (consultation-comparaison).
+ * Exercice « en erreur » (voir peutVoirErreurs) : mêmes remarques, notions et code, sans la solution possible ni
+ * journalisation (il n'y a pas de comparaison).
  * `enseignant` : vue d'un·e enseignant·e (écran 9, « Voir son code et la solution possible ») : textes à la 3e personne,
  * aucune journalisation (le journal ne concerne que les consultations des étudiants).
  */
@@ -119,13 +121,19 @@ export default function Comparaison({
   const iagEnPreparation = iag && doc.iagEnAttente;
   const dateStatut = dateLisible(doc.statutLe);
   const statut = statutDe(doc, iag);
+  const sansSolution = !enseignant && statut === "erreur";
   const execution = libelleExecution(doc);
   const lignesExecution = doc.lignes.filter((l) => l.source === "execution");
   // Lignes de Qwen : seulement avec le consentement (elles sont déjà absentes du document sans consentement).
   const lignes = iag ? doc.lignes : lignesExecution;
 
   useEffect(() => {
-    if (!enseignant) journaliserComparaison(exo.rencontre, exo.id);
+    if (!enseignant && !sansSolution) journaliserComparaison(exo.rencontre, exo.id);
+    // Une seule journalisation par ouverture (ou quand la solution apparaît : exercice recorrigé, fenêtre ouverte).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sansSolution]);
+
+  useEffect(() => {
     const precedent = document.activeElement as HTMLElement | null;
     fermer.current?.focus();
     const surTouche = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -134,7 +142,6 @@ export default function Comparaison({
       document.removeEventListener("keydown", surTouche);
       precedent?.focus?.();
     };
-    // Une seule journalisation par ouverture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -144,7 +151,7 @@ export default function Comparaison({
         <div className={styles.dialogueEntete}>
           <div>
             <h2 id="titre-comparaison">
-              {enseignant ? `Code de ${enseignant.nom} et solution possible : ${exo.titre}` : `Comparer avec la solution possible : ${exo.titre}`}
+              {enseignant ? `Code de ${enseignant.nom} et solution possible : ${exo.titre}` : `${sansSolution ? "Mes erreurs" : "Comparer avec la solution possible"} : ${exo.titre}`}
             </h2>
             <div className={styles.meta}>
               <span className={clsx(styles.badge, CLASSE_STATUT[statut])}>{LIBELLES[statut]}</span>
@@ -156,7 +163,7 @@ export default function Comparaison({
               {execution && <span>Exécution : {execution}</span>}
             </div>
           </div>
-          <button ref={fermer} type="button" className={styles.fermer} onClick={onClose} aria-label="Fermer la comparaison">
+          <button ref={fermer} type="button" className={styles.fermer} onClick={onClose} aria-label={sansSolution ? "Fermer" : "Fermer la comparaison"}>
             ×
           </button>
         </div>
@@ -223,10 +230,14 @@ export default function Comparaison({
         )}
 
         {!enseignant && (
-          <p className={styles.note}>Ta solution peut être différente et quand même bonne. Compare surtout la logique, pas les noms de variables.</p>
+          <p className={styles.note}>
+            {sansSolution
+              ? "Corrige ton code, puis remets-le. Tu pourras le comparer avec la solution possible quand il ne sera plus « En erreur »."
+              : "Ta solution peut être différente et quand même bonne. Compare surtout la logique, pas les noms de variables."}
+          </p>
         )}
 
-        <div className={styles.colonnes}>
+        <div className={clsx(styles.colonnes, sansSolution && styles.colonneSeule)}>
           <div className={styles.colonne}>
             <h3>{enseignant ? "Sa dernière version" : "Ta dernière version"}</h3>
             {doc.codeEtudiant ? (
@@ -241,14 +252,16 @@ export default function Comparaison({
               </p>
             )}
           </div>
-          <div className={styles.colonne}>
-            <h3>Solution possible</h3>
-            {doc.solutionPossible ? (
-              <CodeNumerote code={doc.solutionPossible} titre="Solution possible" />
-            ) : (
-              <p className={styles.vide}>Aucune solution possible n'est disponible pour cet exercice.</p>
-            )}
-          </div>
+          {!sansSolution && (
+            <div className={styles.colonne}>
+              <h3>Solution possible</h3>
+              {doc.solutionPossible ? (
+                <CodeNumerote code={doc.solutionPossible} titre="Solution possible" />
+              ) : (
+                <p className={styles.vide}>Aucune solution possible n'est disponible pour cet exercice.</p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

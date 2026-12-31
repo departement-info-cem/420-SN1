@@ -164,6 +164,14 @@ export function peutComparer(doc: ExerciceDoc | undefined, iagAutorise = true): 
   return !!doc && (statut === "parfait" || statut === "a-ameliorer") && (!!doc.codeEtudiant || !!doc.solutionPossible);
 }
 
+/**
+ * Un exercice « en erreur » ouvre la même fenêtre, sans la solution possible : son code, les lignes en erreur et ses
+ * notions. Seulement avec le consentement (`iag`), puisque ce statut vient de l'IAG.
+ */
+export function peutVoirErreurs(doc: ExerciceDoc | undefined, iag: boolean): boolean {
+  return iag && statutDe(doc) === "erreur" && (!!doc?.codeEtudiant || !!doc?.notions.length);
+}
+
 /** Date lisible en français (« 14 octobre 2026 à 10 h 42 »); null si inconnue. */
 export function dateLisible(ms: number): string | null {
   if (!ms) return null;

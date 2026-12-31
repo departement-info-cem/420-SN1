@@ -4,7 +4,7 @@ import Link from "@docusaurus/Link";
 import sidebarDocs from "../MainDocsGrid/sidebarDocs";
 import { useAideMemoire } from "../AideMemoire/AideMemoireContext";
 import LienConsentement from "../Consentement/LienConsentement";
-import { LIBELLES, lectureNotions, peutComparer, statutDe } from "../Exercices/calculs";
+import { LIBELLES, lectureNotions, peutComparer, peutVoirErreurs, statutDe } from "../Exercices/calculs";
 import Comparaison from "../Exercices/Comparaison";
 import { CLASSE_BADGE } from "../Exercices/EtatExercice";
 import { useExercices } from "../Exercices/ExercicesContext";
@@ -170,6 +170,7 @@ function Retroaction(): JSX.Element | null {
   const r = derniereRetroaction(catalogue, exercices, consentement);
   if (!r) return null;
   const statut = statutDe(r.doc);
+  const erreurs = peutVoirErreurs(r.doc, true);
   return (
     <section className={styles.bloc} aria-labelledby="h-retro">
       <h2 id="h-retro">Dernière rétroaction</h2>
@@ -179,9 +180,9 @@ function Retroaction(): JSX.Element | null {
       </div>
       <p className={ex.remarque}>{r.remarque}</p>
       <p className={styles.discret}>Préparée par IAG et validée par ton enseignant·e.</p>
-      {peutComparer(r.doc) && (
+      {(peutComparer(r.doc) || erreurs) && (
         <button type="button" className="button button--secondary button--sm" aria-haspopup="dialog" onClick={() => setComparaison(true)}>
-          Comparer avec la solution possible
+          {erreurs ? "Voir mes erreurs" : "Comparer avec la solution possible"}
         </button>
       )}
       {comparaison && <Comparaison exo={r.exo} doc={r.doc} notions={lectureNotions(r.exo, r.doc)} iag onClose={() => setComparaison(false)} />}
