@@ -288,6 +288,16 @@
 .option-a-ameliorer, .option-a-revoir { border-color: var(--ex-ameliorer); background: var(--ex-ameliorer-fond) !important; box-shadow: inset 0 0 0 1px var(--ex-ameliorer); }
 .option-erreur { border-color: var(--ex-erreur); background: var(--ex-erreur-fond) !important; box-shadow: inset 0 0 0 1px var(--ex-erreur); }
 .option-non-demontree { border-color: var(--ex-neutre); background: var(--ex-neutre-fond) !important; box-shadow: inset 0 0 0 1px var(--ex-neutre); }
+/* Choix du statut et des notions : panneau étroit, ou pleine page (libellé et justification à gauche, choix à droite) */
+.evaluation { display: grid; gap: 0.9rem; }
+@media (min-width: 900px) {
+  .evaluationLarge > section:first-child, .evaluationLarge .listeEvaluation li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); column-gap: 1.25rem; align-items: start; }
+  .evaluationLarge > section:first-child > *, .evaluationLarge .listeEvaluation li > * { grid-column: 1; }
+  .evaluationLarge > section:first-child > .choixEvaluation, .evaluationLarge .listeEvaluation li > .choixEvaluation { grid-column: 2; grid-row: 1 / span 3; }
+  .evaluationLarge .titreEvaluation { justify-content: flex-start; margin-bottom: 0; }
+  .evaluationLarge .justificationIag, .evaluationLarge .valeurAuto { margin-top: 0.15rem; }
+}
+@media (max-width: 480px) { .evaluationLarge .optionEvaluation { gap: 0.2rem; padding: 0.2rem 0.1rem; font-size: 0.7rem; } }
 .valeurAuto { margin: 0.35rem 0 0; font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
 .alerteEvaluation { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--ex-ameliorer); border-radius: 6px; background: var(--ex-ameliorer-fond); font-size: 0.8125rem; line-height: 1.45; }
 .listeEvaluation { margin: 0; padding: 0; list-style: none; }

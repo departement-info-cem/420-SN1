@@ -5,7 +5,6 @@ import { Redirect, useLocation } from "@docusaurus/router";
 import { usePluginData } from "@docusaurus/useGlobalData";
 import { useCompte } from "../Compte/CompteContext";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
-import PanneauEvaluation from "../Exercices/PanneauEvaluation";
 import { IconeStatut } from "../Exercices/SuiviGroupe";
 import { TOUS } from "../MesGroupes/choix";
 import { NomOuChiffre } from "../MesGroupes/NomEtudiant";
@@ -51,7 +50,6 @@ export function VueValidation({
   const [nb, setNb] = useState(PAR_PAGE);
   const [listeOuverte, setListeOuverte] = useState(false);
   const [annonce, setAnnonce] = useState("");
-  const [evaluation, setEvaluation] = useState(false);
   const [maintenant, setMaintenant] = useState(() => Date.now());
   /** État après une action, affiché tout de suite; oublié dès que Firestore envoie un nouveau document. */
   const [faits, setFaits] = useState<Map<string, { doc: ExerciceDoc; etat: EtatValidation }>>(new Map());
@@ -81,7 +79,8 @@ export function VueValidation({
     [etudiants, catalogue, faits],
   );
   const sansStatut = useMemo(() => filtrer(items, filtres), [items, filtres]);
-  const visibles = filtres.statut ? sansStatut.filter((i) => i.doc.statut === filtres.statut) : sansStatut;
+  // Celle qui est ouverte reste là même si l'enseignant·e vient de changer son statut, malgré le filtre.
+  const visibles = filtres.statut ? sansStatut.filter((i) => i.doc.statut === filtres.statut || i.cle === choisie) : sansStatut;
   const compteEtat = (e: EtatValidation) => items.filter((i) => i.etat === e).length;
   const ouverte = visibles.find((i) => i.cle === choisie) ?? visibles[0];
   const cle = ouverte?.cle;
@@ -106,6 +105,7 @@ export function VueValidation({
   const rencontres = rencontresDe(catalogue);
   const changer = (f: Partial<Filtres>) => {
     setFiltres({ ...filtres, ...f });
+    if (f.statut && ouverte?.doc.statut !== f.statut) setChoisie(null);
     setNb(PAR_PAGE);
     setAnnonce("");
   };
@@ -304,12 +304,8 @@ export function VueValidation({
             setTexte={setTexte}
             traitee={(etat) => traitee(ouverte, etat)}
             resteApres={visibles.length > 1}
-            modifierStatut={() => setEvaluation(true)}
           />
         </div>
-      )}
-      {evaluation && ouverte && (
-        <PanneauEvaluation uid={ouverte.uid} etudiant={ouverte.etudiant} exo={ouverte.exo} doc={ouverte.doc} fermer={() => setEvaluation(false)} />
       )}
     </>
   );

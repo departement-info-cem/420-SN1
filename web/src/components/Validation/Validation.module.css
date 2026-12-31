@@ -20,7 +20,7 @@ div.filtres { display: grid; gap: 0.6rem; font-size: 0.8125rem; }
 .item { display: flex; align-items: flex-start; gap: 0.6rem; width: 100%; padding: 0.55rem 0.6rem; border: 0; border-left: 3px solid transparent; background: none; color: inherit; font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; }
 .item:hover { background: var(--ifm-color-emphasis-100); }
 .itemChoisi { border-left-color: var(--ifm-color-primary); background: var(--ifm-color-emphasis-200); }
-.bouton:focus-visible, .pastille:focus-visible, .texte:focus-visible, .releve summary:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 1px; }
+.bouton:focus-visible, .pastille:focus-visible, .texte:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 1px; }
 .item:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: -2px; }
 .itemTexte { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .itemTexte > span:not([class]) { display: block; font-size: 0.75rem; color: var(--ifm-color-emphasis-700); }
@@ -33,11 +33,10 @@ div.filtres { display: grid; gap: 0.6rem; font-size: 0.8125rem; }
 .statut { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .statutNom { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.875rem; font-weight: 700; }
 .releve { margin: 0 0 1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--ex-bord); border-radius: 8px; font-size: 0.8125rem; }
-.releve summary { font-weight: 700; cursor: pointer; }
-.releve ul { margin: 0.6rem 0 0; padding-left: 1.1rem; }
-.releve .notions { display: grid; gap: 0.4rem; padding: 0; list-style: none; }
-.notions li { display: flex; gap: 0.45rem; margin: 0; }
-.justification { display: block; color: var(--ifm-color-emphasis-800); }
+.releve h3 { margin: 0; font-size: 0.875rem; }
+.releve ul { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+.evaluation { margin: 0 0 1.25rem; padding: 0.75rem 0.9rem; border: 1px solid var(--ex-bord); border-radius: 8px; }
+.evaluation > p { margin: 0.6rem 0 0; }
 /* Hauteur réservée pendant la lecture du texte : la page ne raccourcit pas en passant à la remarque suivante. */
 .remarque { min-height: 19rem; }
 .remarqueEntete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }

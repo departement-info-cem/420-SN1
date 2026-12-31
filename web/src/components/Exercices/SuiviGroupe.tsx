@@ -394,13 +394,14 @@ function FenetreCellule({
       {retroaction && (
         <button
           type="button"
-          className={clsx("button button--sm", retroaction === "en-attente" ? "button--primary" : "button--secondary", styles.boutonFenetre)}
+          className={clsx("button button--sm", retroaction === "non-publiee" ? "button--secondary" : "button--primary", styles.boutonFenetre)}
           onClick={() => history.push(withBaseUrl("/mon-espace/remarques-a-valider"), { uid: etudiant.uid, exercice: exo.id })}
         >
           {BOUTON_RETROACTION[retroaction]}
         </button>
       )}
-      {modifier && (
+      {/* Avec une rétroaction, le statut et les notions se modifient dans l'écran de validation (bouton précédent). */}
+      {modifier && !retroaction && (
         <button type="button" className={clsx("button button--sm button--secondary", styles.boutonFenetre)} onClick={modifier}>
           Modifier le statut et les notions
         </button>

@@ -2,26 +2,26 @@ import React, { useEffect, useState, type JSX } from "react";
 import clsx from "clsx";
 import { chargerServices } from "../Compte/CompteContext";
 import { signalerErreur } from "../Erreurs/signalerErreur";
-import { CodeNumerote, IconeNotion } from "../Exercices/Comparaison";
+import ChoixEvaluation, { NOTE_ENREGISTREMENT, useEvaluation } from "../Exercices/ChoixEvaluation";
+import { CodeNumerote } from "../Exercices/Comparaison";
 import { IconeStatut } from "../Exercices/SuiviGroupe";
-import { dateLisible, estRevise, lectureNotions, LIBELLES, statutDe } from "../Exercices/calculs";
+import { dateLisible, estRevise, LIBELLES, statutDe } from "../Exercices/calculs";
 import { NomOuChiffre } from "../MesGroupes/NomEtudiant";
 import ex from "../Exercices/Exercices.module.css";
 import styles from "./Validation.module.css";
 import { MAX_REMARQUE, type ActionRemarque, type Brouillon, type EtatValidation, type Item } from "./validation";
 
-const LIBELLE_NOTION = { acquise: "Acquise", "a-revoir": "À revoir", "non-demontree": "Non démontrée", "a-venir": "À venir" } as const;
+const AUCUNE: ReadonlyMap<string, string> = new Map();
 
 type Lecture = { etat: "chargement" } | { etat: "erreur"; message: string } | { etat: "absent" } | { etat: "lu"; brouillon: Brouillon };
 
-/** Une remarque : le code, ce que l'IAG a relevé, le texte à modifier et les trois actions (écran 13). */
+/** Une remarque : le code, ce que l'IAG a relevé, le statut et les notions (modifiables sur place), le texte à modifier et les trois actions (écran 13). */
 export default function DetailRemarque({
   item,
   texte,
   setTexte,
   traitee,
   resteApres,
-  modifierStatut,
 }: {
   item: Item;
   /** Modifié, pas encore enregistré. */
@@ -31,9 +31,9 @@ export default function DetailRemarque({
   traitee: (etat: EtatValidation) => void;
   /** Une autre remarque s'ouvrira après celle-ci. */
   resteApres: boolean;
-  modifierStatut: () => void;
 }): JSX.Element {
   const { cle, uid, etudiant, exo, doc, etat } = item;
+  const evaluation = useEvaluation(uid, exo, doc);
   const [lecture, setLecture] = useState<Lecture>({ etat: "chargement" });
   const [essai, setEssai] = useState(0);
   const [apercu, setApercu] = useState(false);
@@ -63,8 +63,7 @@ export default function DetailRemarque({
   const valeur = texte ?? enregistre;
   const modifie = valeur !== enregistre;
   const vide = !valeur.trim();
-  const statut = statutDe(doc);
-  const notions = lectureNotions(exo, doc);
+  const statut = statutDe(evaluation.affiche);
   const date = dateLisible(doc.retroactionLe);
   const changer = (t: string) => {
     setTexte(cle, t === enregistre ? null : t);
@@ -110,10 +109,7 @@ export default function DetailRemarque({
           <span className={styles.statutNom}>
             <IconeStatut statut={statut} /> {LIBELLES[statut]}
           </span>
-          {estRevise(doc) && <span className={ex.badgeRevise}>Révisé</span>}
-          <button type="button" className="button button--sm button--secondary" onClick={modifierStatut}>
-            Modifier le statut et les notions
-          </button>
+          {estRevise(evaluation.affiche) && <span className={ex.badgeRevise}>Révisé</span>}
         </div>
       </header>
 
@@ -136,35 +132,33 @@ export default function DetailRemarque({
         </div>
       </div>
 
-      {brouillon && (brouillon.lignes.length > 0 || notions.length > 0) && (
-        <details className={styles.releve}>
-          <summary>Ce que l'IA a relevé (réservé aux enseignant·es)</summary>
-          {brouillon.lignes.length > 0 && (
-            <ul>
-              {brouillon.lignes.map((l, i) => (
-                <li key={i}>
-                  <strong>
-                    Ligne {l.ligne}, {l.type === "erreur" ? "erreur" : "amélioration"} :
-                  </strong>{" "}
-                  {l.explication}
-                </li>
-              ))}
-            </ul>
-          )}
-          <ul className={styles.notions}>
-            {notions.map((n) => (
-              <li key={n.id}>
-                <IconeNotion etat={n.etat} />
-                <span>
-                  <strong>{n.label}</strong> : {LIBELLE_NOTION[n.etat]}
-                  {n.revisee && " (révisée)"}
-                  {brouillon.justifications.has(n.id) && <span className={styles.justification}>{brouillon.justifications.get(n.id)}</span>}
-                </span>
+      {brouillon && brouillon.lignes.length > 0 && (
+        <section aria-labelledby="titre-lignes" className={styles.releve}>
+          <h3 id="titre-lignes">Lignes relevées par l'IA</h3>
+          <ul>
+            {brouillon.lignes.map((l, i) => (
+              <li key={i}>
+                <strong>
+                  Ligne {l.ligne}, {l.type === "erreur" ? "erreur" : "amélioration"} :
+                </strong>{" "}
+                {l.explication}
               </li>
             ))}
           </ul>
-        </details>
+        </section>
       )}
+
+      <div className={styles.evaluation}>
+        <ChoixEvaluation exo={exo} evaluation={evaluation} justifications={brouillon?.justifications ?? AUCUNE} large />
+        {evaluation.erreur && (
+          <p className={ex.erreurRelance} role="alert">
+            {evaluation.erreur}
+          </p>
+        )}
+        <p className={ex.note} role="status">
+          {evaluation.annonce || NOTE_ENREGISTREMENT}
+        </p>
+      </div>
 
       <section aria-labelledby="titre-texte" className={styles.remarque}>
         <div className={styles.remarqueEntete}>

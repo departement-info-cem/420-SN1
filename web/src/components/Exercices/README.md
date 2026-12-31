@@ -9,7 +9,7 @@
   (identifiant = nom du fichier de l'exercice sans extension, notions = note « Notions visées »).
 - État : `progression/{uid}/exercices/{id}`, **écrit par le serveur seulement** (voir l'en-tête de `firestore.rules`).
   `remarque` et `justification` n'y sont qu'une fois validées par un enseignant (`remarqueEtat: "validee"`); `normaliser.ts` l'impose aussi à la lecture.
-- Modification par un·e enseignant·e (écran 26, `PanneauEvaluation.tsx`) : fonction `modifierEvaluation` (`functions/enseignants.js`), champ
+- Modification par un·e enseignant·e (écran 26, `PanneauEvaluation.tsx`; mêmes choix, `ChoixEvaluation.tsx`, dans la page de validation) : fonction `modifierEvaluation` (`functions/enseignants.js`), champ
   `correctionEnseignant` du même document. `normaliser.ts` l'applique par-dessus la valeur de l'IAG, qui est gardée. Liée à `commitSha` : une
   relance la garde, une nouvelle version remise l'efface. Impossible sans consentement. Trace : `progression/{uid}/revisions`.
 - Carte des notions (écran 23, `/mon-espace/carte-notions`) : `../Notions` (calculs dans `carte.ts`), correspondance des noms dans
