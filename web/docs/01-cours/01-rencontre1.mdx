@@ -1503,14 +1503,22 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         | Couleur | Signification |
         |---|---|
-        | 🔴 **Rouge** | Nouveau fichier **non suivi** par Git (il ne fera pas partie du commit) |
+        | 🔴 **Rouge** | Nouveau fichier **pas encore suivi** par Git (vous pouvez l'ajouter) |
         | 🟢 **Vert** | Nouveau fichier **ajouté** à Git (il fera partie du prochain commit) |
         | 🔵 **Bleu** | Fichier **modifié** depuis le dernier commit |
-        | 🟠 **Orange** | Fichier **ignoré** par Git (voir `.gitignore`) |
+        | 🟠 **Orange** | Fichier volontairement **ignoré** par Git (voir `.gitignore`) |
         | ⚪ **Gris** | Fichier **supprimé** (dans la fenêtre **Commit**) |
 
-        👉 Pour ouvrir la fenêtre **Commit** : cliquez sur l'icône **Commit** dans la barre de gauche. \
-        Un double-clic sur un fichier de la liste montre la **comparaison avant/après**.
+        :::
+
+        ---
+
+        :::info-nt
+
+        👉 Pour ouvrir la fenêtre **Commit** :
+        - Cliquez sur l'icône **Commit** ( <img src={require('/img/icons/git_pycharm_icone_commit.png').default} alt="Commit" width="24" style={{ verticalAlign: 'middle' }} /> ) dans la barre de gauche.
+        - Un double-clic sur un fichier de la liste montre la **comparaison avant/après**.
+        - Pour retrouver vos fichiers, il suffit de re-cliquer sur l'icone de dossier, en haut dans la colonne de gauche.
         :::
 
         ---
@@ -1528,6 +1536,8 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
             <img src={require('/img/cours/r01-git-diff.png').default} alt="Fenêtre Commit : notes.md et portions.py cochés en bleu, et comparaison avant/après de notes.md avec la ligne ajoutée surlignée en vert" width="100%" />
         </p>
 
+        5. Assurez-vous que les fichiers que vous voulez inclure dans le commit sont cochés.
+
         :::tip-nt
         💡 **Nouvelles notions : *commit* et *push***
         - Un **commit** est une **photo** de vos modifications à un moment précis. \
@@ -1539,14 +1549,14 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         Le bouton **Commit and Push…** de PyCharm fait les deux à la suite : c'est celui que vous utiliserez le plus souvent.
         :::
 
-        4. Écrivez le message `Corriger le calcul des portions`, puis cliquez sur **Commit and Push…**.
+        6. Écrivez le message `Corriger le calcul des portions`, puis cliquez sur **Commit and Push…**.
 
         <p align="left">
             <img src={require('/img/cours/r01-git-commit-push.png').default} alt="Zone du message de commit contenant Corriger le calcul des portions, curseur sur le bouton Commit and Push" width="50%" />
         </p>
 
-        5. Une fenêtre **Push** s'ouvre et affiche le commit à envoyer : cliquez sur le bouton **Push**.
-        6. Sur **GitHub**, rafraîchissez la page de votre dépôt : votre message apparaît en haut de la liste des fichiers, comme **dernier commit**, et le nombre de **commits** a augmenté. Il apparaît aussi à côté du dossier `pratique_git`, plus bas dans la liste.
+        7. Une fenêtre **Push** s'ouvre et affiche le commit à envoyer : cliquez sur le bouton **Push**.
+        8. Sur **GitHub**, rafraîchissez la page de votre dépôt : votre message apparaît en haut de la liste des fichiers, comme **dernier commit**, et le nombre de **commits** a augmenté. Il apparaît aussi à côté du dossier `pratique_git`, plus bas dans la liste.
 
         <p align="left">
             <img src={require('/img/cours/r01-git-apres-push.png').default} alt="Page du dépôt sur GitHub après le push : le dernier commit Corriger le calcul des portions en haut de la liste des fichiers, et 3 Commits" width="100%" />
@@ -1556,7 +1566,8 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         Le message doit résumer, en quelques mots, **ce qui a été fait** :
         - ✅ `Corriger le calcul des portions`
         - ✅ `Ajouter la validation des entrées`
-        - ❌ `modifs` : trop vague, inutile!
+        - ❌ `modifs`
+            - trop vague, inutile!
         :::
 
         👉 Un seul commit pour **deux fichiers** : c'est normal, ils servent à la même tâche. Un bon commit regroupe des modifications qui **vont ensemble**.
