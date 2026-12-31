@@ -108,9 +108,10 @@ export default function Liste(): JSX.Element {
                       Rencontre {rencontre} · {TITRES[rencontre]}
                     </th>
                     <td>
-                      {tracesActives({ id: "", traces })
-                        .map((t) => titreCourt(t.titre))
-                        .join(" · ") || "Aucune"}
+                      {tracesActives({ id: "", traces }).map((t) => (
+                        <div key={t.id}>{titreCourt(t.titre)}</div>
+                      ))}
+                      {traces.every((t) => t.retiree) && "Aucune"}
                     </td>
                     <td>
                       <Link to={`${PAGE}?rencontre=${rencontre}`} aria-label={`Modifier les traces de la rencontre ${rencontre}`}>
