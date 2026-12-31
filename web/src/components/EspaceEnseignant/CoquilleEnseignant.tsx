@@ -10,7 +10,7 @@ import { ACCUEIL, CLE, SECTIONS, outilActif, sectionOuverte, type CleOutilEnseig
 import styles from "./Coquille.module.css";
 
 /** Écrans qui ne montrent rien de chiffré : pas de bouton de la clé. */
-const SANS_CLE: CleOutilEnseignant[] = ["regles", "administration", "autoevaluations", "solutions"];
+const SANS_CLE: CleOutilEnseignant[] = ["regles", "administration", "autoevaluations", "traces", "solutions"];
 
 /** Sections ouvertes ou fermées par l'enseignant·e, gardées dans ce navigateur. */
 const MEMOIRE = "sn1-menu-enseignant";

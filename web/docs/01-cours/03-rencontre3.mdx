@@ -18,8 +18,7 @@ import DocumentationInterdite from '@site/docs/_components/DocumentationInterdit
 import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/MessageSolutionsGuidees";
 import Feedback from "../../src/components/Feedback";
 import AideMemoireSet from '@site/docs/_components/AideMemoireSet.mdx';
-import TraceInteractive from "@site/src/components/TraceInteractive";
-import { traceAvecFonction, traceAvecFonctionsAvecParametres } from "@site/src/data/traces/r03";
+import TracesDuCours from "@site/src/components/TraceInteractive/TracesDuCours";
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import TentativeExercice from "@site/src/components/TentativeExercice";
 
@@ -2415,9 +2414,7 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
 
                 Faire une **trace d'exécution**, c'est jouer le rôle du débogueur, mais sans ordinateur : ligne par ligne, dans l'ordre où Python les exécute, vous notez le **contexte**, la valeur de chaque **variable** (regroupées par **portée**) et ce qui est **affiché**. La méthode complète et des exemples se trouvent dans [**la recette Produire une trace**](/recettes/produire-une-trace?recette-activite=Avec+fonction) (onglet *Avec fonction*).
 
-                <TraceInteractive trace={traceAvecFonction} />
-
-                <TraceInteractive trace={traceAvecFonctionsAvecParametres} />
+                <TracesDuCours rencontre={3} />
 
                 ---
 

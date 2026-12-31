@@ -2410,3 +2410,6 @@ th:focus-within .boutonDiscret {
   opacity: 1;
   transition-delay: 0.075s;
 }
+
+/* Sans session, la trace n'est pas connue : place de l'invitation à se connecter. */
+.sansSession { min-height: 24rem; }

@@ -8,7 +8,8 @@ import Link from "@docusaurus/Link";
 import ConsoleReponse from "../ConsoleReponse";
 import QuestionText from "../Quiz/QuestionText";
 import { CorrectionQuestion, EnonceQuestion, EtiquetteNotion, type ItemResolu } from "./Question";
-import { useVersionEnregistree } from "./useVersionEnregistree";
+import { useContenu } from "../Compte/useContenu";
+import { versionEnregistree } from "./version";
 import type { Questionnaire, QuestionValidation } from "./types";
 import {
   estActive,
@@ -50,7 +51,7 @@ const SECONDES_PAR_QUESTION = 40;
 export default function ValidationConnaissances({ rencontre }: { rencontre: number }): JSX.Element {
   const id = idQuestionnaire(rencontre);
   // La sauvegarde n'est lue qu'une fois le questionnaire connu : une tentative peut contenir une variante ajoutée.
-  const { questionnaire, etat, reessayer } = useVersionEnregistree(id);
+  const { contenu: questionnaire, etat, reessayer } = useContenu(versionEnregistree, id, "questionnaire.version");
   if (questionnaire) return <Questions questionnaire={questionnaire} />;
   return (
     <section className={styles.conteneur}>

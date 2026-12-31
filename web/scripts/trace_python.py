@@ -12,9 +12,9 @@ Produit la trace d'exécution d'un programme Python selon les conventions du cou
 - seules les variables de la portée globale et celles du contexte courant ont une valeur.
 
 Ce fichier sert à deux endroits :
-- en ligne de commande, pour vérifier et générer les traces des exercices (scripts/verifier-traces.js) :
+- en ligne de commande, pour les tests (src/components/Evaluations/traceAuto.test.mjs) ou un essai :
     python trace_python.py [--retour-appels-seuls] < programme.py   →   JSON sur la sortie standard;
-- dans le navigateur, avec Pyodide, pour exécuter pas à pas les exemples du site
+- dans le navigateur, avec Pyodide, pour exécuter pas à pas les exemples du site et calculer la solution des traces dans les éditeurs
   (src/components/ExecutionPasAPas) : la fonction `tracer()` est appelée directement.
 
 Résultat :

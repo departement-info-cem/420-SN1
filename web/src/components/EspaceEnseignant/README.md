@@ -26,6 +26,7 @@ Accueil de `/mon-espace` pour les enseignant·es, menu latéral de tous leurs é
 - **Compteur** : seulement les groupes à supprimer (loi 25), à côté de « Groupes », ou du titre quand la section est fermée.
 
 L'écran « Auto-évaluations » (`../AutoEvaluations`) est décrit dans `../ValidationConnaissances/README.md`, section 5.
+L'écran « Traces » (`../EditeurTraces`) est décrit dans `../TraceInteractive/README.md`, section 3.
 
 ## Règles
 

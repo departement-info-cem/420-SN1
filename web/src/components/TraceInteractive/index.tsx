@@ -37,6 +37,7 @@ import {
   type PorteeSaisie,
   type Sauvegarde,
 } from "./correction";
+import { avecExplications } from "./explications";
 import { nomsDuCode } from "./noms";
 import { Changements, PanneauCode, VITESSES, md, mouvementReduit, nomPortee, useDecalageCollant } from "./partage";
 import styles from "./styles.module.css";
@@ -51,13 +52,11 @@ import styles from "./styles.module.css";
  *    tableau est corrigé au fur et à mesure (sa réponse versus la bonne réponse), avec la pile d'appels,
  *    la console et une explication de chaque étape.
  *
- * Usage (MDX) :
- *   import TraceInteractive from "@site/src/components/TraceInteractive";
- *   import { traceAvecFonction } from "@site/src/data/traces/r03";
- *   <TraceInteractive trace={traceAvecFonction} />
+ * Dans une page du cours : <TracesDuCours rencontre={3} /> (TracesDuCours.tsx).
  */
-export default function TraceInteractive({ trace }: { trace: TraceExercice }): JSX.Element {
-  const code = useMemo(() => nettoyerCode(trace.code), [trace]);
+export default function TraceInteractive({ trace: brute }: { trace: TraceExercice }): JSX.Element {
+  const code = useMemo(() => nettoyerCode(brute.code), [brute]);
+  const trace = useMemo(() => avecExplications(brute, code), [brute, code]);
   const [pleinEcran, setPleinEcran] = usePleinEcran();
   // Enregistrée dans le compte de l'étudiant (Firebase, voir src/components/Progression).
   const { sauvegarde, mettreAJour, etat, erreur, enregistrement } = useProgression<Sauvegarde>({

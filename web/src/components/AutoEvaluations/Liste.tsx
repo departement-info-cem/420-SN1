@@ -19,7 +19,7 @@ export default function Liste(): JSX.Element {
 
   useEffect(() => {
     let annule = false;
-    Promise.all(RENCONTRES_QUESTIONNAIRE.map(async (rencontre) => ({ rencontre, q: (await versionEnregistree(idQuestionnaire(rencontre), true)).questionnaire }))).then(
+    Promise.all(RENCONTRES_QUESTIONNAIRE.map(async (rencontre) => ({ rencontre, q: (await versionEnregistree(idQuestionnaire(rencontre), true)).contenu }))).then(
       (l) => !annule && setListe(l),
       (e) => !annule && setErreur(signalerErreur("autoevaluations.liste", e, { annonce: false })),
     );

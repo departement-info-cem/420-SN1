@@ -12,8 +12,7 @@ import RappelFonctionnementClasseInverse from '@site/docs/_components/RappelFonc
 import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/MessageSolutionsGuidees";
 import Feedback from "../../src/components/Feedback";
 import SchemaExecutionPython from "@site/src/components/SchemaExecutionPython";
-import TraceInteractive from "@site/src/components/TraceInteractive";
-import { traceSimplifiee1, traceSimplifiee2, traceVariablesVarient } from "@site/src/data/traces/r01";
+import TracesDuCours from "@site/src/components/TraceInteractive/TracesDuCours";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
 # Intro - aperçu - premier code
@@ -1073,7 +1072,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         :::
         ::::
 
-        <TraceInteractive trace={traceVariablesVarient} />
+        <TracesDuCours rencontre={1} id="r01-trace-variables-varient" />
 
         <Feedback surveyId="Rencontre #1 - Variables" />
     </TabItem>
@@ -2310,9 +2309,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 Faire une **trace d'exécution**, c'est jouer le rôle du débogueur, mais sans ordinateur : ligne par ligne, dans l'ordre où Python les exécute, vous notez la valeur de chaque **variable** et ce qui est **affiché**. Pour l'instant, tout votre code est à l'extérieur de toute fonction : le **contexte** est toujours `globale` et toutes vos variables sont dans la portée `globale`. La méthode et un exemple se trouvent dans [**la recette simplifiée**](/recettes/produire-une-trace?recette-activite=Exemple+simple).
 
-                <TraceInteractive trace={traceSimplifiee1} />
-
-                <TraceInteractive trace={traceSimplifiee2} />
+                <TracesDuCours rencontre={1} />
 
                 Que s'est-il passé avec le contenu des variables `x` et `y` dans la 2ᵉ trace? 🕵️
 

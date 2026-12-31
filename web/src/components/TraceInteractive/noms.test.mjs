@@ -1,29 +1,15 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { nomsDuCode, nomsNonOfferts } from "./noms.ts";
 
 const noms = (code) => Object.fromEntries(nomsDuCode(code).map((p) => [p.nom, p.variables]));
 
-test("toutes les traces du site : chaque nom de la solution est offert, et aucun autre", async () => {
-  const dossier = new URL("../../data/traces/", import.meta.url);
-  let nb = 0;
-  for (const f of readdirSync(dossier).filter((x) => x.endsWith(".ts"))) {
-    for (const t of (await import(new URL(f, dossier))).default) {
-      assert.deepEqual(nomsNonOfferts(t.code, t), [], t.id);
-      const attendus = new Map(t.portees.map((p) => [p.nom, p.variables]));
-      for (const p of nomsDuCode(t.code)) {
-        assert.deepEqual([...p.variables].sort(), [...(attendus.get(p.nom) ?? [])].sort(), `${t.id}, ${p.nom}`);
-      }
-      nb++;
-    }
-  }
-  assert.ok(nb > 5);
-});
-
 test("exemple d'évaluation", () => {
   const e = JSON.parse(readFileSync(new URL("../Evaluations/exemple-controle.json", import.meta.url), "utf8"));
-  for (const t of e.elements.filter((x) => x.type === "trace")) assert.deepEqual(nomsNonOfferts(t.code, t), []);
+  const traces = e.elements.filter((x) => x.type === "trace");
+  assert.ok(traces.length > 0);
+  for (const t of traces) assert.deepEqual(nomsNonOfferts(t.code, t), []);
 });
 
 test("affectations", () => {

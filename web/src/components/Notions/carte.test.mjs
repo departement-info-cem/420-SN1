@@ -10,11 +10,11 @@ const catalogue = [
 ];
 const notions = {
   5: [
-    { id: "x", nom: "X", exercices: ["x1", "x2"], questions: ["qx"], traces: [] },
-    { id: "y", nom: "Y", exercices: ["y"], questions: [], traces: [] },
-    { id: "z", nom: "Z", exercices: [], questions: [], traces: ["Z"] },
+    { id: "x", nom: "X", exercices: ["x1", "x2"], questions: ["qx"] },
+    { id: "y", nom: "Y", exercices: ["y"], questions: [] },
+    { id: "z", nom: "Z", exercices: [], questions: [] },
   ],
-  9: [{ id: "x", nom: "X", exercices: ["x9"], questions: [], traces: [] }],
+  9: [{ id: "x", nom: "X", exercices: ["x9"], questions: [] }],
 };
 const doc = (rencontre, verdicts) => ({ rencontre, corrige: true, statut: "erreur", statutLe: 0, retroactionLe: 0, lignes: [], iagEnAttente: false, remarqueEtat: "aucune", notions: Object.entries(verdicts).map(([id, etat]) => ({ id, etat })) });
 const etudiant = (nom, exercices = {}, autres = {}) => ({ identifiant: nom, surnom: nom, uid: `u${nom}`, groupe: "1", iag: true, exercices: new Map(Object.entries(exercices)), ...autres });

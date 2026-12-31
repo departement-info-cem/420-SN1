@@ -1210,22 +1210,22 @@ groupe("Serveurs de correction", "état écrit par leur agent seulement; lu, ret
   await cas("un administrateur écrit un autre document de demande", REFUSE, () => setDoc(doc(db(profGroupe1010), "serveursDemande", "autre"), verification()));
 }
 
-// ── Questionnaires d'auto-évaluation modifiés dans l'éditeur ───────────────────
+// ── Contenu du cours modifié dans les éditeurs (auto-évaluations, traces) ──────
 
-groupe("Questionnaires modifiés", "lus par toute personne inscrite, écrits par les enseignants seulement");
-{
+for (const [collectionContenu, nom] of [["questionnaires", "questionnaire"], ["tracesCours", "document de traces"]]) {
+  groupe(`Contenu du cours : ${collectionContenu}`, "lu par toute personne inscrite, écrit par les enseignants seulement");
   const contenu = (p, plus = {}) => ({ donnees: '{"id":"r04"}', majLe: serverTimestamp(), majPar: p.identifiant, ...plus });
-  const ref = (p, id = "r04") => doc(db(p), "questionnaires", id);
-  await cas("un étudiant lit un questionnaire (même jamais enregistré)", PERMIS, () => getDoc(ref(etudiantA)));
-  await cas("un visiteur sans session lit un questionnaire", REFUSE, () => getDoc(doc(env.unauthenticatedContext().firestore(), "questionnaires", "r04")));
-  await cas("un enseignant enregistre un questionnaire", PERMIS, () => setDoc(ref(profGroupe1010), contenu(profGroupe1010)));
-  await cas("un étudiant enregistre un questionnaire", REFUSE, () => setDoc(ref(etudiantA), contenu(etudiantA)));
+  const ref = (p, id = "r04") => doc(db(p), collectionContenu, id);
+  await cas(`un étudiant lit un ${nom} (même jamais enregistré)`, PERMIS, () => getDoc(ref(etudiantA)));
+  await cas(`un visiteur sans session lit un ${nom}`, REFUSE, () => getDoc(doc(env.unauthenticatedContext().firestore(), collectionContenu, "r04")));
+  await cas(`un enseignant enregistre un ${nom}`, PERMIS, () => setDoc(ref(profGroupe1010), contenu(profGroupe1010)));
+  await cas(`un étudiant enregistre un ${nom}`, REFUSE, () => setDoc(ref(etudiantA), contenu(etudiantA)));
   await cas("un enseignant enregistre au nom d'un autre", REFUSE, () => setDoc(ref(profGroupe1010), contenu(profGroupe2020)));
-  await cas("questionnaire daté par le client", REFUSE, () => setDoc(ref(profGroupe1010), contenu(profGroupe1010, { majLe: heureClient() })));
-  await cas("questionnaire avec un champ de plus", REFUSE, () => setDoc(ref(profGroupe1010), contenu(profGroupe1010, { note: "x" })));
-  await cas("questionnaire trop volumineux", REFUSE, () => setDoc(ref(profGroupe1010), contenu(profGroupe1010, { donnees: "x".repeat(900001) })));
-  await cas("identifiant de questionnaire inconnu", REFUSE, () => setDoc(ref(profGroupe1010, "autre"), contenu(profGroupe1010)));
-  await cas("un enseignant supprime un questionnaire", REFUSE, () => deleteDoc(ref(profGroupe1010)));
+  await cas(`${nom} daté par le client`, REFUSE, () => setDoc(ref(profGroupe1010), contenu(profGroupe1010, { majLe: heureClient() })));
+  await cas(`${nom} avec un champ de plus`, REFUSE, () => setDoc(ref(profGroupe1010), contenu(profGroupe1010, { note: "x" })));
+  await cas(`${nom} trop volumineux`, REFUSE, () => setDoc(ref(profGroupe1010), contenu(profGroupe1010, { donnees: "x".repeat(900001) })));
+  await cas(`identifiant de ${nom} inconnu`, REFUSE, () => setDoc(ref(profGroupe1010, "autre"), contenu(profGroupe1010)));
+  await cas(`un enseignant supprime un ${nom}`, REFUSE, () => deleteDoc(ref(profGroupe1010)));
 }
 
 // ── profils (non-régression seulement) ────────────────────────────────────────

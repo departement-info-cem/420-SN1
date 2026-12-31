@@ -109,7 +109,7 @@ première fois), puis 20 s d'exécution; la console est tronquée au-delà de 10
 | --- | --- |
 | `src/theme/CodeBlock/index.tsx` | Enveloppe le bloc de code de Docusaurus : bouton au survol pour les blocs `python … executable`; le panneau n'est chargé qu'au clic (`React.lazy`). |
 | `moteur.ts` | Exécute Python avec **Pyodide** (CPython en WebAssembly, chargé depuis le CDN jsDelivr au premier clic, environ 10 Mo, ensuite en cache), dans un **Web Worker**. |
-| `scripts/trace_python.py` | Le traceur : le **même** script que pour vérifier les traces des exercices (`scripts/verifier-traces.js`), importé tel quel dans le navigateur. |
+| `scripts/trace_python.py` | Le traceur : importé tel quel dans le navigateur. Le **même** script calcule la solution des traces dans les éditeurs (`Evaluations/traceAuto.ts`). |
 | `trace.ts` | Transforme la trace brute en étapes (colonnes, pile d'appels, valeurs modifiées) et génère les explications. |
 | `index.tsx` | Le panneau : reprend le lecteur et les styles de la trace interactive (`TraceInteractive/partage.tsx`, `TraceInteractive/styles.module.css`). |
 | `collage.ts` | Nettoie le code collé ou tapé dans les boîtes « ✏️ Modifier » (aussi utilisé par `TentativeExercice`) : sauts de ligne Unicode (U+2028…), espaces insécables et caractères invisibles, fréquents dans le code copié d'une page web. Sans ça, les numéros de ligne se décalaient et Python refusait le code (« invalid non-printable character »). |

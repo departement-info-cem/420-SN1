@@ -7,15 +7,14 @@ pendant que son tableau est corrigé au fur et à mesure.
 - La correction et l'exécution se font dans le navigateur. La trace en cours et l'historique sont
   enregistrés dans le compte du cours (Firebase) : `progression/{uid}/traces/{id de la trace}`,
   champ `donnees` = JSON de la sauvegarde, revalidé par `lireSauvegarde` (`correction.ts`).
-  Il faut être **connecté** : sans session, la trace reste visible, mais floutée et inutilisable,
-  sous une invitation à se connecter (`src/components/Progression`). Accès : l'étudiant·e, et en lecture
+  Il faut être **connecté** : les traces viennent de Firestore; sans session, il n'y a qu'une invitation à se connecter (`src/components/Progression`). Accès : l'étudiant·e, et en lecture
   seule les enseignant·e·s qui ont son groupe dans leur liste `groupes` (`firestore.rules`, testé dans
-  `firestore-tests/`). Les anciennes sauvegardes du navigateur sont effacées à la connexion; dans la
-  version hors ligne du site, la trace fonctionne sans session, mais rien n'est conservé.
+  `firestore-tests/`). Les anciennes sauvegardes du navigateur sont effacées à la connexion.
+  La version hors ligne du site ne contient pas les traces.
 - Les conventions sont celles de la recette [Produire une trace](/recettes/produire-une-trace)
   et des solutionnaires PDF (cases barrées, ligne d'appel notée deux fois, etc.).
-- Rencontres déjà couvertes (activités à faire à la maison) : **R01** (`src/data/traces/r01.ts`, 2 traces + l'exemple
-  de l'onglet Variables), **R02** (`r02.ts`, 1 + l'exercice de l'onglet Trace), **R03** (`r03.ts`, 2), **R04** (`r04.ts`, 4) et **R05** (`r05.ts`, 3).
+- Rencontres déjà couvertes (activités à faire à la maison) : **R01** (plus l'exemple de l'onglet Variables), **R02** (plus l'exercice
+  de l'onglet Trace), **R03**, **R04** et **R05**.
   Les solutionnaires PDF de ces traces restent sur le site (`static/pdf`), mais ne sont plus liés dans les pages :
   la correction se fait dans le composant.
 
@@ -148,44 +147,46 @@ flowchart LR
 
 ---
 
-## 3. Ajouter une trace
+## 3. Ajouter ou modifier une trace
 
-1. Écrire le programme dans un fichier `.py`, puis générer la solution :
+Espace enseignant › Contenu du cours › **Traces** (`src/components/EditeurTraces`) :
 
-   ```bash
-   node scripts/verifier-traces.js --generer programme.py
-   ```
+- On écrit le code; Python calcule la solution dans le navigateur (`scripts/trace_python.py`, le même traceur que pour les
+  exemples). L'enregistrement est bloqué si le programme échoue, utilise `input()` ou contient une variable impossible à choisir.
+- L'explication de chaque étape se rédige dans l'éditeur. Sans texte, l'étudiant·e voit l'explication automatique
+  (`explications.ts`). Si le code change, chaque explication suit son étape; elle est marquée « à relire » si l'étape n'est plus la même.
+- « Enregistrer » met la modification en ligne tout de suite, pour tous les groupes (document Firestore `tracesCours/rXX`,
+  un JSON par rencontre, format dans `cours.ts`). Ni brouillon ni historique : « Exporter en JSON » garde une copie.
+- Une trace enregistrée est **retirée**, jamais effacée : le travail des étudiant·es est rangé sous son `id`.
+- Si un·e collègue a enregistré entre-temps, l'enregistrement est refusé.
+- **Il n'y a pas d'autre copie** : le site ne contient plus les traces. Les versions d'origine restent dans l'historique Git
+  (`web/src/data/traces/`, jusqu'au commit `04073c8`).
+- Les règles Firestore (`firestore.rules`) doivent être déployées : sans elles, aucune trace ne s'affiche.
+- Une trace commencée avant une modification du code est corrigée avec le nouveau code.
 
-   Le script exécute le code avec Python (`scripts/trace_python.py`, via `sys.settrace`) en
-   appliquant les conventions du cours, et affiche l'objet `TraceExercice` prêt à coller.
+### Afficher les traces dans une page
 
-2. Coller l'objet dans `src/data/traces/rXX.ts` (exporté par nom **et** dans le tableau par défaut),
-   compléter `id`, `titre`, `notions` et rédiger l'`explication` de chaque étape.
-3. Vérifier :
+```mdx
+import TracesDuCours from "@site/src/components/TraceInteractive/TracesDuCours";
 
-   ```bash
-   node scripts/verifier-traces.js        # ou : node scripts/verifier-traces.js r03
-   ```
+<TracesDuCours rencontre={3} />
+<TracesDuCours rencontre={1} id="r01-trace-variables-varient" />
+```
 
-4. Dans la page MDX :
+Sans `id` : les activités à faire à la maison, dans l'ordre de l'éditeur. Avec `id` : une trace placée ailleurs dans la page
+(`page: true` dans ses données, pour qu'elle ne soit pas montrée deux fois). Nouvelle rencontre : l'ajouter à
+`RENCONTRES_TRACES` (`Notions/sources.ts`), créer son document (`{"id":"r09","traces":[]}`) et placer le composant dans la page.
 
-   ```mdx
-   import TraceInteractive from "@site/src/components/TraceInteractive";
-   import { traceAvecFonction } from "@site/src/data/traces/r03";
+`valeurs` donne, par portée, les valeurs **après** la ligne (`null` ou absente = case barrée); les chaînes s'écrivent comme
+Python les représente (`"'allo'"`).
 
-   <TraceInteractive trace={traceAvecFonction} />
-   ```
-
-Le format est décrit dans `types.ts`. `valeurs` donne, par portée, les valeurs **après** la ligne
-(`null` ou absente = case barrée); les chaînes s'écrivent comme Python les représente (`"'allo'"`).
-
-### Conventions appliquées par le générateur
+### Conventions appliquées par le traceur
 
 | Situation | Convention |
 | --- | --- |
 | `def`, `class`, décorateurs, `import` | non notés dans la solution (si l'étudiant·e les note : acceptés sans pénalité, étiquette « def ✓ » ou « import ✓ ») |
 | Ligne qui appelle une fonction | notée avant l'appel (valeurs avant l'affectation), puis **de nouveau** au retour |
-| Appel « seul » (`f(100)`) | pas de deuxième ligne au retour (il ne reste rien à faire), comme l'exemple de la recette ; avec `retourApresAppelSeul: true` dans les données (et `--retour-appels-seuls` au générateur), la ligne est notée une deuxième fois, comme le débogueur et les solutionnaires de R04 |
+| Appel « seul » (`f(100)`) | pas de deuxième ligne au retour (il ne reste rien à faire), comme l'exemple de la recette ; avec « Noter de nouveau la ligne d'un appel seul » (`retourApresAppelSeul`), la ligne est notée une deuxième fois, comme le débogueur et les solutionnaires de R04 |
 | Variables d'une autre fonction (même en attente dans la pile) | barrées |
 | `for` / `while` | la ligne de la boucle est notée à chaque test, y compris le dernier (sortie) |
 | `if` / `elif` | notés; `else` n'est pas noté |
@@ -200,11 +201,13 @@ Le format est décrit dans `types.ts`. `valeurs` donne, par portée, les valeurs
 | `evaluation.tsx` | La trace dans une évaluation (`src/components/Evaluations`) : `TraceASaisir` (même tableau, sans coup de pouce ni validation : la solution n'est pas dans le navigateur) et `TraceCorrigee` (correction ramenée aux points de l'élément, sans pile d'appels ni nouvelle tentative; explications d'étapes générées si le corrigé n'en a pas) |
 | `partage.tsx` | Panneau de code, bouton Copier, liste des changements, vitesses : partagés avec l'exécution pas à pas des exemples (`src/components/ExecutionPasAPas`) |
 | `correction.ts` | Normalisation, alignement, score, diagnostics, pile d'appels, sauvegarde |
-| `noms.ts` | Portées et variables qui existent dans le code (choix offerts); `noms.test.mjs` vérifie toutes les traces du site (`npm run test:evaluations`) |
+| `noms.ts` | Portées et variables qui existent dans le code (choix offerts); testé par `noms.test.mjs` |
 | `types.ts` | Format des données |
 | `styles.module.css` | Style (palette du questionnaire `ValidationConnaissances`, requêtes de conteneur) |
 | `scripts/trace_python.py` | Traceur Python (conventions du cours), aussi utilisé dans le navigateur (Pyodide) pour exécuter les exemples du site |
-| `scripts/verifier-traces.js` | Génération et vérification des solutions |
+| `cours.ts`, `version.ts`, `TracesDuCours.tsx` | Les traces d'une rencontre : format, lecture dans Firestore (gardée 10 minutes), affichage dans les pages |
+| `explications.ts` | Explication automatique d'une étape qui n'en a pas |
+| `../EditeurTraces/` | L'éditeur : `brouillon.ts` (logique testée), `Editeur.tsx`, `Liste.tsx`, `Apercu.tsx` |
 
 ## 5. Limites connues et pistes
 

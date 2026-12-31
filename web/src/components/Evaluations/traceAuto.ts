@@ -1,7 +1,6 @@
 /**
- * Solution d'une trace calculée à partir de son code (Éditeur) : la sortie du traceur Python du cours
- * (scripts/trace_python.py, exécuté par ExecutionPasAPas/moteur.ts) mise au format du corrigé, comme le fait
- * scripts/verifier-traces.js pour les traces des pages.
+ * Solution d'une trace calculée à partir de son code (éditeur d'évaluations et éditeur des traces) : la sortie du traceur
+ * Python du cours (scripts/trace_python.py, exécuté par ExecutionPasAPas/moteur.ts) mise au format du corrigé.
  */
 import type { ResultatBrut } from "../ExecutionPasAPas/moteur";
 import { nomsNonOfferts } from "../TraceInteractive/noms";

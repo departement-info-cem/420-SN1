@@ -19,8 +19,7 @@ import AideMemoireDict from '@site/docs/_components/AideMemoireDict.mdx';
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import TentativeExercice from "@site/src/components/TentativeExercice";
-import TraceInteractive from "@site/src/components/TraceInteractive";
-import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@site/src/data/traces/r05";
+import TracesDuCours from "@site/src/components/TraceInteractive/TracesDuCours";
 
 # 🔄 Boucles et code robuste
 
@@ -2046,11 +2045,7 @@ import { traceRevisionFonction, traceWhileIfBreak, traceRangeContinue } from "@s
 
                 Faire une **trace d'exécution**, c'est jouer le rôle du débogueur, mais sans ordinateur : ligne par ligne, dans l'ordre où Python les exécute, vous notez le **contexte**, la valeur de chaque **variable** (regroupées par **portée**) et ce qui est **affiché**. La méthode et des exemples se trouvent dans [**la recette Produire une trace**](/recettes/produire-une-trace) (onglets *Avec fonction*, *Avec condition* et *Avec boucle*).
 
-                <TraceInteractive trace={traceRevisionFonction} />
-
-                <TraceInteractive trace={traceWhileIfBreak} />
-
-                <TraceInteractive trace={traceRangeContinue} />
+                <TracesDuCours rencontre={5} />
 
             </TabItem>
 

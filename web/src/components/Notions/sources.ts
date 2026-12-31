@@ -1,25 +1,21 @@
 import type { Questionnaire } from "../ValidationConnaissances/types";
 import { versionEnregistree } from "../ValidationConnaissances/version";
-import type { TraceExercice } from "../TraceInteractive/types";
+import { tracesActives, type TraceCours } from "../TraceInteractive/cours";
+import { tracesEnregistrees } from "../TraceInteractive/version";
 
 /** Rencontres qui ont un questionnaire, dans l'ordre (contenu : Firestore, questionnaires/{rXX}). */
 export const RENCONTRES_QUESTIONNAIRE: readonly number[] = [2, 3, 4, 5, 9, 10, 11];
-/** Traces des rencontres : chargées à l'ouverture d'un panneau (noms des traces). */
-const TRACES: Record<number, () => Promise<{ default: TraceExercice[] }>> = {
-  1: () => import("@site/src/data/traces/r01"),
-  2: () => import("@site/src/data/traces/r02"),
-  3: () => import("@site/src/data/traces/r03"),
-  4: () => import("@site/src/data/traces/r04"),
-  5: () => import("@site/src/data/traces/r05"),
-};
+/** Rencontres qui ont des traces, dans l'ordre (contenu : Firestore, tracesCours/{rXX}). */
+export const RENCONTRES_TRACES: readonly number[] = [1, 2, 3, 4, 5];
 
-/** Identifiant du questionnaire d'une rencontre (progression/{uid}/questionnaires/{id}). */
+/** Identifiant du contenu d'une rencontre : questionnaires/{id}, tracesCours/{id} et progression/{uid}/questionnaires/{id}. */
 export const idQuestionnaire = (rencontre: number): string => `r${String(rencontre).padStart(2, "0")}`;
 export const aUnQuestionnaire = (rencontre: number): boolean => RENCONTRES_QUESTIONNAIRE.includes(rencontre);
+export const aDesTraces = (rencontre: number): boolean => RENCONTRES_TRACES.includes(rencontre);
 
 /** Questionnaire posé aux étudiant·es, gardé 10 minutes; null : la rencontre n'en a pas. */
 export async function questionnaireDe(rencontre: number): Promise<Questionnaire | null> {
-  return aUnQuestionnaire(rencontre) ? (await versionEnregistree(idQuestionnaire(rencontre))).questionnaire : null;
+  return aUnQuestionnaire(rencontre) ? (await versionEnregistree(idQuestionnaire(rencontre))).contenu : null;
 }
 
 export interface InfoQuestion {
@@ -45,6 +41,7 @@ export async function nomsQuestions(rencontres: readonly number[]): Promise<Map<
   return new Map([...(await questionsDe(rencontres))].map(([cle, q]) => [cle, q.nom]));
 }
 
-export async function tracesDe(rencontre: number): Promise<TraceExercice[]> {
-  return TRACES[rencontre] ? (await TRACES[rencontre]()).default : [];
+/** Traces montrées aux étudiant·es, gardées 10 minutes. */
+export async function tracesDe(rencontre: number): Promise<TraceCours[]> {
+  return aDesTraces(rencontre) ? tracesActives((await tracesEnregistrees(idQuestionnaire(rencontre))).contenu) : [];
 }

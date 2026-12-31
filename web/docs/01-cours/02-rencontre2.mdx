@@ -16,8 +16,7 @@ import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/Messa
 import AideMemoireListe from '@site/docs/_components/AideMemoireListe.mdx';
 import Feedback from "../../src/components/Feedback";
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
-import TraceInteractive from "@site/src/components/TraceInteractive";
-import { tracePremierScript, traceSimple } from "@site/src/data/traces/r02";
+import TracesDuCours from "@site/src/components/TraceInteractive/TracesDuCours";
 import TentativeExercice from "@site/src/components/TentativeExercice";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
@@ -662,7 +661,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         ::::
 
-        <TraceInteractive trace={tracePremierScript} />
+        <TracesDuCours rencontre={2} id="r02-trace-premier-script" />
 
         ---
 
@@ -2066,7 +2065,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 Faire une **trace d'exécution**, c'est jouer le rôle du débogueur, mais sans ordinateur : ligne par ligne, dans l'ordre où Python les exécute, vous notez la valeur de chaque **variable** et ce qui est **affiché**. Pour l'instant, tout votre code est à l'extérieur de toute fonction : le **contexte** est toujours `globale` et toutes vos variables sont dans la portée `globale`. La méthode et un exemple se trouvent dans [**la recette simplifiée**](/recettes/produire-une-trace?recette-activite=Exemple+simple).
 
-                <TraceInteractive trace={traceSimple} />
+                <TracesDuCours rencontre={2} />
 
             </TabItem>
 	        <TabItem value="2" label=" 🏫 Activités à faire en classe">

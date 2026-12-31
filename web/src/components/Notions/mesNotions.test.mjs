@@ -10,10 +10,10 @@ const catalogue = [
 ];
 const notions = {
   5: [
-    { id: "w", nom: "W", exercices: ["w1"], questions: [], traces: [] },
-    { id: "y", nom: "Y", exercices: ["y1"], questions: ["qy"], traces: [] },
-    { id: "z", nom: "Z", exercices: ["z1"], questions: [], traces: [] },
-    { id: "x", nom: "X", exercices: ["x1"], questions: ["qx"], traces: [] },
+    { id: "w", nom: "W", exercices: ["w1"], questions: [] },
+    { id: "y", nom: "Y", exercices: ["y1"], questions: ["qy"] },
+    { id: "z", nom: "Z", exercices: ["z1"], questions: [] },
+    { id: "x", nom: "X", exercices: ["x1"], questions: ["qx"] },
   ],
 };
 const doc = (verdicts, plus = {}) => ({

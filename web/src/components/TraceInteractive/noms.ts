@@ -4,8 +4,8 @@
  * la solution n'est pas dans le navigateur.
  *
  * Analyse volontairement simple (pas un vrai analyseur Python), mais les noms produits par le traceur du cours
- * (scripts/trace_python.py) doivent tous s'y trouver : noms.test.mjs le vérifie pour toutes les traces du site, et
- * l'éditeur d'évaluations refuse un programme dont un nom manquerait (Evaluations/traceAuto.ts).
+ * (scripts/trace_python.py) doivent tous s'y trouver : l'éditeur d'évaluations et celui des traces refusent un programme dont un nom
+ * manquerait (Evaluations/traceAuto.ts).
  */
 export interface NomsPortee {
   nom: string;

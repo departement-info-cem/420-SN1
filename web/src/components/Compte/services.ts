@@ -1489,47 +1489,51 @@ export function lireResumeSondage(surveyId: string): Promise<ResumeSondage> {
   return resume;
 }
 
-/* ── Questionnaires modifiés dans l'éditeur des auto-évaluations ── */
+/* ── Contenu du cours modifié dans les éditeurs (auto-évaluations, traces) ── */
 
-export interface QuestionnaireEnregistre {
-  /** JSON du questionnaire (ValidationConnaissances/types.ts). */
+/** Une collection par sorte de contenu, un document par rencontre (rXX). */
+export type CollectionContenu = "questionnaires" | "tracesCours";
+
+export interface ContenuEnregistre {
+  /** JSON du contenu (ValidationConnaissances/types.ts, TraceInteractive/cours.ts). */
   donnees: string;
   /** Heure de l'enregistrement (ms) : sert à reconnaître la version modifiée. */
   majLe: number;
   majPar: string;
 }
 
-function versQuestionnaireEnregistre(snap: DocumentSnapshot): QuestionnaireEnregistre | null {
+function versContenuEnregistre(snap: DocumentSnapshot): ContenuEnregistre | null {
   if (!snap.exists()) return null;
   const d = snap.data();
   return { donnees: d.donnees, majLe: d.majLe instanceof Timestamp ? d.majLe.toMillis() : 0, majPar: d.majPar };
 }
 
-/** Questionnaire d'auto-évaluation; null : pas dans la base. */
-export async function lireQuestionnaireEnregistre(id: string): Promise<QuestionnaireEnregistre | null> {
-  return versQuestionnaireEnregistre(await getDoc(doc(db, "questionnaires", id)));
+/** null : pas dans la base. */
+export async function lireContenuEnregistre(collection: CollectionContenu, id: string): Promise<ContenuEnregistre | null> {
+  return versContenuEnregistre(await getDoc(doc(db, collection, id)));
 }
 
 /**
- * Enregistre un questionnaire (enseignant·es seulement, firestore.rules) et retourne la version enregistrée.
+ * Enregistre un contenu (enseignant·es seulement, firestore.rules) et retourne la version enregistrée.
  * `base` : heure de la version modifiée (null : jamais enregistrée). Si un·e collègue a enregistré entre-temps, rien
  * n'est écrit et sa version est retournée dans `conflit`.
  */
-export async function enregistrerQuestionnaire(
+export async function enregistrerContenu(
+  collection: CollectionContenu,
   id: string,
   donnees: string,
   identifiant: string,
   base: number | null,
-): Promise<{ enregistre: QuestionnaireEnregistre } | { conflit: QuestionnaireEnregistre | null }> {
-  const ref = doc(db, "questionnaires", id);
+): Promise<{ enregistre: ContenuEnregistre } | { conflit: ContenuEnregistre | null }> {
+  const ref = doc(db, collection, id);
   const conflit = await runTransaction(db, async (transaction) => {
-    const actuel = versQuestionnaireEnregistre(await transaction.get(ref));
+    const actuel = versContenuEnregistre(await transaction.get(ref));
     if ((actuel?.majLe ?? null) !== base) return { actuel };
     transaction.set(ref, { donnees, majLe: serverTimestamp(), majPar: identifiant });
     return null;
   });
   if (conflit) return { conflit: conflit.actuel };
   // Relue pour connaître l'heure du serveur.
-  const relu = versQuestionnaireEnregistre(await getDocFromServer(ref));
+  const relu = versContenuEnregistre(await getDocFromServer(ref));
   return { enregistre: relu ?? { donnees, majLe: Date.now(), majPar: identifiant } };
 }

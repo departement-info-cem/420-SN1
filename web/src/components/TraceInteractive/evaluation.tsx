@@ -6,9 +6,9 @@
  */
 import React, { useMemo, useRef, useState, type JSX } from "react";
 import clsx from "clsx";
-import { construireTrace } from "../ExecutionPasAPas/trace";
 import { corriger, lignesUtiles, nettoyerCode, sauvegardeNeuve, type LigneSaisie, type PorteeSaisie, type Sauvegarde } from "./correction";
 import { BoutonPleinEcran, Edition, Lecteur, VueCorrection, usePleinEcran } from "./index";
+import { avecExplications } from "./explications";
 import type { TraceExercice } from "./types";
 import styles from "./styles.module.css";
 
@@ -75,36 +75,6 @@ export function TraceASaisir({
       />
     </Cadre>
   );
-}
-
-/**
- * Les corrigés des évaluations n'ont pas toujours une explication par étape : on produit alors celles de l'exécution
- * pas à pas des exemples du cours (condition vraie ou fausse, tour de boucle, appel…), à partir de la solution.
- */
-function avecExplications(trace: TraceExercice, code: string): TraceExercice {
-  if (trace.etapes.every((e) => e.explication)) return trace;
-  const { etapes } = construireTrace(
-    {
-      portees: trace.portees,
-      lignes: trace.etapes.map((e) => ({
-        ligne: e.ligne,
-        contexte: e.contexte,
-        affichage: e.affichage ?? "",
-        valeurs: Object.fromEntries(
-          trace.portees.map((p) => [
-            p.nom,
-            Object.fromEntries(p.variables.flatMap((v, i) => (e.valeurs[p.nom]?.[i] != null ? [[v, e.valeurs[p.nom][i] as string]] : []))),
-          ]),
-        ),
-      })),
-      sortie: "",
-      erreur: null,
-      entreeManquante: null,
-      limiteAtteinte: false,
-    },
-    code,
-  );
-  return { ...trace, etapes: trace.etapes.map((e, i) => ({ ...e, explication: e.explication ?? etapes[i].explication })) };
 }
 
 export function TraceCorrigee({

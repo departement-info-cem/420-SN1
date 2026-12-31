@@ -13,6 +13,7 @@ import ex from "../Exercices/Exercices.module.css";
 import styles from "./Notions.module.css";
 import { LIBELLES_CARTE, raisonDe, type Cellule, type Colonne, type ResultatExercice } from "./carte";
 import IconeCarte from "./IconeCarte";
+import { NOTIONS } from "../../data/notions";
 import { tracesDe } from "./sources";
 import { useNomsQuestions } from "./useNomsQuestions";
 
@@ -51,14 +52,17 @@ function useTraces(uid: string | undefined, colonne: Colonne): { traces: IndiceT
       const visees = (
         await Promise.all(
           colonne.parties
-            .filter((p) => p.notion.traces.length > 0)
-            .map(async (p) => (await tracesDe(p.rencontre)).filter((t) => t.notions?.some((n) => p.notion.traces.includes(n))).map((t) => ({ t, noms: p.notion.traces }))),
+            .map(async (p) =>
+              (await tracesDe(p.rencontre))
+                .filter((t) => t.notionsCarte?.includes(p.notion.id))
+                .map((t) => ({ t, autres: NOTIONS[p.rencontre].filter((n) => n.id !== p.notion.id && t.notionsCarte!.includes(n.id)).map((n) => n.nom) })),
+            ),
         )
       ).flat();
       if (visees.length === 0) return;
       const s = await chargerServices();
       const traces = await Promise.all(
-        visees.map(async ({ t, noms }) => {
+        visees.map(async ({ t, autres }) => {
           let donnees: string | null = null;
           try {
             donnees = uid ? await s.lireProgression(uid, "traces", t.id) : null;
@@ -66,7 +70,7 @@ function useTraces(uid: string | undefined, colonne: Colonne): { traces: IndiceT
             // Attendu : rien enregistré par cet·te étudiant·e (pas de fiche de progression).
             if (codeDe(e) !== "permission-denied") throw e;
           }
-          return { id: t.id, titre: t.titre, autres: (t.notions ?? []).filter((n) => !noms.includes(n)), pourcent: lirePourcent(donnees) };
+          return { id: t.id, titre: t.titre, autres, pourcent: lirePourcent(donnees) };
         }),
       );
       if (!annule) setEtat({ traces, erreur: false });

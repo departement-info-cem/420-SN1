@@ -313,8 +313,8 @@ Nouvelle rencontre : l'ajouter à `RENCONTRES_QUESTIONNAIRE` (`Notions/sources.t
 |---|---|
 | `index.tsx` | L'interface : accueil, entraînement ciblé, questionnaire, résultats et correction |
 | `Question.tsx` | L'affichage d'une question et de sa correction, partagé avec l'aperçu de l'éditeur |
-| `version.ts`, `useVersionEnregistree.ts` | Lecture du questionnaire dans Firestore, gardé 10 minutes |
-| `../AutoEvaluations/` | L'éditeur : `brouillon.ts` (logique testée), `usePython.ts` (vérification), `Editeur.tsx`, `Liste.tsx`, `Apercu.tsx` |
+| `version.ts` | Lecture du questionnaire dans Firestore, gardé 10 minutes (`../Compte/contenuEnregistre.ts` et `useContenu.ts`, communs avec les traces) |
+| `../AutoEvaluations/` | L'éditeur : `brouillon.ts` (logique testée), `usePython.ts` (vérification), `Editeur.tsx`, `Liste.tsx`, `Apercu.tsx`; `commun.tsx` sert aussi à l'éditeur des traces |
 | `correction.ts` | La logique, sans interface : correction et indices, tirage et ordre des variantes, entrelacement, sauvegarde |
 | `types.ts` | Le format des questionnaires, commenté |
 | `styles.module.css` | L'apparence (thèmes clair et sombre, animations) |

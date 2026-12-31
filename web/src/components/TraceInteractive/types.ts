@@ -1,9 +1,8 @@
 /**
  * Format d'un exercice de trace d'exécution interactive.
  *
- * La solution (`etapes`) peut être générée automatiquement, puis vérifiée, avec :
- *     node scripts/verifier-traces.js --generer programme.py
- *     node scripts/verifier-traces.js
+ * La solution (`portees`, `etapes`) est calculée à partir du code par l'éditeur (/mon-espace/traces, ou celui des évaluations).
+ * Les champs propres aux traces du cours sont dans cours.ts.
  */
 
 export interface Portee {
@@ -27,7 +26,7 @@ export interface EtapeTrace {
   valeurs: Record<string, (string | null)[]>;
   /** Exactement ce qui est affiché par cette ligne, sans guillemets (sinon rien). */
   affichage?: string;
-  /** Explication pédagogique de l'étape (markdown), montrée pendant l'exécution pas à pas. */
+  /** Explication pédagogique de l'étape (markdown), montrée pendant l'exécution pas à pas. Absente : explication automatique (explications.ts). */
   explication?: string;
 }
 
@@ -44,7 +43,7 @@ export interface TraceExercice {
   /**
    * Après l'appel d'une fonction seule sur sa ligne (ex. `mystere(5)`), noter la ligne de l'appel
    * une deuxième fois au retour, comme le débogueur (défaut : non, comme l'exemple de la recette).
-   * Sert seulement au vérificateur (`scripts/verifier-traces.js`) : la solution est dans `etapes`.
+   * Sert seulement au calcul de la solution, qui est dans `etapes`.
    */
   retourApresAppelSeul?: boolean;
   /** Notions visées (affichées sous forme d'étiquettes). */

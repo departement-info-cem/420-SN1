@@ -7,7 +7,6 @@ import React, { useCallback, useEffect, useMemo, useState, type JSX } from "reac
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import { useHistory } from "@docusaurus/router";
-import { chargerServices } from "../Compte/CompteContext";
 import ConsoleReponse from "../ConsoleReponse";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import { ChampCode, ChampMarkdown } from "../Evaluations/Champs";
@@ -48,11 +47,11 @@ import {
   type Probleme,
   type Sorties,
 } from "./brouillon";
+import { ABANDON, BarreEnregistrer, exporterJson, Messages, pluriel, useAvertirAvantDeQuitter, useEnregistrement } from "./commun";
 import { PAGE } from "./Liste";
 import { usePython } from "./usePython";
 import propres from "./AutoEvaluations.module.css";
 
-const ABANDON = "Abandonner les modifications non enregistrées ?";
 const LEGENDE: [EtatVariante, string][] = [
   ["verifiee", "vérifiée avec Python"],
   ["a-verifier", "vérification en cours"],
@@ -68,7 +67,6 @@ const NOMS_ETATS: Record<EtatVariante, string> = {
   retiree: "retirée",
 };
 const lignes = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
-const pluriel = (n: number, nom: string) => `${n} ${nom}${n > 1 ? "s" : ""}`;
 
 interface Props {
   rencontre: number;
@@ -81,20 +79,24 @@ export default function Editeur({ rencontre, identifiant, questionDemandee, vari
   const history = useHistory();
   const [q, setQ] = useState<Questionnaire | null>(null);
   const [original, setOriginal] = useState<Questionnaire | null>(null);
-  /** Heure de la version modifiée (null : pas encore lue), pour reconnaître l'enregistrement d'un·e collègue. */
-  const [base, setBase] = useState<number | null>(null);
   const [choisie, setChoisie] = useState<string | null>(null);
   const [v, setV] = useState(0);
-  const [message, setMessage] = useState<{ type: "ok" | "erreur"; texte: string } | null>(null);
-  const [enCours, setEnCours] = useState(false);
   const [apercu, setApercu] = useState(false);
+  const { message, setMessage, setBase, enCours, enregistrer } = useEnregistrement<Questionnaire>({
+    collection: "questionnaires",
+    identifiant,
+    retenir: retenirVersion,
+    source: "autoevaluations.enregistrer",
+    cet: "ce questionnaire",
+    succes: "Questionnaire enregistré : il est en ligne pour tous les groupes.",
+  });
 
   useEffect(() => {
     let annule = false;
     versionEnregistree(idQuestionnaire(rencontre), true).then(
-        ({ questionnaire, majLe }) => {
+        ({ contenu, majLe }) => {
           if (annule) return;
-          const ouvert = ouvrir(questionnaire);
+          const ouvert = ouvrir(contenu);
           const question = ouvert.questions.find((x) => x.id === questionDemandee) ?? ouvert.questions[0];
           setQ(ouvert);
           setOriginal(ouvert);
@@ -114,47 +116,12 @@ export default function Editeur({ rencontre, identifiant, questionDemandee, vari
   const complet = useMemo(() => q && avecTableaux(q, sorties), [q, sorties]);
   const modifie = useMemo(() => !!q && JSON.stringify(q) !== JSON.stringify(original), [q, original]);
   const bloque = useMemo(() => (q && original && modifie ? problemes(q, original, sorties, NOTIONS[rencontre]) : []), [q, original, sorties, modifie, rencontre]);
-  useEffect(() => {
-    if (!modifie) return undefined;
-    const avertir = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", avertir);
-    return () => window.removeEventListener("beforeunload", avertir);
-  }, [modifie]);
+  useAvertirAvantDeQuitter(modifie);
 
-  const exporter = () => {
-    if (!complet) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(complet, null, 2)], { type: "application/json" }));
-    Object.assign(document.createElement("a"), { href: url, download: `auto-evaluation-${complet.id}.json` }).click();
-    URL.revokeObjectURL(url);
-  };
-
-  const enregistrer = async () => {
-    if (!complet || bloque.length) return;
-    setMessage(null);
-    setEnCours(true);
-    try {
-      const services = await chargerServices();
-      const r = await services.enregistrerQuestionnaire(complet.id, JSON.stringify(complet), identifiant, base);
-      if ("conflit" in r) {
-        setMessage({
-          type: "erreur",
-          texte: `${r.conflit?.majPar ?? "Un·e collègue"} a enregistré ce questionnaire pendant que tu le modifiais : rien n'a été enregistré. Exporte tes modifications en JSON pour les garder, puis recharge la page pour partir de sa version.`,
-        });
-        return;
-      }
-      setQ((actuel) => (actuel === q ? complet : actuel));
-      setOriginal(complet);
-      setBase(r.enregistre.majLe);
-      retenirVersion({ questionnaire: complet, majLe: r.enregistre.majLe, majPar: r.enregistre.majPar });
-      setMessage({ type: "ok", texte: "Questionnaire enregistré : il est en ligne pour tous les groupes." });
-    } catch (e) {
-      setMessage({ type: "erreur", texte: signalerErreur("autoevaluations.enregistrer", e, { annonce: false }) });
-    } finally {
-      setEnCours(false);
-    }
+  const surEnregistrer = async () => {
+    if (!complet || bloque.length || !(await enregistrer(complet))) return;
+    setQ((actuel) => (actuel === q ? complet : actuel));
+    setOriginal(complet);
   };
 
   const choisir = (id: string | null, variante = 0) => {
@@ -195,26 +162,14 @@ export default function Editeur({ rencontre, identifiant, questionDemandee, vari
         <Link className="button button--secondary" to={PAGE} onClick={(e) => modifie && !window.confirm(ABANDON) && e.preventDefault()}>
           Tous les questionnaires
         </Link>
-        <button type="button" className="button button--secondary" onClick={exporter} disabled={!q}>
+        <button type="button" className="button button--secondary" onClick={() => complet && exporterJson(complet, `auto-evaluation-${complet.id}.json`)} disabled={!q}>
           Exporter en JSON
         </button>
         <button type="button" className="button button--secondary" onClick={() => setApercu(true)} disabled={!questionsPosees.length}>
           Aperçu étudiant·e
         </button>
       </div>
-      {message && (
-        <p className={message.type === "ok" ? styles.succesBloc : styles.erreurBloc} role={message.type === "ok" ? "status" : "alert"}>
-          {message.texte}
-        </p>
-      )}
-      {panne && (
-        <p className={styles.erreurBloc} role="alert">
-          {panne} Sans Python, les réponses modifiées ne peuvent pas être vérifiées ni enregistrées.{" "}
-          <button type="button" className="button button--sm button--secondary" onClick={reessayer}>
-            Réessayer
-          </button>
-        </p>
-      )}
+      <Messages message={message} panne={panne} reessayer={reessayer} consequence="Sans Python, les réponses modifiées ne peuvent pas être vérifiées ni enregistrées." />
       {!q || !original || !complet ? (
         !message && <p>Chargement…</p>
       ) : (
@@ -296,24 +251,7 @@ export default function Editeur({ rencontre, identifiant, questionDemandee, vari
               </section>
             )}
           </div>
-          <div className={styles.barreEnregistrer}>
-            <span className={modifie ? styles.nonEnregistre : styles.discret} role="status">
-              {!modifie
-                ? "Enregistré"
-                : bloque.length
-                  ? `● Enregistrement bloqué : ${bloque[0].texte}${bloque.length > 1 ? ` (et ${pluriel(bloque.length - 1, "autre")})` : ""}`
-                  : "● Modifications non enregistrées"}
-            </span>
-            <span className={styles.espace} />
-            {bloque.length > 0 && (
-              <button type="button" className="button button--sm button--secondary" onClick={() => voir(bloque[0])}>
-                Voir
-              </button>
-            )}
-            <button type="button" className="button button--primary" disabled={enCours || !modifie || bloque.length > 0} onClick={() => void enregistrer()}>
-              {enCours ? "Enregistrement…" : "Enregistrer"}
-            </button>
-          </div>
+          <BarreEnregistrer modifie={modifie} problemes={bloque} enCours={enCours} onVoir={() => voir(bloque[0])} onEnregistrer={() => void surEnregistrer()} />
         </>
       )}
       {apercu && complet && <Apercu questionnaire={complet} rencontre={rencontre} depart={question ? { question: question.id, variante: v } : null} onFermer={() => setApercu(false)} />}

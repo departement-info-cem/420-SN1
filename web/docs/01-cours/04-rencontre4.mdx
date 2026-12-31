@@ -19,8 +19,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 import AideMemoireExpressionsBoolennes from '@site/docs/_components/AideMemoireExpressionsBoolennes.mdx';
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import TentativeExercice from "@site/src/components/TentativeExercice";
-import TraceInteractive from "@site/src/components/TraceInteractive";
-import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/traces/r04";
+import TracesDuCours from "@site/src/components/TraceInteractive/TracesDuCours";
 
 # 🔍 Conditions et boucle `while`
 
@@ -1838,20 +1837,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
 
                 Faire une **trace d'exécution**, c'est jouer le rôle du débogueur, mais sans ordinateur : ligne par ligne, dans l'ordre où Python les exécute, vous notez le **contexte**, la valeur de chaque **variable** (regroupées par **portée**) et ce qui est **affiché**. Regardez d'abord les exemples de [trace avec condition et avec boucle `while`](/cours/rencontre4?onglet=trace), puis les recettes de trace [avec condition](/recettes/produire-une-trace?recette-activite=condition) et [avec boucle](/recettes/produire-une-trace?recette-activite=Avec+boucle).
 
-                <TraceInteractive trace={traceAndOr} />
-
-                <TraceInteractive trace={traceIfElif} />
-
-                <TraceInteractive trace={traceWhile} />
-
-                La dernière trace utilise l'**algorithme d'Euclide** pour calculer le plus grand commun diviseur (PGCD) de deux nombres : on remplace le couple `(a, b)` par `(b, reste de a ÷ b)` jusqu'à ce que le reste soit nul.
-
-                :::warning ⚠️ Attention à la ligne 4
-                Le côté droit `b, a % b` est calculé **en entier avec les anciennes valeurs** de `a` et `b`, puis les deux résultats sont affectés **en même temps** (voir l'[affectation multiple](/cours/rencontre4?onglet=affectation)). \
-                Dans votre trace, `a` et `b` changent donc **sur la même ligne**.
-                :::
-
-                <TraceInteractive trace={tracePgcd} />
+                <TracesDuCours rencontre={4} />
 
             </TabItem>
 

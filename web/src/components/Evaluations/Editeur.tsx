@@ -14,6 +14,7 @@ import { executerPython } from "../ExecutionPasAPas/moteur";
 import { nettoyerCode } from "../TraceInteractive/correction";
 import { ChampCode, ChampMarkdown } from "./Champs";
 import { EtiquetteNature } from "./Entete";
+import TableauSolution from "./TableauSolution";
 import {
   CATEGORIES,
   ID_EVALUATION,
@@ -641,7 +642,6 @@ function EditionTrace({ element, corrige, onChange }: { element: Extract<Element
     };
   }, [element.code]);
 
-  const colonnes = corrige.portees.flatMap((p) => p.variables.map((v, i) => ({ portee: p.nom, variable: v, i })));
   return (
     <>
       {/* Code modifié : l'ancienne solution est retirée tout de suite, pour ne jamais être enregistrée avec lui. */}
@@ -651,36 +651,7 @@ function EditionTrace({ element, corrige, onChange }: { element: Extract<Element
         <span role="status" className={etat === "erreur" ? styles.erreurTexte : styles.discret}>
           {etat === "calcul" ? "Calcul en cours… (le premier charge Python, environ 10 Mo)" : etat === "erreur" ? `Impossible de calculer la trace : ${erreur}` : ""}
         </span>
-        {corrige.etapes.length > 0 && (
-          <div className={styles.tableauDefilant}>
-            <table className={styles.tableau}>
-              <thead>
-                <tr>
-                  <th># ligne</th>
-                  <th>contexte</th>
-                  {colonnes.map((c) => (
-                    <th key={`${c.portee}.${c.variable}`}>{c.portee === "globale" ? c.variable : `${c.portee} · ${c.variable}`}</th>
-                  ))}
-                  <th>affichage</th>
-                </tr>
-              </thead>
-              <tbody>
-                {corrige.etapes.map((e, k) => (
-                  <tr key={k}>
-                    <td>{e.ligne}</td>
-                    <td>{e.contexte}</td>
-                    {colonnes.map((c) => (
-                      <td key={`${c.portee}.${c.variable}`}>
-                        <code>{e.valeurs[c.portee]?.[c.i] ?? "/"}</code>
-                      </td>
-                    ))}
-                    <td style={{ whiteSpace: "pre-wrap" }}>{e.affichage}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        {corrige.etapes.length > 0 && <TableauSolution corrige={corrige} />}
       </div>
       <label className={styles.champ}>
         <span className={styles.libelle}>Explication (montrée après la soumission si l'option est cochée)</span>

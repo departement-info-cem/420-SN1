@@ -16,8 +16,8 @@ const base = () =>
     ],
   });
 const NOTIONS = [
-  { id: "bool", nom: "Booléens", exercices: [], traces: [] },
-  { id: "while", nom: "while", exercices: [], traces: [] },
+  { id: "bool", nom: "Booléens", exercices: [] },
+  { id: "while", nom: "while", exercices: [] },
 ];
 const textes = (l) => l.map((p) => p.texte);
 
