@@ -48,6 +48,11 @@
   transform: scale(1.1);
 }
 
+/* Essai guidé (Essai/) : la punaise que montre la flèche est toujours visible. */
+:global(.am-essai) .bouton {
+  opacity: 1;
+}
+
 .texteBouton {
   position: absolute;
   width: 1px;

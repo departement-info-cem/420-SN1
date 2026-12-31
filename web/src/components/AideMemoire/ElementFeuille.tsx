@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import { useSortable } from "@dnd-kit/sortable";
@@ -104,7 +104,7 @@ export default function ElementFeuille({
   /** Recherche en cours et ce bloc ne contient pas le terme : caché (mais gardé dans la page). */
   horsRecherche?: boolean;
 }) {
-  const { retirer, definirMasques, definirNote, basculerLargeur, classer } = useAideMemoire();
+  const { retirer, definirMasques, definirNote, basculerLargeur, classer, essai } = useAideMemoire();
   const aClasser = themeSection === THEME_A_CLASSER;
   const [masquage, setMasquage] = useState(false);
   const [noteOuverte, setNoteOuverte] = useState(false);
@@ -112,6 +112,10 @@ export default function ElementFeuille({
     id: element.ref,
     disabled: examen,
   });
+  // Essai guidé : le guide doit savoir quels panneaux sont ouverts.
+  const surPanneau = essai?.surPanneau;
+  useEffect(() => surPanneau?.(element.ref, "masquage", masquage), [surPanneau, element.ref, masquage]);
+  useEffect(() => surPanneau?.(element.ref, "note", noteOuverte), [surPanneau, element.ref, noteOuverte]);
   const info = blocs[element.ref];
   const style = { transform: CSS.Translate.toString(transform), transition };
 
@@ -166,6 +170,7 @@ export default function ElementFeuille({
           type="button"
           ref={setActivatorNodeRef}
           className={styles.poignee}
+          data-guide="poignee"
           title="Glisser pour déplacer (au clavier : Espace, puis les flèches)"
           aria-label="Déplacer ce bloc"
           {...attributes}
@@ -177,7 +182,7 @@ export default function ElementFeuille({
         <span className={styles.espace} />
         <span className={styles.actionsCarte}>
           {!aClasser && (
-            <span className={clsx(styles.boutonIcone, styles.boutonDeplacerVers)} aria-hidden="false">
+            <span className={clsx(styles.boutonIcone, styles.boutonDeplacerVers)} aria-hidden="false" data-guide="deplacer-vers">
               <span aria-hidden="true">📂</span>
               <ChoixSection
                 refBloc={element.ref}
@@ -190,6 +195,7 @@ export default function ElementFeuille({
           <button
             type="button"
             className={clsx(styles.boutonIcone, styles.boutonLargeur)}
+            data-guide="largeur"
             onClick={() => basculerLargeur(element.ref)}
             aria-label={element.demi ? "Pleine largeur" : "Demi-largeur"}
             title={
@@ -204,6 +210,7 @@ export default function ElementFeuille({
             <button
               type="button"
               className={clsx(styles.boutonIcone, masquage && styles.boutonIconeActif)}
+              data-guide="masquer"
               onClick={() => setMasquage((m) => !m)}
               aria-pressed={masquage}
               aria-label="Masquer des parties du bloc"
@@ -215,6 +222,7 @@ export default function ElementFeuille({
           <button
             type="button"
             className={clsx(styles.boutonIcone, afficherNote && styles.boutonIconeActif, aUneNote && styles.avecPoint)}
+            data-guide="note"
             onClick={() => setNoteOuverte((o) => !o)}
             aria-pressed={afficherNote}
             aria-label="Note personnelle"
@@ -242,6 +250,7 @@ export default function ElementFeuille({
               <button
                 type="button"
                 className={clsx(styles.bouton, styles.boutonClasser)}
+                data-guide="classer"
                 onClick={() => classer([{ ref: element.ref, theme: suggestion }])}
                 title="✨ Section suggérée selon la rencontre d'où vient le bloc"
               >
@@ -261,7 +270,7 @@ export default function ElementFeuille({
       {masquage && (
         <div className={styles.bandeauMasquage}>
           <span>Cliquez sur un paragraphe, une liste ou un exemple pour le masquer ou l'afficher.</span>
-          <button type="button" className={clsx(styles.bouton, styles.boutonPrincipal)} onClick={() => setMasquage(false)}>
+          <button type="button" className={clsx(styles.bouton, styles.boutonPrincipal)} data-guide="masquage-termine" onClick={() => setMasquage(false)}>
             Terminé
           </button>
         </div>

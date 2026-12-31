@@ -17,6 +17,7 @@ import AideMemoireListe from '@site/docs/_components/AideMemoireListe.mdx';
 import Feedback from "../../src/components/Feedback";
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 import TracesDuCours from "@site/src/components/TraceInteractive/TracesDuCours";
+import EssaiAideMemoire from "@site/src/components/AideMemoire/Essai";
 import TentativeExercice from "@site/src/components/TentativeExercice";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
@@ -173,26 +174,18 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         À l'examen, vous trouverez vite ce que vous cherchez, parce que vous l'aurez rangé vous-même.
         :::
 
-        ::::note Comment l'utiliser? L'exemple d'Alex
-        Alex prépare la rencontre 2 et découvre `append()`, qui ajoute un élément à une liste. En faisant un exercice, Alex écrit `notes = notes.append(85)`... et la variable `notes` vaut maintenant `None`! Voici comment ne plus refaire cette erreur.
+        <EssaiAideMemoire />
 
-        **1. 📌 Épingler le bloc.** Alex se connecte au site, passe la souris sur le bloc qui explique `append()`, puis clique sur **📌**.
+        ::::note À quoi ça sert? L'exemple d'Alex
+        En faisant un exercice de la rencontre 2, Alex écrit `notes = notes.append(85)` pour ajouter une note à une liste... et la variable `notes` vaut maintenant `None`!
 
-        <img className="capture-ecran" src={require('/img/cours/r02-reussir-epingler.png').default} alt="Bloc « Ajouter des éléments », qui explique la méthode append(), avec le bouton 📌 entouré en rouge dans le coin supérieur droit" />
-
-        **2. 📂 Ouvrir son aide-mémoire.** Alex clique sur **Aide-mémoire** dans le menu en haut du site, ou sur son avatar, puis sur [Mon aide-mémoire](/aidememoire/mon-aide-memoire).
-
-        <img className="capture-ecran" src={require('/img/cours/r02-reussir-acces-aide-memoire.png').default} alt="Les deux accès à l'aide-mémoire, encadrés en rouge : « Aide-mémoire » dans le menu du haut et « Mon aide-mémoire » dans le menu de l'avatar" />
-
-        **3. ✏️ Organiser le bloc.** Alex clique sur **✏️ Organiser**, puis :
-        - 🗂️ classe le bloc dans la section **Listes et tuples**;
-        - ✂️ masque les exemples dont il n'est pas nécessaire de se souvenir;
-        - 📝 ajoute une note avec son erreur et la bonne façon de faire.
-
-        **4. 🎓 S'en servir à l'examen.** Alex hésite sur `append()`? La syntaxe, un exemple et son propre piège à éviter sont au même endroit :
+        Pour ne plus refaire cette erreur, Alex épingle le bloc qui explique `append()` et y ajoute une note dans ses mots. À l'examen, la syntaxe, un exemple et le piège à éviter seront au même endroit :
 
         <img className="capture-ecran" src={require('/img/cours/r02-reussir-aide-memoire.png').default} alt="Mon aide-mémoire d'Alex : le bloc sur append() dans la section Listes et tuples et, entourée en rouge, sa note personnelle : « Mon erreur : j'avais écrit notes = notes.append(85) et ma liste est devenue None! append() modifie déjà la liste. J'écris seulement : notes.append(85) »" />
 
+        **📂 Pour ouvrir le vôtre**, connectez-vous, puis cliquez sur **Aide-mémoire** dans le menu en haut du site, ou sur votre avatar, puis sur [Mon aide-mémoire](/aidememoire/mon-aide-memoire).
+
+        <img className="capture-ecran" src={require('/img/cours/r02-reussir-acces-aide-memoire.png').default} alt="Les deux accès à l'aide-mémoire, encadrés en rouge : « Aide-mémoire » dans le menu du haut et « Mon aide-mémoire » dans le menu de l'avatar" />
         ::::
 
         :::warning ⚖️ Un bon aide-mémoire est court
@@ -277,7 +270,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         - 🔮 **Prédisez, puis vérifiez.** Une prédiction fausse vous montre exactement quoi revoir.
         - 🔎 **Lisez les messages d'erreur.** La dernière ligne nomme l'erreur, et Python indique la ligne de code en cause.
         - 🐞 **Sortez le débogueur au premier doute** : placez un point d'arrêt et observez vos variables au lieu de deviner.
-        - ✏️ **Exercez-vous sur papier.** Une partie des examens se fait en ligne, sans PyCharm ni documentation : vous y écrivez du code sans pouvoir l'exécuter.
+        - ✏️ **Exercez-vous sans PyCharm.** Une partie des examens se fait en ligne, sans PyCharm ni documentation : vous y écrivez du code sans pouvoir l'exécuter.
         - ☁️ **Faites un *Commit and Push*** à la fin de chaque séance de travail.
         :::
 
@@ -327,7 +320,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         | :--- | :---: | :--- |
         | **Contrôles** en début de cours | 10 % | Les questionnaires d'auto-validation et les traces à la maison |
         | **TP1** | 15 % | Les exercices de programmation des rencontres 2 à 5 |
-        | **Examen intra** | 20 % | Les traces, les exercices sur papier et ceux dans PyCharm |
+        | **Examen intra** | 20 % | Les traces, les exercices sans PyCharm et ceux dans PyCharm |
         | **TP2** | 10 % | Les exercices de simulation de la rencontre 10 |
         | **TP3** | 15 % | Les exercices des rencontres 9 à 11 |
         | **Examen final** | 30 % | Tout ce que vous aurez pratiqué pendant la session |
@@ -2468,7 +2461,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 ---
 
-                ## ✏️ Exercices sur papier
+                ## ✏️ Exercices sans PyCharm
 
                 <DocumentationInterdite />
 

@@ -273,7 +273,7 @@ export const solutionsGuidees: SolutionsRencontre[] = [
       },
       {
         icone: "✏️",
-        titre: "Exercices sur papier",
+        titre: "Exercices sans PyCharm",
         solutions: [
           {
             id: "r04-indice-de-masse-corporelle-imc",
@@ -377,7 +377,7 @@ export const solutionsGuidees: SolutionsRencontre[] = [
       },
       {
         icone: "✏️",
-        titre: "Exercices sur papier",
+        titre: "Exercices sans PyCharm",
         solutions: [
           {
             id: "r05-cote-de-passage",
@@ -528,7 +528,7 @@ export const solutionsGuidees: SolutionsRencontre[] = [
       },
       {
         icone: "✏️",
-        titre: "Exercices sur papier",
+        titre: "Exercices sans PyCharm",
         solutions: [
           {
             id: "r10-ecrire-du-code-sans-pycharm-1",
@@ -582,7 +582,7 @@ export const solutionsGuidees: SolutionsRencontre[] = [
       },
       {
         icone: "✏️",
-        titre: "Exercices sur papier",
+        titre: "Exercices sans PyCharm",
         solutions: [
           {
             id: "r11-ecrire-du-code-sans-pycharm",

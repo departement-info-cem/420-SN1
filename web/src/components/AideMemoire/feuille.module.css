@@ -234,8 +234,12 @@ kbd {
   align-items: center;
   gap: 0.4rem;
   padding: 0.35rem 0.95rem;
+  border: none;
   border-radius: 7px;
+  background: none;
   color: var(--am-attenue);
+  font-family: inherit;
+  cursor: pointer;
   font-size: 0.9rem;
   font-weight: 600;
   white-space: nowrap;
@@ -333,12 +337,16 @@ kbd {
   margin: 0;
   padding: 0;
   list-style: none;
-  text-align: left;
+  text-align: center;
 }
 
-.etapes li {
+/* « li + li » de Docusaurus décalerait les cartes 2 et 3 vers le bas. */
+.etapes li,
+.etapes li + li {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 0.2rem;
   margin: 0;
   padding: 0.9rem 1rem;
@@ -586,6 +594,25 @@ kbd {
 .source:hover {
   color: var(--ifm-color-primary);
   text-decoration: none;
+}
+
+/* Essai ouvert dans la vraie page : son bandeau est caché, pour ne pas le confondre avec celui de l'essai. */
+.page:has(:global(.am-essai)) > .hero {
+  display: none;
+}
+
+/* Essai guidé (Essai/) : boutons bien visibles, et barre fixe (les onglets de la rencontre sont déjà collants). */
+:global(.am-essai) .actionsCarte {
+  opacity: 1;
+}
+
+:global(.am-essai) .barre {
+  position: static;
+}
+
+/* Écran étroit : la feuille est dans un cadre, les boutons d'un bloc passent sur deux lignes. */
+:global(.am-essai) .barreCarte {
+  flex-wrap: wrap;
 }
 
 /* « Voir dans la rencontre » : apparaît au survol de la carte (toujours visible sur écran tactile). */

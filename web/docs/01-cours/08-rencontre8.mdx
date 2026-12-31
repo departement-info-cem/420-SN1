@@ -15,10 +15,25 @@ import DocumentationInterdite from '@site/docs/_components/DocumentationInterdit
 
     <TabItem value="directives" label="Directives" default>
 
-        ## Durée de l'examen : 120 minutes
-        ## L'examen comporte 2 volets
+        ## 🗺️ L'examen en un coup d'œil
 
-        ### 🔒 Volet 1 <Highlight color="tip"><span style={{color: 'white'}}>(4 points)</span></Highlight> : Partie en ligne (sans PyCharm, sans documentation)
+        L'examen dure **120 minutes** et comporte **2 volets**, faits l'un après l'autre.
+
+        | | 🔒 Volet 1 | 💻 Volet 2 |
+        |---|---|---|
+        | **Points** | 4 points | 8 points |
+        | **Temps suggéré** | Environ 10 à 25 minutes | Le reste du temps |
+        | **Où?** | En ligne, dans la page de l'évaluation | Dans PyCharm |
+        | **Questions** | 2, à l'écran | 4, dans un fichier PDF sur le Bureau |
+        | **Exécuter son code** | ❌ Non | ✅ Oui, avec le débogueur |
+        | **Site du cours** | ⚠️ Limité à la page d'évaluation | ✅ Oui, avec [certaines fonctions bloquées](#site-examen) |
+        | **Reste d'Internet et IA** | ❌ Non | ❌ Non |
+
+        ⏱️ Les 120 minutes couvrent les **deux volets**. Le temps suggéré pour le volet 1 est à titre indicatif : gardez-en assez pour le volet 2, qui vaut le plus de points.
+
+        ---
+
+        ## 🔒 Volet 1 <Highlight color="tip"><span style={{color: 'white'}}>4&nbsp;points</span></Highlight> : en ligne, sans PyCharm ni documentation
 
         :::info 🖥️ Comment se déroule le volet 1?
         Il se fait sur le site du cours, dans le même module que les contrôles en début de cours :
@@ -26,57 +41,87 @@ import DocumentationInterdite from '@site/docs/_components/DocumentationInterdit
         1. Connectez-vous avec **votre compte GitHub**, celui du cours.
         2. Entrez le **code de connexion** affiché au tableau par votre enseignant·e.
         3. Répondez aux questions. Vos réponses sont sauvegardées au fur et à mesure sur l'ordinateur.
-        4. Cliquez sur **Soumettre**. La soumission est **définitive**.
+        4. Relisez bien vos réponses, puis cliquez sur **Soumettre**. La soumission est **définitive** : vous ne pourrez plus revenir au volet 1.
+        5. **Avisez votre enseignant·e**, qui déverrouillera PyCharm et vous donnera accès au volet 2.
         :::
 
-        📝 2 questions :
+        :::warning 🔒 Ordinateur verrouillé pendant le volet 1
+        - 🌐 **Tous les logiciels seront verrouillés, sauf Chrome.** PyCharm ne pourra donc pas être ouvert.
+        - 📄 Dans Chrome, **seule la page de l'évaluation sera accessible**. Tout le reste sera bloqué : les autres pages du site du cours et tous les autres sites.
+        - 🔓 Après avoir soumis votre volet 1, sans attendre le reste du groupe :
+          - ✅ le **site du cours** devient accessible **automatiquement**;
+          - 🔒 **PyCharm reste verrouillé** : **avisez votre enseignant·e**, qui le déverrouillera.
+        :::
 
-            <Highlight color="tip"><span style={{color: 'white'}}>2 points</span></Highlight> Trace d'un programme **avec appel de fonction**, **structures répétitives et conditionnelles** \
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- vous devez remplir à l'écran le tableau de trace d'exécution complet du programme présenté, y compris le nom des variables et leur portée \
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- revoyez les recettes de trace [avec fonctions](/recettes/produire-une-trace?recette-activite=Avec+fonction), [avec conditions](/recettes/produire-une-trace?recette-activite=condition) et [avec boucles](/recettes/produire-une-trace?recette-activite=Avec+boucle) \
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- refaites les traces interactives des rencontres 3 à 5 pour vous entraîner : à l'examen, vous aurez le même tableau, sans indice ni validation
+        ### 📝 Les 2 questions
 
-            <Highlight color="tip"><span style={{color: 'white'}}>2 points</span></Highlight> Écrire du code pour résoudre un problème \
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- vous écrivez votre code dans une zone de texte, **sans pouvoir l'exécuter** \
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- niveau de difficulté similaire aux « Exercices sur papier » des rencontres 2 à 5 \
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- il est nécessaire de connaître les notions par cœur (ex : condition, boucle, liste, fonction, etc.)
+        | Points | Question | Ce que vous devez faire |
+        |---|---|---|
+        | <Highlight color="tip"><span style={{color: 'white'}}>2&nbsp;points</span></Highlight> | **Trace** | Remplir le tableau de trace complet d'un programme (variables et portée) avec **appel de fonction**, **conditions** et **boucles**. |
+        | <Highlight color="tip"><span style={{color: 'white'}}>2&nbsp;points</span></Highlight> | **Code** | Écrire du code pour résoudre un problème, **sans pouvoir l'exécuter**. |
 
-        ✅ Une fois terminé :
+        🧠 Vous devez connaître les notions **par cœur** (ex : condition, boucle, liste, fonction, etc.).
 
-            🔹Soumettez vos réponses, puis avisez l'enseignant·e. \
-            🔹L'enseignant·e vous donnera accès au volet 2.
+        **📚 Pour vous préparer**
+        - **Trace :** revoyez les recettes [avec fonctions](/recettes/produire-une-trace?recette-activite=Avec+fonction), [avec conditions](/recettes/produire-une-trace?recette-activite=condition) et [avec boucles](/recettes/produire-une-trace?recette-activite=Avec+boucle), puis refaites les traces interactives des rencontres 3 à 5. À l'examen, vous aurez le même tableau, sans indice ni validation.
+        - **Code :** refaites les « Exercices sans PyCharm » des rencontres 2 à 5, de difficulté similaire.
 
         ---
-        ### 💻 Volet 2 <Highlight color="tip"><span style={{color: 'white'}}>(8 points)</span></Highlight> : Partie dans PyCharm
+
+        ## 💻 Volet 2 <Highlight color="tip"><span style={{color: 'white'}}>8&nbsp;points</span></Highlight> : dans PyCharm, avec le site du cours
 
         :::info 🖥️ Comment se déroule le volet 2?
-        Une fois votre volet 1 soumis, votre enseignant·e vous donne accès au volet 2. Vous programmez dans PyCharm : vous pouvez **exécuter** votre code et utiliser le **débogueur**.
+        Une fois votre volet 1 soumis, votre enseignant·e vous donne accès au volet 2 :
 
-        - 📚 **Ai-je accès à la documentation?** Oui, à une **copie locale du site du cours**. Internet et l'IA restent interdits.
-        - ↩️ **Puis-je revenir au volet 1?** Non. Sa soumission est définitive : relisez bien vos réponses avant de soumettre.
-        - ⏱️ **Combien de temps ai-je?** Les 120 minutes couvrent les **deux volets**. Gardez-en assez pour le volet 2, qui vaut le plus de points.
+        1. Sur le **Bureau de l'ordinateur**, vous trouverez **deux fichiers PDF** :
+            - 🧠 un pour les **questions** : ouvrez-le pour commencer;
+            - 📦 un pour les **directives de remise** : il vous servira à la fin.
+        2. Répondez aux questions dans **PyCharm**. Vous pouvez **exécuter** votre code et utiliser le **débogueur**.
+        3. Quand vous avez terminé, **remettez votre travail** (voir ci-dessous).
+
+        Internet est désactivé, sauf l'accès au **site du cours**. L'IA est interdite.
         :::
 
-        🧠 4 questions :
+        :::tip 📦 Comment remettre le volet 2?
+        Suivez le **PDF des directives de remise**, sur le Bureau de l'ordinateur. En résumé :
 
-        <Highlight color="tip"><span style={{color: 'white'}}>2 points</span></Highlight> Conditions : *Résoudre un problème à l'aide de structures conditionnelles.* \
-        <Highlight color="tip"><span style={{color: 'white'}}>2 points</span></Highlight> Boucles : *Résoudre un problème à l'aide de structures répétitives.* \
-        <Highlight color="tip"><span style={{color: 'white'}}>2 points</span></Highlight> Fonctions : *Créer et appeler des fonctions avec paramètres et valeur de retour.* \
-        <Highlight color="tip"><span style={{color: 'white'}}>2 points</span></Highlight> Synthèse : *Combiner toutes les notions pour résoudre un problème.*
+        1. **Fermez PyCharm.**
+        2. Créez un **fichier ZIP** du dossier de départ, celui qui contient votre code.
+        3. Déposez ce ZIP dans le **dossier de remise**, accessible seulement pendant l'examen.
+
+        ⏱️ Gardez quelques minutes à la fin pour la remise.
+        :::
+
+        ### 🧠 Les 4 questions
+
+        | Points | Question | Ce que vous devez faire |
+        |---|---|---|
+        | <Highlight color="tip"><span style={{color: 'white'}}>2&nbsp;points</span></Highlight> | **Conditions** | Résoudre un problème à l'aide de structures conditionnelles. |
+        | <Highlight color="tip"><span style={{color: 'white'}}>2&nbsp;points</span></Highlight> | **Boucles** | Résoudre un problème à l'aide de structures répétitives. |
+        | <Highlight color="tip"><span style={{color: 'white'}}>2&nbsp;points</span></Highlight> | **Fonctions** | Créer et appeler des fonctions avec paramètres et valeur de retour. |
+        | <Highlight color="tip"><span style={{color: 'white'}}>2&nbsp;points</span></Highlight> | **Synthèse** | Combiner toutes les notions pour résoudre un problème. |
 
         🕵️‍♂️ Vous devez **identifier par vous-même** les notions nécessaires à chaque question.
 
+        ### 📖 Le site du cours pendant le volet 2 {/* #site-examen */}
+
+        :::info Ce que vous pourrez consulter
+        - 📖 **Toute la documentation du site** : les rencontres, les recettes et les aide-mémoire.
+        - 📌 **Votre [aide-mémoire personnalisé](/aidememoire/mon-aide-memoire)**, avec les notes que vous y aurez déjà écrites. Préparez-le avant l'examen!
+        :::
+
+        :::warning Ce qui sera bloqué
+        - 📝 **Les notes de votre aide-mémoire personnalisé** : impossible d'en ajouter ou d'en modifier.
+          - Du début de l'examen du premier groupe jusqu'à la fin de l'examen du dernier groupe. Vos notes déjà écrites restent visibles.
+        - 💻 **Le code de vos exercices** : ce que vous avez remis pendant la session ne sera pas accessible.
+        - 📺 **Les solutionnaires**, y compris les vidéos.
+        - ▶️ **L'exécution de code dans le site** : exécutez plutôt votre code dans PyCharm.
+        :::
+
         ---
 
-        ### 🚫 Restrictions techniques
-        - 🔒 Volet 1 : seule la page de l'évaluation est permise (ni PyCharm, ni site du cours, ni aucun autre site ou logiciel).
-        - 🌐 Volet 2 : Internet désactivé
-        - ❌ Aucune question ne recevra de réponse pendant l'examen, sauf en cas de problème technique (module d'évaluation ou PyCharm).
-        - 📁 Volet 2 : le site du cours sera accessible via une **copie locale**.
-        - 📹 Les vidéos YouTube des solutionnaires **ne seront pas accessibles**.
+        ## 📚 Notions exclues de l'examen
 
-        ---
-        ### 📚 Notions exclues de l'examen
         - ❌ Dépôts Git
         - ❌ Docstrings
         - ❌ Exceptions (`try/except`, `raise`)
@@ -85,13 +130,14 @@ import DocumentationInterdite from '@site/docs/_components/DocumentationInterdit
         - ❌ Les fonctions `input()`, `int()`, `float()` et `str()`
 
         ---
-        ### ⚠️ Règles à respecter
+
+        ## ⚠️ Règles à respecter
+        - 🙋 Aucune question ne recevra de réponse pendant l'examen, sauf en cas de problème technique (module d'évaluation ou PyCharm).
         - 🍽️ Pas de nourriture
         - 🎒 Tous les sacs à l'avant
         - 📵 Téléphones interdits
         - 🔌 Aucun appareil électronique (doivent être **fermés et rangés**)
         - 🧮 Pas de calculatrice, montre/lunettes intelligentes, ni implants neuronaux façon Cyberpunk 2077 🤖
-        - 🚫 Une fois le volet 1 soumis, **vous ne pouvez plus y revenir**.
 
     </TabItem>
 
@@ -417,7 +463,7 @@ import DocumentationInterdite from '@site/docs/_components/DocumentationInterdit
 
         ---
 
-        ## ✏️ Exercices sur papier
+        ## ✏️ Exercices sans PyCharm
 
         <DocumentationInterdite />
 

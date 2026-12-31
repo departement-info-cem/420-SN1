@@ -1,6 +1,6 @@
 # TentativeExercice — exercices « comme à l'examen » saisis dans le site
 
-Remplace la consigne « écrivez sur papier, puis testez dans PyCharm » des sections **✏️ Exercices sur papier**
+Remplace la consigne « écrivez sur papier, puis testez dans PyCharm » des sections **✏️ Exercices sans PyCharm**
 (R02 à R05). L'étudiant·e écrit sa tentative dans une boîte de **texte brut** (police à chasse fixe, sans
 coloration ni autocomplétion), la **soumet**, puis :
 

@@ -52,6 +52,23 @@ flowchart LR
 
 ---
 
+## 1.1 Essai guidé (rencontre 2, onglet « Réussir »)
+
+`<EssaiAideMemoire />` ([`Essai/`](Essai)) fait essayer l'aide-mémoire avec deux blocs de l'onglet « Types » de la
+rencontre 1 : une flèche et une bulle montrent chaque geste (épingler, classer, ✂️, 📝, largeur, ⠿, Consulter, recherche).
+
+- Ce sont les **vrais composants** (`BoutonEpingler`, `Feuille`) sous un autre fournisseur de contexte : la feuille est gardée
+  en mémoire seulement. Aucune connexion, aucune lecture ni écriture dans Firestore, rien dans `localStorage`.
+- `Essai/etapes.ts` déduit le prochain geste de l'état de l'essai; les cibles de la flèche sont les attributs `data-guide`
+  de `Feuille` et d'`ElementFeuille` (ne pas les retirer).
+- Les blocs sont retrouvés par leur **titre** (« Changement de type », « Polymorphisme des opérateurs »). Si on les renomme
+  dans la rencontre 1, l'essai ne s'affiche plus : `npm run test:aide-memoire` le signale.
+- Aussi offert dans la page « Mon aide-mémoire », quand la feuille est vide ou que la personne n'est pas connectée. L'essai s'y
+  déroule sur place; le contenu passé en `children` (message habituel) est caché pendant l'essai.
+- Absent de la version hors ligne.
+
+---
+
 ## 2. Sections
 
 Les sections ne sont **pas libres** : elles viennent d'une liste fixe définie par l'enseignant dans

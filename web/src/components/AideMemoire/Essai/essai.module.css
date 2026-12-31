@@ -1,0 +1,155 @@
+/* Essai guidé de l'aide-mémoire (rencontre 2). La bulle et l'invitation viennent de TraceInteractive/guide.module.css. */
+
+.atelier {
+  margin-bottom: 1.5rem;
+  border: 2px solid var(--ifm-color-emphasis-300);
+  border-radius: 14px;
+  background: var(--ifm-background-surface-color);
+}
+
+.barre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 12px 12px 0 0;
+  background: var(--ifm-color-emphasis-200);
+  font-size: 0.88rem;
+}
+
+.etiquette {
+  font-weight: 700;
+}
+
+.commandes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.commande {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 8px;
+  background: var(--ifm-background-surface-color);
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.commande:hover {
+  border-color: var(--ifm-color-primary);
+}
+
+.onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.6rem 0.9rem 0;
+  border-bottom: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.onglet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 1rem;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--ifm-color-emphasis-700);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.onglet:hover {
+  background: var(--ifm-color-emphasis-100);
+}
+
+.ongletActif {
+  border-bottom-color: var(--ifm-color-primary);
+  color: var(--ifm-font-color-base);
+}
+
+.badge {
+  min-width: 1.3rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: #c2410c;
+  color: #fff;
+  font-size: 0.78rem;
+  line-height: 1.3rem;
+  text-align: center;
+}
+
+.ecran {
+  padding: 1rem;
+}
+
+@media (max-width: 700px) {
+  .ecran {
+    padding: 0.5rem;
+  }
+}
+
+.extrait {
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.88rem;
+}
+
+.fin {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border: 2px solid #16a34a;
+  border-radius: 12px;
+  background: color-mix(in srgb, #16a34a 11%, transparent);
+}
+
+.finTitre {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 1.15rem;
+}
+
+.fin p {
+  margin-bottom: 0.4rem;
+}
+
+.fin details {
+  margin: 0;
+}
+
+.fin summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.resume {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.resume span {
+  display: inline-block;
+  width: 1.8rem;
+  text-align: center;
+}
+
+.suite:not(:disabled) {
+  border-color: #c2410c !important;
+  background: #c2410c !important;
+  color: #fff !important;
+  font-weight: 700;
+}
+
+.suite:disabled {
+  opacity: 0.5;
+  cursor: not-allowed !important;
+}

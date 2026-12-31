@@ -52,9 +52,20 @@ export interface ActionsAideMemoire {
   vider(): void;
   /** Retire les sections thématiques vides (appelé à la fin d'un glisser-déposer). */
   retirerSectionsVides(): void;
+  /** Présent seulement dans l'essai guidé de la rencontre 2 (Essai/) : rien n'est enregistré. */
+  essai?: SuiviEssai;
 }
 
-const Contexte = createContext<ActionsAideMemoire | null>(null);
+/** Ce que les composants de la feuille échangent avec l'essai guidé. */
+export interface SuiviEssai {
+  mode: "organiser" | "consulter";
+  changerMode(mode: "organiser" | "consulter"): void;
+  /** Panneau d'un bloc ouvert ou fermé (état local d'ElementFeuille). */
+  surPanneau(ref: string, panneau: "masquage" | "note", ouvert: boolean): void;
+  surRecherche(terme: string, nbResultats: number): void;
+}
+
+export const Contexte = createContext<ActionsAideMemoire | null>(null);
 
 function modifierElement(a: AideMemoire, ref: string, f: (e: Element) => Element): AideMemoire {
   return {
@@ -65,6 +76,126 @@ function modifierElement(a: AideMemoire, ref: string, f: (e: Element) => Element
 
 function sansElement(a: AideMemoire, ref: string): AideMemoire {
   return { ...a, sections: a.sections.map((s) => ({ ...s, elements: s.elements.filter((e) => e.ref !== ref) })) };
+}
+
+type Modifier = (f: (a: AideMemoire) => AideMemoire, garderVides?: boolean) => void;
+
+/** Résultat d'une modification : les sections thématiques vides sont retirées, sauf si `garderVides`. */
+export function appliquer(a: AideMemoire, f: (a: AideMemoire) => AideMemoire, garderVides = false): AideMemoire {
+  const modifie = f(a);
+  return {
+    ...modifie,
+    sections: garderVides
+      ? modifie.sections
+      : modifie.sections.filter((s) => s.id === THEME_A_CLASSER || s.elements.length > 0),
+    modifieLe: Date.now(),
+  };
+}
+
+/** Lecture et modifications de la feuille, communes à la vraie feuille et à l'essai guidé (Essai/). */
+export function creerActions(
+  aideMemoire: AideMemoire,
+  modifier: Modifier
+): Omit<ActionsAideMemoire, "disponible" | "pret" | "erreurChargement" | "enregistrement" | "essai"> {
+  const refs = new Set(aideMemoire.sections.flatMap((s) => s.elements.map((e) => e.ref)));
+  return {
+    aideMemoire,
+    nombre: refs.size,
+    estEpingle: (ref) => refs.has(ref),
+    basculer: (ref) =>
+      modifier((a) => {
+        if (a.sections.some((s) => s.elements.some((e) => e.ref === ref))) return sansElement(a, ref);
+        return {
+          ...a,
+          sections: a.sections.map((s) =>
+            s.id === THEME_A_CLASSER ? { ...s, elements: [...s.elements, { ref, masques: [], note: "", demi: false }] } : s
+          ),
+        };
+      }),
+    retirer: (ref) => modifier((a) => sansElement(a, ref)),
+    deplacerElement: (ref, sectionId, index) =>
+      modifier((a) => {
+        const element = a.sections.flatMap((s) => s.elements).find((e) => e.ref === ref);
+        if (!element) return a;
+        const sans = sansElement(a, ref);
+        return {
+          ...sans,
+          sections: sans.sections.map((s) => {
+            if (s.id !== sectionId) return s;
+            const elements = [...s.elements];
+            elements.splice(Math.max(0, Math.min(index, elements.length)), 0, element);
+            return { ...s, elements };
+          }),
+        };
+      }, true),
+    supprimerSection: (sectionId) =>
+      modifier((a) => {
+        if (sectionId === THEME_A_CLASSER) return a;
+        const supprimee = a.sections.find((s) => s.id === sectionId);
+        return {
+          ...a,
+          sections: a.sections
+            .filter((s) => s.id !== sectionId)
+            .map((s) => (s.id === THEME_A_CLASSER ? { ...s, elements: [...s.elements, ...(supprimee?.elements ?? [])] } : s)),
+        };
+      }),
+    deplacerSection: (sectionId, decalage) =>
+      modifier((a) => {
+        // Parmi les sections thématiques : « À classer » reste en tête.
+        const tete = a.sections.filter((s) => s.id === THEME_A_CLASSER);
+        const autres = a.sections.filter((s) => s.id !== THEME_A_CLASSER);
+        const i = autres.findIndex((s) => s.id === sectionId);
+        const j = i + decalage;
+        if (i < 0 || j < 0 || j >= autres.length) return a;
+        [autres[i], autres[j]] = [autres[j], autres[i]];
+        return { ...a, sections: [...tete, ...autres] };
+      }),
+    placerSection: (sectionId, index) =>
+      modifier((a) => {
+        const tete = a.sections.filter((s) => s.id === THEME_A_CLASSER);
+        const autres = a.sections.filter((s) => s.id !== THEME_A_CLASSER);
+        const i = autres.findIndex((s) => s.id === sectionId);
+        if (i < 0) return a;
+        const [section] = autres.splice(i, 1);
+        autres.splice(Math.max(0, Math.min(index, autres.length)), 0, section);
+        return { ...a, sections: [...tete, ...autres] };
+      }),
+    trierSections: () =>
+      modifier((a) => {
+        const rang = (theme: string) => {
+          const i = THEMES.findIndex((t) => t.cle === theme);
+          return i < 0 ? THEMES.length : i;
+        };
+        const tete = a.sections.filter((s) => s.id === THEME_A_CLASSER);
+        const autres = a.sections.filter((s) => s.id !== THEME_A_CLASSER).sort((x, y) => rang(x.theme) - rang(y.theme));
+        return { ...a, sections: [...tete, ...autres] };
+      }),
+    classer: (paires) =>
+      modifier((a) => {
+        let resultat = a;
+        for (const { ref, theme } of paires) {
+          const element = resultat.sections.flatMap((s) => s.elements).find((e) => e.ref === ref);
+          if (!element || theme === THEME_A_CLASSER) continue;
+          resultat = sansElement(resultat, ref);
+          let cible = resultat.sections.find((s) => s.theme === theme && s.id !== THEME_A_CLASSER);
+          if (!cible) {
+            cible = { id: nouvelId(), theme, elements: [] };
+            resultat = { ...resultat, sections: [...resultat.sections, cible] };
+          }
+          const id = cible.id;
+          resultat = {
+            ...resultat,
+            sections: resultat.sections.map((s) => (s.id === id ? { ...s, elements: [...s.elements, element] } : s)),
+          };
+        }
+        return resultat;
+      }),
+    definirMasques: (ref, masques) => modifier((a) => modifierElement(a, ref, (e) => ({ ...e, masques: [...new Set(masques)] }))),
+    basculerLargeur: (ref) => modifier((a) => modifierElement(a, ref, (e) => ({ ...e, demi: !e.demi }))),
+    definirNote: (ref, note) => modifier((a) => modifierElement(a, ref, (e) => ({ ...e, note: note.slice(0, NOTE_MAX) }))),
+    vider: () => modifier(() => aideMemoireVide()),
+    retirerSectionsVides: () => modifier((a) => a),
+  };
 }
 
 /** Délai sans modification avant l'envoi : une rafale de changements (note tapée, glisser) = une seule écriture. */
@@ -222,14 +353,7 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
     (f: (a: AideMemoire) => AideMemoire, garderVides = false) => {
       // Sans feuille chargée (pas de session, chargement, erreur), aucune modification : rien ne serait enregistré.
       if (!uidActif.current || !pretRef.current) return;
-      const modifie = f(courant.current);
-      const suivant = {
-        ...modifie,
-        sections: garderVides
-          ? modifie.sections
-          : modifie.sections.filter((s) => s.id === THEME_A_CLASSER || s.elements.length > 0),
-        modifieLe: Date.now(),
-      };
+      const suivant = appliquer(courant.current, f, garderVides);
       courant.current = suivant;
       setAideMemoire(suivant);
       version.current += 1;
@@ -240,109 +364,7 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
     [envoyer]
   );
   const valeur = useMemo<ActionsAideMemoire>(() => {
-    const refs = new Set(aideMemoire.sections.flatMap((s) => s.elements.map((e) => e.ref)));
-    return {
-      disponible,
-      pret,
-      erreurChargement,
-      enregistrement,
-      aideMemoire,
-      nombre: refs.size,
-      estEpingle: (ref) => refs.has(ref),
-      basculer: (ref) =>
-        modifier((a) => {
-          if (a.sections.some((s) => s.elements.some((e) => e.ref === ref))) return sansElement(a, ref);
-          return {
-            ...a,
-            sections: a.sections.map((s) =>
-              s.id === THEME_A_CLASSER ? { ...s, elements: [...s.elements, { ref, masques: [], note: "", demi: false }] } : s
-            ),
-          };
-        }),
-      retirer: (ref) => modifier((a) => sansElement(a, ref)),
-      deplacerElement: (ref, sectionId, index) =>
-        modifier((a) => {
-          const element = a.sections.flatMap((s) => s.elements).find((e) => e.ref === ref);
-          if (!element) return a;
-          const sans = sansElement(a, ref);
-          return {
-            ...sans,
-            sections: sans.sections.map((s) => {
-              if (s.id !== sectionId) return s;
-              const elements = [...s.elements];
-              elements.splice(Math.max(0, Math.min(index, elements.length)), 0, element);
-              return { ...s, elements };
-            }),
-          };
-        }, true),
-      supprimerSection: (sectionId) =>
-        modifier((a) => {
-          if (sectionId === THEME_A_CLASSER) return a;
-          const supprimee = a.sections.find((s) => s.id === sectionId);
-          return {
-            ...a,
-            sections: a.sections
-              .filter((s) => s.id !== sectionId)
-              .map((s) => (s.id === THEME_A_CLASSER ? { ...s, elements: [...s.elements, ...(supprimee?.elements ?? [])] } : s)),
-          };
-        }),
-      deplacerSection: (sectionId, decalage) =>
-        modifier((a) => {
-          // Parmi les sections thématiques : « À classer » reste en tête.
-          const tete = a.sections.filter((s) => s.id === THEME_A_CLASSER);
-          const autres = a.sections.filter((s) => s.id !== THEME_A_CLASSER);
-          const i = autres.findIndex((s) => s.id === sectionId);
-          const j = i + decalage;
-          if (i < 0 || j < 0 || j >= autres.length) return a;
-          [autres[i], autres[j]] = [autres[j], autres[i]];
-          return { ...a, sections: [...tete, ...autres] };
-        }),
-      placerSection: (sectionId, index) =>
-        modifier((a) => {
-          const tete = a.sections.filter((s) => s.id === THEME_A_CLASSER);
-          const autres = a.sections.filter((s) => s.id !== THEME_A_CLASSER);
-          const i = autres.findIndex((s) => s.id === sectionId);
-          if (i < 0) return a;
-          const [section] = autres.splice(i, 1);
-          autres.splice(Math.max(0, Math.min(index, autres.length)), 0, section);
-          return { ...a, sections: [...tete, ...autres] };
-        }),
-      trierSections: () =>
-        modifier((a) => {
-          const rang = (theme: string) => {
-            const i = THEMES.findIndex((t) => t.cle === theme);
-            return i < 0 ? THEMES.length : i;
-          };
-          const tete = a.sections.filter((s) => s.id === THEME_A_CLASSER);
-          const autres = a.sections.filter((s) => s.id !== THEME_A_CLASSER).sort((x, y) => rang(x.theme) - rang(y.theme));
-          return { ...a, sections: [...tete, ...autres] };
-        }),
-      classer: (paires) =>
-        modifier((a) => {
-          let resultat = a;
-          for (const { ref, theme } of paires) {
-            const element = resultat.sections.flatMap((s) => s.elements).find((e) => e.ref === ref);
-            if (!element || theme === THEME_A_CLASSER) continue;
-            resultat = sansElement(resultat, ref);
-            let cible = resultat.sections.find((s) => s.theme === theme && s.id !== THEME_A_CLASSER);
-            if (!cible) {
-              cible = { id: nouvelId(), theme, elements: [] };
-              resultat = { ...resultat, sections: [...resultat.sections, cible] };
-            }
-            const id = cible.id;
-            resultat = {
-              ...resultat,
-              sections: resultat.sections.map((s) => (s.id === id ? { ...s, elements: [...s.elements, element] } : s)),
-            };
-          }
-          return resultat;
-        }),
-      definirMasques: (ref, masques) => modifier((a) => modifierElement(a, ref, (e) => ({ ...e, masques: [...new Set(masques)] }))),
-      basculerLargeur: (ref) => modifier((a) => modifierElement(a, ref, (e) => ({ ...e, demi: !e.demi }))),
-      definirNote: (ref, note) => modifier((a) => modifierElement(a, ref, (e) => ({ ...e, note: note.slice(0, NOTE_MAX) }))),
-      vider: () => modifier(() => aideMemoireVide()),
-      retirerSectionsVides: () => modifier((a) => a),
-    };
+    return { disponible, pret, erreurChargement, enregistrement, ...creerActions(aideMemoire, modifier) };
   }, [aideMemoire, disponible, pret, erreurChargement, enregistrement, modifier]);
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;

@@ -29,6 +29,7 @@ import { THEMES, THEME_A_CLASSER } from "@site/src/data/aideMemoire";
 import { useAideMemoire } from "./AideMemoireContext";
 import { useCompte } from "../Compte/CompteContext";
 import ElementFeuille from "./ElementFeuille";
+import EssaiAideMemoire from "./Essai";
 import { blocs, themeSuggere } from "./registre";
 import type { Section } from "./stockage";
 import { effacerSurlignage, normaliserTexte, surligner, surlignerCourant } from "./recherche";
@@ -332,8 +333,8 @@ function Etapes() {
   );
 }
 
-function EtatVide() {
-  return (
+function EtatVide({ essai = false }: { essai?: boolean }) {
+  const vide = (
     <div className={styles.vide}>
       <div className={styles.videIcone} aria-hidden="true">
         📌
@@ -341,11 +342,15 @@ function EtatVide() {
       <h2>Votre aide-mémoire est vide</h2>
       <p>Construisez votre propre feuille de référence à partir de la matière du cours, en trois étapes :</p>
       <Etapes />
-      <Link className={clsx(styles.bouton, styles.boutonPrincipal)} to="/cours/rencontre1">
-        Parcourir les rencontres →
-      </Link>
+      {!essai && (
+        <Link className={clsx(styles.bouton, styles.boutonPrincipal)} to="/cours/rencontre1">
+          Parcourir les rencontres →
+        </Link>
+      )}
     </div>
   );
+  // Vraie feuille vide : l'essai guidé est offert sur place. Dans l'essai lui-même, seulement le message.
+  return essai ? vide : <EssaiAideMemoire>{vide}</EssaiAideMemoire>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -354,16 +359,18 @@ function EtatVide() {
 
 export default function Feuille() {
   const am = useAideMemoire();
-  const { pret, aideMemoire, nombre, enregistrement, erreurChargement } = am;
+  const { pret, aideMemoire, nombre, enregistrement, erreurChargement, essai } = am;
   const compte = useCompte();
   const urlConnexion = useBaseUrl("/connexion");
   // Visite directe sans session connue : vérifier s'il y en a une (charge Firebase).
-  useEffect(() => compte.demarrer(), [compte.demarrer]);
+  // L'essai guidé (Essai/) n'utilise pas le compte.
+  const enEssai = !!essai;
+  useEffect(() => (enEssai ? undefined : compte.demarrer()), [enEssai, compte.demarrer]);
   const { pathname, search } = useLocation();
   // Deux modes : « Consulter » (par défaut, lecture seule, tel qu'à l'examen) et « Organiser » (?mode=organiser).
   // Version hors-ligne (examen) : seul le mode « Consulter » est offert.
   const horsLigne = !!useDocusaurusContext().siteConfig.customFields?.horsLigne;
-  const examen = horsLigne || new URLSearchParams(search).get("mode") !== "organiser";
+  const examen = horsLigne || (essai ? essai.mode : new URLSearchParams(search).get("mode")) !== "organiser";
   const [replies, setReplies] = useState<Set<string>>(() => new Set());
   const [sectionGlissee, setSectionGlissee] = useState<string | null>(null);
   const [recherche, setRecherche] = useState("");
@@ -434,6 +441,11 @@ export default function Feuille() {
       effacerSurlignage();
     };
   }, [terme, examen, aideMemoire]);
+
+  // Essai guidé : le guide suit la recherche.
+  const surRecherche = essai?.surRecherche;
+  const nbTrouves = trouves?.size ?? 0;
+  useEffect(() => surRecherche?.(terme, nbTrouves), [surRecherche, terme, nbTrouves]);
 
   /** Occurrence suivante (+1) ou précédente (-1), amenée au centre de l'écran. */
   function allerOccurrence(sens: 1 | -1) {
@@ -521,6 +533,7 @@ export default function Feuille() {
   // Sections repliées : relues au chargement, enregistrées à chaque changement.
   const replisCharges = useRef(false);
   useEffect(() => {
+    if (enEssai) return;
     try {
       const lus: unknown = JSON.parse(localStorage.getItem(CLE_REPLIS) ?? "[]");
       if (Array.isArray(lus)) setReplies(new Set(lus.filter((x): x is string => typeof x === "string")));
@@ -528,7 +541,7 @@ export default function Feuille() {
       // préférence illisible : ignorée
     }
     replisCharges.current = true;
-  }, []);
+  }, [enEssai]);
   useEffect(() => {
     if (!replisCharges.current) return;
     try {
@@ -599,25 +612,29 @@ export default function Feuille() {
       </div>
     );
   }
-  if (compte.statut === "anonyme" || compte.statut === "refuse") {
+  if (!essai && (compte.statut === "anonyme" || compte.statut === "refuse")) {
+    const invitation = (
+      <div className={styles.vide}>
+        <div className={styles.videIcone} aria-hidden="true">
+          🔒
+        </div>
+        <h2>Connecte-toi pour accéder à ton aide-mémoire</h2>
+        <p>
+          {compte.statut === "refuse"
+            ? "Ton compte n'est pas (ou plus) inscrit au cours : l'aide-mémoire personnalisé n'est pas accessible."
+            : "Ton aide-mémoire personnalisé est enregistré dans ton compte du cours : connecte-toi pour le consulter et l'organiser."}
+        </p>
+        {compte.statut === "anonyme" && (
+          <Link className={clsx(styles.bouton, styles.boutonPrincipal)} to={urlConnexion}>
+            Se connecter
+          </Link>
+        )}
+      </div>
+    );
     return (
       <div className={styles.page}>
-        <div className={styles.vide}>
-          <div className={styles.videIcone} aria-hidden="true">
-            🔒
-          </div>
-          <h2>Connecte-toi pour accéder à ton aide-mémoire</h2>
-          <p>
-            {compte.statut === "refuse"
-              ? "Ton compte n'est pas (ou plus) inscrit au cours : l'aide-mémoire personnalisé n'est pas accessible."
-              : "Ton aide-mémoire personnalisé est enregistré dans ton compte du cours : connecte-toi pour le consulter et l'organiser."}
-          </p>
-          {compte.statut === "anonyme" && (
-            <Link className={clsx(styles.bouton, styles.boutonPrincipal)} to={urlConnexion}>
-              Se connecter
-            </Link>
-          )}
-        </div>
+        {/* L'essai guidé ne demande aucune connexion. */}
+        {compte.statut === "anonyme" ? <EssaiAideMemoire>{invitation}</EssaiAideMemoire> : invitation}
       </div>
     );
   }
@@ -709,6 +726,19 @@ export default function Feuille() {
     </DndContext>
   );
 
+  const Titre = essai ? "p" : "h1";
+  const modes = [
+    { cle: "consulter", icone: "📖", nom: "Consulter", actif: examen, url: pathname, titre: "Lecture seule, comme à l'examen" },
+    {
+      cle: "organiser",
+      icone: "✏️",
+      nom: "Organiser",
+      actif: !examen,
+      url: `${pathname}?mode=organiser`,
+      titre: "Classer, déplacer, masquer et annoter les blocs",
+    },
+  ] as const;
+
   return (
     <div
       className={clsx(styles.page, examen ? "am-feuille--examen" : "am-feuille--etude", pleinEcran && styles.pleinEcran)}
@@ -719,11 +749,11 @@ export default function Feuille() {
         </span>
         <div className={styles.heroTexte}>
           <p className={styles.surtitre}>Aide-mémoire personnalisé</p>
-          <h1 className={styles.titre}>Mon aide-mémoire</h1>
+          <Titre className={styles.titre}>Mon aide-mémoire</Titre>
           <p className={styles.sousTitre}>
             {examen
               ? "Lecture seule, tel que vous l'aurez à l'examen."
-              : "Classez, masquez et annotez vos blocs. Tout est enregistré automatiquement."}
+              : `Classez, masquez et annotez vos blocs. ${essai ? "Dans cet essai, rien n'est enregistré." : "Tout est enregistré automatiquement."}`}
           </p>
         </div>
         <span className={styles.espace} />
@@ -756,22 +786,28 @@ export default function Feuille() {
               Mode
             </span>
             <nav className={styles.modes} aria-labelledby="am-mode">
-              <Link
-                to={pathname}
-                className={clsx(styles.mode, examen && styles.modeActif)}
-                aria-current={examen ? "page" : undefined}
-                title="Lecture seule, comme à l'examen"
-              >
-                <span aria-hidden="true">📖</span> Consulter
-              </Link>
-              <Link
-                to={`${pathname}?mode=organiser`}
-                className={clsx(styles.mode, !examen && styles.modeActif)}
-                aria-current={!examen ? "page" : undefined}
-                title="Classer, déplacer, masquer et annoter les blocs"
-              >
-                <span aria-hidden="true">✏️</span> Organiser
-              </Link>
+              {modes.map((m) => {
+                const contenu = (
+                  <>
+                    <span aria-hidden="true">{m.icone}</span> {m.nom}
+                  </>
+                );
+                const commun = {
+                  className: clsx(styles.mode, m.actif && styles.modeActif),
+                  "aria-current": m.actif ? ("page" as const) : undefined,
+                  title: m.titre,
+                };
+                // Essai guidé : la page ne change pas d'adresse.
+                return essai ? (
+                  <button key={m.cle} type="button" {...commun} data-guide={`mode-${m.cle}`} onClick={() => essai.changerMode(m.cle)}>
+                    {contenu}
+                  </button>
+                ) : (
+                  <Link key={m.cle} to={m.url} {...commun}>
+                    {contenu}
+                  </Link>
+                );
+              })}
             </nav>
           </div>
         )}
@@ -779,7 +815,7 @@ export default function Feuille() {
 
       {nombre > 0 && (
         <div ref={barre} className={styles.barre}>
-          <label className={styles.recherche}>
+          <label className={styles.recherche} data-guide="recherche">
             <span aria-hidden="true">🔎</span>
             <input
               type="search"
@@ -845,16 +881,18 @@ export default function Feuille() {
               📥 {nbBlocs(nbAClasser)} à classer
             </button>
           )}
-          <button
-            type="button"
-            className={styles.boutonOutil}
-            onClick={() => setPleinEcran((p) => !p)}
-            aria-pressed={pleinEcran}
-            aria-label={pleinEcran ? "Quitter le plein écran" : "Plein écran"}
-            title={pleinEcran ? "Quitter le plein écran (Échap)" : "Plein écran"}
-          >
-            {pleinEcran ? "✕" : "⛶"}
-          </button>
+          {!essai && (
+            <button
+              type="button"
+              className={styles.boutonOutil}
+              onClick={() => setPleinEcran((p) => !p)}
+              aria-pressed={pleinEcran}
+              aria-label={pleinEcran ? "Quitter le plein écran" : "Plein écran"}
+              title={pleinEcran ? "Quitter le plein écran (Échap)" : "Plein écran"}
+            >
+              {pleinEcran ? "✕" : "⛶"}
+            </button>
+          )}
           <Sommaire
             sections={aideMemoire.sections}
             examen={examen}
@@ -872,7 +910,7 @@ export default function Feuille() {
           horsLigne ? (
             <p className={styles.videExamen}>Votre aide-mémoire est vide.</p>
           ) : (
-            <EtatVide />
+            <EtatVide essai={enEssai} />
           )
         ) : (
           <div ref={feuille} className={styles.feuille}>
@@ -883,8 +921,8 @@ export default function Feuille() {
       ) : (
         <>
           {nombre === 0 ? (
-            <EtatVide />
-          ) : (
+            <EtatVide essai={enEssai} />
+          ) : enEssai ? null : (
             <details className={styles.aide}>
               <summary>Comment ça marche?</summary>
               <Etapes />
