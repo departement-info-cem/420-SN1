@@ -140,8 +140,8 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
         <p>
           Le statut et les indications s'affichent dès l'analyse terminée. Les remarques s'affichent seulement après avoir été
           relues par votre enseignant. Pour un exercice Parfait ou À améliorer, vous pouvez aussi comparer votre code avec une
-          solution possible. <strong>L'ouverture de cette comparaison est notée dans votre journal du cours</strong>, que votre
-          enseignant peut consulter pour mieux vous accompagner.
+          solution possible. <strong>L'ouverture de cette comparaison ou de vos erreurs est notée dans votre journal du cours</strong>,
+          que vous pouvez voir, et que votre enseignant peut consulter pour mieux vous accompagner.
         </p>
         <p>
           L'analyse est automatique : elle peut se tromper. Gardez un esprit critique et parlez-en à votre enseignant au besoin.

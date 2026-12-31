@@ -8,7 +8,7 @@ import { useAClasser } from "./useAClasser";
 import styles from "./Onglets.module.css";
 
 /** Navigation de l'espace étudiant, en haut de chacune de ses pages. */
-export default function OngletsEtudiant({ actif }: { actif: CleOutil }): JSX.Element {
+export default function OngletsEtudiant({ actif }: { actif?: CleOutil }): JSX.Element {
   const aClasser = useAClasser();
   return (
     <nav className={styles.onglets} aria-label="Mon espace">

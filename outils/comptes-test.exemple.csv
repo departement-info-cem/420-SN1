@@ -1,5 +1,0 @@
-# Comptes de test (outils/comptes-test.mjs) : copie ce fichier vers outils/comptes-test.csv (non versionné) et remplis-le.
-# login : login du compte GitHub; alias : commence par test- (devient test-…@cegepmontpetit.ca); groupe : groupe-cours.
-login,alias,groupe
-mon-compte-test1,test-01,1090
-mon-compte-test2,test-02,1100

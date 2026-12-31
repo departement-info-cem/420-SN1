@@ -48,7 +48,7 @@ Le modèle de sécurité et l'intention de chaque groupe de tests sont décrits 
 | Enseignants | lecture seule des feuilles des groupes de leur liste `groupes`, rien d'autre |
 | Sans session valide | anonyme, jeton sans `courriel`, adresse hors du Cégep, personne retirée de la liste |
 | Progression (5 groupes) | questionnaires et traces (`progression/{uid}/…`) : mêmes exigences que l'aide-mémoire, forme de la fiche et des exercices (type, identifiant, taille du JSON), liste par l'enseignant du groupe |
-| Journalisation (3 groupes) | journal des actions (`journalisation/{auto}`, ex. consultation d'une solution guidée) : l'étudiant crée ses propres événements (uid, courriel et heure du serveur), sans les relire, modifier ni supprimer; type et détails contrôlés; lecture par les enseignants du groupe seulement, requête filtrée sur le courriel |
+| Journalisation | journal des actions (`journalisation/{auto}`, ex. consultation d'une solution guidée) : l'étudiant crée ses propres événements (uid, courriel et heure du serveur), les relit, sans les modifier ni les supprimer; type et détails contrôlés; lecture par lui et par les enseignants du groupe seulement, requête filtrée sur l'identifiant |
 | Contenu du cours | `questionnaires/{rXX}` et `tracesCours/{rXX}` : lecture par toute personne autorisée, écriture par les enseignants seulement; identifiant, taille, auteur et heure du serveur contrôlés; aucune suppression |
 | Liste d'autorisation | `groupe` pour un étudiant, `groupes` pour un enseignant; un étudiant ne change pas son groupe |
 | Profils | non-régression (deux cas) |

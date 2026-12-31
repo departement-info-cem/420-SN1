@@ -125,6 +125,7 @@ export function normaliserExercice(donnees: unknown, maintenant: number = Date.n
     ...(decision?.statut ? { statutRevise: true, ...(statutAuto ? { statutAuto } : {}) } : {}),
     statutLe: decision?.statut ? decision.le : millis(d.statutLe),
     retroactionLe: millis(d.retroactionLe),
+    ...(millis(d.premierDepotLe) ? { premierDepotLe: millis(d.premierDepotLe) } : {}),
     ...(resultatExecution ? { execution: resultatExecution } : {}),
     lignes: lignes(d.lignes),
     iagEnAttente,

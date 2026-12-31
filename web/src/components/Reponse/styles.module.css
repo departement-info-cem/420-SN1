@@ -153,6 +153,19 @@
   }
 }
 
+.prediction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  font-size: 0.875rem;
+}
+
+.facultatif {
+  color: var(--ifm-color-emphasis-600);
+}
+
 .journal {
   margin: 0.9rem 0 0;
   font-size: 0.78rem;

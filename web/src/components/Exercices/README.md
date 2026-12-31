@@ -27,8 +27,9 @@
   clic demande la clé) s'affiche au-dessus du numéro, comme dans « Étudiant·es ». Le numéro suit l'ordre des pseudonymes du groupe : un ajout ou un retrait peut le décaler.
 - Colonne « Dépôt » du suivi : lien vers le dépôt GitHub de l'étudiant·e avec la clé, « 🔒 chiffré » sans elle, tiret si rien n'a été remis.
 - Consentement : `consentements/{uid}` (`retroactionIag: boolean`), géré par l'étudiant. Sans consentement, seuls les statuts s'affichent.
-- Journal : `consultation-comparaison` (`{ rencontre, exercice }`) à chaque ouverture de la comparaison. La même fenêtre s'ouvre pour un exercice « en erreur »
-  (`peutVoirErreurs`), sans la solution possible et sans journalisation.
+- Journal (`../Journal`) : `consultation-comparaison` (`{ rencontre, exercice }`) à chaque ouverture de la comparaison. La même fenêtre s'ouvre pour un exercice
+  « en erreur » (`peutVoirErreurs`), sans la solution possible : `consultation-erreurs`.
+- `premierDepotLe` : date de la première remise, écrite une fois par le correcteur; sert à la page Consultations.
 
 ## Tests
 

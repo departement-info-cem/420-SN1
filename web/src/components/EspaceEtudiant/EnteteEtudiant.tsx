@@ -11,8 +11,9 @@ import type { CleOutil } from "./liens";
 /**
  * Haut des pages de l'espace étudiant : avatar, surnom, groupe, puis onglets. Même place partout, pour que rien ne
  * bouge d'un onglet à l'autre. Le profil se modifie seulement à l'accueil. Absent de « Mon aide-mémoire », une page du cours.
+ * `actif` absent : page sans onglet (« Mon journal »).
  */
-export default function EnteteEtudiant({ actif }: { actif: CleOutil }): JSX.Element {
+export default function EnteteEtudiant({ actif }: { actif?: CleOutil }): JSX.Element {
   const { uid, groupe, profil } = useCompte();
   const sousTitre = `${groupe ? `Groupe ${groupe} · ` : ""}${formaterDateLongue(dateDuJour())}`;
   return (

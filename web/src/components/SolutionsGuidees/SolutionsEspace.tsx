@@ -1,6 +1,8 @@
 import React, { type JSX, useEffect, useState } from "react";
+import Link from "@docusaurus/Link";
 import { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
+import { LIEN_JOURNAL } from "../EspaceEtudiant/liens";
 import { ancreRencontre } from "./ancre";
 import { solutionsGuidees, type Solution } from "./donnees";
 import styles from "./styles.module.css";
@@ -69,7 +71,7 @@ export default function SolutionsEspace(): JSX.Element {
           </>
         ) : (
           <>
-            <span aria-hidden="true">ℹ️</span> Chaque solution que tu ouvres est notée dans ton journal du cours, que
+            <span aria-hidden="true">ℹ️</span> Chaque solution que tu ouvres est notée dans ton <Link to={LIEN_JOURNAL}>journal du cours</Link>, que
             ton enseignant·e peut consulter pour mieux t'accompagner.
           </>
         )}

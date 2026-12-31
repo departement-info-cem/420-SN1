@@ -45,6 +45,7 @@ rules_version = '2';
 //     remarque?: string (seulement une fois validée par l'enseignant : jamais de texte non validé dans ce document),
 //     codeEtudiant?: string, solutionPossible?: string,
 //     retroactionLe: timestamp (dernière correction automatisée), commitSha: string, commitLe: timestamp,
+//     premierDepotLe?: timestamp (commit de la première remise traitée, jamais changé ensuite),
 //     majLe: timestamp (toute écriture : le suivi des enseignants ne télécharge que les exercices modifiés depuis),
 //     recuSha?, recuLe?, recuCommitLe? : marque « reçu » écrite par le relais GitHub dès le push (étudiant consentant) :
 //       affichée « En correction » jusqu'à ce que le correcteur la retire (functions/relais-github.js),
@@ -89,14 +90,20 @@ rules_version = '2';
 //     l'enseignant) : { decision: « accorde » | « refuse » | « retire », version: int (texte du consentement),
 //     le: timestamp, courriel }. Créée par l'étudiant seulement, jamais modifiée; supprimable par lui (loi 25).
 // journalisation/{auto} : journal des actions des étudiants (web/src/components/Compte/services.ts, journaliser)
-//   { type, uid, courriel, date: timestamp, details: map selon le type }
+//   { type, uid, identifiant, date: timestamp, details: map selon le type }
 //   type « consultation-solution » : details { rencontre: int, solution: string } (web/src/components/SolutionsGuidees)
 //   type « consultation-comparaison » : details { rencontre: int, exercice: string } (web/src/components/Exercices,
 //     ouverture de la comparaison avec la solution possible)
 //   type « consultation-reponse » : details { rencontre: int, activite: string, numero: int }
 //     (web/src/components/Reponse, première ouverture d'une réponse d'une activité « À vous de prédire »)
-//   Créé par l'étudiant, jamais modifié ni supprimé, lu par les enseignants dont la liste « groupes » contient
-//   le groupe de l'étudiant.
+//   type « consultation-erreurs » : details { rencontre: int, exercice: string } (web/src/components/Exercices,
+//     ouverture de « Voir mes erreurs » : la rétroaction d'un exercice « en erreur »)
+//   type « prediction » : details { rencontre: int, activite: string, numero: int, resultat: « reussie » | « ratee » }
+//     (web/src/components/Reponse, réponse FACULTATIVE de l'étudiant à « Avais-tu bien prédit? »; la dernière compte)
+//   Rien d'autre (loi 25, seulement le nécessaire) : ni pages visitées, ni durées, ni connexions, ni adresse IP.
+//   Créé par l'étudiant, jamais modifié ni supprimé, lu par lui (/mon-espace/journal) et par les enseignants dont la
+//   liste « groupes » contient le groupe de l'étudiant (/mon-espace/consultations). Tout changement de ce qui est
+//   journalisé : mettre à jour web/src/pages/confidentialite.mdx.
 // retroactions/{auto} : rétroaction sur une section du cours (web/src/components/Feedback, consultée dans
 //   web/src/components/Retroactions)
 //   { uid, courriel, surveyId, rating: int 1-5, ratingLabel, comment, page, url, domain,
@@ -479,9 +486,9 @@ service cloud.firestore {
     // Journalisation : un document par événement (identifiant automatique).
     // - l'étudiant crée ses propres événements (uid et courriel de sa session, heure du serveur);
     // - personne ne les modifie ni ne les supprime : le journal reste fidèle;
-    // - un enseignant les lit s'il a le groupe de l'étudiant dans sa liste « groupes » (requête filtrée sur le
-    //   courriel de l'étudiant, sinon Firestore refuse la requête entière);
-    // - l'étudiant ne relit pas son journal (le site n'en a pas besoin).
+    // - l'étudiant relit son propre journal (loi 25 : accès à ses renseignements);
+    // - un enseignant les lit s'il a le groupe de l'étudiant dans sa liste « groupes ».
+    // Toute requête est filtrée sur l'identifiant de l'étudiant, sinon Firestore la refuse en entier.
     // Nouveau type d'événement : l'ajouter à evenementValide, avec la forme de ses détails, et aux tests.
     function evenementValide(type, details) {
       return details is map
@@ -494,7 +501,7 @@ service cloud.firestore {
             && details.keys().hasAll(['rencontre', 'solution'])
             && details.solution is string
             && details.solution.matches('^[a-z0-9-]{1,80}$'))
-          || (type == 'consultation-comparaison'
+          || (type in ['consultation-comparaison', 'consultation-erreurs']
             && details.keys().hasOnly(['rencontre', 'exercice'])
             && details.keys().hasAll(['rencontre', 'exercice'])
             && details.exercice is string
@@ -506,6 +513,14 @@ service cloud.firestore {
             && details.activite.matches('^r[0-9]{2}-[a-z0-9-]{1,60}$')
             && details.numero is int
             && details.numero >= 1 && details.numero <= 20)
+          || (type == 'prediction'
+            && details.keys().hasOnly(['rencontre', 'activite', 'numero', 'resultat'])
+            && details.keys().hasAll(['rencontre', 'activite', 'numero', 'resultat'])
+            && details.activite is string
+            && details.activite.matches('^r[0-9]{2}-[a-z0-9-]{1,60}$')
+            && details.numero is int
+            && details.numero >= 1 && details.numero <= 20
+            && details.resultat in ['reussie', 'ratee'])
         );
     }
 
@@ -518,7 +533,7 @@ service cloud.firestore {
         && request.resource.data.date == request.time
         && evenementValide(request.resource.data.type, request.resource.data.details);
 
-      allow get, list: if enseigneA(resource.data.identifiant);
+      allow get, list: if (autorise() && resource.data.identifiant == identifiant()) || enseigneA(resource.data.identifiant);
     }
 
     // Rétroactions : un document par composant <Feedback /> affiché (identifiant automatique créé par le site).

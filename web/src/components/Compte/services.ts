@@ -16,7 +16,6 @@ import {
 import {
   addDoc,
   collection,
-  type CollectionReference,
   count,
   doc,
   type DocumentSnapshot,
@@ -34,6 +33,7 @@ import {
   orderBy,
   persistentLocalCache,
   persistentMultipleTabManager,
+  type Query,
   query,
   runTransaction,
   serverTimestamp,
@@ -48,6 +48,7 @@ import {
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { normaliserExercice } from "../Exercices/normaliser";
 import { ecouterDelta, type CopieExercices, type SourceExercices } from "../Exercices/ecouteDelta";
+import { normaliserEvenement, type Evenement, type EvenementLu } from "../Journal/journal";
 import { noterIdentite } from "../Identites/magasin";
 import { chiffrerIdentite, estIdentiteChiffree, partagerIdentite, type Destinataire, type Identite, type IdentiteChiffree } from "../Identites/chiffrement";
 import type { Consentement, EtatNotion, ExerciceDoc, RemarqueEtat, StatutIag } from "../Exercices/types";
@@ -420,23 +421,9 @@ export async function enregistrerProgression(
 // ── Journalisation ─────────────────────────────────────────────────────────────
 
 /**
- * Événements journalisés dans journalisation/{auto} (lus par les enseignants du groupe, voir firestore.rules).
- * Nouveau type : l'ajouter ici et dans evenementValide (firestore.rules), avec ses tests.
+ * Événements journalisés dans journalisation/{auto} (types et lecture : ../Journal/journal.ts), lus par l'étudiant·e et
+ * par les enseignants de son groupe (firestore.rules).
  */
-export type Evenement =
-  | {
-      type: "consultation-solution";
-      details: { rencontre: number; solution: string };
-    }
-  | {
-      type: "consultation-comparaison";
-      details: { rencontre: number; exercice: string };
-    }
-  | {
-      type: "consultation-reponse";
-      details: { rencontre: number; activite: string; numero: number };
-    };
-
 export async function journaliser(uid: string, identifiant: string, evenement: Evenement): Promise<void> {
   await addDoc(collection(db, "journalisation"), {
     type: evenement.type,
@@ -445,6 +432,19 @@ export async function journaliser(uid: string, identifiant: string, evenement: E
     date: serverTimestamp(),
     details: evenement.details,
   });
+}
+
+/**
+ * Suit le journal d'une personne (id → événement) : les événements déjà lus viennent du cache, seuls les nouveaux sont
+ * facturés (un événement n'est jamais modifié). Préfixe « sn1-suivi- » : copie effacée à la déconnexion.
+ */
+export function ecouterJournal(identifiant: string, rappel: (journal: Map<string, EvenementLu>) => void, erreur: (erreur: unknown) => void): () => void {
+  return ecouterDelta(
+    sourceDelta(query(collection(db, "journalisation"), where("identifiant", "==", identifiant)), `sn1-suivi-journal-v1-${identifiant}`, "date"),
+    normaliserEvenement,
+    rappel,
+    erreur,
+  );
 }
 
 // ── Exercices de programmation (src/components/Exercices) ─────────────────────────
@@ -463,7 +463,7 @@ export function ecouterExercices(
 }
 
 /** Collection écoutée par delta (../Exercices/ecouteDelta.ts); `cle` : copie locale des identifiants et de la date vus. */
-function sourceDelta(documents: CollectionReference, cle: string, champDate = "majLe"): SourceExercices {
+function sourceDelta(documents: Query, cle: string, champDate = "majLe"): SourceExercices {
   return {
     lireCopie: () => {
       try {

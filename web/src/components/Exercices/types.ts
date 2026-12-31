@@ -62,6 +62,8 @@ export interface ExerciceDoc {
   statutAuto?: StatutIag;
   /** Date du dernier changement de statut (ms), 0 si inconnue. */
   statutLe: number;
+  /** Date de la première remise (ms); absente si le serveur ne l'a pas notée. */
+  premierDepotLe?: number;
   /** Date de la dernière correction automatisée, c.-à-d. de la remise traitée (ms), 0 si inconnue. */
   retroactionLe: number;
   /** Exécution du programme remis (absente pour les anciens documents). */

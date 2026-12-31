@@ -1,10 +1,12 @@
 import React, { useEffect, useRef } from "react";
 import clsx from "clsx";
+import Link from "@docusaurus/Link";
 import { Highlight } from "prism-react-renderer";
 import { usePrismTheme } from "@docusaurus/theme-common";
 import styles from "./Exercices.module.css";
 import { dateLisible, estRevise, LIBELLES, libelleExecution, lignesNumerotees, remarqueVisible, statutDe } from "./calculs";
 import { useExercices } from "./ExercicesContext";
+import { LIEN_JOURNAL } from "../EspaceEtudiant/liens";
 import type { ExerciceCatalogue, ExerciceDoc, LectureNotion, LigneSignalee, Statut } from "./types";
 
 const LIBELLE_NOTION: Record<LectureNotion["etat"], string> = {
@@ -93,9 +95,9 @@ export function CodeNumerote({ code, lignes = [], titre }: { code: string; ligne
  * la dernière version corrigée de l'étudiant, lignes signalées surlignées, à côté de la solution possible.
  * La remarque et les justifications n'apparaissent qu'une fois validées par l'enseignant; les notions et la remarque
  * ne sont montrées qu'avec le consentement à la rétroaction IAG. Ouvrir la comparaison est journalisé
- * (consultation-comparaison).
- * Exercice « en erreur » (voir peutVoirErreurs) : mêmes remarques, notions et code, sans la solution possible ni
- * journalisation (il n'y a pas de comparaison).
+ * (consultation-comparaison), et la fenêtre le dit à l'étudiant.
+ * Exercice « en erreur » (voir peutVoirErreurs) : mêmes remarques, notions et code, sans la solution possible;
+ * l'ouverture est journalisée aussi (consultation-erreurs).
  * `enseignant` : vue d'un·e enseignant·e (écran 9, « Voir son code et la solution possible ») : textes à la 3e personne,
  * aucune journalisation (le journal ne concerne que les consultations des étudiants).
  */
@@ -114,7 +116,7 @@ export default function Comparaison({
   onClose: () => void;
   enseignant?: { nom: string };
 }): JSX.Element {
-  const { journaliserComparaison } = useExercices();
+  const { journaliserRetroaction } = useExercices();
   const fermer = useRef<HTMLButtonElement>(null);
   const remarque = iag ? remarqueVisible(doc) : null;
   const enAttente = iag && !remarque && doc.remarqueEtat === "en-attente";
@@ -128,7 +130,7 @@ export default function Comparaison({
   const lignes = iag ? doc.lignes : lignesExecution;
 
   useEffect(() => {
-    if (!enseignant && !sansSolution) journaliserComparaison(exo.rencontre, exo.id);
+    if (!enseignant) journaliserRetroaction(sansSolution ? "consultation-erreurs" : "consultation-comparaison", exo.rencontre, exo.id);
     // Une seule journalisation par ouverture (ou quand la solution apparaît : exercice recorrigé, fenêtre ouverte).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sansSolution]);
@@ -265,6 +267,11 @@ export default function Comparaison({
             )}
           </div>
         </div>
+        {!enseignant && (
+          <p className={styles.note}>
+            L'ouverture de cette fenêtre est notée dans ton <Link to={LIEN_JOURNAL}>journal du cours</Link>, que ton enseignant·e peut consulter.
+          </p>
+        )}
       </div>
     </div>
   );

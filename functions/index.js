@@ -13,7 +13,7 @@
  * = { courriel: "test-NN@cegepmontpetit.ca", login }. L'identifiant NUMÉRIQUE GitHub ne change jamais et ne peut pas
  * être choisi par quelqu'un d'autre : seul ce compte GitHub obtient cet alias. Comme une vraie adresse, l'alias doit
  * figurer dans « autorisations ». Aucune règle Firestore ne vise comptesTest : aucun client ne le lit ni ne l'écrit;
- * il est géré par outils/comptes-test.mjs (SDK Admin).
+ * il est créé par creerCompteTest (enseignants.js) et retiré dans le site ou par outils/comptes-test.mjs (SDK Admin).
  *
  * Déploiement : firebase deploy --only functions
  */

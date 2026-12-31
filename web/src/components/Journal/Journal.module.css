@@ -1,0 +1,18 @@
+/* Consultations et « Mon journal »; couleurs et base communes dans ../Exercices/Exercices.module.css (.carte). */
+div.tableau thead th:not(:first-child) { max-width: 9rem; white-space: normal; }
+div.tableau thead button { text-align: left; }
+.tableau td { font-variant-numeric: tabular-nums; }
+
+.moment { display: inline-block; margin-left: 0.45rem; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; color: var(--ex-neutre); background: var(--ex-neutre-fond); }
+.avant { color: var(--ex-ameliorer); background: var(--ex-ameliorer-fond); }
+.date { display: block; font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); }
+
+.listes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem 2rem; margin-top: 1.5rem; }
+.contenus { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.contenus li { margin: 0; padding: 0.5rem 0; border-top: 1px solid var(--ex-bord); }
+
+.chronologie { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; }
+.chronologie li { display: flex; gap: 0.6rem; margin: 0; padding: 0.55rem 0.4rem; border-top: 1px solid var(--ex-bord); }
+.depot { background: var(--ifm-color-emphasis-100); }
+
+div .alerte { margin-bottom: 1rem; }

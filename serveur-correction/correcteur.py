@@ -380,6 +380,14 @@ def retirer_marque(db: firestore.Client, uid: str, exercice_id: str, sha: str, g
         journal.warning("Marque « reçu » de %s non retirée pour %s : %s", exercice_id, uid, erreur)
 
 
+def premier_depot(ancien: dict, commit_le: datetime | None) -> datetime | None:
+    """
+    Date de la première remise, gardée pour toujours : la page Consultations y compare l'ouverture des solutions.
+    Exercice déjà remis avant l'ajout de ce champ : la plus ancienne date encore connue.
+    """
+    return ancien.get("premierDepotLe") or ancien.get("commitLe") or commit_le
+
+
 def ecrire_resultat(db: firestore.Client, uid: str, identifiant: str, exercice_id: str, champs: dict,
                     brouillon: dict | None, commit_le: datetime | None, relance: bool = False) -> bool | str:
     """
@@ -419,6 +427,7 @@ def ecrire_resultat(db: firestore.Client, uid: str, identifiant: str, exercice_i
         donnees = {
             **champs,
             "commitLe": commit_le,
+            "premierDepotLe": premier_depot(ancien, commit_le) or firestore.SERVER_TIMESTAMP,
             "retroactionLe": firestore.SERVER_TIMESTAMP,
             # Date de toute écriture du document : le suivi des enseignants ne télécharge que majLe > dernière date vue.
             "majLe": firestore.SERVER_TIMESTAMP,

@@ -5,6 +5,8 @@ import Link from "@docusaurus/Link";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { chargerServices, useCompte } from "../Compte/CompteContext";
 import { CLE_SESSION } from "../Compte/config";
+import { LIEN_JOURNAL } from "../EspaceEtudiant/liens";
+import type { Evenement, ResultatPrediction } from "../Journal/journal";
 import { useDansQuestion } from "./Question";
 import styles from "./styles.module.css";
 
@@ -21,6 +23,11 @@ interface Props {
   numero: number;
   children: ReactNode;
 }
+
+const RESULTATS: [ResultatPrediction, string][] = [
+  ["reussie", "Oui"],
+  ["ratee", "Pas tout à fait"],
+];
 
 type Acces = "libre" | "connexion" | "refuse" | "chargement" | "connecte";
 
@@ -43,6 +50,47 @@ function marquerOuverte(cle: string): void {
   } catch {
     /* localStorage indisponible : la réponse sera journalisée de nouveau, pas grave */
   }
+}
+
+/**
+ * « Avais-tu bien prédit? », sous une réponse ouverte. Facultatif : rien n'est noté sans clic. Le choix est journalisé
+ * (type « prediction ») et peut être changé : le dernier compte.
+ */
+function AvaisTuBienPredit({ cle, choisir }: { cle: string; choisir: (r: ResultatPrediction) => void }): JSX.Element {
+  const [choix, setChoix] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem(cle);
+    } catch {
+      return null;
+    }
+  });
+  return (
+    <div className={styles.prediction} role="group" aria-label="Avais-tu bien prédit? (facultatif)">
+      <span>
+        Avais-tu bien prédit? <span className={styles.facultatif}>(facultatif)</span>
+      </span>
+      {RESULTATS.map(([valeur, libelle]) => (
+        <button
+          key={valeur}
+          type="button"
+          className={clsx("button button--sm", choix === valeur ? "button--primary" : "button--secondary")}
+          aria-pressed={choix === valeur}
+          onClick={() => {
+            if (choix === valeur) return;
+            setChoix(valeur);
+            try {
+              window.localStorage.setItem(cle, valeur);
+            } catch {
+              /* localStorage indisponible : le choix est noté, mais ne sera pas remontré */
+            }
+            choisir(valeur);
+          }}
+        >
+          {libelle}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -97,6 +145,15 @@ export default function Reponse({ activite, numero, children }: Props): JSX.Elem
     if (acces === "connecte" && uid && !enseignant) setDejaVue(lireOuverte(cleOuverture(uid, activite, numero)));
   }, [acces, uid, enseignant, activite, numero]);
 
+  const noter = (evenement: Evenement) => {
+    if (!uid || !identifiant) return;
+    void chargerServices()
+      .then((s) => s.journaliser(uid, identifiant, evenement))
+      .catch(() => {
+        // Journal indisponible (réseau) : la consultation n'est pas bloquée.
+      });
+  };
+
   const basculer = () => {
     const ouvrir = !ouverte;
     setOuverte(ouvrir);
@@ -106,11 +163,7 @@ export default function Reponse({ activite, numero, children }: Props): JSX.Elem
     marquerOuverte(cle);
     setDejaVue(true);
     // La réponse s'affiche sans attendre : Firestore envoie l'événement en arrière-plan (et réessaie au besoin).
-    void chargerServices()
-      .then((s) => s.journaliser(uid, identifiant, { type: "consultation-reponse", details: { rencontre, activite, numero } }))
-      .catch(() => {
-        // Journal indisponible (réseau) : la consultation n'est pas bloquée.
-      });
+    noter({ type: "consultation-reponse", details: { rencontre, activite, numero } });
   };
 
   const disponible = acces === "libre" || acces === "connecte";
@@ -162,11 +215,21 @@ export default function Reponse({ activite, numero, children }: Props): JSX.Elem
       {disponible && ouverte && (
         <div id={idContenu} className={styles.contenu}>
           {children}
+          {acces === "connecte" && !enseignant && uid && (
+            <AvaisTuBienPredit
+              cle={`sn1-prediction-${uid}-${activite}-${numero}`}
+              choisir={(resultat) => noter({ type: "prediction", details: { rencontre, activite, numero, resultat } })}
+            />
+          )}
           {acces === "connecte" && (
             <p className={styles.journal}>
-              {enseignant
-                ? "Mode enseignant·e : tes ouvertures ne sont pas journalisées."
-                : "La première ouverture de cette réponse est notée dans ton journal du cours."}
+              {enseignant ? (
+                "Mode enseignant·e : tes ouvertures ne sont pas journalisées."
+              ) : (
+                <>
+                  La première ouverture de cette réponse, et ton choix si tu en fais un, sont notés dans ton <Link to={LIEN_JOURNAL}>journal du cours</Link>.
+                </>
+              )}
             </p>
           )}
         </div>

@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "journalisation",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "identifiant", "order": "ASCENDING" },
+        { "fieldPath": "date", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "retroactions",
       "queryScope": "COLLECTION",
       "fields": [

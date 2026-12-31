@@ -409,10 +409,14 @@ async function casFormeEvenement(nom, modifier) {
   });
 }
 
-groupe("Journalisation : étudiant", "il crée ses propres événements, sans pouvoir les relire, les modifier ni les supprimer");
+groupe("Journalisation : étudiant", "il crée et relit ses propres événements, sans pouvoir les modifier ni les supprimer");
 await cas("A journalise la consultation d'une solution", PERMIS, () => setDoc(nouvelEvenement(db(etudiantA)), evenementValide(etudiantA)));
-await cas("A lit un de ses événements", REFUSE, () => getDoc(evenementDe(db(etudiantA), "evenement-a")));
-await cas("A liste son journal", REFUSE, () => getDocs(journalDe(db(etudiantA), etudiantA)));
+await cas("A lit un de ses événements", PERMIS, () => getDoc(evenementDe(db(etudiantA), "evenement-a")));
+await cas("A liste son journal", PERMIS, () => getDocs(journalDe(db(etudiantA), etudiantA)));
+await cas("A liste les nouveautés de son journal (identifiant et date)", PERMIS, () =>
+  getDocs(query(journalDe(db(etudiantA), etudiantA), where("date", ">", heureClient()))));
+await cas("A liste toute la collection (sans filtre)", REFUSE, () => getDocs(collection(db(etudiantA), "journalisation")));
+await cas("étudiant retiré de la liste relit son journal", REFUSE, () => getDocs(journalDe(db(etudiantRetire), etudiantRetire)));
 await cas("A modifie un de ses événements", REFUSE, () =>
   updateDoc(evenementDe(db(etudiantA), "evenement-a"), { details: { rencontre: 2, solution: "autre" } }));
 await cas("A supprime un de ses événements", REFUSE, () => deleteDoc(evenementDe(db(etudiantA), "evenement-a")));
@@ -889,6 +893,24 @@ await cas("prof 1010 lit les événements de comparaison de A", PERMIS, async ()
   await assertSucceeds(setDoc(nouvelEvenement(db(etudiantA)), evenementComparaison(etudiantA)));
   return getDocs(journalDe(db(profGroupe1010), etudiantA));
 });
+
+await cas("A journalise l'ouverture de « Voir mes erreurs »", PERMIS, () =>
+  setDoc(nouvelEvenement(db(etudiantA)), { ...evenementComparaison(etudiantA), type: "consultation-erreurs" }));
+await casFormeEvenement("« Voir mes erreurs » avec un champ supplémentaire", (e) => ({ ...e, type: "consultation-erreurs", details: { rencontre: 5, exercice: "r05_cible", duree: 3 } }));
+
+// ── journalisation : « Avais-tu bien prédit? » ────────────────────────────────
+
+const prediction = { rencontre: 10, activite: "r10-texte-modes", numero: 2, resultat: "ratee" };
+groupe("Journalisation : prédictions", "réponse facultative : résultat parmi deux valeurs, jamais de texte libre");
+for (const resultat of ["reussie", "ratee"]) {
+  await cas(`A note une prédiction « ${resultat} »`, PERMIS, () =>
+    setDoc(nouvelEvenement(db(etudiantA)), evenementValide(etudiantA, { type: "prediction", details: { ...prediction, resultat } })));
+}
+await casFormeEvenement("prédiction avec un autre résultat", (e) => ({ ...e, type: "prediction", details: { ...prediction, resultat: "je ne sais pas" } }));
+await casFormeEvenement("prédiction sans résultat", (e) => ({ ...e, type: "prediction", details: { rencontre: 10, activite: "r10-texte-modes", numero: 2 } }));
+await casFormeEvenement("prédiction avec un champ supplémentaire", (e) => ({ ...e, type: "prediction", details: { ...prediction, commentaire: "x" } }));
+await casFormeEvenement("prédiction avec un numéro de plus de 20", (e) => ({ ...e, type: "prediction", details: { ...prediction, numero: 21 } }));
+await casFormeEvenement("réponse ouverte avec un résultat", (e) => ({ ...e, type: "consultation-reponse", details: prediction }));
 
 // ── journalisation : réponses des activités « À vous de prédire » ─────────────
 

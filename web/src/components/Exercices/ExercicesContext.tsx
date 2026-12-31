@@ -24,7 +24,8 @@ export interface EtatExercices {
   iag: boolean;
   decider: (retroactionIag: boolean) => Promise<void>;
   retirerDecision: () => Promise<void>;
-  journaliserComparaison: (rencontre: number, exercice: string) => void;
+  /** Ouverture de la comparaison, ou de « Voir mes erreurs » (exercice en erreur). */
+  journaliserRetroaction: (type: "consultation-comparaison" | "consultation-erreurs", rencontre: number, exercice: string) => void;
   /** Fenêtre de consentement affichée par-dessus la page courante. */
   consentementOuvert: boolean;
   ouvrirConsentement: () => void;
@@ -43,7 +44,7 @@ const defaut: EtatExercices = {
   iag: false,
   decider: async () => {},
   retirerDecision: async () => {},
-  journaliserComparaison: () => {},
+  journaliserRetroaction: () => {},
   consentementOuvert: false,
   ouvrirConsentement: () => {},
   fermerConsentement: () => {},
@@ -121,12 +122,12 @@ export function ExercicesProvider({ children }: { children: ReactNode }): JSX.El
     setConsentement(null);
   }, [uid, identifiant]);
 
-  const journaliserComparaison = useCallback(
-    (rencontre: number, exercice: string) => {
+  const journaliserRetroaction = useCallback<EtatExercices["journaliserRetroaction"]>(
+    (type, rencontre, exercice) => {
       if (!uid || !identifiant) return;
-      // Journalisation silencieuse : un échec ne doit jamais empêcher de consulter la comparaison.
+      // Journalisation silencieuse : un échec ne doit jamais empêcher de consulter la rétroaction.
       void chargerServices()
-        .then((s) => s.journaliser(uid, identifiant, { type: "consultation-comparaison", details: { rencontre, exercice } }))
+        .then((s) => s.journaliser(uid, identifiant, { type, details: { rencontre, exercice } }))
         .catch(() => {});
     },
     [uid, identifiant],
@@ -143,13 +144,13 @@ export function ExercicesProvider({ children }: { children: ReactNode }): JSX.El
       iag: consentement?.retroactionIag === true,
       decider,
       retirerDecision,
-      journaliserComparaison,
+      journaliserRetroaction,
       consentementOuvert,
       ouvrirConsentement,
       fermerConsentement,
     }),
     [
-      catalogue, actif, chargement, erreur, exercices, consentement, decider, retirerDecision, journaliserComparaison,
+      catalogue, actif, chargement, erreur, exercices, consentement, decider, retirerDecision, journaliserRetroaction,
       consentementOuvert, ouvrirConsentement, fermerConsentement,
     ],
   );
