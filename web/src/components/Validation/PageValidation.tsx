@@ -5,7 +5,7 @@ import { Redirect, useLocation } from "@docusaurus/router";
 import { usePluginData } from "@docusaurus/useGlobalData";
 import { useCompte } from "../Compte/CompteContext";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
-import { IconeStatut } from "../Exercices/SuiviGroupe";
+import { IconeStatut } from "../Exercices/IconeStatut";
 import { TOUS } from "../MesGroupes/choix";
 import { NomOuChiffre } from "../MesGroupes/NomEtudiant";
 import Options from "../MesGroupes/Options";

@@ -4,7 +4,7 @@ import { chargerServices } from "../Compte/CompteContext";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import ChoixEvaluation, { NOTE_ENREGISTREMENT, useEvaluation } from "../Exercices/ChoixEvaluation";
 import { CodeNumerote } from "../Exercices/Comparaison";
-import { IconeStatut } from "../Exercices/SuiviGroupe";
+import { IconeStatut } from "../Exercices/IconeStatut";
 import { dateLisible, estRevise, LIBELLES, statutDe } from "../Exercices/calculs";
 import { NomOuChiffre } from "../MesGroupes/NomEtudiant";
 import ex from "../Exercices/Exercices.module.css";

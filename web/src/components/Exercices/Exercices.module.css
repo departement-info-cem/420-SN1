@@ -217,6 +217,21 @@
 .boutonCellule { display: inline-flex; align-items: flex-start; justify-content: center; min-width: 2rem; min-height: 1.75rem; padding: 0.2rem; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; color: inherit; }
 .boutonCellule:hover, .boutonCellule[aria-expanded="true"] { border-color: var(--ex-bord); background: var(--ifm-color-emphasis-100); }
 .boutonCellule:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 1px; }
+/* Préparation à la maison (questionnaire et traces), avant les exercices : fond bleu, filet à droite de la dernière. */
+.matrice thead th.colPreparation { background: var(--ex-correction-fond); font-weight: 600; min-width: 5.5rem; }
+.cellulePreparation { background: color-mix(in srgb, var(--ex-correction-fond) 40%, var(--ex-fond)); }
+.colPreparation:not(:has(+ .colPreparation)), .cellulePreparation:not(:has(+ .cellulePreparation)) { border-right: 2px solid var(--ex-correction) !important; }
+.boutonTravail { flex-direction: column; align-items: center; gap: 0.1rem; min-width: 4.5rem; min-height: 2.6rem; font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.travailAtteint { color: var(--ex-parfait); }
+.travailSous { color: var(--ex-ameliorer); }
+.travailCommence { color: var(--ex-correction); }
+.travailAbsent { color: var(--ex-neutre); }
+.detailsTravail { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.75rem; margin: 0.6rem 0 0; }
+.detailsTravail dt, .detailsTravail dd { white-space: nowrap; }
+.detailsTravail dt { font-weight: 400; color: var(--ifm-color-emphasis-700); }
+.detailsTravail dd { margin: 0; font-weight: 600; text-align: right; }
+.titreDetailsTravail { margin: 0.75rem 0 0; font-size: 0.8125rem; font-weight: 700; }
+.listeTravail { margin: 0.2rem 0 0; padding-left: 1.1rem; }
 .aRevoir { color: var(--ex-erreur); }
 .aRevoirMention { display: block; font-size: 0.6875rem; font-weight: 400; }
 .pastilleRencontre { display: inline-flex; align-items: center; padding: 0.2rem 0.8rem; border-radius: 999px; border: 1px solid var(--ex-bord); font-size: 0.8125rem; font-weight: 600; color: inherit; text-decoration: none; }
@@ -224,7 +239,7 @@
 .pastilleRencontreChoisie { background: var(--ifm-color-primary); border-color: var(--ifm-color-primary); color: var(--ifm-font-color-base-inverse) !important; }
 
 /* Fenêtre d'une case (écran 9) */
-.fenetreCellule { position: fixed; z-index: 300; padding: 0.75rem 0.85rem; border-radius: 10px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-background-color)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); font-size: 0.8125rem; outline: none; }
+.fenetreCellule { position: fixed; max-height: calc(100vh - 16px); overflow-y: auto; z-index: 300; padding: 0.75rem 0.85rem; border-radius: 10px; border: 1px solid var(--ex-bord); background: var(--ifm-background-surface-color, var(--ifm-background-color)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); font-size: 0.8125rem; outline: none; }
 .fenetreCelluleNom { font-weight: 700; font-size: 0.875rem; }
 .fenetreCelluleSous { color: var(--ifm-color-emphasis-700); font-size: 0.75rem; overflow-wrap: anywhere; }
 .fenetreCelluleMeta { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.5rem; }

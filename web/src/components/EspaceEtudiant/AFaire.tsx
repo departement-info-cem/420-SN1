@@ -4,7 +4,7 @@ import Link from "@docusaurus/Link";
 import { useCompte } from "../Compte/CompteContext";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import { useAideMemoire } from "../AideMemoire/AideMemoireContext";
-import { IconeStatut } from "../Exercices/SuiviGroupe";
+import { IconeStatut } from "../Exercices/IconeStatut";
 import ex from "../Exercices/Exercices.module.css";
 import { useExercices } from "../Exercices/ExercicesContext";
 import { formaterDateLongue } from "../MonGroupe/monGroupe";

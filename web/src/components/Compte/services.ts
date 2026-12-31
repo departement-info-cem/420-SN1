@@ -341,12 +341,12 @@ export function ecouterProgression(
 }
 
 /**
- * Suit tous les questionnaires d'une personne (id → `donnees`) : ceux déjà lus viennent du cache, seuls ceux modifiés
+ * Suit tous les questionnaires, ou toutes les traces, d'une personne (id → `donnees`) : ceux déjà lus viennent du cache, seuls ceux modifiés
  * depuis sont écoutés (et facturés). Préfixe « sn1-suivi- » : copie effacée à la déconnexion (effacerCopieSuivi).
  */
-export function ecouterQuestionnaires(uid: string, rappel: (questionnaires: Map<string, string>) => void, erreur: (erreur: unknown) => void): () => void {
+export function ecouterProgressions(uid: string, type: "questionnaires" | "traces", rappel: (sauvegardes: Map<string, string>) => void, erreur: (erreur: unknown) => void): () => void {
   return ecouterDelta(
-    sourceDelta(collection(db, "progression", uid, "questionnaires"), `sn1-suivi-questionnaires-v1-${uid}`),
+    sourceDelta(collection(db, "progression", uid, type), `sn1-suivi-${type}-v1-${uid}`),
     (d) => {
       const donnees = (d as { donnees?: unknown }).donnees;
       return typeof donnees === "string" ? donnees : null;

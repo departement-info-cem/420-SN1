@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import useBaseUrl, { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
@@ -9,7 +9,12 @@ import styles from "./Exercices.module.css";
 import { BarreProgression } from "./BarreProgression";
 import Comparaison from "./Comparaison";
 import PanneauEvaluation from "./PanneauEvaluation";
+import FenetreAncree from "./FenetreAncree";
 import FenetreRelance, { type ChoixRelance } from "./FenetreRelance";
+import { IconeStatut } from "./IconeStatut";
+import { CelluleTravail, FenetreTravail, IconeCommence, PiedTravail } from "./ColonnesPreparation";
+import { estLue, faitsPourcent } from "./preparation";
+import { usePreparation } from "./usePreparation";
 import { dateLisible, estRevise, LIBELLES, libelleExecution, lectureNotions, rencontresDe, exercicesDeRencontre } from "./calculs";
 import {
   comptesEtudiants,
@@ -76,53 +81,6 @@ const CLASSE_BADGE: Record<Statut, string> = {
 
 // ── Pictogrammes (maquettes 8 et 9) : décoratifs, l'état est toujours aussi écrit pour les lecteurs d'écran ──
 
-export function IconeStatut({ statut, taille = 16 }: { statut: Statut; taille?: number }): JSX.Element {
-  const commun = { width: taille, height: taille, viewBox: "0 0 16 16", "aria-hidden": true, className: styles.iconeStatut } as const;
-  switch (statut) {
-    case "parfait":
-      return (
-        <svg {...commun}>
-          <circle cx="8" cy="8" r="7" fill="var(--ex-parfait)" />
-          <path d="M4.6 8.3l2.2 2.2 4.6-4.8" fill="none" stroke="var(--ex-fond)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-    case "a-ameliorer":
-      return (
-        <svg {...commun}>
-          <path d="M8 1.3l7.2 13H.8z" fill="var(--ex-revoir-icone)" strokeLinejoin="round" />
-          <path d="M8 5.8v4M8 11.7v.3" stroke="#1b1b1d" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      );
-    case "erreur":
-      return (
-        <svg {...commun}>
-          <circle cx="8" cy="8" r="7" fill="var(--ex-erreur)" />
-          <path d="M5.4 5.4l5.2 5.2M10.6 5.4l-5.2 5.2" stroke="var(--ex-fond)" strokeWidth="1.8" strokeLinecap="round" />
-        </svg>
-      );
-    case "en-correction":
-      return (
-        <svg {...commun}>
-          <circle cx="8" cy="8" r="6.3" fill="none" stroke="var(--ex-correction)" strokeWidth="1.6" />
-          <path d="M8 4.6V8l2.3 1.6" fill="none" stroke="var(--ex-correction)" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      );
-    case "remis":
-      return (
-        <svg {...commun}>
-          <circle cx="8" cy="8" r="7" fill="var(--ex-remis)" />
-          <path d="M8 11.5V5M5.3 7.6L8 4.9l2.7 2.7" fill="none" stroke="var(--ex-fond)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
-    default:
-      return (
-        <svg {...commun}>
-          <circle cx="8" cy="8" r="6.2" fill="none" stroke="var(--ex-neutre)" strokeWidth="1.5" strokeDasharray="2.6 2.2" />
-        </svg>
-      );
-  }
-}
-
 /** Rétroaction rédigée par l'IAG qui attend la validation d'un·e enseignant·e (horloge bleue de la maquette 9). */
 function IconeAValider({ taille = 11 }: { taille?: number }): JSX.Element {
   return (
@@ -144,7 +102,7 @@ function IconeNouvelleVersion({ taille = 11 }: { taille?: number }): JSX.Element
 }
 
 /** Légende des pictogrammes : les statuts de base, plus « En correction », « Remis », « à valider » et « nouvelle version » s'il y en a. */
-function LegendeIcones({ presents, aValider, nouvelles = false }: { presents: Set<Statut>; aValider: boolean; nouvelles?: boolean }): JSX.Element {
+function LegendeIcones({ presents, aValider, nouvelles = false, commences = false }: { presents: Set<Statut>; aValider: boolean; nouvelles?: boolean; commences?: boolean }): JSX.Element {
   const statuts: Statut[] = ["parfait", "a-ameliorer", "erreur", "en-correction", "remis", "non-commence"].filter(
     (s) => !["en-correction", "remis"].includes(s) || presents.has(s as Statut),
   ) as Statut[];
@@ -156,6 +114,12 @@ function LegendeIcones({ presents, aValider, nouvelles = false }: { presents: Se
           {s === "remis" ? "Remis (sans vérification)" : LIBELLES[s]}
         </li>
       ))}
+      {commences && (
+        <li>
+          <IconeCommence taille={14} />
+          Commencé, pas soumis
+        </li>
+      )}
       {nouvelles && (
         <li>
           <IconeNouvelleVersion taille={14} />
@@ -327,40 +291,15 @@ function FenetreCellule({
   modifier?: () => void;
   relancer: () => void;
 }): JSX.Element {
-  const boite = useRef<HTMLDivElement>(null);
   const history = useHistory();
   const { withBaseUrl } = useBaseUrlUtils();
-  useEffect(() => {
-    boite.current?.focus();
-    const touche = (e: KeyboardEvent) => e.key === "Escape" && fermer();
-    const clic = (e: MouseEvent) => !boite.current?.contains(e.target as Node) && fermer();
-    // Position fixe (sous la case) : la fenêtre se ferme si la page ou le tableau défile.
-    const defilement = (e: Event) => !boite.current?.contains(e.target as Node) && fermer();
-    document.addEventListener("keydown", touche);
-    document.addEventListener("mousedown", clic);
-    window.addEventListener("scroll", defilement, true);
-    return () => {
-      document.removeEventListener("keydown", touche);
-      document.removeEventListener("mousedown", clic);
-      window.removeEventListener("scroll", defilement, true);
-    };
-  }, [fermer]);
   const doc = cellule.doc;
   // Mêmes conditions que la liste de l'écran de validation (itemsDe), qui l'ouvre dans l'état où elle est.
   const retroaction = etudiant.uid && iagEtudiant(etudiant) && doc?.commitSha && doc.remarqueEtat !== "aucune" ? doc.remarqueEtat : null;
   const execution = libelleExecution(doc);
   const date = dateLisible(doc?.retroactionLe ?? 0);
-  const largeur = 300;
-  const gauche = Math.max(8, Math.min(ancre.left + ancre.width / 2 - largeur / 2, window.innerWidth - largeur - 8));
   return (
-    <div
-      ref={boite}
-      className={styles.fenetreCellule}
-      role="dialog"
-      aria-label={`${libelleSuivi(etudiant)}, ${exo.titre}`}
-      tabIndex={-1}
-      style={{ top: Math.min(ancre.bottom + 6, window.innerHeight - 220), left: gauche, width: largeur }}
-    >
+    <FenetreAncree ancre={ancre} fermer={fermer} nom={`${libelleSuivi(etudiant)}, ${exo.titre}`}>
       <div className={styles.fenetreCelluleNom}><NomOuChiffre e={etudiant} /></div>
       <div className={styles.fenetreCelluleSous}>
         {[depotCourt(etudiant.depot), exo.id].filter(Boolean).join(" · ")}
@@ -416,7 +355,7 @@ function FenetreCellule({
           ↻ Relancer la correction de cet exercice
         </button>
       )}
-    </div>
+    </FenetreAncree>
   );
 }
 
@@ -449,6 +388,11 @@ function DetailRencontre({
   const [comparaison, setComparaison] = useState<{ etudiant: EtudiantSuivi; exo: ExerciceCatalogue; doc: ExerciceDoc } | null>(null);
   // Écran 26 : par identifiants, pour que le panneau suive les données en temps réel.
   const [modifie, setModifie] = useState<{ identifiant: string; exercice: string } | null>(null);
+  // Préparation à la maison : questionnaire et traces de la rencontre.
+  const prep = usePreparation(etudiants, rencontre);
+  const [travailOuvert, setTravailOuvert] = useState<{ identifiant: string; travail: string; ancre: DOMRect } | null>(null);
+  const fermerTravail = useCallback(() => setTravailOuvert(null), []);
+  const comptabilises = useMemo(() => (exclureTests ? toutes.filter((l) => !estCompteTest(l.etudiant)) : toutes).map((l) => l.etudiant), [toutes, exclureTests]);
   const presents = useMemo(() => new Set(lignes.flatMap((l) => l.cellules.map((c) => c.statut))), [lignes]);
   const aValider = lignes.some((l) => l.cellules.some((c) => c.enAttente));
   const nouvelles = lignes.some((l) => l.cellules.some((c) => c.nouvelleVersion));
@@ -459,6 +403,13 @@ function DetailRencontre({
   const ligneOuverte = ouverte ? lignes.find((l) => l.etudiant.identifiant === ouverte.identifiant) : undefined;
   const colonneOuverte = ouverte ? exercices.findIndex((e) => e.id === ouverte.exercice) : -1;
   const cellule = ligneOuverte?.cellules[colonneOuverte];
+  const etudiantTravail = travailOuvert ? lignes.find((l) => l.etudiant.identifiant === travailOuvert.identifiant)?.etudiant : undefined;
+  const travail = travailOuvert ? prep.travaux.find((t) => t.cle === travailOuvert.travail) : undefined;
+  const lectureTravail = etudiantTravail && travail ? prep.lecture(etudiantTravail, travail) : null;
+  const commences = lignes.some((l) => prep.travaux.some((t) => {
+    const r = prep.lecture(l.etudiant, t);
+    return estLue(r) && r.etat === "commence";
+  }));
   const etudiantModifie = modifie ? lignes.find((l) => l.etudiant.identifiant === modifie.identifiant)?.etudiant : undefined;
   const exoModifie = modifie ? exercices.find((e) => e.id === modifie.exercice) : undefined;
   const docModifie = exoModifie && etudiantModifie?.exercices.get(exoModifie.id);
@@ -466,9 +417,17 @@ function DetailRencontre({
     <>
       <TitreTableau
         titre={[`R${rencontre}`, TITRES[rencontre]].filter(Boolean).join(" · ")}
-        detail={`${exercices.length} exercice${exercices.length > 1 ? "s" : ""}`}
-        legende={lignes.length > 0 && <LegendeIcones presents={presents} aValider={aValider} nouvelles={nouvelles} />}
+        detail={[...prep.resume, `${exercices.length} exercice${exercices.length > 1 ? "s" : ""}`].join(" · ")}
+        legende={lignes.length > 0 && <LegendeIcones presents={presents} aValider={aValider} nouvelles={nouvelles} commences={commences} />}
       />
+      {prep.echec && (
+        <p className={styles.alerteEvaluation} role="alert">
+          Des auto-évaluations ou des traces n'ont pas pu être lues : les colonnes de la préparation peuvent être incomplètes.{" "}
+          <button type="button" className={styles.lien} onClick={prep.reessayer}>
+            Réessayer
+          </button>
+        </p>
+      )}
       {lignes.length === 0 ? (
         <AucuneLigne recherche={recherche} />
       ) : (
@@ -478,6 +437,11 @@ function DetailRencontre({
             <thead>
               <tr>
                 <EnTeteTri ordre={ordre} par="nom">Étudiant·e</EnTeteTri>
+                {prep.travaux.map((x) => (
+                  <th scope="col" key={x.cle} title={x.titre} className={clsx(styles.colExercice, styles.colPreparation)}>
+                    <span className={styles.nomColonne}>{x.titre}</span>
+                  </th>
+                ))}
                 <EnTeteTri ordre={ordre} par="parfaits" className={styles.colRencontre}>Total</EnTeteTri>
                 {exercices.map((e) => (
                   <th scope="col" key={e.id} title={e.titre} className={styles.colExercice}>
@@ -501,6 +465,20 @@ function DetailRencontre({
                   <th scope="row">
                     <NomEtudiant e={etudiant} details={[enErreur(comptes.erreur), !etudiant.uid && "jamais connecté·e"]} />
                   </th>
+                  {prep.travaux.map((x) => {
+                    const ouvert = travailOuvert?.identifiant === etudiant.identifiant && travailOuvert.travail === x.cle;
+                    return (
+                      <td key={x.cle} className={clsx(styles.celluleStatut, styles.cellulePreparation)}>
+                        <CelluleTravail
+                          etudiant={etudiant}
+                          travail={x}
+                          lecture={prep.lecture(etudiant, x)}
+                          ouvert={ouvert}
+                          ouvrir={(ancre) => setTravailOuvert(ouvert ? null : { identifiant: etudiant.identifiant, travail: x.cle, ancre })}
+                        />
+                      </td>
+                    );
+                  })}
                   <td className={styles.celluleRencontre}>
                     <BarreProgression comptes={comptes} fine iag={iagEtudiant(etudiant)} />
                     <span className={styles.ratio}>
@@ -535,17 +513,25 @@ function DetailRencontre({
             </tbody>
             <tfoot>
               <tr>
-                <th scope="row">% parfaits (groupe)</th>
+                <th scope="row">{prep.travaux.length > 0 ? "Groupe" : "% parfaits (groupe)"}</th>
+                {prep.travaux.map((x) => (
+                  <td key={x.cle} className={clsx(styles.celluleStatut, styles.cellulePreparation)}>
+                    <PiedTravail pourcent={faitsPourcent(comptabilises.map((e) => prep.lecture(e, x)))} />
+                  </td>
+                ))}
                 <td />
                 {pourcents.map((p, j) => (
                   <td key={exercices[j].id} className={clsx(styles.celluleStatut, p < SEUIL_A_REVOIR && styles.aRevoir)}>
-                    {p} %{p < SEUIL_A_REVOIR && <span className={styles.aRevoirMention}>à revoir</span>}
+                    {p} %{p < SEUIL_A_REVOIR ? <span className={styles.aRevoirMention}>à revoir</span> : prep.travaux.length > 0 && <span className={styles.aRevoirMention}>parfaits</span>}
                   </td>
                 ))}
               </tr>
             </tfoot>
           </table>
         </div>
+      )}
+      {travailOuvert && etudiantTravail && travail && estLue(lectureTravail) && (
+        <FenetreTravail etudiant={etudiantTravail} rencontre={rencontre} travail={travail} resultat={lectureTravail} ancre={travailOuvert.ancre} fermer={fermerTravail} />
       )}
       {ouverte && ligneOuverte && cellule && (
         <FenetreCellule
@@ -603,6 +589,12 @@ function DetailRencontre({
       )}
       {lignes.length > 0 && (
         <p className={styles.note}>
+          {prep.travaux.length > 0 && (
+            <>
+              Colonnes bleues : préparation à la maison, avec le résultat de la dernière tentative complète. Elles ne comptent pas dans le total. Une case
+              ouvre les détails.{" "}
+            </>
+          )}
           « à revoir » : moins de {SEUIL_A_REVOIR} % du groupe a réussi l'exercice (statut « Parfait »).
         </p>
       )}

@@ -5,7 +5,7 @@ import type { ChangementEvaluation } from "../Compte/services";
 import styles from "./Exercices.module.css";
 import { contradiction, estRevise, lectureNotions, LIBELLES, statutDe } from "./calculs";
 import { IconeNotion } from "./Comparaison";
-import { IconeStatut } from "./SuiviGroupe";
+import { IconeStatut } from "./IconeStatut";
 import type { EtatNotion, ExerciceCatalogue, ExerciceDoc, StatutIag } from "./types";
 
 const STATUTS_CHOIX: StatutIag[] = ["parfait", "a-ameliorer", "erreur"];

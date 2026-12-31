@@ -1,5 +1,5 @@
 import React, { type JSX } from "react";
-import { IconeStatut } from "../Exercices/SuiviGroupe";
+import { IconeStatut } from "../Exercices/IconeStatut";
 import type { EtatCarte } from "./carte";
 
 /** Pictogramme d'un statut de la carte : forme ET couleur différentes; décoratif, le statut est toujours aussi écrit. */

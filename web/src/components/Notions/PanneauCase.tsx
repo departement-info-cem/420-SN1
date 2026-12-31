@@ -8,6 +8,7 @@ import { IconeNotion } from "../Exercices/Comparaison";
 import { iagEtudiant, peutModifierEvaluation, type EtudiantSuivi } from "../Exercices/groupe";
 import { NomOuChiffre } from "../MesGroupes/NomEtudiant";
 import type { ExerciceCatalogue, ExerciceDoc } from "../Exercices/types";
+import { resultatTrace } from "../Exercices/preparation";
 import { usePanneau } from "../Exercices/usePanneau";
 import ex from "../Exercices/Exercices.module.css";
 import styles from "./Notions.module.css";
@@ -32,16 +33,6 @@ function sansVerdict(r: ResultatExercice, consent: boolean): string {
   if (!r.doc) return "Pas remis";
   if (!consent) return "Remis, sans verdict";
   return r.doc.iagEnAttente ? "En correction" : "Pas de verdict";
-}
-
-function lirePourcent(donnees: string | null): number | null {
-  try {
-    const historique = donnees ? (JSON.parse(donnees) as { historique?: { total?: unknown }[] }).historique : null;
-    const total = historique?.[historique.length - 1]?.total;
-    return typeof total === "number" ? Math.round(total) : null;
-  } catch {
-    return null;
-  }
 }
 
 function useTraces(uid: string | undefined, colonne: Colonne): { traces: IndiceTrace[]; erreur: boolean } {
@@ -70,7 +61,7 @@ function useTraces(uid: string | undefined, colonne: Colonne): { traces: IndiceT
             // Attendu : rien enregistré par cet·te étudiant·e (pas de fiche de progression).
             if (codeDe(e) !== "permission-denied") throw e;
           }
-          return { id: t.id, titre: t.titre, autres, pourcent: lirePourcent(donnees) };
+          return { id: t.id, titre: t.titre, autres, pourcent: resultatTrace(donnees).pourcent ?? null };
         }),
       );
       if (!annule) setEtat({ traces, erreur: false });
