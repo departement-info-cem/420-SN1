@@ -757,12 +757,27 @@ html.mdx-page .main-wrapper > main {
   text-align: left;
 }
 
+/* Onglets d'une rencontre : marges réduites (1rem par défaut), pour qu'ils tiennent plus souvent sur une ligne. */
+.tabs-collants > .tabs__item {
+  padding-inline: 0.75rem;
+}
+
 @media (min-width: 997px) {
   .tabs-collants {
     position: sticky;
     top: var(--ifm-navbar-height);
     z-index: 10;
     background-color: var(--ifm-background-surface-color);
+  }
+
+  /* Ajouté par Root.tsx quand les onglets déborderaient : l'espace restant est réparti également entre eux. */
+  .tabs-collants[data-reparti] {
+    justify-content: space-between;
+  }
+
+  .tabs-collants[data-reparti] > .tabs__item {
+    flex: 0 1 auto;
+    padding-inline: 5px;
   }
 }
 

@@ -85,6 +85,60 @@ function ScrollToTopOnTabSelection(): null {
     return null;
 }
 
+/**
+ * Répartit les onglets d'une rencontre à espacement égal (attribut data-reparti,
+ * voir custom.css) seulement quand ça évite une barre de défilement : le CSS seul
+ * ne peut pas savoir qu'elle apparaîtrait.
+ */
+function RepartirOnglets(): null {
+    useEffect(() => {
+        let onglets: HTMLElement | null = null;
+        let largeur = -1;
+        let frame = 0;
+
+        function mesurer() {
+            if (!onglets || onglets.clientWidth === largeur) return;
+            largeur = onglets.clientWidth;
+            // On mesure toujours avec l'espacement normal, sinon les onglets resteraient répartis.
+            onglets.removeAttribute('data-reparti');
+            if (onglets.scrollWidth <= onglets.clientWidth) return;
+            onglets.setAttribute('data-reparti', '');
+            // Si la barre reste nécessaire, l'espacement normal est plus lisible.
+            if (onglets.scrollWidth > onglets.clientWidth) onglets.removeAttribute('data-reparti');
+        }
+
+        // Changer l'espacement des onglets pendant l'observation causerait une erreur « ResizeObserver loop ».
+        const tailles = new ResizeObserver(() => {
+            window.cancelAnimationFrame(frame);
+            frame = window.requestAnimationFrame(mesurer);
+        });
+
+        // Les onglets sont remplacés au changement de page et au premier affichage.
+        function trouver() {
+            const actuels = document.querySelector<HTMLElement>('.tabs-collants');
+            if (actuels === onglets) return;
+            tailles.disconnect();
+            onglets = actuels;
+            largeur = -1;
+            if (!onglets) return;
+            mesurer();
+            tailles.observe(onglets);
+        }
+
+        const pages = new MutationObserver(trouver);
+        pages.observe(document.body, {childList: true, subtree: true});
+        trouver();
+
+        return () => {
+            pages.disconnect();
+            tailles.disconnect();
+            window.cancelAnimationFrame(frame);
+        };
+    }, []);
+
+    return null;
+}
+
 export default function Root({children}: { children: ReactNode }): JSX.Element {
     return (
         <FeedbackProvider
@@ -108,6 +162,7 @@ export default function Root({children}: { children: ReactNode }): JSX.Element {
                         <BadgeMenu/>
                         <ScrollToHashAfterTabs/>
                         <ScrollToTopOnTabSelection/>
+                        <RepartirOnglets/>
                         {children}
                         {/* Fenêtre de consentement IAG, superposée à la page courante (ouvrirConsentement). */}
                         <FenetreConsentement/>

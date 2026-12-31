@@ -1,6 +1,6 @@
 ---
 title: 2 - 📚 Scripts, listes et f-strings
-description: Réussir le cours, Script, Débogueur, Trace, Fonctions, f-strings, Modules, Bibliothèques, Liste (list), Précision des flottants
+description: Réussir le cours, Script, Debug, Trace, Fonctions, f-strings, Modules, Listes, Floats
 hide_table_of_contents: true
 ---
 
@@ -230,7 +230,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         <img className="capture-ecran" src={require('/img/cours/r01-pycharm-debug-variables.png').default} alt="Débogueur de PyCharm : la variable prenom contient la chaîne Alex" />
 
-        🌱 **Tout n'est pas clair? C'est normal.** Vous apprendrez ces notions étape par étape dans l'onglet [Débogueur](/cours/rencontre2?onglet=debug) de cette rencontre. D'autres s'ajouteront plus tard, comme entrer dans une fonction. Vous pourrez aussi revoir la recette [Déboguer](/recettes/deboguer-point-arret) à tout moment.
+        🌱 **Tout n'est pas clair? C'est normal.** Vous apprendrez ces notions étape par étape dans l'onglet [Debug](/cours/rencontre2?onglet=debug) de cette rencontre. D'autres s'ajouteront plus tard, comme entrer dans une fonction. Vous pourrez aussi revoir la recette [Déboguer](/recettes/deboguer-point-arret) à tout moment.
         ::::
 
         :::tip 💪 Votre défi pour la session
@@ -484,7 +484,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <Feedback surveyId="Rencontre #2 - Script" />
     </TabItem>
 
-    <TabItem value="debug" label="Débogueur">
+    <TabItem value="debug" label="Debug">
 
         :::tip Pourquoi utiliser le débogueur?
         Le débogueur est un outil puissant qui permet de suivre l'exécution de votre code pas à pas.
@@ -760,7 +760,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         ```
 
         À noter : les fonctions `min()` et `max()` sont particulières en ce sens qu'elles peuvent recevoir un nombre variable de valeurs, contrairement à la plupart des fonctions qui attendent un nombre fixe de paramètres. \
-        Elles fonctionnent aussi avec une liste (voir l'onglet [Liste](/cours/rencontre2?onglet=liste)).
+        Elles fonctionnent aussi avec une liste (voir l'onglet [Listes](/cours/rencontre2?onglet=liste)).
 
         ---
 
@@ -774,7 +774,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         print(f"La longueur du prénom {prenom} est : {longueur_prenom}")  # La longueur du prénom Alice est : 5
         ```
 
-        `len()` retourne aussi le nombre d'éléments d'une liste (voir l'onglet [Liste](/cours/rencontre2?onglet=liste)).
+        `len()` retourne aussi le nombre d'éléments d'une liste (voir l'onglet [Listes](/cours/rencontre2?onglet=liste)).
 
         ---
 
@@ -1021,7 +1021,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <Feedback surveyId="Rencontre #2 - Fonctions" />
     </TabItem>
 
-    <TabItem value="fstring" label="f-strings">
+    <TabItem value="fstring" label="f&#8209;strings">
 
         ::::info ✨ Les f-strings, c'est quoi?
 
@@ -1093,7 +1093,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         Ces options modifient seulement **la façon dont le nombre est affiché**. \
         La variable, elle, garde sa valeur et son type d'origine (un `float` reste un `float`).
 
-        👉 C'est d'ailleurs la stratégie 1 de l'onglet [Précision des flottants](/cours/rencontre2?onglet=precision-flottants) pour cacher les `0.30000000000000004`. \
+        👉 C'est d'ailleurs la stratégie 1 de l'onglet [Floats](/cours/rencontre2?onglet=precision-flottants) pour cacher les `0.30000000000000004`. \
         ⚠️ `:.0f` arrondit comme `round()` : une valeur exactement à mi-chemin va vers le nombre **pair** (`f"{2.5:.0f}"` affiche `2`).
         :::
         ::::
@@ -1154,7 +1154,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <Feedback surveyId="Rencontre #2 - f-strings" />
     </TabItem>
 
-    <TabItem value="modules" label="Modules et bibliothèques">
+    <TabItem value="modules" label="Modules">
 
         ::::info Les modules en Python
 
@@ -1369,7 +1369,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <Feedback surveyId="Rencontre #2 - Modules" />
     </TabItem>
 
-    <TabItem value="liste" label="Liste (list)">
+    <TabItem value="liste" label="Listes">
 
         ::::info Introduction aux listes
         Jusqu'ici nous avons vu les 4 types de données de base en Python :
@@ -1768,7 +1768,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
         <Feedback surveyId="Rencontre #2 - Liste (list)" />
     </TabItem>
 
-    <TabItem value="precision-flottants" label="Précision des flottants">
+    <TabItem value="precision-flottants" label="Floats">
 
         :::warning ⚠️ Les nombres flottants ne sont pas toujours exacts
 
@@ -2543,8 +2543,8 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::tip-nt
         👀 Vous reconnaîtrez pourtant plusieurs notions de cette rencontre :
-        - `import ... as plt` : l'importation d'un module avec un alias (onglet [Modules et bibliothèques](/cours/rencontre2?onglet=modules));
-        - `age` et `taille` : des **listes** (onglet [Liste](/cours/rencontre2?onglet=liste));
+        - `import ... as plt` : l'importation d'un module avec un alias (onglet [Modules](/cours/rencontre2?onglet=modules));
+        - `age` et `taille` : des **listes** (onglet [Listes](/cours/rencontre2?onglet=liste));
         - `plt.plot(...)`, `plt.title(...)` : des **appels de fonctions** (onglet [Fonctions](/cours/rencontre2?onglet=fonctions)).
 
         Les écritures comme `marker="o"` ou `label="..."` sont des *arguments nommés* : vous les verrez à la [rencontre 3](/cours/rencontre3?onglet=parametres).
