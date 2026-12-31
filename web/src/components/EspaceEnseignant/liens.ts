@@ -2,7 +2,7 @@
  * Outils de l'espace enseignant : une seule liste pour le menu latéral (CoquilleEnseignant.tsx) et le menu de l'avatar
  * (Compte/MenuCompte.tsx), afin que les noms restent les mêmes partout.
  */
-export type CleOutilEnseignant = "accueil" | "notions" | "suivi" | "consultations" | "validation" | "regles" | "evaluations" | "avis" | "autoevaluations" | "traces" | "gestion-notions" | "solutions" | "etudiants" | "cle" | "administration";
+export type CleOutilEnseignant = "accueil" | "notions" | "suivi" | "journaux" | "validation" | "regles" | "evaluations" | "avis" | "autoevaluations" | "traces" | "gestion-notions" | "solutions" | "etudiants" | "cle" | "administration";
 
 export interface OutilEnseignant {
   cle: CleOutilEnseignant;
@@ -46,8 +46,8 @@ export const SECTIONS: SectionEnseignant[] = [
     outils: [
       SUIVI,
       NOTIONS,
-      outil("consultations", "Consultations", "/mon-espace/consultations", "M2.500 12s3.500-6.500 9.500-6.500 9.500 6.500 9.500 6.500-3.500 6.500-9.500 6.500S2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6"),
       outil("etudiants", "Étudiant·es", "/mon-espace/gestion-etudiants", GENS),
+      outil("journaux", "Journaux", "/mon-espace/journaux", "M2.500 12s3.500-6.500 9.500-6.500 9.500 6.500 9.500 6.500-3.500 6.500-9.500 6.500S2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6"),
     ],
   },
   { cle: "correction", titre: "Correction", outils: [VALIDATION, outil("regles", "Règles de correction", "/mon-espace/regles-correction", "M5 6h14M5 12h14M5 18h9")] },

@@ -29,7 +29,7 @@
 - Consentement : `consentements/{uid}` (`retroactionIag: boolean`), géré par l'étudiant. Sans consentement, seuls les statuts s'affichent.
 - Journal (`../Journal`) : `consultation-comparaison` (`{ rencontre, exercice }`) à chaque ouverture de la comparaison. La même fenêtre s'ouvre pour un exercice
   « en erreur » (`peutVoirErreurs`), sans la solution possible : `consultation-erreurs`.
-- `premierDepotLe` : date de la première remise, écrite une fois par le correcteur; sert à la page Consultations.
+- `premierDepotLe` : date de la première remise, écrite une fois par le correcteur; sert à la page Journaux.
 
 ## Tests
 

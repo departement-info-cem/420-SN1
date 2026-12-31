@@ -24,7 +24,7 @@ export default function MonJournal(): JSX.Element {
   if (role !== "etudiant") {
     return (
       <p className={clsx(ex.note, ex.pageSuivi)}>
-        Cette page est pour les étudiant·es : rien n'est noté pour les enseignant·es. Pour tes groupes, ouvre les <Link to="/mon-espace/consultations">consultations</Link>.
+        Cette page est pour les étudiant·es : rien n'est noté pour les enseignant·es. Pour tes groupes, ouvre les <Link to="/mon-espace/journaux">journaux</Link>.
       </p>
     );
   }

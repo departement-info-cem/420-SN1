@@ -102,7 +102,7 @@ rules_version = '2';
 //     (web/src/components/Reponse, réponse FACULTATIVE de l'étudiant à « Avais-tu bien prédit? »; la dernière compte)
 //   Rien d'autre (loi 25, seulement le nécessaire) : ni pages visitées, ni durées, ni connexions, ni adresse IP.
 //   Créé par l'étudiant, jamais modifié ni supprimé, lu par lui (/mon-espace/journal) et par les enseignants dont la
-//   liste « groupes » contient le groupe de l'étudiant (/mon-espace/consultations). Tout changement de ce qui est
+//   liste « groupes » contient le groupe de l'étudiant (/mon-espace/journaux). Tout changement de ce qui est
 //   journalisé : mettre à jour web/src/pages/confidentialite.mdx.
 // retroactions/{auto} : rétroaction sur une section du cours (web/src/components/Feedback, consultée dans
 //   web/src/components/Retroactions)

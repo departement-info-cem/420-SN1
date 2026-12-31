@@ -1,6 +1,6 @@
 /**
  * Journal des actions des étudiant·es (journalisation/{auto}) : types, lecture défensive et calculs de la page
- * Consultations. Sans React ni Firebase : testé par journal.test.mjs (npm run test:exercices).
+ * Journaux. Sans React ni Firebase : testé par journal.test.mjs (npm run test:exercices).
  *
  * Loi 25 : on ne note que ce qui aide à accompagner la personne. Pas de pages visitées, de durées, de connexions ni
  * d'adresse IP. Nouveau type : l'ajouter ici, dans evenementValide (firestore.rules, avec ses tests) et dans

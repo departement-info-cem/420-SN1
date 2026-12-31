@@ -1,4 +1,4 @@
-/* Consultations et « Mon journal »; couleurs et base communes dans ../Exercices/Exercices.module.css (.carte). */
+/* Journaux et « Mon journal »; couleurs et base communes dans ../Exercices/Exercices.module.css (.carte). */
 div.tableau thead th:not(:first-child) { max-width: 9rem; white-space: normal; }
 div.tableau thead button { text-align: left; }
 .tableau td { font-variant-numeric: tabular-nums; }

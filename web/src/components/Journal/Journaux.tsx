@@ -90,10 +90,10 @@ function PanneauPersonne({
 }
 
 /**
- * Consultations : /mon-espace/consultations?groupe=…&rencontre=N (ou « session »). Ce que les étudiant·es ouvrent (solutions
+ * Journaux : /mon-espace/journaux?groupe=…&rencontre=N (ou « session »). Ce que les étudiant·es ouvrent (solutions
  * guidées, rétroactions, réponses), comparé à leurs premières remises. Réservée aux enseignant·es, limitée à leurs groupes.
  */
-export default function Consultations(): JSX.Element {
+export default function Journaux(): JSX.Element {
   const { statut, role, groupes, uid, horsLigne, demarrer, rafraichirAutorisation } = useCompte();
   const urlConnexion = useBaseUrl("/connexion");
   useEffect(() => demarrer(), [demarrer]);
@@ -108,7 +108,7 @@ export default function Consultations(): JSX.Element {
   if (!groupes?.length) {
     return (
       <div className={clsx(ex.carte, ex.pageSuivi)}>
-        <h1>Consultations</h1>
+        <h1>Journaux</h1>
         <p className={ex.note}>Aucun groupe n'est associé à ton autorisation.</p>
       </div>
     );
@@ -126,7 +126,7 @@ function Page({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Eleme
   const ordre = useOrdre<Tri>("nom");
   const [ouvert, setOuvert] = useState<string | null>(null);
 
-  const { groupe: choix, rencontre: choisie, rencontreChoisie, choisirGroupe, choisirRencontre } = useChoix("consultations", groupes, RENCONTRES);
+  const { groupe: choix, rencontre: choisie, rencontreChoisie, choisirGroupe, choisirRencontre } = useChoix("journaux", groupes, RENCONTRES);
   const cleGroupes = (choix === TOUS ? groupes : [choix]).join(",");
   const groupesChoisis = useMemo(() => cleGroupes.split(","), [cleGroupes]);
   const etudiants = useMemo(() => groupesChoisis.flatMap((g) => etats[g]?.etudiants ?? []), [etats, groupesChoisis]);
@@ -154,7 +154,7 @@ function Page({ prof, groupes }: { prof: string; groupes: string[] }): JSX.Eleme
 
   return (
     <div className={clsx(ex.carte, ex.pageSuivi)}>
-      <EntetePage titre="Consultations" nb={etudiants.length} etats={etats} groupes={groupesChoisis} toutRecharger={toutRecharger} />
+      <EntetePage titre="Journaux" nb={etudiants.length} etats={etats} groupes={groupesChoisis} toutRecharger={toutRecharger} />
       <ChoixGroupe groupes={groupes} valeur={choix} choisir={choisirGroupe} />
       <ChoixRencontre rencontres={RENCONTRES} valeur={choixRencontre} choisir={choisirRencontre} />
       <Outils recherche={recherche} chercher={setRecherche}>

@@ -15,7 +15,7 @@ Rien n'est noté pour les enseignant·es.
 - **Loi 25** : on ne note ni les pages visitées, ni les durées, ni les connexions, ni l'adresse IP. Pas de texte libre. Chaque écran qui note le dit
   et mène à « Mon journal ». L'effacement est fait par `effacerEtudiant` (`functions/enseignants.js`).
 - **Nouveau type** : `journal.ts`, `evenementValide` (`firestore.rules`, avec ses tests) et `src/pages/confidentialite.mdx`.
-- **`Consultations.tsx`** (`/mon-espace/consultations`, enseignant·es) : par personne, puis les contenus du groupe. Une personne compte une fois par
+- **`Journaux.tsx`** (`/mon-espace/journaux`, enseignant·es) : par personne, puis les contenus du groupe. Une personne compte une fois par
   solution. « À en parler » n'est pas une preuve : c'est une conversation à avoir.
 - **`MonJournal.tsx`** (`/mon-espace/journal`) : la personne voit son propre journal.
 - **Avant ou après la remise** : la solution est liée à l'exercice du même titre (`solutionsParId`; un test signale celles sans exercice), puis comparée
