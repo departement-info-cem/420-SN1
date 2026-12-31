@@ -13,7 +13,7 @@
   `correctionEnseignant` du même document. `normaliser.ts` l'applique par-dessus la valeur de l'IAG, qui est gardée. Liée à `commitSha` : une
   relance la garde, une nouvelle version remise l'efface. Impossible sans consentement. Trace : `progression/{uid}/revisions`.
 - Carte des notions (écran 23, `/mon-espace/carte-notions`) : `../Notions` (calculs dans `carte.ts`), correspondance des noms dans
-  `src/data/notions`. Questionnaires en temps réel (`useQuestionnaires.ts`), traces à l'ouverture d'une case.
+  Firestore (`notionsCours/session`), modifiée dans `/mon-espace/notions` (`../GestionNotions`). Questionnaires en temps réel (`useQuestionnaires.ts`), traces à l'ouverture d'une case.
 - Préparation à la maison (colonnes bleues du détail d'une rencontre) : questionnaire (colonne « Auto-évaluation ») et traces, calculs dans `preparation.ts`, lecture en temps réel dans
   `usePreparation.ts` (`../Notions/useProgressions.ts`, partagé avec la carte), affichage dans `ColonnesPreparation.tsx`. Résultat de la dernière tentative
   complète; atteint au seuil du questionnaire (90 % par défaut) ou, pour une trace, à `SEUIL_PREPARATION`. Une trace est enregistrée sur 2 et affichée en %.

@@ -10,13 +10,14 @@ import { useHistory } from "@docusaurus/router";
 import { ABANDON, BarreEnregistrer, exporterJson, Messages, pluriel, useAvertirAvantDeQuitter, useEnregistrement } from "../AutoEvaluations/commun";
 import { usePython } from "../AutoEvaluations/usePython";
 import propres from "../AutoEvaluations/AutoEvaluations.module.css";
-import { NOTIONS } from "../../data/notions";
+import type { NotionCours } from "../Notions/types";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import { ChampCode, ChampMarkdown } from "../Evaluations/Champs";
 import styles from "../Evaluations/Evaluations.module.css";
 import TableauSolution from "../Evaluations/TableauSolution";
 import { solutionDepuis } from "../Evaluations/traceAuto";
 import { executerPython } from "../ExecutionPasAPas/moteur";
+import { useNotionsRencontre } from "../Notions/notionsCours";
 import { TITRES } from "../Notions/rencontres";
 import { idQuestionnaire, RENCONTRES_TRACES } from "../Notions/sources";
 import { PENALITES_PAR_DEFAUT, SEUIL_PAR_DEFAUT } from "../TraceInteractive/correction";
@@ -104,16 +105,17 @@ export default function Editeur({ rencontre, identifiant, traceDemandee, etapeDe
     useCallback((s: Solutions) => (saisi && original ? prochainProgramme(saisi, original, s, choisie) : null), [saisi, original, choisie]),
     resoudre,
   );
+  const notions = useNotionsRencontre(rencontre);
   // Ce qui est affiché, modifié et enregistré : les solutions déjà calculées y sont reportées.
   const b = useMemo(() => saisi && original && avecSolutions(saisi, original, sorties), [saisi, original, sorties]);
   const contenu = useMemo(() => b && aEnregistrer(b), [b]);
   const enLigne = useMemo(() => original && JSON.stringify(aEnregistrer(original)), [original]);
   const modifie = !!contenu && JSON.stringify(contenu) !== enLigne;
-  const bloque = useMemo(() => (b && modifie ? problemes(b, sorties, NOTIONS[rencontre]) : []), [b, sorties, modifie, rencontre]);
+  const bloque = useMemo(() => (b && modifie && notions ? problemes(b, sorties, notions) : []), [b, sorties, modifie, notions]);
   useAvertirAvantDeQuitter(modifie);
 
   const surEnregistrer = async () => {
-    if (!b || !contenu || bloque.length) return;
+    if (!b || !contenu || !notions || bloque.length) return;
     if (await enregistrer(contenu)) setOriginal(b);
   };
   const voir = () => {
@@ -208,6 +210,7 @@ export default function Editeur({ rencontre, identifiant, traceDemandee, etapeDe
                 original={original}
                 solutions={sorties}
                 rencontre={rencontre}
+                notionsCours={notions ?? []}
                 etapeDepart={trace.id === traceDemandee ? etapeDemandee : 0}
                 onChange={setSaisi}
                 onDupliquer={() => {
@@ -243,6 +246,7 @@ function EditionTrace({
   original,
   solutions,
   rencontre,
+  notionsCours,
   etapeDepart,
   onChange,
   onDupliquer,
@@ -252,6 +256,8 @@ function EditionTrace({
   original: Brouillon;
   solutions: Solutions;
   rencontre: number;
+  /** Celles de la rencontre, dans la carte des notions. */
+  notionsCours: readonly NotionCours[];
   etapeDepart: number;
   onChange: (b: Brouillon) => void;
   onDupliquer: () => void;
@@ -303,7 +309,7 @@ function EditionTrace({
       <fieldset className={styles.champ} style={{ border: 0, margin: 0, padding: 0 }}>
         <legend className={styles.libelle}>Compte comme indice dans (carte des notions)</legend>
         <div className={styles.pastilles}>
-          {NOTIONS[rencontre].map((n) => {
+          {notionsCours.map((n) => {
             const coche = cochees.includes(n.id);
             return (
               <button
@@ -311,7 +317,7 @@ function EditionTrace({
                 type="button"
                 aria-pressed={coche}
                 className={clsx(styles.pastille, coche && styles.pastilleActive)}
-                onClick={() => maj({ notionsCarte: NOTIONS[rencontre].map((x) => x.id).filter((id) => (id === n.id ? !coche : cochees.includes(id))) })}
+                onClick={() => maj({ notionsCarte: notionsCours.map((x) => x.id).filter((id) => (id === n.id ? !coche : cochees.includes(id))) })}
               >
                 {coche ? "✓ " : ""}
                 {n.nom}
@@ -319,6 +325,9 @@ function EditionTrace({
             );
           })}
         </div>
+        <Link className={styles.aide} to={`/mon-espace/notions?rencontre=${rencontre}`} target="_blank">
+          Gérer les notions ↗
+        </Link>
       </fieldset>
       <ChampMarkdown libelle="Introduction (markdown, optionnelle, montrée au-dessus de la trace)" valeur={trace.introduction ?? ""} onChange={(introduction) => maj({ introduction: introduction || undefined })} />
       <ChampCode libelle="Code Python de la trace" valeur={trace.code} onChange={(code) => maj({ code })} />

@@ -1,9 +1,5 @@
-import { NOTIONS } from "../../data/notions";
-
 /** Rencontres qui ont des notions, dans l'ordre. */
-export const RENCONTRES = Object.keys(NOTIONS)
-  .map(Number)
-  .sort((a, b) => a - b);
+export const RENCONTRES: readonly number[] = [1, 2, 3, 4, 5, 9, 10, 11];
 export { SESSION } from "../MesGroupes/choix";
 /** Sujets des rencontres (mêmes que les titres des questionnaires). */
 export const TITRES: Record<number, string> = {

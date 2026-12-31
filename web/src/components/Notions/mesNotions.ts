@@ -5,7 +5,7 @@
 import { nouvelleVersionEnCorrection } from "../Exercices/calculs";
 import type { EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue } from "../Exercices/types";
-import type { NotionRegroupee } from "../../data/notions/types";
+import type { NotionRegroupee } from "./types";
 import { calculerCellule, colonnesDe, type Cellule, type EtatCarte, type Maitrises } from "./carte";
 
 /** Des mots qui invitent à pratiquer : une notion « réussie » peut ne l'être qu'une seule fois. */

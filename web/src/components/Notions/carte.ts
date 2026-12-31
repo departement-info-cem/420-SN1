@@ -12,7 +12,7 @@
 import { lectureNotions } from "../Exercices/calculs";
 import { iagEtudiant, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue, ExerciceDoc, LectureNotion } from "../Exercices/types";
-import type { NotionCours, NotionRegroupee } from "../../data/notions/types";
+import type { NotionCours, NotionRegroupee } from "./types";
 
 export type EtatCarte = "maitrisee" | "fragile" | "a-retravailler" | "pas-vue";
 export const LIBELLES_CARTE: Record<EtatCarte, string> = {

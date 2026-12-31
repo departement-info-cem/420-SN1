@@ -71,6 +71,8 @@ rules_version = '2';
 // tracesCours/{rXX} : traces d'exécution d'une rencontre, modifiées dans l'éditeur (web/src/components/EditeurTraces)
 //   Même format et mêmes droits que questionnaires/{rXX}; donnees : JSON de web/src/components/TraceInteractive/cours.ts.
 //   Seule copie des traces (le site n'en contient pas), solutions comprises (exercice formatif).
+// notionsCours/session : notions de chaque rencontre et étiquettes d'exercices de chacune (web/src/components/GestionNotions)
+//   Même format et mêmes droits que questionnaires/{rXX}; donnees : JSON de web/src/components/Notions/notionsCours.ts.
 // suiviGroupes/{groupe} : index du suivi des exercices (écrans enseignant 8 et 9, web/src/components/Exercices)
 //   { etudiants: { [uid]: { majLe: timestamp, depotChiffre?: string } }, majLe: timestamp, retraitLe?: timestamp,
 //     consentements?: { [uid]: { iag: bool | null } } }
@@ -568,9 +570,9 @@ service cloud.firestore {
         && request.resource.data.note.size() <= 2000;
     }
 
-    // Contenu du cours modifié par les enseignants : questionnaires d'auto-évaluation et traces d'exécution.
-    function contenuDeCours(rencontre) {
-      return enseignant() && rencontre.matches('^r[0-9]{2}$')
+    // Contenu du cours modifié par les enseignants : questionnaires d'auto-évaluation, traces d'exécution et notions.
+    function contenuDeCours() {
+      return enseignant()
         && request.resource.data.keys().hasOnly(['donnees', 'majLe', 'majPar'])
         && request.resource.data.keys().hasAll(['donnees', 'majLe', 'majPar'])
         && request.resource.data.donnees is string && request.resource.data.donnees.size() >= 2
@@ -580,11 +582,15 @@ service cloud.firestore {
     }
     match /questionnaires/{rencontre} {
       allow get: if autorise();
-      allow create, update: if contenuDeCours(rencontre);
+      allow create, update: if contenuDeCours() && rencontre.matches('^r[0-9]{2}$');
     }
     match /tracesCours/{rencontre} {
       allow get: if autorise();
-      allow create, update: if contenuDeCours(rencontre);
+      allow create, update: if contenuDeCours() && rencontre.matches('^r[0-9]{2}$');
+    }
+    match /notionsCours/session {
+      allow get: if autorise();
+      allow create, update: if contenuDeCours();
     }
 
     // ═══ Évaluations en classe (PLAN-EVALUATIONS.md, web/src/components/Evaluations) ═══════════════════════════

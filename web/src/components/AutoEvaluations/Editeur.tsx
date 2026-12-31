@@ -8,12 +8,13 @@ import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import { useHistory } from "@docusaurus/router";
 import ConsoleReponse from "../ConsoleReponse";
+import type { NotionCours } from "../Notions/types";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import { ChampCode, ChampMarkdown } from "../Evaluations/Champs";
 import styles from "../Evaluations/Evaluations.module.css";
-import { NOTIONS } from "../../data/notions";
 import { notionDe } from "../Notions/carte";
 import { lienMatiere } from "../Notions/mesNotions";
+import { useNotionsRencontre } from "../Notions/notionsCours";
 import { TITRES } from "../Notions/rencontres";
 import { idQuestionnaire, RENCONTRES_QUESTIONNAIRE } from "../Notions/sources";
 import { questionsActives, variantesActives } from "../ValidationConnaissances/correction";
@@ -113,13 +114,14 @@ export default function Editeur({ rencontre, identifiant, questionDemandee, vari
 
   const { sorties, panne, reessayer } = usePython(useCallback((s: Sorties) => (q && original ? prochainProgramme(q, original, s, choisie) : null), [q, original, choisie]));
 
+  const notions = useNotionsRencontre(rencontre);
   const complet = useMemo(() => q && avecTableaux(q, sorties), [q, sorties]);
   const modifie = useMemo(() => !!q && JSON.stringify(q) !== JSON.stringify(original), [q, original]);
-  const bloque = useMemo(() => (q && original && modifie ? problemes(q, original, sorties, NOTIONS[rencontre]) : []), [q, original, sorties, modifie, rencontre]);
+  const bloque = useMemo(() => (q && original && modifie && notions ? problemes(q, original, sorties, notions) : []), [q, original, sorties, modifie, notions]);
   useAvertirAvantDeQuitter(modifie);
 
   const surEnregistrer = async () => {
-    if (!complet || bloque.length || !(await enregistrer(complet))) return;
+    if (!complet || !notions || bloque.length || !(await enregistrer(complet))) return;
     setQ((actuel) => (actuel === q ? complet : actuel));
     setOriginal(complet);
   };
@@ -236,6 +238,7 @@ export default function Editeur({ rencontre, identifiant, questionDemandee, vari
                 original={original}
                 sorties={sorties}
                 rencontre={rencontre}
+                notions={notions ?? []}
                 v={Math.min(v, question.variantes.length - 1)}
                 setV={setV}
                 onChange={setQ}
@@ -388,6 +391,7 @@ function EditionQuestion({
   original,
   sorties,
   rencontre,
+  notions,
   v,
   setV,
   onChange,
@@ -398,6 +402,8 @@ function EditionQuestion({
   original: Questionnaire;
   sorties: Sorties;
   rencontre: number;
+  /** Celles de la rencontre, dans la carte des notions. */
+  notions: readonly NotionCours[];
   v: number;
   setV: (v: number) => void;
   onChange: (q: Questionnaire) => void;
@@ -406,7 +412,6 @@ function EditionQuestion({
   const variante = question.variantes[v] as Variante | undefined;
   const actives = variantesActives(question).length;
   const [nombre, setNombre] = useState(String(question.nombre ?? 1));
-  const notions = NOTIONS[rencontre];
   const mot = question.parVersion ? "version" : "variante";
   // Liens déjà utilisés dans ce questionnaire, proposés à la saisie.
   const liens = [...new Set(q.questions.flatMap((x) => (x.lien ? [x.lien] : [])))].sort();
@@ -457,7 +462,9 @@ function EditionQuestion({
                 </option>
               ))}
             </select>
-            <span className={styles.aide}>Dans la carte des notions</span>
+            <span className={styles.aide}>
+              Dans la carte des notions · <Link to={`/mon-espace/notions?rencontre=${rencontre}`} target="_blank">Gérer les notions ↗</Link>
+            </span>
           </label>
         )}
         <div className={styles.champ}>

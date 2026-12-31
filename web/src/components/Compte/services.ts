@@ -1489,13 +1489,13 @@ export function lireResumeSondage(surveyId: string): Promise<ResumeSondage> {
   return resume;
 }
 
-/* ── Contenu du cours modifié dans les éditeurs (auto-évaluations, traces) ── */
+/* ── Contenu du cours modifié dans les éditeurs (auto-évaluations, traces, notions) ── */
 
-/** Une collection par sorte de contenu, un document par rencontre (rXX). */
-export type CollectionContenu = "questionnaires" | "tracesCours";
+/** Une collection par sorte de contenu, un document par rencontre (rXX); notionsCours : un seul document, « session ». */
+export type CollectionContenu = "questionnaires" | "tracesCours" | "notionsCours";
 
 export interface ContenuEnregistre {
-  /** JSON du contenu (ValidationConnaissances/types.ts, TraceInteractive/cours.ts). */
+  /** JSON du contenu (ValidationConnaissances/types.ts, TraceInteractive/cours.ts, Notions/notionsCours.ts). */
   donnees: string;
   /** Heure de l'enregistrement (ms) : sert à reconnaître la version modifiée. */
   majLe: number;
@@ -1513,11 +1513,40 @@ export async function lireContenuEnregistre(collection: CollectionContenu, id: s
   return versContenuEnregistre(await getDoc(doc(db, collection, id)));
 }
 
+export interface EcritureContenu {
+  collection: CollectionContenu;
+  id: string;
+  /** JSON du contenu. */
+  donnees: string;
+  /** Heure de la version modifiée (null : jamais enregistrée). */
+  base: number | null;
+}
+
 /**
- * Enregistre un contenu (enseignant·es seulement, firestore.rules) et retourne la version enregistrée.
- * `base` : heure de la version modifiée (null : jamais enregistrée). Si un·e collègue a enregistré entre-temps, rien
- * n'est écrit et sa version est retournée dans `conflit`.
+ * Enregistre des contenus (enseignant·es seulement, firestore.rules) et retourne les versions enregistrées, dans le même
+ * ordre. Tout ou rien : si un·e collègue a enregistré l'un d'eux depuis la lecture, rien n'est écrit et sa version est
+ * retournée dans `conflit`.
  */
+export async function enregistrerContenus(
+  ecritures: readonly EcritureContenu[],
+  identifiant: string,
+): Promise<{ enregistres: ContenuEnregistre[] } | { conflit: ContenuEnregistre | null }> {
+  const refs = ecritures.map((e) => doc(db, e.collection, e.id));
+  const conflit = await runTransaction(db, async (transaction) => {
+    // Toutes les lectures avant la première écriture : exigé par les transactions.
+    const actuels = (await Promise.all(refs.map((ref) => transaction.get(ref)))).map(versContenuEnregistre);
+    const change = actuels.findIndex((a, i) => (a?.majLe ?? null) !== ecritures[i].base);
+    if (change >= 0) return { actuel: actuels[change] };
+    ecritures.forEach((e, i) => transaction.set(refs[i], { donnees: e.donnees, majLe: serverTimestamp(), majPar: identifiant }));
+    return null;
+  });
+  if (conflit) return { conflit: conflit.actuel };
+  // Relues pour connaître l'heure du serveur.
+  const relus = await Promise.all(refs.map(async (ref) => versContenuEnregistre(await getDocFromServer(ref))));
+  return { enregistres: relus.map((r, i) => r ?? { donnees: ecritures[i].donnees, majLe: Date.now(), majPar: identifiant }) };
+}
+
+/** Un seul contenu : voir enregistrerContenus. */
 export async function enregistrerContenu(
   collection: CollectionContenu,
   id: string,
@@ -1525,15 +1554,6 @@ export async function enregistrerContenu(
   identifiant: string,
   base: number | null,
 ): Promise<{ enregistre: ContenuEnregistre } | { conflit: ContenuEnregistre | null }> {
-  const ref = doc(db, collection, id);
-  const conflit = await runTransaction(db, async (transaction) => {
-    const actuel = versContenuEnregistre(await transaction.get(ref));
-    if ((actuel?.majLe ?? null) !== base) return { actuel };
-    transaction.set(ref, { donnees, majLe: serverTimestamp(), majPar: identifiant });
-    return null;
-  });
-  if (conflit) return { conflit: conflit.actuel };
-  // Relue pour connaître l'heure du serveur.
-  const relu = versContenuEnregistre(await getDocFromServer(ref));
-  return { enregistre: relu ?? { donnees, majLe: Date.now(), majPar: identifiant } };
+  const r = await enregistrerContenus([{ collection, id, donnees, base }], identifiant);
+  return "conflit" in r ? r : { enregistre: r.enregistres[0] };
 }

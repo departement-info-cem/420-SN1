@@ -217,7 +217,7 @@ const questionnaire: Questionnaire = {
   notion: "Indices positifs et négatifs d'une liste",
   lien: "?onglet=liste",              // onglet du cours (ou "/aidememoire/operateurs")
   justification: "Vérifie que ...\n\nPiège classique : ...",
-  notionCarte: "listes",              // notion de la carte des notions (src/data/notions/rXX.ts)
+  notionCarte: "listes",              // notion de la carte des notions (/mon-espace/notions)
   nombre: 3,                          // optionnel : posée 3 fois par tentative
   defi: true,                         // optionnel : question qui combine plusieurs notions
   variantes: [
@@ -240,7 +240,7 @@ print(ma_liste[-1])
 | `notion` | ✅ | Notion évaluée, en quelques mots. Pour un défi : « Liste + int() + f-string » |
 | `justification` | ✅ | « Pourquoi cette question ? » : ce qu'elle vérifie et le piège classique |
 | `variantes` | ✅ | Au moins une. Idéalement 4 ou plus (au moins 2 × `nombre`) |
-| `notionCarte` | ✅ (sauf défi) | Notion de la carte des notions où compte la question (`id` dans `src/data/notions/rXX.ts`) |
+| `notionCarte` | ✅ (sauf défi) | Notion de la carte des notions où compte la question (gérées dans `/mon-espace/notions`) |
 | `lien` | — | Lien vers la matière à revoir |
 | `enonce` | — | Remplace « Qu'affiche ce code dans la console ? » |
 | `nombre` | — | Nombre de variantes posées par tentative (défaut : 1) |

@@ -18,7 +18,7 @@
     "test:evaluations": "node --import ./src/components/Exercices/resoudre-ts.mjs --test src/components/Evaluations/chiffrement.test.mjs src/components/Evaluations/evaluations.test.mjs src/components/Evaluations/traceAuto.test.mjs src/components/TraceInteractive/noms.test.mjs src/components/Identites/identites.test.mjs",
     "serveur-https": "node scripts/serve-https.mjs",
     "certificat-https": "node scripts/certificat-classe.mjs",
-    "test:notions": "node --experimental-strip-types --import ./src/components/Exercices/resoudre-ts.mjs --test src/data/notions/notions.test.mjs src/components/Notions/carte.test.mjs src/components/Notions/mesNotions.test.mjs",
+    "test:notions": "node --experimental-strip-types --import ./src/components/Exercices/resoudre-ts.mjs --test src/components/Notions/carte.test.mjs src/components/Notions/mesNotions.test.mjs src/components/GestionNotions/rangement.test.mjs",
     "test:espace": "node --experimental-strip-types --import ./src/components/Exercices/resoudre-ts.mjs --test src/components/EspaceEtudiant/accueil.test.mjs src/components/EspaceEnseignant/apercu.test.mjs src/components/EspaceEnseignant/liens.test.mjs src/components/Serveurs/etat.test.mjs src/components/MesGroupes/choix.test.mjs",
     "postinstall": "node patches/patch-search-tokenize.js"
   },

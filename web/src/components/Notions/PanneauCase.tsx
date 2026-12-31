@@ -14,7 +14,7 @@ import ex from "../Exercices/Exercices.module.css";
 import styles from "./Notions.module.css";
 import { LIBELLES_CARTE, raisonDe, type Cellule, type Colonne, type ResultatExercice } from "./carte";
 import IconeCarte from "./IconeCarte";
-import { NOTIONS } from "../../data/notions";
+import { notionsEnregistrees } from "./notionsCours";
 import { tracesDe } from "./sources";
 import { useNomsQuestions } from "./useNomsQuestions";
 
@@ -40,13 +40,14 @@ function useTraces(uid: string | undefined, colonne: Colonne): { traces: IndiceT
   useEffect(() => {
     let annule = false;
     void (async () => {
+      const notions = (await notionsEnregistrees()).contenu.rencontres;
       const visees = (
         await Promise.all(
           colonne.parties
             .map(async (p) =>
               (await tracesDe(p.rencontre))
                 .filter((t) => t.notionsCarte?.includes(p.notion.id))
-                .map((t) => ({ t, autres: NOTIONS[p.rencontre].filter((n) => n.id !== p.notion.id && t.notionsCarte!.includes(n.id)).map((n) => n.nom) })),
+                .map((t) => ({ t, autres: (notions[p.rencontre] ?? []).filter((n) => n.id !== p.notion.id && t.notionsCarte!.includes(n.id)).map((n) => n.nom) })),
             ),
         )
       ).flat();

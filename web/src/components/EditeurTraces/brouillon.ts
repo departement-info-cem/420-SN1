@@ -6,7 +6,7 @@
  *   ligne), l'explication est marquée « à relire » : Python ne peut pas la vérifier.
  * - Une trace enregistrée est « retirée » (drapeau), jamais effacée : le travail des étudiant·es est rangé sous son id.
  */
-import type { NotionCours } from "../../data/notions/types";
+import type { NotionCours } from "../Notions/types";
 import type { Sortie } from "../AutoEvaluations/brouillon";
 import type { CorrigeTrace } from "../Evaluations/types";
 import { nettoyerCode } from "../TraceInteractive/correction";

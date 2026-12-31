@@ -6,7 +6,7 @@
  * - Vérification : ce que Python affiche est gardé dans `Sorties`, par programme exécuté. Un programme et sa réponse
  *   inchangés depuis la version chargée sont tenus pour vérifiés (ils l'ont été avant d'être en ligne).
  */
-import type { NotionCours } from "../../data/notions/types";
+import type { NotionCours } from "../Notions/types";
 import { notionDe } from "../Notions/carte";
 import { nettoyerCode } from "../ValidationConnaissances/correction";
 import type { Preambule, Questionnaire, QuestionValidation, TableauDonnees, Variante } from "../ValidationConnaissances/types";

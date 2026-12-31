@@ -264,7 +264,7 @@ function PageCarte({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
   const tousPrets = groupes.every((g) => etats[g]?.pret);
   const tous = useMemo(() => groupes.flatMap((g) => etats[g]?.etudiants ?? []), [etats, groupes]);
   const { maitrises, attendus, echecs: resultatsRates, reessayer: relireResultats } = useQuestionnaires(tous, rencontres, tousPrets && sources.questionnaires);
-  const correspondance = useNotions(rencontres, sources.questionnaires);
+  const correspondance = useNotions(rencontres, true, sources.questionnaires);
   const { notions } = correspondance;
   const echecs = resultatsRates + correspondance.echecs;
   const relireQuestionnaires = () => {
@@ -272,7 +272,7 @@ function PageCarte({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
     if (resultatsRates) relireResultats();
   };
   const lus = (liste: readonly EtudiantSuivi[]) =>
-    !sources.questionnaires || (tousPrets && !correspondance.chargement && attendus !== null && !liste.some((e) => e.uid && attendus.has(e.uid)));
+    !correspondance.chargement && (!sources.questionnaires || (tousPrets && attendus !== null && !liste.some((e) => e.uid && attendus.has(e.uid))));
 
   const colonnesBase = useMemo(() => colonnesDe(notions, rencontres, catalogue, sources), [notions, rencontres, catalogue, sources]);
   const { colonnes, lignes: calculees } = useMemo(

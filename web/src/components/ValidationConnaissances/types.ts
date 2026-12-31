@@ -32,7 +32,7 @@ export interface QuestionValidation {
   /** Notion évaluée, en quelques mots (ex. « Indices négatifs d'une liste »). */
   notion: string;
   /**
-   * Notion de la carte des notions où compte la question (`id` dans src/data/notions/rXX.ts), choisie dans l'éditeur.
+   * Notion de la carte des notions où compte la question (`id` dans ../Notions/notionsCours.ts), choisie dans l'éditeur.
    * Obligatoire, sauf pour un défi.
    */
   notionCarte?: string;

@@ -4,7 +4,7 @@ import type { TraceExercice } from "./types";
 export interface TraceCours extends TraceExercice {
   /** Texte montré au-dessus de la trace (markdown). */
   introduction?: string;
-  /** Notions de la carte des notions où la trace sert d'indice (`id` dans src/data/notions/rXX.ts). */
+  /** Notions de la carte des notions où la trace sert d'indice (`id` dans ../Notions/notionsCours.ts). */
   notionsCarte?: string[];
   /** Placée ailleurs dans la page du cours (`<TracesDuCours id="…">`), donc hors de la liste des activités à faire à la maison. */
   page?: true;

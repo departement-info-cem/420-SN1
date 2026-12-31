@@ -1210,14 +1210,14 @@ groupe("Serveurs de correction", "état écrit par leur agent seulement; lu, ret
   await cas("un administrateur écrit un autre document de demande", REFUSE, () => setDoc(doc(db(profGroupe1010), "serveursDemande", "autre"), verification()));
 }
 
-// ── Contenu du cours modifié dans les éditeurs (auto-évaluations, traces) ──────
+// ── Contenu du cours modifié dans les éditeurs (auto-évaluations, traces, notions) ──────
 
-for (const [collectionContenu, nom] of [["questionnaires", "questionnaire"], ["tracesCours", "document de traces"]]) {
+for (const [collectionContenu, nom, idContenu] of [["questionnaires", "questionnaire", "r04"], ["tracesCours", "document de traces", "r04"], ["notionsCours", "document de notions", "session"]]) {
   groupe(`Contenu du cours : ${collectionContenu}`, "lu par toute personne inscrite, écrit par les enseignants seulement");
   const contenu = (p, plus = {}) => ({ donnees: '{"id":"r04"}', majLe: serverTimestamp(), majPar: p.identifiant, ...plus });
-  const ref = (p, id = "r04") => doc(db(p), collectionContenu, id);
+  const ref = (p, id = idContenu) => doc(db(p), collectionContenu, id);
   await cas(`un étudiant lit un ${nom} (même jamais enregistré)`, PERMIS, () => getDoc(ref(etudiantA)));
-  await cas(`un visiteur sans session lit un ${nom}`, REFUSE, () => getDoc(doc(env.unauthenticatedContext().firestore(), collectionContenu, "r04")));
+  await cas(`un visiteur sans session lit un ${nom}`, REFUSE, () => getDoc(doc(env.unauthenticatedContext().firestore(), collectionContenu, idContenu)));
   await cas(`un enseignant enregistre un ${nom}`, PERMIS, () => setDoc(ref(profGroupe1010), contenu(profGroupe1010)));
   await cas(`un étudiant enregistre un ${nom}`, REFUSE, () => setDoc(ref(etudiantA), contenu(etudiantA)));
   await cas("un enseignant enregistre au nom d'un autre", REFUSE, () => setDoc(ref(profGroupe1010), contenu(profGroupe2020)));
