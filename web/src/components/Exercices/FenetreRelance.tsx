@@ -145,7 +145,9 @@ export default function FenetreRelance({
           </button>
         </div>
         <p className={styles.note}>
-          Utile après avoir modifié les règles de correction. Les corrections sont refaites avec les règles enregistrées
+          Utile après avoir modifié les règles de correction.
+          <br />
+          Les corrections sont refaites avec les règles enregistrées
           {regles === undefined ? "…" : regles ? <> le <strong>{dateLongue(regles.date)}</strong></> : ""} (
           <Link to="/mon-espace/regles-correction">voir les règles</Link>).
         </p>

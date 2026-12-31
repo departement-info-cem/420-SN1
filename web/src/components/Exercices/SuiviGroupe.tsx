@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import useBaseUrl, { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
@@ -37,7 +37,6 @@ import {
 } from "./groupe";
 import type { EtatGroupe } from "./suiviDonnees";
 import { useSuivi } from "./useSuivi";
-import { useTableauSerre } from "./useTableauSerre";
 import Chiffre from "../Identites/Chiffre";
 import { adresseChoix, SESSION, TOUS } from "../MesGroupes/choix";
 import EntetePage from "../MesGroupes/EntetePage";
@@ -392,9 +391,6 @@ function DetailRencontre({
   const [modifie, setModifie] = useState<{ identifiant: string; exercice: string } | null>(null);
   // Préparation à la maison : questionnaire et traces de la rencontre.
   const prep = usePreparation(etudiants, rencontre);
-  // Trop de colonnes pour la largeur : les noms des exercices sont penchés, et les colonnes plus étroites.
-  const zoneTableau = useRef<HTMLDivElement>(null);
-  const serre = useTableauSerre(zoneTableau, `${prep.travaux.length}/${lignes.length > 0}`);
   const [travailOuvert, setTravailOuvert] = useState<{ identifiant: string; travail: string; ancre: DOMRect } | null>(null);
   const fermerTravail = useCallback(() => setTravailOuvert(null), []);
   // Réponses ou trace ouvertes en grand, par identifiants comme les autres fenêtres.
@@ -443,7 +439,7 @@ function DetailRencontre({
       {lignes.length === 0 ? (
         <AucuneLigne recherche={recherche} />
       ) : (
-        <div ref={zoneTableau} className={clsx(styles.tableauSuivi, serre && styles.tableauSerre)}>
+        <div className={clsx(styles.tableauSuivi, styles.tableauPenche)}>
           <table className={styles.matrice}>
             <caption className="sr-only">Statut de chaque activité de la rencontre {rencontre} par étudiant·e</caption>
             <thead>

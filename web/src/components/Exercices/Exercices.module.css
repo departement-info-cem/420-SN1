@@ -163,7 +163,7 @@
 /* ── Suivi enseignant (écrans 8 et 9, maquettes « Suivi des exercices ») ── */
 .pageSuivi { max-width: 1280px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
 /* Suivi des activités : une rencontre a jusqu'à 14 exercices, une colonne chacun. */
-.pageLarge { max-width: 1720px; }
+.pageLarge { max-width: none; }
 .enteteSuivi { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin: 0 0 1rem; }
 .enteteSuivi > :first-child { flex: 1 1 320px; min-width: 0; }
 .enteteSuivi h1 { margin: 0; font-size: 1.75rem; line-height: 1.25; }
@@ -244,18 +244,20 @@
 .listeTravail { margin: 0.2rem 0 0; padding-left: 1.1rem; }
 .aRevoir { color: var(--ex-erreur); }
 .aRevoirMention { white-space: nowrap; display: block; font-size: 0.6875rem; font-weight: 400; }
-/* Tableau trop large pour l'écran (useTableauSerre.ts) : noms des exercices penchés. La marge de droite reçoit le dernier nom. */
-.tableauSerre { padding-right: 4.25rem; }
-.tableauSerre th, .tableauSerre td { padding-inline: 0.35rem; }
-.tableauSerre thead th.colExercice:not(.colPreparation) { vertical-align: bottom; max-width: none; padding: 0 0.1rem 0.3rem; }
-.tableauSerre .colExercice:not(.colPreparation) .nomColonne { position: relative; height: 7rem; }
-.tableauSerre .colExercice:not(.colPreparation) .nomColonne > span { position: absolute; left: calc(50% + 0.4rem); bottom: 0.25rem; width: max-content; max-width: 8.25rem; text-align: left; text-wrap: balance; transform: rotate(-50deg); transform-origin: 0 100%; }
+/* Détail d'une rencontre : noms des exercices penchés, pour que jusqu'à 14 colonnes entrent. */
+.tableauPenche th, .tableauPenche td { padding-inline: 0.35rem; }
+.tableauPenche thead th.colExercice:not(.colPreparation) { vertical-align: bottom; max-width: none; padding: 0 0.1rem 0.3rem; }
+.tableauPenche .colExercice:not(.colPreparation) .nomColonne { position: relative; height: 7rem; }
+.tableauPenche .colExercice:not(.colPreparation) .nomColonne > span { position: absolute; left: calc(50% + 0.4rem); bottom: 0.25rem; width: max-content; max-width: 8.25rem; text-align: left; text-wrap: balance; transform: rotate(-50deg); transform-origin: 0 100%; }
 .matrice .celluleStatut { min-width: 2.25rem; }
-.tableauSerre .celluleStatut:not(.cellulePreparation) { padding-inline: 0.1rem !important; }
-.tableauSerre tfoot .celluleStatut { font-size: 0.75rem; }
-.tableauSerre tfoot .celluleStatut:not(.cellulePreparation) .aRevoirMention { white-space: normal; line-height: 1.15; }
-.tableauSerre thead th.colPreparation { min-width: 4.75rem; }
-.tableauSerre .celluleRencontre { min-width: 3.75rem; }
+.tableauPenche .celluleStatut:not(.cellulePreparation) { padding-inline: 0.1rem !important; }
+/* La dernière colonne reçoit son nom penché, qui part vers la droite. */
+.tableauPenche thead th.colExercice:last-child:not(.colPreparation) { padding-right: 4.25rem; }
+.tableauPenche .celluleStatut:last-child:not(.cellulePreparation) { padding-right: 4.25rem !important; }
+.tableauPenche tfoot .celluleStatut { font-size: 0.75rem; }
+.tableauPenche tfoot .celluleStatut:not(.cellulePreparation) .aRevoirMention { white-space: normal; line-height: 1.15; }
+.tableauPenche thead th.colPreparation { min-width: 4.75rem; }
+.tableauPenche .celluleRencontre { min-width: 3.75rem; }
 .pastilleRencontre { display: inline-flex; align-items: center; padding: 0.2rem 0.8rem; border-radius: 999px; border: 1px solid var(--ex-bord); font-size: 0.8125rem; font-weight: 600; color: inherit; text-decoration: none; }
 .pastilleRencontre:hover { color: inherit; text-decoration: none; border-color: var(--ifm-color-primary); }
 .pastilleRencontreChoisie { background: var(--ifm-color-primary); border-color: var(--ifm-color-primary); color: var(--ifm-font-color-base-inverse) !important; }
