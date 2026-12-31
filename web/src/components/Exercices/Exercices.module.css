@@ -109,6 +109,7 @@
 .fermer { font-size: 1.5rem; line-height: 1; background: none; border: 0; cursor: pointer; color: inherit; padding: 0.25rem 0.5rem; }
 .colonnes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; margin: 1rem 0; }
 @media (max-width: 800px) { .colonnes { grid-template-columns: 1fr; } }
+.colonneSeule { grid-template-columns: minmax(0, 1fr); }
 .colonne h3 { font-size: 1rem; margin: 0 0 0.4rem; }
 .code { margin: 0; padding: 0.75rem; overflow: auto; max-height: 340px; border-radius: 8px; background: var(--ifm-code-background); font-family: var(--ifm-font-family-monospace); font-size: 0.8125rem; line-height: 1.5; white-space: pre; border: 1px solid var(--ex-bord); }
 .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 0.9rem; font-size: 0.8125rem; color: var(--ifm-color-emphasis-700); }

@@ -18,6 +18,7 @@ import {
   nouvellesVersions,
   texteNouvellesVersions,
   peutComparer,
+  peutVoirErreurs,
   statutDe,
   pourcentParfaits,
   remarqueVisible,
@@ -74,6 +75,16 @@ const doc = (statut, extra = {}) => ({
   notions: [],
   remarqueEtat: "aucune",
   ...extra,
+});
+
+test("peutVoirErreurs : seulement « en erreur », avec le consentement et quelque chose à montrer", () => {
+  const code = { codeEtudiant: "print(1)" };
+  assert.equal(peutVoirErreurs(doc("erreur", code), true), true);
+  assert.equal(peutVoirErreurs(doc("erreur", code), false), false);
+  assert.equal(peutVoirErreurs(doc("erreur"), true), false);
+  assert.equal(peutVoirErreurs(doc("erreur", { notions: [{ id: "a", etat: "a-revoir" }] }), true), true);
+  for (const s of ["parfait", "a-ameliorer"]) assert.equal(peutVoirErreurs(doc(s, code), true), false);
+  assert.equal(peutVoirErreurs(undefined, true), false);
 });
 
 test("peutComparer : seulement « parfait » et « à améliorer », avec un code à comparer", () => {
