@@ -63,6 +63,16 @@ flowchart LR
 - **Copier le code** : au survol du code, un bouton (le même que sur les blocs de code du site) copie le
   programme, par exemple pour le tester dans PyCharm.
 
+### Guide pas à pas (au besoin)
+
+- Bouton **🧭 Me guider pas à pas**, offert là où la page le demande (`guide`, voir section 3) : une flèche et une bulle montrent
+  le **prochain geste** (nommer une colonne, cliquer sur une ligne du code, écrire une valeur, valider). C'est toujours
+  l'étudiant·e qui le fait; rien n'est rempli ni bloqué.
+- L'étape est déduite de l'état du tableau (`prochaineEtape`, `etapesGuide.ts`) : on peut ouvrir ou fermer le guide en tout temps,
+  et il revient de lui-même sur une case effacée ou erronée.
+- Aide graduée : consigne, puis « 💡 Un indice », puis « Voir la réponse ». Seules les **réponses** consultées comptent dans les indices du bilan.
+- Traces dont tout le code est dans la portée `globale` seulement (`guideOffert`) : ailleurs, le bouton n'apparaît pas.
+
 ### Bilan
 
 - **Score sur 2** : 1 point pour la colonne `# ligne`, 1 point pour tout le reste (avec seuil, voir section 2).
@@ -170,10 +180,10 @@ Espace enseignant › Contenu du cours › **Traces** (`src/components/EditeurTr
 import TracesDuCours from "@site/src/components/TraceInteractive/TracesDuCours";
 
 <TracesDuCours rencontre={3} />
-<TracesDuCours rencontre={1} id="r01-trace-variables-varient" />
+<TracesDuCours rencontre={1} id="r01-trace-variables-varient" guide />
 ```
 
-Sans `id` : les activités à faire à la maison, dans l'ordre de l'éditeur. Avec `id` : une trace placée ailleurs dans la page
+Avec `guide` : le guide pas à pas est offert. Sans `id` : les activités à faire à la maison, dans l'ordre de l'éditeur. Avec `id` : une trace placée ailleurs dans la page
 (`page: true` dans ses données, pour qu'elle ne soit pas montrée deux fois). Nouvelle rencontre : l'ajouter à
 `RENCONTRES_TRACES` (`Notions/sources.ts`), créer son document (`{"id":"r09","traces":[]}`) et placer le composant dans la page.
 
@@ -202,6 +212,7 @@ Python les représente (`"'allo'"`).
 | `partage.tsx` | Panneau de code, bouton Copier, liste des changements, vitesses : partagés avec l'exécution pas à pas des exemples (`src/components/ExecutionPasAPas`) |
 | `correction.ts` | Normalisation, alignement, score, diagnostics, pile d'appels, sauvegarde |
 | `noms.ts` | Portées et variables qui existent dans le code (choix offerts); testé par `noms.test.mjs` |
+| `etapesGuide.ts`, `Guide.tsx`, `guide.module.css` | Guide pas à pas : prochain geste (testé par `etapesGuide.test.mjs`), bulle et flèche |
 | `types.ts` | Format des données |
 | `styles.module.css` | Style (palette du questionnaire `ValidationConnaissances`, requêtes de conteneur) |
 | `scripts/trace_python.py` | Traceur Python (conventions du cours), aussi utilisé dans le navigateur (Pyodide) pour exécuter les exemples du site |

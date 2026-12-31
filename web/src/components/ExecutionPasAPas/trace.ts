@@ -41,7 +41,7 @@ export function formaterValeur(repr: string): string {
 const MOTS_CLES = new Set(["and", "or", "not", "in", "is", "True", "False", "None", "if", "else", "lambda"]);
 
 /** Remplace les variables d'une expression simple par leur valeur : `age >= 18` → `20 >= 18`. */
-function substituer(expr: string, valeurDe: (nom: string) => string | null): string | null {
+export function substituer(expr: string, valeurDe: (nom: string) => string | null): string | null {
   if (/["'.\[]/.test(expr)) return null; // chaînes, attributs, indices : trop risqué
   let tout = true;
   let utile = false;

@@ -38,6 +38,8 @@ import {
   type Sauvegarde,
 } from "./correction";
 import { avecExplications } from "./explications";
+import Guide, { BoutonGuide } from "./Guide";
+import { guideOffert, prochaineEtape } from "./etapesGuide";
 import { nomsDuCode } from "./noms";
 import { Changements, PanneauCode, VITESSES, md, mouvementReduit, nomPortee, useDecalageCollant } from "./partage";
 import styles from "./styles.module.css";
@@ -53,8 +55,9 @@ import styles from "./styles.module.css";
  *    la console et une explication de chaque étape.
  *
  * Dans une page du cours : <TracesDuCours rencontre={3} /> (TracesDuCours.tsx).
+ * `guide` : offre le guide pas à pas (Guide.tsx) pour apprendre à remplir le tableau.
  */
-export default function TraceInteractive({ trace: brute }: { trace: TraceExercice }): JSX.Element {
+export default function TraceInteractive({ trace: brute, guide = false }: { trace: TraceExercice; guide?: boolean }): JSX.Element {
   const code = useMemo(() => nettoyerCode(brute.code), [brute]);
   const trace = useMemo(() => avecExplications(brute, code), [brute, code]);
   const [pleinEcran, setPleinEcran] = usePleinEcran();
@@ -122,6 +125,7 @@ export default function TraceInteractive({ trace: brute }: { trace: TraceExercic
             mettreAJour={mettreAJour}
             onValider={valider}
             onEffacer={recommencer}
+            guide={guide}
           />
         )}
       </VoileProgression>
@@ -271,6 +275,7 @@ export function Edition({
   mettreAJour,
   onValider,
   onEffacer,
+  guide = false,
 }: {
   trace?: TraceExercice;
   code: string;
@@ -278,6 +283,8 @@ export function Edition({
   mettreAJour: (modif: (s: Sauvegarde) => Sauvegarde) => void;
   onValider?: () => void;
   onEffacer: () => void;
+  /** Offre le guide pas à pas (sans effet sans `trace` : il a besoin de la solution). */
+  guide?: boolean;
 }): JSX.Element {
   const portees = sauvegarde.portees;
   const colonnes = useMemo(() => colonnesSaisies(portees), [portees]);
@@ -295,6 +302,12 @@ export function Edition({
   // Choix tirés du code seulement (ses fonctions et leurs variables) : la solution n'est pas toujours connue.
   const noms = useMemo(() => nomsDuCode(code), [code]);
   const contextes = noms.map((p) => p.nom);
+  const racine = useRef<HTMLDivElement>(null);
+  const [guideOuvert, setGuideOuvert] = useState(false);
+  const etapeGuide = useMemo(
+    () => (guideOuvert && trace ? prochaineEtape(trace, code, portees, sauvegarde.lignes) : null),
+    [guideOuvert, trace, code, portees, sauvegarde.lignes],
+  );
 
   // Les modifications qui créent une case à atteindre sont appliquées avec flushSync : la case existe
   // donc déjà au moment du focus, même si l'étudiant·e tape très vite.
@@ -423,7 +436,8 @@ export function Edition({
 
   /** Clic sur une ligne du code : remplit « # ligne » de la ligne active, ou en ajoute une nouvelle. */
   const clicCode = (numero: number) => {
-    const r = Math.min(active, lignes.length - 1);
+    // Avec le guide, le numéro va dans la ligne du tableau dont il parle, même si une autre est active.
+    const r = etapeGuide?.cible.type === "code" ? etapeGuide.cible.r : Math.min(active, lignes.length - 1);
     if (!lignes[r].ligne.trim()) {
       changer(r, 0, String(numero));
       focus(r, 1, true);
@@ -509,7 +523,8 @@ export function Edition({
   ].filter(Boolean);
 
   return (
-    <div className={styles.apparition}>
+    <div ref={racine} className={styles.apparition}>
+      {guide && trace && guideOffert(trace) && <BoutonGuide ouvert={guideOuvert} onClick={() => setGuideOuvert((o) => !o)} />}
       {trace ? <Regles trace={trace} /> : <ReglesEvaluation />}
 
       <div className={styles.dispositionEdition}>
@@ -635,6 +650,7 @@ export function Edition({
                           {i === p.variables.length - 1 && peutAjouterVariable(p) && (
                             <button
                               type="button"
+                              data-guide="variable"
                               className={clsx(styles.boutonPortee, styles.boutonVariable)}
                               onClick={() => ajouterVariable(p.id)}
                               title={`Ajouter une variable (colonne) à la portée ${p.nom || "sans nom"}`}
@@ -769,6 +785,7 @@ export function Edition({
                         </button>
                         <button
                           type="button"
+                          data-guide={`supprimer-${r}`}
                           className={clsx(styles.boutonLigne, styles.boutonSupprimer)}
                           onClick={() => supprimer(r)}
                           title="Supprimer cette ligne"
@@ -851,6 +868,17 @@ export function Edition({
         </div>
       )}
 
+      {etapeGuide && trace && (
+        <Guide
+          etape={etapeGuide}
+          nbEtapes={trace.etapes.length}
+          racine={racine}
+          consultes={sauvegarde.indices}
+          onReponse={indice}
+          onFermer={() => setGuideOuvert(false)}
+        />
+      )}
+
       <div className={styles.piedEdition}>
         <button type="button" className={styles.lienDiscret} onClick={() => setConfirmation("effacer")}>
           🗑️ Effacer le tableau
@@ -861,7 +889,7 @@ export function Edition({
           automatique
         </span>
         {onValider && (
-          <button type="button" className={clsx("button button--primary button--lg", styles.cta)} onClick={demanderValidation}>
+          <button type="button" data-guide="valider" className={clsx("button button--primary button--lg", styles.cta)} onClick={demanderValidation}>
             ✅ Valider ma trace
           </button>
         )}

@@ -84,6 +84,7 @@ export function PanneauCode({
                 <div
                   key={i}
                   {...props}
+                  data-ligne-code={n}
                   className={clsx(
                     props.className,
                     styles.codeLigne,
