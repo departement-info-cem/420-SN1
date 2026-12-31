@@ -1356,7 +1356,8 @@
 /* ─── Exécution pas à pas ─── */
 
 .ancreLecteur {
-  scroll-margin-top: calc(var(--ifm-navbar-height) + 4.5rem);
+  /* --tr-haut : trace montrée dans une fenêtre, sans la barre du site au-dessus. */
+  scroll-margin-top: var(--tr-haut, calc(var(--ifm-navbar-height) + 4.5rem));
 }
 
 .pleinEcran .ancreLecteur {
@@ -1377,7 +1378,7 @@
 
 .commandes {
   position: sticky;
-  top: calc(var(--ifm-navbar-height) + var(--tr-collant, 0px) + 0.25rem);
+  top: var(--tr-haut, calc(var(--ifm-navbar-height) + var(--tr-collant, 0px) + 0.25rem));
   z-index: 3;
   display: flex;
   flex-wrap: wrap;

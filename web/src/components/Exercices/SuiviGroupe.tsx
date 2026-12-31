@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
 import useBaseUrl, { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
@@ -37,6 +37,7 @@ import {
 } from "./groupe";
 import type { EtatGroupe } from "./suiviDonnees";
 import { useSuivi } from "./useSuivi";
+import { useTableauSerre } from "./useTableauSerre";
 import Chiffre from "../Identites/Chiffre";
 import { adresseChoix, SESSION, TOUS } from "../MesGroupes/choix";
 import EntetePage from "../MesGroupes/EntetePage";
@@ -391,6 +392,9 @@ function DetailRencontre({
   const [modifie, setModifie] = useState<{ identifiant: string; exercice: string } | null>(null);
   // Préparation à la maison : questionnaire et traces de la rencontre.
   const prep = usePreparation(etudiants, rencontre);
+  // Trop de colonnes pour la largeur : les noms des exercices sont penchés, et les colonnes plus étroites.
+  const zoneTableau = useRef<HTMLDivElement>(null);
+  const serre = useTableauSerre(zoneTableau, `${prep.travaux.length}/${lignes.length > 0}`);
   const [travailOuvert, setTravailOuvert] = useState<{ identifiant: string; travail: string; ancre: DOMRect } | null>(null);
   const fermerTravail = useCallback(() => setTravailOuvert(null), []);
   // Réponses ou trace ouvertes en grand, par identifiants comme les autres fenêtres.
@@ -439,7 +443,7 @@ function DetailRencontre({
       {lignes.length === 0 ? (
         <AucuneLigne recherche={recherche} />
       ) : (
-        <div className={styles.tableauSuivi}>
+        <div ref={zoneTableau} className={clsx(styles.tableauSuivi, serre && styles.tableauSerre)}>
           <table className={styles.matrice}>
             <caption className="sr-only">Statut de chaque activité de la rencontre {rencontre} par étudiant·e</caption>
             <thead>
@@ -464,7 +468,9 @@ function DetailRencontre({
                 <EnTeteTri ordre={ordre} par="parfaits" className={styles.colRencontre}>Total</EnTeteTri>
                 {exercices.map((e) => (
                   <th scope="col" key={e.id} title={e.titre} className={styles.colExercice}>
-                    <span className={styles.nomColonne}>{nomCourtExercice(e.id)}</span>
+                    <span className={styles.nomColonne}>
+                      <span>{nomCourtExercice(e.id)}</span>
+                    </span>
                     <button
                       type="button"
                       className={styles.boutonRelanceColonne}
@@ -703,7 +709,7 @@ function PageSuivi({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
     setRelance({ groupe: choix === TOUS ? "tous" : choix, rencontre: null, exercice: null, uid: null, ...c });
 
   return (
-    <div className={clsx(styles.carte, styles.pageSuivi)}>
+    <div className={clsx(styles.carte, styles.pageSuivi, styles.pageLarge)}>
       <EntetePage titre="Suivi des activités" nb={etudiants.length} etats={etats} groupes={groupesChoisis} toutRecharger={toutRecharger}>
         <button type="button" className="button button--sm button--secondary" onClick={() => ouvrirRelance({ rencontre: rencontre === SESSION ? null : rencontre })}>
           ↻ Relancer la correction…

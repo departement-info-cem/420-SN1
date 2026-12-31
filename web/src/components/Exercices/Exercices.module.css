@@ -162,6 +162,8 @@
 
 /* ── Suivi enseignant (écrans 8 et 9, maquettes « Suivi des exercices ») ── */
 .pageSuivi { max-width: 1280px; margin: 0 auto; padding: 1rem 1.25rem 3rem; }
+/* Suivi des activités : une rencontre a jusqu'à 14 exercices, une colonne chacun. */
+.pageLarge { max-width: 1720px; }
 .enteteSuivi { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin: 0 0 1rem; }
 .enteteSuivi > :first-child { flex: 1 1 320px; min-width: 0; }
 .enteteSuivi h1 { margin: 0; font-size: 1.75rem; line-height: 1.25; }
@@ -210,10 +212,10 @@
 
 /* Matrice d'une rencontre (écran 9) */
 .matrice thead th { vertical-align: middle; }
-.matrice thead th.colExercice { text-align: center; white-space: normal; max-width: 6.5rem; font-size: 0.75rem; font-weight: 500; line-height: 1.2; }
+.matrice thead th.colExercice { text-align: center; white-space: normal; max-width: 6.5rem; padding-inline: 0.25rem; font-size: 0.75rem; font-weight: 500; line-height: 1.2; }
 /* Nom d'exercice : toujours 2 lignes réservées, texte centré verticalement : noms et boutons ↻ alignés d'une colonne à l'autre. */
 .nomColonne { display: flex; align-items: center; justify-content: center; min-height: 2.4em; }
-.celluleStatut { text-align: center !important; padding: 0.3rem 0.4rem !important; }
+.celluleStatut { text-align: center !important; padding: 0.3rem 0.2rem !important; }
 .boutonCellule { display: inline-flex; align-items: flex-start; justify-content: center; min-width: 2rem; min-height: 1.75rem; padding: 0.2rem; border: 1px solid transparent; border-radius: 6px; background: none; cursor: pointer; color: inherit; }
 .boutonCellule:hover, .boutonCellule[aria-expanded="true"] { border-color: var(--ex-bord); background: var(--ifm-color-emphasis-100); }
 .boutonCellule:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 1px; }
@@ -235,12 +237,25 @@
 .detailsTravail dt { font-weight: 400; color: var(--ifm-color-emphasis-700); }
 .detailsTravail dd { margin: 0; font-weight: 600; text-align: right; }
 /* Réponses ou trace ouvertes en grand depuis la petite fenêtre */
-.corpsReponses { margin-top: 1rem; }
+/* La barre de lecture d'une trace se colle en haut de la fenêtre (dans son padding de 1.25rem). */
+.corpsReponses { --tr-haut: -1.25rem; margin-top: 1rem; }
 .corpsReponses .reponseEnCours { border-color: var(--ex-bord); background: var(--ifm-color-emphasis-100); }
 .titreDetailsTravail { margin: 0.75rem 0 0; font-size: 0.8125rem; font-weight: 700; }
 .listeTravail { margin: 0.2rem 0 0; padding-left: 1.1rem; }
 .aRevoir { color: var(--ex-erreur); }
-.aRevoirMention { display: block; font-size: 0.6875rem; font-weight: 400; }
+.aRevoirMention { white-space: nowrap; display: block; font-size: 0.6875rem; font-weight: 400; }
+/* Tableau trop large pour l'écran (useTableauSerre.ts) : noms des exercices penchés. La marge de droite reçoit le dernier nom. */
+.tableauSerre { padding-right: 4.25rem; }
+.tableauSerre th, .tableauSerre td { padding-inline: 0.35rem; }
+.tableauSerre thead th.colExercice:not(.colPreparation) { vertical-align: bottom; max-width: none; padding: 0 0.1rem 0.3rem; }
+.tableauSerre .colExercice:not(.colPreparation) .nomColonne { position: relative; height: 7rem; }
+.tableauSerre .colExercice:not(.colPreparation) .nomColonne > span { position: absolute; left: calc(50% + 0.4rem); bottom: 0.25rem; width: max-content; max-width: 8.25rem; text-align: left; text-wrap: balance; transform: rotate(-50deg); transform-origin: 0 100%; }
+.matrice .celluleStatut { min-width: 2.25rem; }
+.tableauSerre .celluleStatut:not(.cellulePreparation) { padding-inline: 0.1rem !important; }
+.tableauSerre tfoot .celluleStatut { font-size: 0.75rem; }
+.tableauSerre tfoot .celluleStatut:not(.cellulePreparation) .aRevoirMention { white-space: normal; line-height: 1.15; }
+.tableauSerre thead th.colPreparation { min-width: 4.75rem; }
+.tableauSerre .celluleRencontre { min-width: 3.75rem; }
 .pastilleRencontre { display: inline-flex; align-items: center; padding: 0.2rem 0.8rem; border-radius: 999px; border: 1px solid var(--ex-bord); font-size: 0.8125rem; font-weight: 600; color: inherit; text-decoration: none; }
 .pastilleRencontre:hover { color: inherit; text-decoration: none; border-color: var(--ifm-color-primary); }
 .pastilleRencontreChoisie { background: var(--ifm-color-primary); border-color: var(--ifm-color-primary); color: var(--ifm-font-color-base-inverse) !important; }

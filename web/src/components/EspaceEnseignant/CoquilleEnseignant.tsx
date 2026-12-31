@@ -77,7 +77,7 @@ function Cadre({ actif, admin, children }: { actif: CleOutilEnseignant; admin: b
       <Menu actif={actif} admin={admin} reduit={reduit} basculerReduit={basculer} />
       <div className={styles.contenu}>
         {!SANS_CLE.includes(actif) && (
-          <div className={styles.barreCle}>
+          <div className={clsx(styles.barreCle, actif === "suivi" && styles.barreCleLarge)}>
             <EtatCle />
           </div>
         )}

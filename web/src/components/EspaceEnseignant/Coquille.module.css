@@ -18,6 +18,8 @@
 .discret { font-weight: 400; color: var(--ifm-color-emphasis-700); }
 .contenu { min-width: 0; }
 .barreCle { display: flex; justify-content: flex-end; max-width: 1280px; margin: 0 auto; padding: 0.75rem 1.25rem 0; }
+/* Même largeur que la page (pageLarge, Exercices.module.css). */
+.barreCleLarge { max-width: 1720px; }
 .deplier { display: none; }
 
 /* Menu réduit : icônes seules, tous les outils visibles, nom à côté de l'icône au survol ou au clavier. */
