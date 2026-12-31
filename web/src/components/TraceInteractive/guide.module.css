@@ -1,16 +1,71 @@
 /* Guide pas à pas de la trace interactive (Guide.tsx). */
 
 .invitation {
+  --guide-accent: #ea580c;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
+  gap: 0.6rem 1rem;
   margin-bottom: 0.75rem;
   padding: 0.6rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--guide-accent) 45%, transparent);
   border-radius: 12px;
-  background: var(--tr-accent-doux);
+  background: color-mix(in srgb, var(--guide-accent) 9%, transparent);
   font-size: 0.9rem;
+}
+
+.invitationTexte {
+  flex: 1 1 14rem;
+}
+
+/* Tableau vide : même orange que la flèche du guide, pour qu'on remarque l'invitation. */
+.invitationEnEvidence {
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--guide-accent);
+  background: color-mix(in srgb, var(--guide-accent) 14%, transparent);
+}
+
+.invitationEnEvidence .invitationTexte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.invitationEnEvidence strong {
+  font-size: 1.15rem;
+}
+
+.invitationIcone {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.boutonGuide {
+  padding: 0.45rem 1rem;
+  border: 2px solid #c2410c;
+  border-radius: 999px;
+  background: #c2410c;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.boutonGuide:hover {
+  background: #9a3412;
+}
+
+.boutonGuide.boutonArreter {
+  background: none;
+  color: inherit;
+}
+
+.invitationEnEvidence .boutonGuide {
+  padding: 0.75rem 1.5rem;
+  font-size: 1.1rem;
+  animation: pulse 1.8s ease-in-out infinite;
 }
 
 /* Affiché dans <body> (portail). Au-dessus du plein écran (1000), sous les listes de choix (1100). */
@@ -176,7 +231,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .contour,
-  .fleche svg {
+  .fleche svg,
+  .invitationEnEvidence .boutonGuide {
     animation: none;
   }
 

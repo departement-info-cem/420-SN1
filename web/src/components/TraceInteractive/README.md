@@ -65,7 +65,7 @@ flowchart LR
 
 ### Guide pas à pas (au besoin)
 
-- Bouton **🧭 Me guider pas à pas**, offert là où la page le demande (`guide`, voir section 3) : une flèche et une bulle montrent
+- Bouton **Me guider pas à pas** (grande carte orange tant que le tableau est vide, discrète ensuite), offert là où la page le demande (`guide`, voir section 3) : une flèche et une bulle montrent
   le **prochain geste** (nommer une colonne, cliquer sur une ligne du code, écrire une valeur, valider). C'est toujours
   l'étudiant·e qui le fait; rien n'est rempli ni bloqué.
 - L'étape est déduite de l'état du tableau (`prochaineEtape`, `etapesGuide.ts`) : on peut ouvrir ou fermer le guide en tout temps,

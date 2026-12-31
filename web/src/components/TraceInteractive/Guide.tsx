@@ -31,12 +31,30 @@ function selecteur(c: CibleGuide): string {
   }
 }
 
-export function BoutonGuide({ ouvert, onClick }: { ouvert: boolean; onClick: () => void }): JSX.Element {
+/** Invitation à ouvrir le guide : bien en évidence tant que le tableau est vide (`vierge`), discrète ensuite. */
+export function BoutonGuide({ ouvert, vierge, onClick }: { ouvert: boolean; vierge: boolean; onClick: () => void }): JSX.Element {
+  const enEvidence = vierge && !ouvert;
   return (
-    <div className={styles.invitation}>
-      <span>{ouvert ? "Suivez la flèche : c'est vous qui remplissez le tableau." : "Première trace, ou vous êtes bloqué·e?"}</span>
-      <button type="button" className={clsx("button button--sm", ouvert ? "button--secondary" : "button--primary")} onClick={onClick} aria-pressed={ouvert}>
-        {ouvert ? "Arrêter le guide" : "🧭 Me guider pas à pas"}
+    <div className={clsx(styles.invitation, enEvidence && styles.invitationEnEvidence)}>
+      {enEvidence && (
+        <span className={styles.invitationIcone} aria-hidden>
+          🧭
+        </span>
+      )}
+      <div className={styles.invitationTexte}>
+        {enEvidence ? (
+          <>
+            <strong>Pas certain·e de savoir comment faire? Suivez le guide!</strong>
+            <span>Une flèche vous montre quoi faire, une étape à la fois. C'est vous qui remplissez le tableau.</span>
+          </>
+        ) : ouvert ? (
+          "Suivez la flèche : c'est vous qui remplissez le tableau."
+        ) : (
+          "Bloqué·e? Le guide reprend là où vous êtes rendu·e."
+        )}
+      </div>
+      <button type="button" className={clsx(styles.boutonGuide, ouvert && styles.boutonArreter)} onClick={onClick}>
+        {ouvert ? "Arrêter le guide" : enEvidence ? "Me guider pas à pas ➜" : "🧭 Me guider pas à pas"}
       </button>
     </div>
   );

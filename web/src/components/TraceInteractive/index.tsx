@@ -524,7 +524,7 @@ export function Edition({
 
   return (
     <div ref={racine} className={styles.apparition}>
-      {guide && trace && guideOffert(trace) && <BoutonGuide ouvert={guideOuvert} onClick={() => setGuideOuvert((o) => !o)} />}
+      {guide && trace && guideOffert(trace) && <BoutonGuide ouvert={guideOuvert} vierge={!lignesUtiles(lignes).length && colonnes.every((c) => !c.variable.trim())} onClick={() => setGuideOuvert((o) => !o)} />}
       {trace ? <Regles trace={trace} /> : <ReglesEvaluation />}
 
       <div className={styles.dispositionEdition}>
