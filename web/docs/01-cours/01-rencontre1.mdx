@@ -1,6 +1,6 @@
 ---
 title: 1 - 🏠 Intro
-description: Plan de cours, Introduction, On commence!, Expressions, Opérateurs, Types, Variables, PyCharm, GitHub, Env. virtuel, Aperçu
+description: Plan, Introduction, Débutons!, Expressions, Opérateurs, Types, Variables, PyCharm, GitHub, .venv, Aperçu
 hide_table_of_contents: true
 ---
 
@@ -23,7 +23,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
 <Tabs className="tabs-collants" queryString="onglet">
 
-    <TabItem value="admin" label="Plan de cours" default>
+    <TabItem value="admin" label="Plan" default>
 
         :::info Plan de cours
         Nous allons regarder le plan de cours pour voir :
@@ -272,7 +272,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         <Feedback surveyId="Rencontre #1 - Introduction" />
     </TabItem>
 
-    <TabItem value="code" label="On commence!">
+    <TabItem value="code" label="Débutons!">
 
         :::info 🎉 Vous allez coder dès maintenant!
 
@@ -1169,7 +1169,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         - **`.idea`** n'apparaît que dans l'explorateur : c'est un dossier où PyCharm enregistre les **réglages du projet**. \
         PyCharm le cache pour ne pas vous encombrer : n'y touchez pas.
 
-        - **`.venv`** apparaît des deux côtés : c'est l'**environnement virtuel** du projet (expliqué dans l'onglet [Env. virtuel](/cours/rencontre1?onglet=venv)). \
+        - **`.venv`** apparaît des deux côtés : c'est l'**environnement virtuel** du projet (expliqué dans l'onglet [.venv](/cours/rencontre1?onglet=venv)). \
         PyCharm l'affiche en orange pour indiquer qu'il le gère lui-même : n'y touchez pas non plus.
         
         **Enregistrement automatique :** PyCharm enregistre vos fichiers **automatiquement**, notamment quand vous changez de fenêtre ou fermez l'outil. Pas besoin de `Ctrl + S`! \
@@ -1449,7 +1449,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         - `R01`, `R02`, etc. sont des dossiers pour chaque rencontre, et à l'intérieur de chaque dossier, un fichier pour chaque exercice (son nom est indiqué dans l'énoncé de l'exercice);
         - `README.md` est la page d'accueil de votre dépôt sur GitHub (voir la section « Pour aller plus loin », à la fin de l'onglet);
         - `.gitignore` indique à Git les fichiers à ne pas suivre (voir la section « Pour aller plus loin »);
-        - `requirements.txt` contient la liste des bibliothèques Python utilisées dans le cours (voir l'onglet [Env. virtuel](/cours/rencontre1?onglet=venv)).
+        - `requirements.txt` contient la liste des bibliothèques Python utilisées dans le cours (voir l'onglet [.venv](/cours/rencontre1?onglet=venv)).
         :::
 
         ---
@@ -1487,7 +1487,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         1. Acceptez le devoir Classroom 50 de votre dépôt des exercices (voir « Vos dépôts dans le cours », ci-dessus), si ce n'est pas déjà fait.
         2. Clonez-le dans PyCharm en suivant la recette [Git avec PyCharm](/recettes/enclasse_pycharm) (section « Cloner un répertoire GitHub »).
-        3. Après le clonage, ouvrez un fichier Python du dépôt (par exemple `pratique_git/essai.py`) : un bandeau jaune indique *No Python interpreter configured*. Cliquez sur le lien **Create a virtual environment using requirements.txt** pour créer l'**environnement virtuel** du dépôt et y installer ses bibliothèques. Vous comprendrez à quoi ça sert dans l'onglet [Env. virtuel](/cours/rencontre1?onglet=venv).
+        3. Après le clonage, ouvrez un fichier Python du dépôt (par exemple `pratique_git/essai.py`) : un bandeau jaune indique *No Python interpreter configured*. Cliquez sur le lien **Create a virtual environment using requirements.txt** pour créer l'**environnement virtuel** du dépôt et y installer ses bibliothèques. Vous comprendrez à quoi ça sert dans l'onglet [.venv](/cours/rencontre1?onglet=venv).
 
         <p align="left">
             <img src={require('/img/cours/r01-venv-creation.png').default} alt="Fichier pratique_git/essai.py ouvert dans PyCharm : bandeau jaune No Python interpreter configured avec le lien Create a virtual environment using requirements.txt" width="100%" />
@@ -1749,7 +1749,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         <Feedback surveyId="Rencontre #1 - GitHub" />
     </TabItem>
 
-    <TabItem value="venv" label="Env. virtuel">
+    <TabItem value="venv" label=".venv">
 
         :::info 🧰 L'idée en 30 secondes
         Python de base sait déjà faire beaucoup de choses : des calculs, de l'affichage, des listes… \
@@ -1855,7 +1855,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         :::warning Bibliothèques requises
         Certaines démos utilisent **Matplotlib** (graphiques), **NumPy** (données numériques) et **Pandas** (analyse de données). \
-        Ces bibliothèques sont installées dans l'environnement virtuel de votre dépôt (voir l'onglet [Env. virtuel](/cours/rencontre1?onglet=venv)). \
+        Ces bibliothèques sont installées dans l'environnement virtuel de votre dépôt (voir l'onglet [.venv](/cours/rencontre1?onglet=venv)). \
         Si ce n'est pas le cas, ouvrez le fichier Python d'une démo et cliquez sur **Sync project** dans le bandeau, en haut du fichier.
         :::
 
