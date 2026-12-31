@@ -9,7 +9,9 @@ import styles from "./styles.module.css";
 
 interface Props {
   valeur: string;
-  onChange: (valeur: string) => void;
+  onChange?: (valeur: string) => void;
+  /** Lecture seule (ex. sortie de Python dans l'éditeur des auto-évaluations). */
+  lecture?: boolean;
   /** Titre dans la barre de la console. */
   titre: string;
   /** Libellé lu par les lecteurs d'écran. */
@@ -21,7 +23,7 @@ interface Props {
   champ?: Ref<HTMLTextAreaElement>;
 }
 
-export default function ConsoleReponse({ valeur, onChange, titre, libelle, placeholder, onSuite, commeLeCode, champ }: Props): JSX.Element {
+export default function ConsoleReponse({ valeur, onChange, titre, libelle, placeholder, onSuite, commeLeCode, champ, lecture }: Props): JSX.Element {
   return (
     <div className={clsx(styles.console, valeur.trim() && styles.consoleRemplie, commeLeCode && styles.commeLeCode)}>
       <div className={styles.consoleBarre} aria-hidden="true">
@@ -39,9 +41,10 @@ export default function ConsoleReponse({ valeur, onChange, titre, libelle, place
         </span>
         <textarea
           ref={champ}
-          rows={Math.max(3, valeur.split("\n").length)}
+          rows={Math.max(lecture ? 1 : 3, valeur.split("\n").length)}
           value={valeur}
-          onChange={(e) => onChange(e.target.value)}
+          readOnly={lecture}
+          onChange={(e) => onChange?.(e.target.value)}
           onKeyDown={(e) => {
             if (onSuite && e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
               e.preventDefault();

@@ -5,7 +5,7 @@ export const RENCONTRES = Object.keys(NOTIONS)
   .map(Number)
   .sort((a, b) => a - b);
 export { SESSION } from "../MesGroupes/choix";
-/** Sujets des rencontres (mêmes que les titres des questionnaires, src/data/validations). */
+/** Sujets des rencontres (mêmes que les titres des questionnaires). */
 export const TITRES: Record<number, string> = {
   1: "Variables, types et affichage",
   2: "Scripts, listes et f-strings",

@@ -1,4 +1,4 @@
-// Chaque notion des exercices, questionnaires et traces est dans UNE notion regroupée (npm run test:notions, voir README.md).
+// Chaque notion des exercices et des traces est dans UNE notion regroupée (npm run test:notions, voir README.md).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -33,11 +33,8 @@ for (const page of readdirSync(chemin("../../../docs/01-cours"))) {
     const notions = (await importer(`./${r}.ts`)).default;
     assert.ok(notions, `web/src/data/notions/${r}.ts est à créer`);
     assert.equal(NOTIONS[Number(m[2])], notions, `${r} est à ajouter dans web/src/data/notions/index.ts`);
-    const questions = (await importer(`../validations/${r}.ts`)).default?.questions ?? [];
     const problemes = [
       ...comparer("exercices", attendusExercices, notions.flatMap((n) => n.exercices)),
-      // Les défis combinent plusieurs notions : ils ne comptent pas.
-      ...comparer("questions", questions.filter((q) => !q.defi).map((q) => q.id), notions.flatMap((n) => n.questions)),
       ...comparer("traces", Object.values(await importer(`../traces/${r}.ts`)).flatMap((t) => t?.notions ?? []), notions.flatMap((n) => n.traces)),
     ];
     for (const n of notions) {

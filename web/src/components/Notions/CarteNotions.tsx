@@ -21,7 +21,6 @@ import { correspond, estCompteTest, iagEtudiant, libelleSuivi, type EtudiantSuiv
 import type { ExerciceCatalogue } from "../Exercices/types";
 import { useSuivi } from "../Exercices/useSuivi";
 import ex from "../Exercices/Exercices.module.css";
-import { NOTIONS } from "../../data/notions";
 import CommentCalcule from "./CommentCalcule";
 import IconeCarte from "./IconeCarte";
 import PanneauCase from "./PanneauCase";
@@ -29,6 +28,7 @@ import PanneauNotion from "./PanneauNotion";
 import styles from "./Notions.module.css";
 import { calculerCarte, colonnesDe, compterEtats, LIBELLES_CARTE, rencontreParDefaut, type ColonneCalculee, type EtatCarte, type LigneCarte, type Sources, type TriCarte } from "./carte";
 import { RENCONTRES, TITRES } from "./rencontres";
+import { useNotions } from "./useNotions";
 import { useQuestionnaires } from "./useQuestionnaires";
 
 const SOURCES: Record<string, { nom: string; sources: Sources }> = {
@@ -263,11 +263,18 @@ function PageCarte({ prof, groupes }: { prof: string; groupes: string[] }): JSX.
   // Tous les groupes, pas seulement celui choisi : les barres de couleur les comparent, et changer de groupe ne relit rien.
   const tousPrets = groupes.every((g) => etats[g]?.pret);
   const tous = useMemo(() => groupes.flatMap((g) => etats[g]?.etudiants ?? []), [etats, groupes]);
-  const { maitrises, attendus, echecs, reessayer: relireQuestionnaires } = useQuestionnaires(tous, rencontres, tousPrets && sources.questionnaires);
+  const { maitrises, attendus, echecs: resultatsRates, reessayer: relireResultats } = useQuestionnaires(tous, rencontres, tousPrets && sources.questionnaires);
+  const correspondance = useNotions(rencontres, sources.questionnaires);
+  const { notions } = correspondance;
+  const echecs = resultatsRates + correspondance.echecs;
+  const relireQuestionnaires = () => {
+    if (correspondance.echecs) correspondance.reessayer();
+    if (resultatsRates) relireResultats();
+  };
   const lus = (liste: readonly EtudiantSuivi[]) =>
-    !sources.questionnaires || (tousPrets && attendus !== null && !liste.some((e) => e.uid && attendus.has(e.uid)));
+    !sources.questionnaires || (tousPrets && !correspondance.chargement && attendus !== null && !liste.some((e) => e.uid && attendus.has(e.uid)));
 
-  const colonnesBase = useMemo(() => colonnesDe(NOTIONS, rencontres, catalogue, sources), [rencontres, catalogue, sources]);
+  const colonnesBase = useMemo(() => colonnesDe(notions, rencontres, catalogue, sources), [notions, rencontres, catalogue, sources]);
   const { colonnes, lignes: calculees } = useMemo(
     () => calculerCarte(etudiants, colonnesBase, maitrises, sources, ordre.tri, libelleSuivi, (e) => !exclureTests || !estCompteTest(e)),
     [etudiants, colonnesBase, maitrises, sources, ordre.tri, exclureTests],

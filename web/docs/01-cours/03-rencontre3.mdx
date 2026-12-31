@@ -21,7 +21,6 @@ import AideMemoireSet from '@site/docs/_components/AideMemoireSet.mdx';
 import TraceInteractive from "@site/src/components/TraceInteractive";
 import { traceAvecFonction, traceAvecFonctionsAvecParametres } from "@site/src/data/traces/r03";
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
-import validationR03 from "@site/src/data/validations/r03";
 import TentativeExercice from "@site/src/components/TentativeExercice";
 
 # ⚙️ Création de fonctions
@@ -2370,7 +2369,7 @@ import TentativeExercice from "@site/src/components/TentativeExercice";
                 Ne pas faire ce questionnaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. Assurez-vous de bien comprendre toutes les notions derrière chaque question : lisez les explications, puis refaites le questionnaire jusqu'à obtenir un résultat parfait. Pour la trace, faites aussi celles qui se trouvent plus bas.
                 ::::
 
-                <ValidationConnaissances questionnaire={validationR03} />
+                <ValidationConnaissances rencontre={3} />
 
                 ---
 

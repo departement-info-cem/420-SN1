@@ -11,7 +11,6 @@ import { iagAutoriseDe } from "../Exercices/calculs";
 import { useExercices } from "../Exercices/ExercicesContext";
 import type { EtudiantSuivi } from "../Exercices/groupe";
 import ex from "../Exercices/Exercices.module.css";
-import { NOTIONS } from "../../data/notions";
 import { raisonDe, rencontreParDefaut, type EtatCarte } from "./carte";
 import IconeCarte from "./IconeCarte";
 import {
@@ -25,6 +24,7 @@ import {
 } from "./mesNotions";
 import { RENCONTRES, SESSION, TITRES } from "./rencontres";
 import { useQuestionnaires } from "./useQuestionnaires";
+import { useNotions } from "./useNotions";
 import { useQuestions, type Questions } from "./useQuestions";
 import styles from "./PageMesNotions.module.css";
 
@@ -266,9 +266,17 @@ function PageEtudiant({ uid, identifiant }: { uid: string; identifiant: string }
   const rencontre = voulue === SESSION ? SESSION : RENCONTRES.includes(Number(voulue)) ? Number(voulue) : defaut;
   const rencontres = useMemo(() => (rencontre === SESSION ? RENCONTRES : [rencontre as number]), [rencontre]);
   const pret = !chargement && consentement !== undefined;
-  const { maitrises, chargement: enLecture, echecs, reessayer } = useQuestionnaires(moi, rencontres, pret);
+  const { maitrises, chargement: resultatsEnLecture, echecs: resultatsRates, reessayer: relireResultats } = useQuestionnaires(moi, rencontres, pret);
   const questions = useQuestions(rencontres);
-  const donnees = useMemo(() => mesNotions(moi[0], NOTIONS, rencontres, catalogue, maitrises, iag), [moi, rencontres, catalogue, maitrises, iag]);
+  const correspondance = useNotions(rencontres);
+  const { notions } = correspondance;
+  const enLecture = resultatsEnLecture || correspondance.chargement;
+  const echecs = resultatsRates + correspondance.echecs;
+  const reessayer = () => {
+    if (correspondance.echecs) correspondance.reessayer();
+    if (resultatsRates) relireResultats();
+  };
+  const donnees = useMemo(() => mesNotions(moi[0], notions, rencontres, catalogue, maitrises, iag), [moi, notions, rencontres, catalogue, maitrises, iag]);
 
   return (
     <div className={clsx(ex.carte, ex.pageSuivi, styles.page)}>

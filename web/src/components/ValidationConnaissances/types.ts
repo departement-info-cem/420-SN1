@@ -19,6 +19,11 @@ export interface Variante {
   casse?: boolean;
   /** Explication (markdown) de la bonne réponse, montrée une fois le questionnaire corrigé. */
   explication: string;
+  /**
+   * Retirée dans l'éditeur : plus jamais tirée, mais elle garde sa place dans la liste. Les tentatives enregistrées
+   * désignent une variante par son numéro : l'effacer décalerait les suivantes.
+   */
+  retiree?: boolean;
 }
 
 export interface QuestionValidation {
@@ -26,6 +31,11 @@ export interface QuestionValidation {
   id: string;
   /** Notion évaluée, en quelques mots (ex. « Indices négatifs d'une liste »). */
   notion: string;
+  /**
+   * Notion de la carte des notions où compte la question (`id` dans src/data/notions/rXX.ts), choisie dans l'éditeur.
+   * Obligatoire, sauf pour un défi.
+   */
+  notionCarte?: string;
   /** Lien vers la matière à revoir (ex. "?onglet=liste" ou "/aidememoire/operateurs"). */
   lien?: string;
   /** Énoncé par défaut (markdown). Par défaut : « Qu'affiche ce code dans la console ? » */
@@ -47,6 +57,8 @@ export interface QuestionValidation {
    * Prévoir idéalement au moins 2 × `nombre` variantes pour que les tentatives varient.
    */
   nombre?: number;
+  /** Retirée dans l'éditeur : plus posée, mais une tentative en cours qui la contient reste valide. */
+  retiree?: boolean;
   /** Au moins `nombre` variantes ; idéalement 3 ou plus. */
   variantes: Variante[];
 }

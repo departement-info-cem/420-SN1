@@ -4,8 +4,8 @@ import { titreRencontre } from "../EspaceEtudiant/accueil";
 import ex from "../Exercices/Exercices.module.css";
 import { libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue } from "../Exercices/types";
-import { NOTIONS } from "../../data/notions";
 import { calculerCarte, colonnesDe } from "../Notions/carte";
+import { useNotions } from "../Notions/useNotions";
 import { useQuestionnaires } from "../Notions/useQuestionnaires";
 import { comparer } from "./apercu";
 import { SOURCES } from "./PreparerCours";
@@ -28,12 +28,20 @@ export default function ComparerGroupes({ rencontre, groupes, etudiants, pret, c
   const [demande, setDemande] = useState(false);
   const tous = useMemo(() => etudiants.flat(), [etudiants]);
   const rencontres = useMemo(() => [rencontre], [rencontre]);
-  const { maitrises, chargement, echecs, reessayer } = useQuestionnaires(tous, rencontres, demande && pret);
+  const { maitrises, chargement: resultatsEnLecture, echecs: resultatsRates, reessayer: relireResultats } = useQuestionnaires(tous, rencontres, demande && pret);
+  const correspondance = useNotions(rencontres, demande);
+  const { notions } = correspondance;
+  const chargement = resultatsEnLecture || correspondance.chargement;
+  const echecs = resultatsRates + correspondance.echecs;
+  const reessayer = () => {
+    if (correspondance.echecs) correspondance.reessayer();
+    if (resultatsRates) relireResultats();
+  };
   const lignes = useMemo(() => {
     if (!demande) return [];
-    const colonnes = colonnesDe(NOTIONS, rencontres, catalogue, SOURCES);
+    const colonnes = colonnesDe(notions, rencontres, catalogue, SOURCES);
     return comparer(etudiants.map((e) => calculerCarte(e, colonnes, maitrises, SOURCES, "nom", libelleSuivi).colonnes), NOTIONS_MONTREES);
-  }, [demande, etudiants, rencontres, catalogue, maitrises]);
+  }, [demande, etudiants, notions, rencontres, catalogue, maitrises]);
   const attente = demande && (!pret || chargement);
   const lien = (g: string) => `/mon-espace/carte-notions?groupe=${encodeURIComponent(g)}&rencontre=${rencontre}`;
 

@@ -18,7 +18,6 @@ import Feedback from "../../src/components/Feedback";
 import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 import AideMemoireExpressionsBoolennes from '@site/docs/_components/AideMemoireExpressionsBoolennes.mdx';
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
-import validationR04 from "@site/src/data/validations/r04";
 import TentativeExercice from "@site/src/components/TentativeExercice";
 import TraceInteractive from "@site/src/components/TraceInteractive";
 import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/traces/r04";
@@ -1830,7 +1829,7 @@ import { traceAndOr, traceIfElif, traceWhile, tracePgcd } from "@site/src/data/t
                 Ne pas faire ce questionnaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. Assurez-vous de bien comprendre toutes les notions derrière chaque question : lisez les explications, puis refaites le questionnaire jusqu'à obtenir un résultat parfait. Pour la trace, faites aussi celles qui se trouvent plus bas.
                 ::::
 
-                <ValidationConnaissances questionnaire={validationR04} />
+                <ValidationConnaissances rencontre={4} />
 
                 ---
                 ## ✏️ Exercices de compréhension

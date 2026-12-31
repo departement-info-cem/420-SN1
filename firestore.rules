@@ -64,6 +64,10 @@ rules_version = '2';
 //   JAMAIS par l'étudiant (texte non validé). L'étudiant peut le supprimer (loi 25).
 //   progression/{uid}/revisions/{auto} : trace des décisions des enseignants (modifierEvaluation, traiterRemarque).
 //   ÉCRIT PAR LE SERVEUR SEULEMENT, lu par aucun client. { exercice, commitSha, notion?, action?, valeur?, par: identifiant de l'enseignant·e, le }
+// questionnaires/{rXX} : questionnaire d'auto-évaluation modifié dans l'éditeur (web/src/components/AutoEvaluations)
+//   { donnees: string (JSON, format de web/src/components/ValidationConnaissances/types.ts), majLe: timestamp, majPar }
+//   Seule copie du questionnaire (le site n'en contient pas). Lu par toute personne inscrite,
+//   réponses comprises (questionnaire formatif corrigé dans le navigateur), écrit par les enseignants, jamais supprimé.
 // suiviGroupes/{groupe} : index du suivi des exercices (écrans enseignant 8 et 9, web/src/components/Exercices)
 //   { etudiants: { [uid]: { majLe: timestamp, depotChiffre?: string } }, majLe: timestamp, retraitLe?: timestamp,
 //     consentements?: { [uid]: { iag: bool | null } } }
@@ -559,6 +563,18 @@ service cloud.firestore {
         && request.resource.data.get('updatedAt', null) in [resource.data.get('updatedAt', null), request.time]
         && request.resource.data.note is string
         && request.resource.data.note.size() <= 2000;
+    }
+
+    // Questionnaires d'auto-évaluation modifiés par les enseignants.
+    match /questionnaires/{questionnaire} {
+      allow get: if autorise();
+      allow create, update: if enseignant() && questionnaire.matches('^r[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['donnees', 'majLe', 'majPar'])
+        && request.resource.data.keys().hasAll(['donnees', 'majLe', 'majPar'])
+        && request.resource.data.donnees is string && request.resource.data.donnees.size() >= 2
+        && request.resource.data.donnees.size() <= 900000
+        && request.resource.data.majLe == request.time
+        && request.resource.data.majPar == identifiant();
     }
 
     // ═══ Évaluations en classe (PLAN-EVALUATIONS.md, web/src/components/Evaluations) ═══════════════════════════

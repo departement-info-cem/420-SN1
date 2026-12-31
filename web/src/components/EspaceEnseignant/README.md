@@ -25,6 +25,8 @@ Accueil de `/mon-espace` pour les enseignant·es, menu latéral de tous leurs é
   seuils de `Coquille.module.css` dépendent du nombre d'outils : à revoir si on en ajoute.
 - **Compteur** : seulement les groupes à supprimer (loi 25), à côté de « Groupes », ou du titre quand la section est fermée.
 
+L'écran « Auto-évaluations » (`../AutoEvaluations`) est décrit dans `../ValidationConnaissances/README.md`, section 5.
+
 ## Règles
 
 - **Pourcentages des notions** : mêmes calculs et mêmes sources que la carte des notions (`Notions/carte.ts`).

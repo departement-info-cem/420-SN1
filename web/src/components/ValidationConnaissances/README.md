@@ -9,10 +9,8 @@ chaque tentative**.
 - Aucune donnée personnelle n'est demandée (ni nom, ni matricule).
 - La correction se fait dans le navigateur; la progression est enregistrée dans le compte du cours
   (Firebase) : il faut être connecté pour faire le questionnaire.
-- Rencontres couvertes : **R02, R03, R04, R05, R09, R10 et R11** (`src/data/validations/rXX.ts`).
-  R02 a plusieurs variantes par question ; les autres n'en ont qu'une pour l'instant.
-  Tant qu'un questionnaire n'a qu'une variante par question, les messages qui parlent de
-  « nouvelles variantes » ne sont pas affichés.
+- Rencontres couvertes : **R02, R03, R04, R05, R09, R10 et R11**. Les questionnaires sont dans la base de données
+  (Firestore, `questionnaires/rXX`), et **seulement là** : on les modifie dans l'éditeur du site ([section 5](#5-modifier-un-questionnaire)).
 
 ---
 
@@ -21,8 +19,8 @@ chaque tentative**.
 1. [Le parcours de l'étudiant·e](#1-le-parcours-de-létudiante)
 2. [Les trois modes](#2-les-trois-modes)
 3. [Les règles de fonctionnement](#3-les-règles-de-fonctionnement)
-4. [Écrire le questionnaire d'une rencontre](#4-écrire-le-questionnaire-dune-rencontre)
-5. [Vérifier et publier](#5-vérifier-et-publier)
+4. [Format d'un questionnaire](#4-format-dun-questionnaire)
+5. [Modifier un questionnaire](#5-modifier-un-questionnaire)
 6. [Organisation du code](#6-organisation-du-code)
 7. [Limites connues et pistes](#7-limites-connues-et-pistes)
 
@@ -167,8 +165,8 @@ Chaque question du fichier possède plusieurs **variantes** : même notion éval
 
 ### Sauvegarde dans le compte de l'étudiant·e (Firebase)
 
-- Il faut être **connecté** : sans session, le questionnaire reste visible, mais flouté et
-  inutilisable, sous une invitation à se connecter (`src/components/Progression`).
+- Il faut être **connecté** : sans session, seuls le titre et une invitation à se connecter
+  sont affichés (`src/components/Progression`).
 - Document Firestore : `progression/{uid}/questionnaires/{id du questionnaire}`, champ
   `donnees` = JSON de la sauvegarde (`lireSauvegarde` dans `correction.ts` le revalide à la lecture).
 - Contenu : la tentative en cours (elle survit à un rafraîchissement de la page),
@@ -177,12 +175,11 @@ Chaque question du fichier possède plusieurs **variantes** : même notion éval
 - Accès (`firestore.rules`, testé dans `firestore-tests/`) : l'étudiant·e, et en lecture seule
   les enseignant·e·s qui ont son groupe dans leur liste `groupes`.
 - Envoi regroupé (800 ms après la dernière modification, immédiat si l'onglet est masqué).
-- Si le questionnaire change au point de rendre la tentative en cours invalide (une
-  question supprimée, une variante retirée…), cette tentative est simplement abandonnée.
-  L'historique est conservé.
+- Une variante ou une question **retirée** (`retiree: true`) n'est plus posée, mais garde sa place :
+  une tentative en cours qui la contient se termine normalement.
 - Les anciennes sauvegardes du navigateur (`validation-connaissances:<id>`) sont effacées à la
   connexion, sans transfert.
-- Version hors ligne du site : le questionnaire fonctionne sans session, mais rien n'est conservé.
+- Version hors ligne du site : pas de questionnaire, un message renvoie au site en ligne.
 
 ### Accessibilité
 
@@ -193,11 +190,10 @@ Chaque question du fichier possède plusieurs **variantes** : même notion éval
 
 ---
 
-## 4. Écrire le questionnaire d'une rencontre
+## 4. Format d'un questionnaire
 
-Un questionnaire est un fichier TypeScript dans `src/data/validations/` (ex. `r03.ts`).
-Le plus simple est de **copier un questionnaire existant** (ex. `r04.ts`) et de l'adapter.
-Le fichier `commun.ts` fournit `l(...)` et les consignes habituelles (`CONSIGNES_SORTIE`).
+Un document contient `donnees` (le questionnaire en JSON, format ci-dessous, commenté dans `types.ts`), `majLe` et `majPar`.
+L'éditeur s'occupe du format; les exemples sont écrits en TypeScript pour être lisibles.
 
 ### Structure
 
@@ -207,7 +203,7 @@ const questionnaire: Questionnaire = {
   titre: "Rencontre 3 · Fonctions, portée et tuples",
   seuilReussite: 90,                  // % à partir duquel on considère la matière maîtrisée
   duree: "20 minutes +",              // facultatif : durée annoncée (sinon estimée)
-  consignes: CONSIGNES_SORTIE,        // liste à puces en markdown (voir commun.ts)
+  consignes: "- Répondez **sans** PyCharm…", // liste à puces en markdown
   preambule: { titre: "...", code: `...` }, // facultatif : code commun à toutes les questions
   questions: [ /* ... */ ],
 };
@@ -220,7 +216,8 @@ const questionnaire: Questionnaire = {
   id: "indices-liste",                // stable : ne plus le changer une fois publié
   notion: "Indices positifs et négatifs d'une liste",
   lien: "?onglet=liste",              // onglet du cours (ou "/aidememoire/operateurs")
-  justification: l("Vérifie que ...", "", "- ...", "Piège classique : ..."),
+  justification: "Vérifie que ...\n\nPiège classique : ...",
+  notionCarte: "listes",              // notion de la carte des notions (src/data/notions/rXX.ts)
   nombre: 3,                          // optionnel : posée 3 fois par tentative
   defi: true,                         // optionnel : question qui combine plusieurs notions
   variantes: [
@@ -230,7 +227,7 @@ ma_liste = ["a", "b", "c"]
 print(ma_liste[-1])
 `,
       reponse: "c",                   // exactement ce qu'affiche la console
-      explication: l("1. ...", "2. ..."),
+      explication: "1. ...\n2. ...",
     },
     // ... autres variantes
   ],
@@ -243,6 +240,7 @@ print(ma_liste[-1])
 | `notion` | ✅ | Notion évaluée, en quelques mots. Pour un défi : « Liste + int() + f-string » |
 | `justification` | ✅ | « Pourquoi cette question ? » : ce qu'elle vérifie et le piège classique |
 | `variantes` | ✅ | Au moins une. Idéalement 4 ou plus (au moins 2 × `nombre`) |
+| `notionCarte` | ✅ (sauf défi) | Notion de la carte des notions où compte la question (`id` dans `src/data/notions/rXX.ts`) |
 | `lien` | — | Lien vers la matière à revoir |
 | `enonce` | — | Remplace « Qu'affiche ce code dans la console ? » |
 | `nombre` | — | Nombre de variantes posées par tentative (défaut : 1) |
@@ -250,17 +248,16 @@ print(ma_liste[-1])
 
 Le **préambule** sert quand toutes les questions utilisent le même code de départ (ex. en R11,
 la fonction `obtenir_dataframe()`) : il est affiché replié au-dessus du code de chaque question,
-et le script de vérification l'exécute avant le code de chaque variante.
+et exécuté avant le code de chaque variante pendant la vérification.
 
 Le préambule peut aussi contenir un **tableau** (`tableau: { expression, colonnes, lignes }`) :
 le contenu des données est alors affiché en tableau, toujours visible au-dessus de l'énoncé,
 et le code est replié dessous (« Voir le code qui crée ces données »). Les valeurs s'écrivent
-**telles que Pandas les affiche** (`"20.0"`, `"NaN"`) ; les `NaN` apparaissent en rouge. Le script
-de vérification évalue `expression` (ex. `"obtenir_dataframe()"`) avec Pandas et signale toute
-différence entre le tableau et le vrai DataFrame. Exemple : `r11.ts`.
+**telles que Pandas les affiche** (`"20.0"`, `"NaN"`) ; les `NaN` apparaissent en rouge. L'éditeur
+le recalcule avec Pandas à partir de `expression` (ex. `"obtenir_dataframe()"`). Exemple : R11.
 
 Une **variante** contient `code`, `reponse` et `explication`. Elle peut aussi avoir
-`acceptees` (autres réponses valides) ou `enonce` (énoncé propre à la variante).
+`acceptees` (autres réponses valides), `enonce` (énoncé propre à la variante) ou `retiree` (plus posée).
 
 ### Versions d'un questionnaire (mêmes données partout)
 
@@ -277,40 +274,36 @@ question porte sur la version n° i ; une tentative utilise une seule version, p
   la réponse au lieu de raisonner.
 - **Une explication par étape**, en nommant la notion utilisée à chaque étape.
 - **Une ligne de réponse par ligne affichée** (`reponse: "5\n4"`) : des `print` simples, sans `end=" "`.
-- Le code s'écrit **collé à la marge** dans le gabarit `` `...` `` : le premier et le dernier
-  saut de ligne sont ignorés.
-- `l(...)` joint des lignes de markdown, ce qui évite d'écrire des `\n`.
 
 ---
 
-## 5. Vérifier et publier
+## 5. Modifier un questionnaire
 
-1. **Vérifier les réponses avec Python.** Le script exécute le code de chaque variante et
-   compare la sortie à `reponse`. Il vérifie aussi la structure : `id` uniques, `nombre`
-   cohérent avec le nombre de variantes, codes identiques en double, etc.
+Espace enseignant › Contenu du cours › **Auto-évaluations** (`src/components/AutoEvaluations`) :
 
-   ```
-   cd web
-   node scripts/verifier-validations.js        # tous les questionnaires
-   node scripts/verifier-validations.js r03    # un seul
-   ```
+- « Enregistrer » met la modification en ligne tout de suite, pour tous les groupes (document Firestore
+  `questionnaires/rXX`, un JSON complet). Il n'y a ni brouillon ni historique : « Exporter en JSON » garde une copie.
+- Chaque réponse modifiée est comparée à ce que Python affiche (Pyodide, dans le navigateur); l'enregistrement est
+  bloqué tant qu'elles ne concordent pas. L'explication, elle, n'est pas vérifiée.
+- Une variante ou une question déjà enregistrée est **retirée**, jamais effacée : les tentatives désignent les
+  variantes par leur numéro.
+- Si un·e collègue a enregistré entre-temps, l'enregistrement est refusé plutôt que d'écraser son travail.
+- Les règles Firestore (`firestore.rules`) doivent être déployées : sans elles, aucun questionnaire ne s'affiche.
+- **Il n'y a pas d'autre copie** : le site ne contient plus les questionnaires. Exporter en JSON avant un gros changement.
+  Les versions d'origine restent dans l'historique Git (`web/src/data/validations/`, jusqu'au commit `374d7f3`).
+- **Compte dans la notion** : colonne de la carte des notions (et de « Mes notions ») où compte la question. Obligatoire,
+  sauf pour un défi. Le choix est enregistré avec la question (`notionCarte`).
+- Un navigateur garde la version lue pendant 10 minutes, tant que la page n'est pas rechargée.
 
-   (Python doit être accessible via la commande `python`, ou la variable d'environnement `PYTHON`.
-   R10 et R11 demandent aussi `numpy` et `pandas`.)
+### Afficher un questionnaire dans une page
 
-2. **Ajouter le composant dans la page de la rencontre**, dans l'onglet « 🏠 Activités à faire à la maison » :
+```mdx
+import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
 
-   ```mdx
-   import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
-   import validationR03 from "@site/src/data/validations/r03";
+<ValidationConnaissances rencontre={3} />
+```
 
-   <ValidationConnaissances questionnaire={validationR03} />
-   ```
-
-3. **Tester** avec `npm start`, puis faire une tentative complète.
-
-> Corriger le texte d'une question ou d'une explication est sans risque. Changer l'`id`
-> d'une question, ou retirer une variante, abandonne les tentatives en cours des étudiant·e·s.
+Nouvelle rencontre : l'ajouter à `RENCONTRES_QUESTIONNAIRE` (`Notions/sources.ts`) et créer son document dans Firestore.
 
 ---
 
@@ -319,12 +312,12 @@ question porte sur la version n° i ; une tentative utilise une seule version, p
 | Fichier | Contenu |
 |---|---|
 | `index.tsx` | L'interface : accueil, entraînement ciblé, questionnaire, résultats et correction |
+| `Question.tsx` | L'affichage d'une question et de sa correction, partagé avec l'aperçu de l'éditeur |
+| `version.ts`, `useVersionEnregistree.ts` | Lecture du questionnaire dans Firestore, gardé 10 minutes |
+| `../AutoEvaluations/` | L'éditeur : `brouillon.ts` (logique testée), `usePython.ts` (vérification), `Editeur.tsx`, `Liste.tsx`, `Apercu.tsx` |
 | `correction.ts` | La logique, sans interface : correction et indices, tirage et ordre des variantes, entrelacement, sauvegarde |
 | `types.ts` | Le format des questionnaires, commenté |
 | `styles.module.css` | L'apparence (thèmes clair et sombre, animations) |
-| `../../data/validations/rXX.ts` | Le contenu des questionnaires |
-| `../../data/validations/commun.ts` | Éléments partagés : `l(...)` et les consignes habituelles |
-| `../../../scripts/verifier-validations.js` | La vérification avec Python |
 
 Quelques réglages, modifiables dans le code :
 

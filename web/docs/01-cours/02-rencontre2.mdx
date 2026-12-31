@@ -16,7 +16,6 @@ import MessageSolutionsGuidees from "@site/src/components/SolutionsGuidees/Messa
 import AideMemoireListe from '@site/docs/_components/AideMemoireListe.mdx';
 import Feedback from "../../src/components/Feedback";
 import ValidationConnaissances from "@site/src/components/ValidationConnaissances";
-import validationR02 from "@site/src/data/validations/r02";
 import TraceInteractive from "@site/src/components/TraceInteractive";
 import { tracePremierScript, traceSimple } from "@site/src/data/traces/r02";
 import TentativeExercice from "@site/src/components/TentativeExercice";
@@ -2057,7 +2056,7 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                 Ne pas faire ce questionnaire diminue fortement vos chances de réussir l’évaluation sommative en début de rencontre. Assurez-vous de bien comprendre toutes les notions derrière chaque question : lisez les explications, puis refaites le questionnaire (les questions changent à chaque tentative) jusqu'à obtenir un résultat parfait. Pour la trace, faites aussi celle qui se trouve plus bas.
                 ::::
 
-                <ValidationConnaissances questionnaire={validationR02} />
+                <ValidationConnaissances rencontre={2} />
 
                 ---
 

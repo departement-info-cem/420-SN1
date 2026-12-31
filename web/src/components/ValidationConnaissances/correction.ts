@@ -60,6 +60,23 @@ export function diagnostic(reponse: string, variante: Variante): string | null {
   return null;
 }
 
+/** Questionnaire enregistré dans l'éditeur (JSON). Lance une erreur si le contenu est inutilisable. */
+export function questionnaireDepuis(json: string, id: string): Questionnaire {
+  const q = JSON.parse(json) as Questionnaire;
+  const valide = q?.id === id && typeof q.titre === "string" && Array.isArray(q.questions) && q.questions.every((x) => typeof x?.id === "string" && Array.isArray(x.variantes));
+  if (!valide || !q.questions.some(estActive)) throw new Error(`Questionnaire « ${id} » enregistré illisible.`);
+  return q;
+}
+
+/** Variantes qui peuvent être tirées (sans celles retirées dans l'éditeur). */
+export const variantesActives = (question: QuestionValidation): Variante[] => question.variantes.filter((v) => !v.retiree);
+
+/** Vrai si la question peut être posée. */
+export const estActive = (question: QuestionValidation): boolean => !question.retiree && question.variantes.some((v) => !v.retiree);
+
+/** Questions posées aux étudiant·es (sans celles retirées dans l'éditeur). */
+export const questionsActives = (questionnaire: Questionnaire): QuestionValidation[] => questionnaire.questions.filter(estActive);
+
 /* ───────────────────────────── Tentatives et sauvegarde ───────────────────────────── */
 
 export interface ItemTentative {
@@ -128,7 +145,8 @@ export function trouverVariante(
   const numero = questionnaire.questions.findIndex((q) => q.id === item.questionId);
   const question = questionnaire.questions[numero];
   const variante = question?.variantes[item.variante];
-  return question && variante ? { question, variante, numero: numero + 1 } : null;
+  // Numéro affiché : les questions retirées ne comptent pas.
+  return question && variante ? { question, variante, numero: questionnaire.questions.slice(0, numero).filter(estActive).length + 1 } : null;
 }
 
 /** Nombre minimal de fois qu'une notion est posée en entraînement ciblé. */
@@ -141,7 +159,7 @@ export const MINIMUM_CIBLE = 2;
 export function nombreParTentative(question: QuestionValidation, minimum = 1): number {
   // Une seule fois par tentative : ses autres variantes portent sur d'autres données.
   if (question.parVersion) return 1;
-  return Math.max(1, Math.min(Math.max(question.nombre ?? 1, minimum), question.variantes.length));
+  return Math.max(1, Math.min(Math.max(question.nombre ?? 1, minimum), variantesActives(question).length));
 }
 
 /** Nombre total de questions affichées pour cette liste de questions. */
@@ -155,7 +173,7 @@ function tirerVersion(questions: QuestionValidation[], vues: Record<string, numb
   if (!liees.length) return 0;
   const compte = liees[0].variantes.map((_, v) => liees.reduce((n, q) => n + (vues[q.id]?.[v] ?? 0), 0));
   const precedente = derniere?.items.find((item) => liees.some((q) => q.id === item.questionId))?.variante;
-  const toutes = compte.map((_, v) => v);
+  const toutes = compte.map((_, v) => v).filter((v) => liees.every((q) => q.variantes[v] && !q.variantes[v].retiree));
   const fraiches = toutes.filter((v) => v !== precedente);
   const reserve = fraiches.length ? fraiches : toutes;
   const min = Math.min(...reserve.map((v) => compte[v]));
@@ -193,7 +211,7 @@ export function nouvelleTentative(
     const precedentes = new Set(
       derniere?.items.filter((item) => item.questionId === question.id).map((item) => item.variante) ?? [],
     );
-    const toutes = compte.map((_, v) => v);
+    const toutes = compte.map((_, v) => v).filter((v) => !question.variantes[v].retiree);
     const fraiches = toutes.filter((v) => !precedentes.has(v));
     let reserve = fraiches.length >= nombre ? fraiches : toutes;
 

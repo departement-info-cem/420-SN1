@@ -2,7 +2,7 @@
  * Outils de l'espace enseignant : une seule liste pour le menu latéral (CoquilleEnseignant.tsx) et le menu de l'avatar
  * (Compte/MenuCompte.tsx), afin que les noms restent les mêmes partout.
  */
-export type CleOutilEnseignant = "accueil" | "notions" | "suivi" | "validation" | "regles" | "evaluations" | "avis" | "solutions" | "etudiants" | "cle" | "administration";
+export type CleOutilEnseignant = "accueil" | "notions" | "suivi" | "validation" | "regles" | "evaluations" | "avis" | "autoevaluations" | "solutions" | "etudiants" | "cle" | "administration";
 
 export interface OutilEnseignant {
   cle: CleOutilEnseignant;
@@ -64,6 +64,7 @@ export const SECTIONS: SectionEnseignant[] = [
     titre: "Contenu du cours",
     outils: [
       outil("avis", "Avis sur les pages", "/mon-espace/retroactions", "M12 4l2.400 5 5.600.7-4 3.900 1 5.400-5-2.700L7 19l1-5.400-4-3.900 5.600-.7z"),
+      outil("autoevaluations", "Auto-évaluations", "/mon-espace/auto-evaluations", "M4 5l1.500 1.500L8 4M4 12l1.500 1.500L8 11M4 19l1.500 1.500L8 18M11.500 6H20M11.500 13H20M11.500 20H20"),
       outil("solutions", "Solutions guidées", "/mon-espace/solutions", "M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-.7.700-1 1.500-1 2H9c0-.5-.3-1.300-1-2z"),
     ],
   },

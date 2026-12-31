@@ -4,11 +4,11 @@ import { NATURES, type Nature } from "./types";
 import styles from "./Evaluations.module.css";
 
 /** En-tête des pages d'évaluation; `children` : à droite du titre. */
-export default function Entete({ titre, sousTitre, children }: { titre: string; sousTitre?: string; children?: ReactNode }): JSX.Element {
+export default function Entete({ titre, sousTitre, surtitre = "Évaluations", children }: { titre: string; sousTitre?: string; surtitre?: string; children?: ReactNode }): JSX.Element {
   return (
     <div className={clsx(styles.entete, styles.entetePage)}>
       <div>
-        <div className={styles.surtitre}>Évaluations</div>
+        <div className={styles.surtitre}>{surtitre}</div>
         <h1>{titre}</h1>
         {sousTitre && <p className={styles.sousTitrePage}>{sousTitre}</p>}
       </div>

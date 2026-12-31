@@ -1,4 +1,6 @@
-.conteneur {
+/* .couleurs : une question montrée hors du questionnaire (éditeur et aperçu, ../AutoEvaluations). */
+.conteneur,
+.couleurs {
   --vc-bon: #16a34a;
   --vc-bon-doux: color-mix(in srgb, var(--vc-bon) 14%, transparent);
   --vc-mauvais: #dc2626;
@@ -9,6 +11,9 @@
   --vc-degrade: linear-gradient(90deg, var(--ifm-color-primary-dark), var(--ifm-color-primary-lighter));
   --vc-surface: var(--ifm-background-surface-color);
   --vc-bord: var(--ifm-color-emphasis-200);
+}
+
+.conteneur {
   position: relative;
   border: 1px solid var(--vc-bord);
   border-radius: 16px;
@@ -19,9 +24,13 @@
   overflow: hidden;
 }
 
-[data-theme="dark"] .conteneur {
+[data-theme="dark"] .conteneur,
+[data-theme="dark"] .couleurs {
   --vc-bon: #22c55e;
   --vc-mauvais: #f87171;
+}
+
+[data-theme="dark"] .conteneur {
   box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
 }
 
@@ -1430,3 +1439,6 @@ kbd {
 .donneesCode[open] summary {
   margin-bottom: 0.4rem;
 }
+
+/* Sans session : place pour l'invitation à se connecter (il n'y a pas de questionnaire à flouter dessous). */
+.sansSession { min-height: 24rem; }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculerCarte, calculerCellule, cleQuestionnaire, colonnesDe, compterEtats, difficultesDe, etatDe, raisonDe, rencontreParDefaut } from "./carte.ts";
+import { avecQuestions, calculerCarte, calculerCellule, cleQuestionnaire, colonnesDe, compterEtats, difficultesDe, etatDe, notionDe, raisonDe, rencontreParDefaut } from "./carte.ts";
 
 const TOUT = { exercices: true, questionnaires: true };
 const catalogue = [
@@ -102,4 +102,16 @@ test("cause écrite", () => {
 test("rencontre par défaut : la dernière remise", () => {
   assert.equal(rencontreParDefaut([], [1, 5, 9]), 1);
   assert.equal(rencontreParDefaut([etudiant("A", { r05_a: doc(5, {}) })], [1, 5, 9]), 5);
+});
+
+test("questions rattachées dans l'éditeur : chacune dans sa notion, sans les défis", () => {
+  const cours = notions[5].map(({ questions: _q, ...n }) => n);
+  const maj = avecQuestions(cours, [{ id: "qx", notionCarte: "y" }, { id: "question-2", notionCarte: "x" }, { id: "perdue", notionCarte: "absente" }, { id: "sans" }, { id: "d", notionCarte: "x", defi: true }]);
+  assert.deepEqual(maj.map((m) => m.questions), [["question-2"], ["qx"], []]);
+  assert.equal(notionDe(cours, { notionCarte: "y" }), "y");
+  assert.equal(notionDe(cours, { notionCarte: "absente" }), undefined);
+  assert.equal(notionDe(cours, {}), undefined);
+  // Un résultat obtenu avant le rattachement compte aussi.
+  const [x] = colonnesDe({ 5: maj }, [5], catalogue, TOUT);
+  assert.equal(calculerCellule(etudiant("A"), x, quest("A", { "question-2": false }), TOUT).etat, "fragile");
 });

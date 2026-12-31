@@ -7,9 +7,9 @@ import { libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
 import { NomOuChiffre } from "../MesGroupes/NomEtudiant";
 import type { ExerciceCatalogue } from "../Exercices/types";
 import { formaterDateCourte, formaterDateLongue } from "../MonGroupe";
-import { NOTIONS } from "../../data/notions";
 import { calculerCarte, colonnesDe } from "../Notions/carte";
 import { aUnQuestionnaire, questionnaireDe } from "../Notions/sources";
+import { useNotions } from "../Notions/useNotions";
 import { useQuestionnaires } from "../Notions/useQuestionnaires";
 import { avancement, etudiantsAVoir, exerciceEnErreur, type SituationCours } from "./apercu";
 import styles from "./Apercu.module.css";
@@ -47,15 +47,23 @@ export default function PreparerCours({ situations, choisie, choisir, etudiants,
   const aFaire = prochaine && aUnQuestionnaire(prochaine.rencontre) ? prochaine.rencontre : undefined;
   const seuil = useSeuil(aFaire);
   const rencontres = useMemo(() => [...new Set([precedente, aFaire])].filter((r): r is number => !!r), [precedente, aFaire]);
-  const { maitrises, tentatives, chargement, echecs, reessayer } = useQuestionnaires(etudiants, rencontres, pret);
+  const { maitrises, tentatives, chargement: resultatsEnLecture, echecs: resultatsRates, reessayer: relireResultats } = useQuestionnaires(etudiants, rencontres, pret);
+  const correspondance = useNotions(rencontres);
+  const { notions } = correspondance;
+  const chargement = resultatsEnLecture || correspondance.chargement;
+  const echecs = resultatsRates + correspondance.echecs;
+  const reessayer = () => {
+    if (correspondance.echecs) correspondance.reessayer();
+    if (resultatsRates) relireResultats();
+  };
   const { faits, reussis } = avancement(etudiants, tentatives, aFaire ?? 0, seuil);
   const n = etudiants.length;
   const attente = !pret || chargement;
   const lien = (page: string) => `/mon-espace/${page}?groupe=${encodeURIComponent(groupe)}${precedente ? `&rencontre=${precedente}` : ""}`;
 
   const carte = useMemo(
-    () => (precedente ? calculerCarte(etudiants, colonnesDe(NOTIONS, [precedente], catalogue, SOURCES), maitrises, SOURCES, "difficulte", libelleSuivi) : null),
-    [etudiants, precedente, catalogue, maitrises],
+    () => (precedente ? calculerCarte(etudiants, colonnesDe(notions, [precedente], catalogue, SOURCES), maitrises, SOURCES, "difficulte", libelleSuivi) : null),
+    [etudiants, notions, precedente, catalogue, maitrises],
   );
   const difficiles = carte?.colonnes.filter((c) => c.pourcent).slice(0, NOTIONS_MONTREES) ?? [];
   const erreur = precedente ? exerciceEnErreur(etudiants, catalogue, precedente) : null;

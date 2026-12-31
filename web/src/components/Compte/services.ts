@@ -19,7 +19,9 @@ import {
   type CollectionReference,
   count,
   doc,
+  type DocumentSnapshot,
   getDoc,
+  getDocFromServer,
   deleteDoc,
   deleteField,
   getDocs,
@@ -33,6 +35,7 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   terminate,
@@ -1484,4 +1487,49 @@ export function lireResumeSondage(surveyId: string): Promise<ResumeSondage> {
     resumes.set(surveyId, resume);
   }
   return resume;
+}
+
+/* ── Questionnaires modifiés dans l'éditeur des auto-évaluations ── */
+
+export interface QuestionnaireEnregistre {
+  /** JSON du questionnaire (ValidationConnaissances/types.ts). */
+  donnees: string;
+  /** Heure de l'enregistrement (ms) : sert à reconnaître la version modifiée. */
+  majLe: number;
+  majPar: string;
+}
+
+function versQuestionnaireEnregistre(snap: DocumentSnapshot): QuestionnaireEnregistre | null {
+  if (!snap.exists()) return null;
+  const d = snap.data();
+  return { donnees: d.donnees, majLe: d.majLe instanceof Timestamp ? d.majLe.toMillis() : 0, majPar: d.majPar };
+}
+
+/** Questionnaire d'auto-évaluation; null : pas dans la base. */
+export async function lireQuestionnaireEnregistre(id: string): Promise<QuestionnaireEnregistre | null> {
+  return versQuestionnaireEnregistre(await getDoc(doc(db, "questionnaires", id)));
+}
+
+/**
+ * Enregistre un questionnaire (enseignant·es seulement, firestore.rules) et retourne la version enregistrée.
+ * `base` : heure de la version modifiée (null : jamais enregistrée). Si un·e collègue a enregistré entre-temps, rien
+ * n'est écrit et sa version est retournée dans `conflit`.
+ */
+export async function enregistrerQuestionnaire(
+  id: string,
+  donnees: string,
+  identifiant: string,
+  base: number | null,
+): Promise<{ enregistre: QuestionnaireEnregistre } | { conflit: QuestionnaireEnregistre | null }> {
+  const ref = doc(db, "questionnaires", id);
+  const conflit = await runTransaction(db, async (transaction) => {
+    const actuel = versQuestionnaireEnregistre(await transaction.get(ref));
+    if ((actuel?.majLe ?? null) !== base) return { actuel };
+    transaction.set(ref, { donnees, majLe: serverTimestamp(), majPar: identifiant });
+    return null;
+  });
+  if (conflit) return { conflit: conflit.actuel };
+  // Relue pour connaître l'heure du serveur.
+  const relu = versQuestionnaireEnregistre(await getDocFromServer(ref));
+  return { enregistre: relu ?? { donnees, majLe: Date.now(), majPar: identifiant } };
 }

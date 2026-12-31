@@ -8,11 +8,11 @@ import clsx from "clsx";
 import Apercu from "./Apercu";
 import { ecrireEvaluation, lireEvaluation, type EvaluationComplete } from "./importation";
 import type { PropsOnglet } from "./PageEnseignant";
-import { libelleGenre, texteMd } from "./Saisie";
+import { libelleGenre } from "./Saisie";
 import { memeSolution, solutionDepuis } from "./traceAuto";
 import { executerPython } from "../ExecutionPasAPas/moteur";
 import { nettoyerCode } from "../TraceInteractive/correction";
-import { Editeur as EditeurCode } from "../TentativeExercice";
+import { ChampCode, ChampMarkdown } from "./Champs";
 import { EtiquetteNature } from "./Entete";
 import {
   CATEGORIES,
@@ -402,37 +402,6 @@ export default function OngletEditeur({ services, identifiant }: PropsOnglet): J
             </div>
           </div>
         </div>
-      )}
-    </div>
-  );
-}
-
-/** Code Python : la même fenêtre que les exercices (numéros de ligne, Tab = 4 espaces). */
-function ChampCode({ libelle, valeur, onChange }: { libelle: string; valeur: string; onChange: (texte: string) => void }): JSX.Element {
-  return (
-    // Pas .champ : ses styles de textarea décaleraient le texte par rapport aux numéros de ligne.
-    <div className={styles.champEditeur}>
-      <span className={styles.libelle}>{libelle}</span>
-      <EditeurCode titre="Python" etiquette={libelle} valeur={valeur} onChange={onChange} numeros colore />
-    </div>
-  );
-}
-
-/** Texte en Markdown, avec bascule vers le rendu que verra l'étudiant·e. */
-function ChampMarkdown({ libelle, valeur, onChange }: { libelle: string; valeur: string; onChange: (texte: string) => void }): JSX.Element {
-  const [apercu, setApercu] = useState(false);
-  return (
-    <div className={styles.champ}>
-      <span className={styles.actionsLigne}>
-        <span className={styles.libelle}>{libelle}</span>
-        <button type="button" className="button button--sm button--secondary" aria-pressed={apercu} onClick={() => setApercu(!apercu)}>
-          {apercu ? "Modifier" : "Aperçu"}
-        </button>
-      </span>
-      {apercu ? (
-        <div className={styles.enonce}>{valeur.trim() ? texteMd(valeur) : <span className={styles.discret}>Rien à afficher.</span>}</div>
-      ) : (
-        <textarea aria-label={libelle} rows={3} value={valeur} onChange={(e) => onChange(e.target.value)} />
       )}
     </div>
   );

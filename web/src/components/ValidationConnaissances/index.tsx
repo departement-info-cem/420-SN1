@@ -1,22 +1,26 @@
 import React, { JSX, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AncreActivite from "../Exercices/AncreActivite";
+import { TITRES } from "../Notions/rencontres";
+import { idQuestionnaire } from "../Notions/sources";
 import { useProgression, VoileProgression } from "../Progression";
 import clsx from "clsx";
 import Link from "@docusaurus/Link";
-import CodeBlock from "@theme/CodeBlock";
 import ConsoleReponse from "../ConsoleReponse";
 import QuestionText from "../Quiz/QuestionText";
-import type { Questionnaire, QuestionValidation, Variante } from "./types";
+import { CorrectionQuestion, EnonceQuestion, EtiquetteNotion, type ItemResolu } from "./Question";
+import { useVersionEnregistree } from "./useVersionEnregistree";
+import type { Questionnaire, QuestionValidation } from "./types";
 import {
-  diagnostic,
+  estActive,
   estCorrecte,
   formaterDuree,
   lireSauvegarde,
-  nettoyerCode,
   MINIMUM_CIBLE,
   nouvelleTentative,
+  questionsActives,
   totalQuestions,
   trouverVariante,
+  variantesActives,
   type EntreeHistorique,
   type Sauvegarde,
   type Tentative,
@@ -24,17 +28,9 @@ import {
 import styles from "./styles.module.css";
 import { premierDuMois } from "../../utils/premierDuMois";
 
-const ENONCE_PAR_DEFAUT = "Qu'affiche ce code dans la console ?";
-
 type Mode = "complet" | "ratees" | "cible";
 /** Temps moyen estimé par question, pour annoncer la durée du questionnaire. */
 const SECONDES_PAR_QUESTION = 40;
-
-interface ItemResolu {
-  numero: number;
-  question: QuestionValidation;
-  variante: Variante;
-}
 
 /**
  * Questionnaire d'auto-validation des connaissances.
@@ -46,11 +42,56 @@ interface ItemResolu {
  *   (Firebase, voir src/components/Progression); sans session, le questionnaire est flouté sous une invitation
  *   à se connecter.
  *
- * Usage (MDX) :
- *   import r02 from "@site/src/data/validations/r02";
- *   <ValidationConnaissances questionnaire={r02} />
+ * Les questions viennent de la base de données (Firestore, questionnaires/{rXX}); elles se modifient dans l'éditeur,
+ * /mon-espace/auto-evaluations. Sans session, elles ne sont donc pas affichées.
+ *
+ * Usage (MDX) : <ValidationConnaissances rencontre={2} />
  */
-export default function ValidationConnaissances({ questionnaire }: { questionnaire: Questionnaire }): JSX.Element {
+export default function ValidationConnaissances({ rencontre }: { rencontre: number }): JSX.Element {
+  const id = idQuestionnaire(rencontre);
+  // La sauvegarde n'est lue qu'une fois le questionnaire connu : une tentative peut contenir une variante ajoutée.
+  const { questionnaire, etat, reessayer } = useVersionEnregistree(id);
+  if (questionnaire) return <Questions questionnaire={questionnaire} />;
+  return (
+    <section className={styles.conteneur}>
+      <AncreActivite id={`questionnaire-${id}`} />
+      <Hero titre={`Rencontre ${rencontre} · ${TITRES[rencontre]}`}>Entraînez-vous dans les mêmes conditions qu'en classe.</Hero>
+      {etat === "erreur" ? (
+        <p role="alert" className={styles.chargement}>
+          Impossible de lire le questionnaire pour l'instant. Vérifie ta connexion Internet.{" "}
+          <button type="button" className="button button--sm button--secondary" onClick={reessayer}>
+            Réessayer
+          </button>
+        </p>
+      ) : etat === "hors-ligne" ? (
+        <p className={styles.chargement}>Ce questionnaire se fait sur le site en ligne du cours : il n'est pas dans la version hors ligne.</p>
+      ) : etat === "connexion" || etat === "refuse" ? (
+        <VoileProgression etat={etat} erreur={null} enregistrement="inactif" nom="ce questionnaire">
+          <div className={styles.sansSession} />
+        </VoileProgression>
+      ) : (
+        <p className={styles.chargement}>Chargement du questionnaire…</p>
+      )}
+    </section>
+  );
+}
+
+function Hero({ titre, children }: { titre: string; children: ReactNode }): JSX.Element {
+  return (
+    <div className={styles.hero}>
+      <div className={styles.heroIcone} aria-hidden="true">
+        🧠
+      </div>
+      <div className={styles.heroTexte}>
+        <span className={styles.surtitre}>Auto-validation des connaissances</span>
+        <h3 className={styles.heroTitre}>{titre}</h3>
+        <p className={styles.heroSousTitre}>{children}</p>
+      </div>
+    </div>
+  );
+}
+
+function Questions({ questionnaire }: { questionnaire: Questionnaire }): JSX.Element {
   const analyser = useCallback((brut: string | null) => lireSauvegarde(questionnaire, brut), [questionnaire]);
   const { sauvegarde, mettreAJour, etat, erreur, enregistrement } = useProgression<Sauvegarde>({
     type: "questionnaires",
@@ -61,7 +102,9 @@ export default function ValidationConnaissances({ questionnaire }: { questionnai
   /** complet : tout le questionnaire ; ratees : reprise des notions ratées ; cible : notions choisies. */
   const demarrer = (questions: QuestionValidation[], mode: Mode) =>
     mettreAJour((s) => {
-      const uniques = questions.filter((q, i) => questions.indexOf(q) === i);
+      const actives = questions.filter((q, i) => questions.indexOf(q) === i && estActive(q));
+      // Notions ratées toutes retirées depuis : le questionnaire complet.
+      const uniques = actives.length ? actives : questionsActives(questionnaire);
       const { tentative, vues } = nouvelleTentative(uniques, s.vues, s.tentative, {
         partielle: mode !== "complet",
         cible: mode === "cible",
@@ -199,91 +242,6 @@ function niveau(pct: number, seuil: number): { emoji: string; titre: string } {
   return { emoji: "🌱", titre: "C'est un début" };
 }
 
-/**
- * Code commun à toutes les questions (ex. la fonction qui crée les données). S'il est accompagné
- * d'un tableau de données, le tableau est toujours visible et le code est replié dessous ;
- * sinon, seul le code est affiché, replié.
- */
-function Preambule({ questionnaire, variante }: { questionnaire: Questionnaire; variante: number }): JSX.Element | null {
-  const p = questionnaire.versions?.[variante] ?? questionnaire.preambule;
-  if (!p) return null;
-  const code = (
-    <CodeBlock language="python" showLineNumbers>
-      {nettoyerCode(p.code)}
-    </CodeBlock>
-  );
-  if (!p.tableau) {
-    return (
-      <details className={styles.preambule}>
-        <summary>📊 {p.titre}</summary>
-        {code}
-      </details>
-    );
-  }
-  const t = p.tableau;
-  // Colonne numérique : alignée à droite, comme dans l'affichage de Pandas.
-  const numeriques = t.colonnes.map((_, j) =>
-    t.lignes.every((ligne) => ligne[j] === "NaN" || !Number.isNaN(Number(ligne[j]))),
-  );
-  return (
-    <div className={styles.donnees}>
-      <p className={styles.donneesTitre}>
-        📊 {p.titre}{" "}
-        <span className={styles.donneesTaille}>
-          · {t.lignes.length} lignes × {t.colonnes.length} colonnes
-        </span>
-      </p>
-      <div className={styles.donneesDefilement}>
-        <table className={styles.donneesTableau}>
-          <thead>
-            <tr>
-              <th className={styles.donneesIndex}>
-                <span className={styles.srOnly}>Index</span>
-              </th>
-              {t.colonnes.map((c, j) => (
-                <th key={c} className={clsx(numeriques[j] && styles.donneesNum)}>
-                  {c}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {t.lignes.map((ligne, i) => (
-              <tr key={i}>
-                <th scope="row" className={styles.donneesIndex}>
-                  {i}
-                </th>
-                {ligne.map((v, j) => (
-                  <td
-                    key={j}
-                    className={clsx(numeriques[j] && styles.donneesNum, v === "NaN" && styles.donneesNan)}
-                  >
-                    {v}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <details className={styles.donneesCode}>
-        <summary>Voir le code qui crée ces données</summary>
-        {code}
-      </details>
-    </div>
-  );
-}
-
-/** Étiquette de la notion évaluée (dorée pour un défi, qui combine plusieurs notions). */
-function EtiquetteNotion({ question }: { question: QuestionValidation }): JSX.Element {
-  return (
-    <span className={clsx(styles.notion, question.defi && styles.notionDefi)}>
-      {question.defi && "🏆 Défi · "}
-      {question.notion}
-    </span>
-  );
-}
-
 function BadgeMode({ tentative }: { tentative: Tentative }): JSX.Element | null {
   if (tentative.cible) return <span className={styles.badge}>🎯 Entraînement ciblé</span>;
   if (tentative.partielle) return <span className={styles.badge}>🔁 Questions ratées</span>;
@@ -306,10 +264,10 @@ function Accueil({
   /** Enveloppe tout ce qui suit l'en-tête (voile de connexion). */
   envelopperSuite: (enfants: ReactNode) => ReactNode;
 }): JSX.Element {
-  const questions = questionnaire.questions;
+  const questions = questionsActives(questionnaire);
   const notions = questions.filter((q) => !q.defi);
   const nbDefis = totalQuestions(questions.filter((q) => q.defi));
-  const nbVariantes = questions.reduce((n, q) => n + q.variantes.length, 0);
+  const nbVariantes = questions.reduce((n, q) => n + variantesActives(q).length, 0);
   /** Vrai si au moins une question a plusieurs variantes (les tentatives diffèrent alors). */
   const avecVariantes = nbVariantes > questions.length;
   const nbQuestions = totalQuestions(questions);
@@ -322,26 +280,17 @@ function Accueil({
 
   return (
     <div className={styles.apparition}>
-      <div className={styles.hero}>
-        <div className={styles.heroIcone} aria-hidden="true">
-          🧠
-        </div>
-        <div className={styles.heroTexte}>
-          <span className={styles.surtitre}>Auto-validation des connaissances</span>
-          <h3 className={styles.heroTitre}>{questionnaire.titre}</h3>
-          <p className={styles.heroSousTitre}>
-            {dejaFait
-              ? pctMaitrise === 100
-                ? "Toutes les notions sont maîtrisées : refaites-le pour vous assurer que ce n'était pas de la chance!"
-                : avecVariantes
-                  ? "Chaque tentative propose de nouvelles variantes. Visez toutes les notions en vert!"
-                  : "Lisez les explications des questions ratées, puis visez toutes les notions en vert!"
-              : avecVariantes
-                ? "Entraînez-vous dans les mêmes conditions qu'en classe. Les questions changent à chaque tentative."
-                : "Entraînez-vous dans les mêmes conditions qu'en classe."}
-          </p>
-        </div>
-      </div>
+      <Hero titre={questionnaire.titre}>
+        {dejaFait
+          ? pctMaitrise === 100
+            ? "Toutes les notions sont maîtrisées : refaites-le pour vous assurer que ce n'était pas de la chance!"
+            : avecVariantes
+              ? "Chaque tentative propose de nouvelles variantes. Visez toutes les notions en vert!"
+              : "Lisez les explications des questions ratées, puis visez toutes les notions en vert!"
+          : avecVariantes
+            ? "Entraînez-vous dans les mêmes conditions qu'en classe. Les questions changent à chaque tentative."
+            : "Entraînez-vous dans les mêmes conditions qu'en classe."}
+      </Hero>
 
       {envelopperSuite(
         <>
@@ -770,15 +719,7 @@ function Passation({
           <EtiquetteNotion question={question} />
         </div>
 
-        <Preambule questionnaire={questionnaire} variante={question.variantes.indexOf(variante)} />
-        <div className={styles.enonce}>
-          <QuestionText texte={variante.enonce ?? question.enonce ?? ENONCE_PAR_DEFAUT} />
-        </div>
-        {variante.code && (
-          <CodeBlock language="python" showLineNumbers>
-            {nettoyerCode(variante.code)}
-          </CodeBlock>
-        )}
+        <EnonceQuestion questionnaire={questionnaire} question={question} variante={variante} />
 
         <ConsoleReponse
           champ={champ}
@@ -1013,7 +954,7 @@ function Resultats({
   const ecart = precedente ? bonnes - precedente.bonnes : null;
 
   /** Vrai si au moins une question de la tentative a plusieurs variantes. */
-  const avecVariantes = items.some((item) => item.question.variantes.length > 1);
+  const avecVariantes = items.some((item) => variantesActives(item.question).length > 1);
   const message =
     pct === 100
       ? tentative.cible
@@ -1170,87 +1111,5 @@ function Resultats({
         </button>
       </div>
     </div>
-  );
-}
-
-function CorrectionQuestion({
-  questionnaire,
-  idAncre,
-  rang,
-  question,
-  variante,
-  reponse,
-  correcte,
-}: ItemResolu & {
-  questionnaire: Questionnaire;
-  idAncre: string;
-  rang: number;
-  reponse: string;
-  correcte: boolean;
-}): JSX.Element {
-  const indice = correcte ? null : diagnostic(reponse, variante);
-  const vide = !reponse.trim();
-
-  return (
-    <article
-      id={idAncre}
-      className={clsx(
-        styles.carte,
-        styles.carteCorrection,
-        question.defi && styles.carteDefi,
-        correcte ? styles.carteBonne : styles.carteMauvaise,
-      )}
-    >
-      <div className={styles.enteteQuestion}>
-        <h4 className={styles.numero}>
-          <span className={clsx(styles.numeroBulle, correcte ? styles.bulleBonne : styles.bulleMauvaise)} aria-hidden="true">
-            {correcte ? "✓" : "✗"}
-          </span>
-          Question {rang}
-          <span className={styles.srOnly}>{correcte ? " : bonne réponse" : " : réponse erronée"}</span>
-        </h4>
-        <EtiquetteNotion question={question} />
-      </div>
-
-      <Preambule questionnaire={questionnaire} variante={question.variantes.indexOf(variante)} />
-      <div className={styles.enonce}>
-        <QuestionText texte={variante.enonce ?? question.enonce ?? ENONCE_PAR_DEFAUT} />
-      </div>
-      {variante.code && (
-        <CodeBlock language="python" showLineNumbers>
-          {nettoyerCode(variante.code)}
-        </CodeBlock>
-      )}
-
-      <div className={styles.comparaison}>
-        <div className={clsx(styles.sortieBloc, correcte ? styles.sortieBlocBon : styles.sortieBlocMauvais)}>
-          <span className={styles.sortieEtiquette}>Votre réponse</span>
-          {vide ? <em className={styles.aucune}>(aucune réponse)</em> : <code className={styles.sortie}>{reponse.trim()}</code>}
-        </div>
-        {!correcte && (
-          <div className={clsx(styles.sortieBloc, styles.sortieBlocBon)}>
-            <span className={styles.sortieEtiquette}>Réponse attendue</span>
-            <code className={styles.sortie}>{variante.reponse}</code>
-          </div>
-        )}
-      </div>
-      {indice && <p className={styles.indice}>💡 {indice}</p>}
-
-      <details className={styles.explication} open={!correcte}>
-        <summary>💬 Explication</summary>
-        <QuestionText texte={variante.explication} />
-      </details>
-      <details className={styles.explication}>
-        <summary>🎓 Pourquoi cette question?</summary>
-        <QuestionText texte={question.justification} />
-        {question.lien && (
-          <p>
-            <Link to={question.lien} target="_blank" rel="noopener">
-              Revoir la matière : {question.notion} ↗
-            </Link>
-          </p>
-        )}
-      </details>
-    </article>
   );
 }

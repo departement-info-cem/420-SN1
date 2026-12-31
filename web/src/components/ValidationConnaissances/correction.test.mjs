@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { diagnostic, estCorrecte, nouvelleTentative } from "./correction.ts";
+import { diagnostic, estCorrecte, lireSauvegarde, nombreParTentative, nouvelleTentative, questionnaireDepuis, questionsActives, trouverVariante } from "./correction.ts";
 
 const v = (reponse, extra = {}) => ({ reponse, explication: "", ...extra });
 
@@ -54,4 +54,33 @@ test("versions : toutes les questions d'une tentative portent sur les mêmes don
     derniere = r.tentative;
   }
   assert.equal(vus.size, 3);
+});
+
+test("variantes retirées : plus jamais tirées, mais une tentative en cours reste valide", () => {
+  const q = { id: "q1", notion: "q1", nombre: 3, variantes: [v("a"), v("b", { retiree: true }), v("c")] };
+  assert.equal(nombreParTentative(q), 2);
+  for (let i = 0; i < 30; i++) {
+    const { tentative, vues } = nouvelleTentative([q], {}, null, { partielle: false });
+    assert.deepEqual(tentative.items.map((x) => x.variante).sort(), [0, 2]);
+    assert.equal(vues.q1.length, 3);
+  }
+  const questionnaire = { id: "r", titre: "", questions: [q] };
+  const tentative = { items: [{ questionId: "q1", variante: 1 }], reponses: [""], aRevoir: [false], position: 0, debut: 0, partielle: false };
+  assert.ok(lireSauvegarde(questionnaire, JSON.stringify({ version: 1, tentative })).tentative);
+});
+
+test("questions retirées : ni posées ni numérotées", () => {
+  const q = (id, extra) => ({ id, notion: id, variantes: [v("a")], ...extra });
+  const questionnaire = { id: "r04", titre: "R04", questions: [q("q1", { retiree: true }), q("q2"), q("q3", { variantes: [v("a", { retiree: true })] }), q("q4")] };
+  assert.deepEqual(questionsActives(questionnaire).map((x) => x.id), ["q2", "q4"]);
+  assert.equal(trouverVariante(questionnaire, { questionId: "q4", variante: 0 }).numero, 2);
+  assert.ok(trouverVariante(questionnaire, { questionId: "q1", variante: 0 }));
+  assert.equal(questionnaireDepuis(JSON.stringify(questionnaire), "r04").questions.length, 4);
+  assert.throws(() => questionnaireDepuis(JSON.stringify(questionnaire), "r05"));
+});
+
+test("version retirée : jamais tirée", () => {
+  const variantes = [v("a"), v("b", { retiree: true }), v("c")];
+  const questions = ["q1", "q2"].map((id) => ({ id, notion: id, parVersion: true, variantes }));
+  for (let i = 0; i < 30; i++) assert.ok(nouvelleTentative(questions, {}, null, { partielle: false }).tentative.items.every((x) => x.variante !== 1));
 });

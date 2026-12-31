@@ -1,16 +1,10 @@
 import type { Questionnaire } from "../ValidationConnaissances/types";
+import { versionEnregistree } from "../ValidationConnaissances/version";
 import type { TraceExercice } from "../TraceInteractive/types";
 
-/** Questionnaires et traces des rencontres : chargés à l'ouverture d'un panneau (noms des questions et des traces). */
-const QUESTIONNAIRES: Record<number, () => Promise<{ default: Questionnaire }>> = {
-  2: () => import("@site/src/data/validations/r02"),
-  3: () => import("@site/src/data/validations/r03"),
-  4: () => import("@site/src/data/validations/r04"),
-  5: () => import("@site/src/data/validations/r05"),
-  9: () => import("@site/src/data/validations/r09"),
-  10: () => import("@site/src/data/validations/r10"),
-  11: () => import("@site/src/data/validations/r11"),
-};
+/** Rencontres qui ont un questionnaire, dans l'ordre (contenu : Firestore, questionnaires/{rXX}). */
+export const RENCONTRES_QUESTIONNAIRE: readonly number[] = [2, 3, 4, 5, 9, 10, 11];
+/** Traces des rencontres : chargées à l'ouverture d'un panneau (noms des traces). */
 const TRACES: Record<number, () => Promise<{ default: TraceExercice[] }>> = {
   1: () => import("@site/src/data/traces/r01"),
   2: () => import("@site/src/data/traces/r02"),
@@ -21,10 +15,11 @@ const TRACES: Record<number, () => Promise<{ default: TraceExercice[] }>> = {
 
 /** Identifiant du questionnaire d'une rencontre (progression/{uid}/questionnaires/{id}). */
 export const idQuestionnaire = (rencontre: number): string => `r${String(rencontre).padStart(2, "0")}`;
-export const aUnQuestionnaire = (rencontre: number): boolean => rencontre in QUESTIONNAIRES;
+export const aUnQuestionnaire = (rencontre: number): boolean => RENCONTRES_QUESTIONNAIRE.includes(rencontre);
 
+/** Questionnaire posé aux étudiant·es, gardé 10 minutes; null : la rencontre n'en a pas. */
 export async function questionnaireDe(rencontre: number): Promise<Questionnaire | null> {
-  return aUnQuestionnaire(rencontre) ? (await QUESTIONNAIRES[rencontre]()).default : null;
+  return aUnQuestionnaire(rencontre) ? (await versionEnregistree(idQuestionnaire(rencontre))).questionnaire : null;
 }
 
 export interface InfoQuestion {
@@ -39,7 +34,7 @@ export async function questionsDe(rencontres: readonly number[]): Promise<Map<st
   const questions = new Map<string, InfoQuestion>();
   await Promise.all(
     rencontres.filter(aUnQuestionnaire).map(async (r) => {
-      for (const q of (await QUESTIONNAIRES[r]()).default.questions) questions.set(`${r}/${q.id}`, { nom: q.notion, ...(q.lien ? { lien: q.lien } : {}) });
+      for (const q of (await questionnaireDe(r))?.questions ?? []) questions.set(`${r}/${q.id}`, { nom: q.notion, ...(q.lien ? { lien: q.lien } : {}) });
     }),
   );
   return questions;

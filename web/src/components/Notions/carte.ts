@@ -12,7 +12,7 @@
 import { lectureNotions } from "../Exercices/calculs";
 import { iagEtudiant, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue, ExerciceDoc, LectureNotion } from "../Exercices/types";
-import type { NotionRegroupee } from "../../data/notions/types";
+import type { NotionCours, NotionRegroupee } from "../../data/notions/types";
 
 export type EtatCarte = "maitrisee" | "fragile" | "a-retravailler" | "pas-vue";
 export const LIBELLES_CARTE: Record<EtatCarte, string> = {
@@ -82,6 +82,16 @@ export interface LigneCarte {
 }
 
 export type TriCarte = "difficulte" | "nom";
+
+/** Notion où compte une question (choisie dans l'éditeur); undefined : aucune. */
+export function notionDe(notions: readonly NotionCours[], question: { notionCarte?: string }): string | undefined {
+  return notions.find((n) => n.id === question.notionCarte)?.id;
+}
+
+/** Notions d'une rencontre, avec les questions de son questionnaire. Un défi combine plusieurs notions : il ne compte pas. */
+export function avecQuestions(notions: readonly NotionCours[], questions: readonly { id: string; notionCarte?: string; defi?: boolean }[]): NotionRegroupee[] {
+  return notions.map((n) => ({ ...n, questions: questions.filter((q) => !q.defi && q.notionCarte === n.id).map((q) => q.id) }));
+}
 
 export function colonnesDe(
   notions: Readonly<Record<number, NotionRegroupee[]>>,
