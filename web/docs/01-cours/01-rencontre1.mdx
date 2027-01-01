@@ -1385,7 +1385,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         📁 Un projet géré par Git s'appelle un **dépôt de code** (en anglais, *repository* ou *repo*). C'est un dossier de projet « intelligent » qui se souvient de tout ce qui s'y est passé.
 
-        > *En résumé : **Git** conserve l'histoirique de votre code sur votre ordinateur, **GitHub** la sauvegarde dans le nuage.*
+        > *En résumé : **Git** conserve l'historique de votre code sur votre ordinateur, **GitHub** la sauvegarde dans le nuage.*
         ::::
 
         ---
@@ -1682,8 +1682,8 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         ---
 
-        :::note 5️⃣ Observer l'historique sur GitHub
-        Sur la page de votre dépôt, cliquez sur le nombre de **commits** (en haut à droite de la liste des fichiers) :
+        ::::note 5️⃣ Observer l'historique sur GitHub
+        Sur la page de votre dépôt, sur [GitHub](https://github.com), cliquez sur le nombre de **commits** (en haut à droite de la liste des fichiers) :
 
         <p align="left">
             <img src={require('/img/cours/r01-git-nb-commits.png').default} alt="Barre du dernier commit sur GitHub : Alex, Ajouter une idée au journal, et le lien 6 Commits encadré en rouge" width="100%" />
@@ -1697,16 +1697,20 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         Cliquez sur un commit pour voir ses changements en détail : les lignes 🟢 **vertes** ont été ajoutées, les lignes 🔴 **rouges** ont été retirées.
 
+        :::tip-nt
+        💡 Cliquez sur la roue dentée ⚙️ à droite du champ **Search within code**, puis sélectionnez **Split** pour afficher les deux versions côte à côte (avant à gauche, après à droite).
+        :::
+
         <p align="left">
             <img src={require('/img/cours/r01-git-detail-commit.png').default} alt="Détail du commit Corriger le calcul des portions sur GitHub : dans notes.md, une ligne ajoutée en vert; dans portions.py, l'ancienne ligne en rouge et la nouvelle en vert" width="100%" />
         </p>
 
         🔎 Dans ce commit de la tâche 1 :
         - `notes.md` : une ligne a été **ajoutée** (🟢 seulement);
-        - `portions.py` : une ligne a été **modifiée**. Git la montre comme l'ancienne version retirée (🔴, avec `+`) et la nouvelle ajoutée (🟢, avec `*`).
+        - `portions.py` : une ligne a été **modifiée**. La ligne retirée (🔴) utilisait par erreur l'opérateur d'addition `+`. La ligne ajoutée (🟢) corrige le calcul en utilisant l'opérateur de multiplication `*`.
 
-        🎉 Votre dépôt raconte maintenant l'histoire du projet, une tâche à la fois. C'est pour ça qu'un bon message de commit est si important!
-        :::
+        🎉 Votre dépôt raconte maintenant l'historique du projet, une tâche à la fois. C'est pour ça qu'un bon message de commit est si important!
+        ::::
 
         ---
 
