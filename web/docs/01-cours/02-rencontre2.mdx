@@ -1309,25 +1309,30 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
         :::info Bibliothèques 📚
 
-        Parfois, plusieurs modules sont regroupés ensemble pour former un tout réutilisable et partageable facilement. \
-        Nous appelons ce regroupement une **bibliothèque**.
+        Vous avez découvert les bibliothèques à la [rencontre 1](/cours/rencontre1?onglet=venv) : une **bibliothèque**, c'est du **code déjà écrit par d'autres**, que vous pouvez utiliser dans vos programmes.
 
-        ⚡ **Points clés :**
-        - Chaque module d'une bibliothèque peut contenir des fonctions ou des constantes spécifiques.
-        - Pour utiliser une bibliothèque externe, il faut d'abord l'installer. Les bibliothèques du cours (NumPy, Pandas, Matplotlib, etc.) font normalement déjà partie de l'[environnement virtuel](/cours/rencontre1?onglet=venv) créé à la rencontre 1. **Si ce n'est pas déjà fait**, suivez la recette pour [installer une bibliothèque](/recettes/ajouter-librairie) (commande `pip install nom_de_la_bibliothèque`).
-        - Une fois installée, on peut **importer ses modules** comme pour un module Python classique :
+        **Quelle est la différence avec un module?** Une bibliothèque contient généralement **plusieurs modules**. Et, contrairement à `math` ou `random`, elle n'est pas fournie avec Python : il faut l'installer.
+
+        📱 Comme sur votre téléphone :
+
+        | | Sur votre téléphone | En Python |
+        | :--- | :--- | :--- |
+        | **Déjà là** | La calculatrice | Les modules `math`, `random`, `time`… |
+        | **À installer** | Une application | Les bibliothèques `numpy`, `pandas`, `matplotlib`… |
+
+        Dans les deux cas, on écrit `import` au début du script pour l'utiliser :
 
         ```python showLineNumbers
         import numpy # Importer la bibliothèque "numpy"
         print(numpy.array([1, 2, 3]))
         ```
 
-        Voici quelques bibliothèques populaires en Python :
-        - `numpy` → calculs numériques avancés, manipulation de tableaux multidimensionnels - ([documentation officielle](https://numpy.org/doc/stable/))
-        - `pandas` → manipulation et analyse de données tabulaires (*DataFrames*) - ([doc](https://pandas.pydata.org/docs/))
-        - `matplotlib` → création de graphiques et visualisation de données - ([doc](https://matplotlib.org/stable/index.html))
-        - `scikit-learn` → apprentissage automatique (*machine learning*), modèles prédictifs - ([doc](https://scikit-learn.org/stable/user_guide.html))
-        - `keras` → création et entraînement de réseaux de neurones pour l'apprentissage profond (*deep learning*) - ([doc](https://keras.io/guides/))
+        Voici les trois bibliothèques que vous utiliserez le plus dans ce cours :
+        - `matplotlib` → graphiques - ([documentation officielle](https://matplotlib.org/stable/index.html))
+        - `numpy` → calculs sur de grandes quantités de nombres - ([doc](https://numpy.org/doc/stable/))
+        - `pandas` → analyse de tableaux de données - ([doc](https://pandas.pydata.org/docs/))
+
+        👉 Elles sont déjà installées dans votre dépôt des exercices si vous avez créé son [environnement virtuel](/cours/rencontre1?onglet=venv). Dans un autre projet, suivez la recette [Ajouter une bibliothèque](/recettes/ajouter-librairie).
 
         :::
 
