@@ -1769,14 +1769,17 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         <Row>
             <Column>
-                ```python
+                ```python title="R01_test_graphique.py" showLineNumbers
                 import matplotlib.pyplot as plt
 
                 plt.plot([70, 105, 130, 145, 150, 110, 80])
                 plt.show()
                 ```
-                La première ligne (`import`) dit à Python : « je veux utiliser Matplotlib ». \
-                Pas besoin de comprendre le reste pour l'instant!
+                - **Ligne 1** : `import` dit à Python « je veux utiliser Matplotlib », et `as plt` lui donne un surnom plus court.
+                - **Ligne 3** : `plt.plot()` trace une courbe avec les valeurs entre crochets.
+                - **Ligne 4** : `plt.show()` affiche le graphique dans une fenêtre.
+
+                Pas besoin de retenir ces détails : vous apprendrez à utiliser Matplotlib à la rencontre 9.
             </Column>
             <Column>
                 <img src={require('/img/cours/r01-bibliotheque-graphique.png').default} alt="Graphique produit par le code : une courbe qui monte de 70 à 150, puis redescend à 80, avec des axes gradués" width="80%" />
@@ -1827,56 +1830,103 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         ---
 
-        ::::note 🧪 À vous : le même code dans deux projets
-        Vous avez déjà deux projets sur votre ordinateur, et chacun a son propre `.venv`. Voyons la différence!
+        ::::info 📋 `requirements.txt` : la liste des bibliothèques à installer
+        Quand vous clonez un dépôt, vous recevez les fichiers du projet, mais **pas les bibliothèques** : le dossier `.venv` est trop volumineux pour être mis sur GitHub.
 
-        1. Dans votre **dépôt des exercices**, exécutez `R01/r01_demo6_graphique.py`. Un graphique s'affiche : Matplotlib est installée dans ce projet. Fermez la fenêtre du graphique.
-        2. Ouvrez **`MonPremierProjet`** (**File > Recent Projects**) et créez-y un fichier Python nommé `test_graphique`. \
-           💡 Il n'est plus sur cet ordinateur? Créez simplement un nouveau projet.
-        3. Copiez-y les lignes de code du premier encadré de cet onglet (celles qui commencent par `import matplotlib`).
-        4. 🤔 **Avant d'exécuter, prédisez :** le graphique va-t-il s'afficher?
+        Le dépôt contient plutôt une **liste** des bibliothèques à installer, le fichier `requirements.txt`. Voici celui de votre dépôt des exercices :
 
-        <details>
-            <summary>Réponse</summary>
+        ```text title="requirements.txt"
+        matplotlib==3.11.2
+        numpy==2.6.0
+        pandas==3.1.2
+        ```
 
-        Non! Python affiche une erreur :
+        Chaque ligne donne le **nom** d'une bibliothèque, puis sa **version** après `==`. Tout le monde a ainsi les mêmes versions.
+
+        📱 C'est comme recevoir un téléphone neuf avec la liste des applications à y installer.
+        ::::
+
+        ---
+
+        ::::note 🖱️ Après un clonage : créer l'environnement virtuel
+        PyCharm peut lire cette liste et tout installer pour vous. Vous l'avez déjà fait une fois, dans l'onglet [GitHub](/cours/rencontre1?onglet=github). Voici les étapes à refaire **après chaque clonage** :
+
+        1. Dans le dépôt cloné, ouvrez un fichier Python (par exemple `pratique_git/essai.py`). Un bandeau apparaît en haut du fichier.
+        2. Cliquez sur **Create a virtual environment using requirements.txt**.
+
+        <p align="left">
+            <img src={require('/img/cours/r01-venv-bandeau.png').default} alt="Bandeau No Python interpreter configured dans PyCharm, avec le lien Create a virtual environment using requirements.txt encadré en rouge" width="65%" />
+        </p>
+
+        3. Attendez la fin de l'installation. PyCharm fait deux choses :
+            - il **crée** l'environnement virtuel (le dossier `.venv`);
+            - il y **installe** les bibliothèques de `requirements.txt`.
+        4. Vérifiez en bas à droite de PyCharm : vous devriez voir **`.venv`** et la version de Python.
+
+        <p align="left">
+            <img src={require('/img/cours/r01-venv-interpreteur.png').default} alt="Coin inférieur droit de PyCharm : .venv suivi de la version de Python entre crochets, encadré en rouge" width="40%" />
+        </p>
+
+        **À quelle fréquence?**
+        - 🏫 **Sur un poste du cégep** : à chaque séance, car tout est effacé à la déconnexion et vous devez cloner de nouveau.
+        - 🏠 **Sur votre ordinateur** : une seule fois par dépôt.
+        ::::
+
+        ---
+
+        ::::note 🧪 À vous : tester Matplotlib dans deux projets
+        Vous avez deux projets, et chacun a son propre `.venv`. Votre dépôt a un `requirements.txt` qui contient Matplotlib; `MonPremierProjet` n'en a pas. Voyons la différence!
+
+        1. Dans le dossier `R01` de votre **dépôt des exercices**, créez un fichier Python nommé `R01_test_graphique`.
+        2. Copiez-y le code du premier encadré de cet onglet, puis exécutez-le. Le graphique s'affiche : Matplotlib est installée dans ce projet. Fermez la fenêtre du graphique.
+        3. Ouvrez **`MonPremierProjet`** (**File > Recent Projects**), créez-y un fichier du même nom et copiez-y le même code.
+        4. Exécutez-le. Cette fois, Python affiche une erreur, et **c'est voulu** :
 
         <Traceback>
 
         ```
         Traceback (most recent call last):
-          File "...\test_graphique.py", line 1, in <module>
+          File "...\R01_test_graphique.py", line 1, in <module>
             import matplotlib.pyplot as plt
         ModuleNotFoundError: No module named 'matplotlib'
         ```
 
         </Traceback>
 
-        C'est le même ordinateur, mais pas le même `.venv` : celui de votre dépôt contient Matplotlib, celui de `MonPremierProjet` ne contient aucune de ces bibliothèques. \
-        👉 `ModuleNotFoundError` veut donc dire : « **cette bibliothèque n'est pas installée dans ce projet** ».
+        👉 **Ce que ça veut dire :** Matplotlib n'est pas installée dans ce projet. C'est le même ordinateur et le même code, mais pas le même `.venv`.
 
-        </details>
+        📱 L'application est installée sur un téléphone, mais pas sur l'autre!
         ::::
 
         ---
 
-        ::::tip 🖱️ Concrètement, qu'avez-vous à faire?
-        **Presque rien : un seul clic après avoir cloné un dépôt.** Ouvrez un fichier Python du dépôt, puis cliquez sur **Create a virtual environment using requirements.txt** dans le bandeau :
+        ::::note 🔧 Régler l'erreur avec un fichier `requirements.txt`
+        Il manque Matplotlib dans `MonPremierProjet`. Donnez à ce projet sa propre liste de bibliothèques :
+
+        1. Faites un clic droit sur le dossier `MonPremierProjet`, puis **New > File**. Nommez le fichier `requirements.txt`.
+        2. Écrivez-y cette ligne :
+
+        ```text title="requirements.txt"
+        matplotlib==3.11.2
+        ```
+
+        3. Cliquez sur l'**icône verte**, en haut du fichier (**Pip Update from "requirements.txt"**). PyCharm installe les bibliothèques de la liste.
 
         <p align="left">
-            <img src={require('/img/cours/r01-venv-bandeau.png').default} alt="Bandeau No Python interpreter configured dans PyCharm, avec le lien Create a virtual environment using requirements.txt encadré en rouge" width="65%" />
+            <img src={require('/img/cours/r01-requirements-pip-update.png').default} alt="Haut du fichier requirements.txt dans PyCharm : icône verte de téléchargement survolée, avec l'infobulle Pip Update from requirements.txt" width="45%" />
         </p>
 
-        PyCharm crée le dossier `.venv` et y installe les bibliothèques énumérées dans le fichier **`requirements.txt`** du dépôt. Vous l'avez déjà fait dans l'onglet [GitHub](/cours/rencontre1?onglet=github).
+        4. Attendez que la barre de progression, en bas de PyCharm, disparaisse.
 
-        <details>
-            <summary>🔧 Plus tard, si vous voyez une erreur `ModuleNotFoundError`</summary>
+        <p align="left">
+            <img src={require('/img/cours/r01-requirements-installation.png').default} alt="Barre de progression Pip Update from requirements.txt en bas de PyCharm" width="50%" />
+        </p>
 
-        Il manque une bibliothèque dans le projet :
-        - **dans un dépôt du cours** : cliquez sur le lien du bandeau, en haut d'un fichier Python (**Create a virtual environment…** ou **Sync project**);
-        - **dans un autre projet** : suivez la recette [Ajouter une bibliothèque](/recettes/ajouter-librairie).
+        5. Exécutez de nouveau `R01_test_graphique.py` : le graphique s'affiche! 🎉
 
-        </details>
+        👉 **Vous voyez cette erreur dans un dépôt du cours?** Le fichier `requirements.txt` existe déjà : ouvrez-le et cliquez sur la même icône verte. Si le dépôt n'a pas encore de `.venv`, suivez plutôt les étapes « Après un clonage », ci-dessus.
+
+        Il existe aussi une autre méthode, par les menus de PyCharm : voir la recette [Ajouter une bibliothèque](/recettes/ajouter-librairie).
         ::::
 
         ---
@@ -1884,7 +1934,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         :::tip 📌 À retenir
         - **Bibliothèque** : du code écrit par d'autres, qu'on utilise avec `import`.
         - **Environnement virtuel (`.venv`)** : le dossier des bibliothèques **d'un seul projet**. PyCharm s'en occupe : n'y touchez pas.
-        - **`requirements.txt`** : la liste des bibliothèques à installer. Elle est sur GitHub, mais pas `.venv` : on le recrée (un clic!) après chaque clonage.
+        - **`requirements.txt`** : la liste des bibliothèques à installer. PyCharm s'en sert pour créer le `.venv` après un clonage.
         :::
 
         <Feedback surveyId="Rencontre #1 - 🐍 Env. Virtuel" />
