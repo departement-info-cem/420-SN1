@@ -1721,7 +1721,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         |---|---|---|
         | 🟢 Au début | **Pull** (ou **Clone** sur un poste du cégep) | Avoir la version la plus récente de votre code |
         | ✏️ Pendant | Faire vos exercices | Apprendre! |
-        | 📸 Après chaque exercice | **Commit and Push**, avec un message clair | Sauvegarder votre travail sur GitHub |
+        | 📸 Après **chaque** exercice | **Commit and Push**, avec un message clair | Sauvegarder votre travail sur GitHub |
 
         ```
         ☁ GitHub ── clone 🔽 / pull 🔄 ──▶ 💻 Votre ordinateur ── ✏️ modifications ── commit 📸 ── push 🔼 ──▶ ☁ GitHub
@@ -1761,7 +1761,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         Les fichiers listés dans `.gitignore` ne seront jamais inclus dans vos commits, même par accident. \
         Les dépôts créés par votre enseignant en contiennent déjà un. Dans PyCharm, les fichiers ignorés apparaissent en 🟠 **orange**.
 
-        :::tip Exemple de fichier
+        :::note Exemple de fichier
         Un `.gitignore` typique pour un projet PyCharm pourrait contenir :
         ```
         # Exclusion des fichiers propres à votre environnement/configuration de travail local
@@ -1774,7 +1774,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         *.pyc
         *.pyo
         ```
-        Cela exclut automatiquement le dossier de configuration de PyCharm, les fichiers de cache Python.
+        Cela exclut automatiquement le dossier de configuration de PyCharm (`.idea`), les fichiers de cache Python (`__pycache__` et `*.pyc`), ainsi que le dossier `.venv` contenant les bibliothèques installées pour le projet.
         :::
 
         ::::
