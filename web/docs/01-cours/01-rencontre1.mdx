@@ -1649,7 +1649,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         Imaginez que vous avez travaillé sur un **autre ordinateur** : vos modifications sont sur GitHub, mais pas encore sur celui-ci.
 
-        1. Sur **GitHub**, ouvrez votre dépôt, puis le fichier `pratique_git/notes.md`.
+        1. Sur [GitHub](https://github.com), ouvrez votre dépôt, puis le fichier `pratique_git/notes.md`.
         2. Cliquez sur l'icône du crayon ✏️ (**Edit this file**), ajoutez une ligne au journal (ex. : `- Idée : ajouter le temps de cuisson`), puis cliquez sur **Commit changes…**.
         3. Dans la fenêtre qui s'ouvre, écrivez un message clair (ex. : `Ajouter une idée au journal`), puis cliquez sur **Commit changes**. \
         💡 GitHub propose parfois un message en anglais, généré automatiquement : remplacez-le par votre propre message.
@@ -1658,14 +1658,26 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
             <img src={require('/img/cours/r01-git-edit-github.png').default} alt="Fenêtre Commit changes de GitHub : message Ajouter une idée au journal, option Commit directly to the main branch et bouton Commit changes" width="75%" />
         </p>
 
+        Vous venez de créer un **commit directement sur GitHub**. Le résultat est le même que si vous aviez fait un **commit** suivi d'un **push** depuis un autre ordinateur. La nouvelle ligne apparaît maintenant dans `notes.md` sur GitHub, mais **votre copie locale** du fichier ne se met pas à jour automatiquement.
+
         4. Dans **PyCharm**, ouvrez `notes.md` : la nouvelle ligne n'y est **pas** encore!
-        5. Faites un **pull** : dans la barre de gauche, cliquez sur l'icône **Git** <img src={require('/img/icons/git_pycharm_icone_git.png').default} alt="Git" width="20" style={{ verticalAlign: 'middle' }} />. Sous **Local**, faites un clic droit sur la branche **main**, puis cliquez sur **Update** (voir la recette [Git avec PyCharm](/recettes/enclasse_pycharm), section « Récupérer les derniers changements »). La ligne apparaît dans `notes.md`.
+        5. Faites un **pull** : dans la barre de gauche, cliquez sur l'icône **Git** <img src={require('/img/icons/git_pycharm_icone_git.png').default} alt="Git" width="20" style={{ verticalAlign: 'middle' }} />.\
+        Sous **Local**, faites un clic droit sur la branche **main**, puis cliquez sur **Update** (voir la recette [Git avec PyCharm](/recettes/enclasse_pycharm), section « Récupérer les derniers changements »).\
+        La ligne apparaît dans `notes.md`.
 
         <p align="left">
             <img src={require('/img/cours/r01-git-pull.png').default} alt="Panneau Git de PyCharm : clic droit sur la branche locale main, option Update" width="50%" />
         </p>
 
-        👉 C'est exactement ce qui se passe quand vous travaillez au cégep puis à la maison : **commencez toujours par un pull**.
+        👉 Vous venez de reproduire ce qui se passe quand vous travaillez au cégep, puis à la maison. Le **push** que vous faites au cégep envoie vos modifications sur GitHub, mais il ne met pas à jour les fichiers sur votre ordinateur personnel.
+
+        :::tip-nt
+        💡 **Comment reprendre le travail à la maison?**
+
+        - Si le dépôt est **déjà cloné** sur votre ordinateur, **commencez toujours par faire un pull** pour mettre à jour votre copie locale, comme vous venez de le faire dans PyCharm.
+        - S'il n'est **pas cloné**, **clonez-le**. Vous obtiendrez directement la dernière version du projet.
+        :::
+
         ::::
 
         ---
