@@ -1801,7 +1801,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         ---
 
-        ::::info 📁 Pourquoi un environnement virtuel?
+        ::::note 📁 Pourquoi un environnement virtuel?
         Le nom est compliqué, mais l'idée est simple : un **environnement virtuel**, c'est le **dossier où sont installées les bibliothèques d'un projet**. Il se trouve dans le projet et s'appelle **`.venv`**.
 
         🤔 **Pourquoi ne pas installer les bibliothèques une seule fois, pour tout l'ordinateur?** \
@@ -1841,7 +1841,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
         pandas==3.1.2
         ```
 
-        Chaque ligne donne le **nom** d'une bibliothèque, puis sa **version** après `==`. Tout le monde a ainsi les mêmes versions.
+        Chaque ligne donne le **nom** d'une bibliothèque, puis sa **version** après `==`. Tout le monde qui clone le dépôt a ainsi les mêmes versions.
 
         📱 C'est comme recevoir un téléphone neuf avec la liste des applications à y installer.
         ::::
@@ -1860,7 +1860,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         3. Attendez la fin de l'installation. PyCharm fait deux choses :
             - il **crée** l'environnement virtuel (le dossier `.venv`);
-            - il y **installe** les bibliothèques de `requirements.txt`.
+            - il y **installe** les bibliothèques inscrites dans `requirements.txt`.
         4. Vérifiez en bas à droite de PyCharm : vous devriez voir **`.venv`** et la version de Python.
 
         <p align="left">
@@ -1874,7 +1874,7 @@ import AideMemoireTypesBase from '@site/docs/_components/AideMemoireTypesBase.md
 
         ---
 
-        ::::note 🧪 À vous : tester Matplotlib dans deux projets
+        ::::tip 🧪 À vous : tester Matplotlib dans deux projets
         Vous avez deux projets, et chacun a son propre `.venv`. Votre dépôt a un `requirements.txt` qui contient Matplotlib; `MonPremierProjet` n'en a pas. Voyons la différence!
 
         1. Dans le dossier `R01` de votre **dépôt des exercices**, créez un fichier Python nommé `R01_test_graphique`.
