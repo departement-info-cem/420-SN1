@@ -93,6 +93,7 @@ async function retirerCompte(idGh, identifiant) {
     await supprimerDoc(`profils/${uid}`);
     await supprimerDoc(`consentements/${uid}`, true);
     await supprimerDoc(`aideMemoires/${uid}`);
+    await supprimerDoc(`notesAideMemoire/${uid}`);
     await nettoyerIndex(uid);
     try {
       if (simuler) console.log(`    (simulé) suppression du compte Firebase Auth ${uid}`);

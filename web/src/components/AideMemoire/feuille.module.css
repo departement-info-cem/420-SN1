@@ -743,6 +743,35 @@ kbd {
   outline-offset: 1px;
 }
 
+/* Période d'examen : notes visibles, mais pas modifiables. */
+.avisNotes {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--ifm-color-warning);
+  border-radius: var(--am-rayon);
+  background: var(--ifm-color-warning-contrast-background);
+  color: var(--ifm-font-color-base);
+  font-size: 0.9rem;
+}
+
+.avisNotes strong {
+  display: block;
+}
+
+.lectureSeule {
+  float: right;
+}
+
+.noteBloquee {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--am-bordure);
+  border-radius: 8px;
+  background: var(--ifm-color-emphasis-100);
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Note en mode « Consulter ». */
 .noteExamen {
   margin: -0.2rem 0 0.5rem;

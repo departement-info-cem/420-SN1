@@ -64,6 +64,8 @@ export default function Atelier({ onRecommencer, onFermer }: { onRecommencer: ()
       pret: true,
       erreurChargement: null,
       enregistrement: "inactif",
+      etatNotes: "modifiables",
+      demanderNotes: () => {},
       essai: { mode, changerMode: setMode, surPanneau, surRecherche },
     };
   }, [aideMemoire, mode, surPanneau, surRecherche]);

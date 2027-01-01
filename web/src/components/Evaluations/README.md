@@ -64,6 +64,16 @@ Une séance par enseignant·e (`evalSession/{courriel}`, `evalCodes/{courriel}`)
 - clôturer, faire quitter et terminer n'agissent que sur sa propre séance. Un·e administrateur·rice peut fermer une
   séance oubliée.
 
+## Blocage des notes de l'aide-mémoire
+
+Lancer un intra ou un final **noté** bloque les notes de l'aide-mémoire pour tous les groupes de tou·tes les enseignant·es
+(`blocageNotes/etat`, `blocageNotes.ts`, `EncadreNotes.tsx`), après une confirmation. Les examens suivants ajoutent leurs
+groupes, sans nouvelle confirmation. Fermer une séance ne lève rien : n'importe quel·le enseignant·e lève le blocage, pour tout
+le monde, avec un avertissement s'il reste des groupes. Un rattrapage ne bloque rien. `firestore.rules` refuse les écritures.
+
+**Déploiement** : les règles avant le site (`firebase deploy --only firestore:rules`), sinon lancer un examen est refusé; puis
+les fonctions (suppression d'un étudiant).
+
 ## Après la soumission
 
 Si l'évaluation montre les réponses attendues (`revelerReponses`), l'étudiant·e voit (`Revelation` de

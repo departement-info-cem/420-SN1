@@ -104,7 +104,8 @@ export default function ElementFeuille({
   /** Recherche en cours et ce bloc ne contient pas le terme : caché (mais gardé dans la page). */
   horsRecherche?: boolean;
 }) {
-  const { retirer, definirMasques, definirNote, basculerLargeur, classer, essai } = useAideMemoire();
+  const { retirer, definirMasques, definirNote, basculerLargeur, classer, etatNotes, essai } = useAideMemoire();
+  const notesModifiables = etatNotes === "modifiables";
   const aClasser = themeSection === THEME_A_CLASSER;
   const [masquage, setMasquage] = useState(false);
   const [noteOuverte, setNoteOuverte] = useState(false);
@@ -148,7 +149,7 @@ export default function ElementFeuille({
     </Link>
   );
   const aUneNote = element.note.trim().length > 0;
-  const afficherNote = noteOuverte || aUneNote;
+  const afficherNote = (noteOuverte && notesModifiables) || aUneNote;
 
   return (
     <article
@@ -225,8 +226,15 @@ export default function ElementFeuille({
             data-guide="note"
             onClick={() => setNoteOuverte((o) => !o)}
             aria-pressed={afficherNote}
+            disabled={!notesModifiables}
             aria-label="Note personnelle"
-            title="Note personnelle (affichée sous le bloc, aussi à l'examen)"
+            title={
+              notesModifiables
+                ? "Note personnelle (affichée sous le bloc, aussi à l'examen)"
+                : etatNotes === "bloquees"
+                  ? "Les notes de l'aide-mémoire sont bloquées pendant la période d'examen"
+                  : "Notes de l'aide-mémoire indisponibles"
+            }
           >
             📝
           </button>
@@ -282,10 +290,18 @@ export default function ElementFeuille({
         onChangerMasques={(m) => definirMasques(element.ref, m)}
       />
       {examen && <NoteExamen note={element.note} />}
-      {afficherNote && !examen && (
+      {afficherNote && !examen && !notesModifiables && (
+        <div className={styles.note}>
+          <span className={styles.noteTitre}>
+            📝 Ma note d'aide-mémoire <span className={styles.lectureSeule}>🔒 Lecture seule</span>
+          </span>
+          <div className={styles.noteBloquee}>{element.note.trim()}</div>
+        </div>
+      )}
+      {afficherNote && !examen && notesModifiables && (
         <div className={styles.note}>
           <label>
-            <span className={styles.noteTitre}>📝 Ma note</span>
+            <span className={styles.noteTitre}>📝 Ma note d'aide-mémoire</span>
             <textarea
               value={element.note}
               maxLength={NOTE_MAX}

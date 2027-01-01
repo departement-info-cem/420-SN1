@@ -10,6 +10,8 @@ import {
   type AideMemoire,
   type Element,
 } from "./stockage";
+import { avecNotes, memesNotes, normaliserNotes, notesAffichees, notesApres, notesDe, type Notes } from "./notes";
+import type { BlocageNotes } from "../Evaluations/blocageNotes";
 
 /**
  * État de l'enregistrement dans Firestore :
@@ -52,6 +54,12 @@ export interface ActionsAideMemoire {
   vider(): void;
   /** Retire les sections thématiques vides (appelé à la fin d'un glisser-déposer). */
   retirerSectionsVides(): void;
+  /**
+   * Notes personnelles, enregistrées à part (notes.ts). « bloquees » : période d'examen, elles sont en lecture seule.
+   * Elles ne sont lues qu'après `demanderNotes` (page « Mon aide-mémoire »), pas sur chaque page du site.
+   */
+  etatNotes: "chargement" | "modifiables" | "bloquees" | "erreur";
+  demanderNotes(): void;
   /** Présent seulement dans l'essai guidé de la rencontre 2 (Essai/) : rien n'est enregistré. */
   essai?: SuiviEssai;
 }
@@ -96,7 +104,7 @@ export function appliquer(a: AideMemoire, f: (a: AideMemoire) => AideMemoire, ga
 export function creerActions(
   aideMemoire: AideMemoire,
   modifier: Modifier
-): Omit<ActionsAideMemoire, "disponible" | "pret" | "erreurChargement" | "enregistrement" | "essai"> {
+): Omit<ActionsAideMemoire, "disponible" | "pret" | "erreurChargement" | "enregistrement" | "etatNotes" | "demanderNotes" | "essai"> {
   const refs = new Set(aideMemoire.sections.flatMap((s) => s.elements.map((e) => e.ref)));
   return {
     aideMemoire,
@@ -221,6 +229,21 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
   const pretRef = useRef(pret);
   pretRef.current = pret;
 
+  // Notes, enregistrées à part de la feuille. `courant` contient toujours les notes affichées.
+  const [notesDemandees, setNotesDemandees] = useState(false);
+  const demanderNotes = useCallback(() => setNotesDemandees(true), []);
+  const [etatNotes, setEtatNotes] = useState<ActionsAideMemoire["etatNotes"]>("chargement");
+  const etatNotesRef = useRef(etatNotes);
+  const notes = useRef<Notes>({});
+  /** Dernières notes lues sur le serveur (null : aucun document; undefined : pas encore lues). */
+  const notesServeur = useRef<Notes | null | undefined>(undefined);
+  const blocage = useRef<BlocageNotes | null | undefined>(undefined);
+  /** Notes encore dans la feuille (avant leur séparation) : gardées telles quelles jusqu'à leur déplacement. */
+  const heritees = useRef<Notes>({});
+  const feuilleMajLe = useRef(0);
+  const versionNotes = useRef(0);
+  const notesEnvoyees = useRef(0);
+
   // Envoi différé : `version` compte les modifications, `envoyee` la dernière confirmée par le serveur.
   const uidActif = useRef<string | null>(null);
   const courrielActif = useRef<string | null>(null);
@@ -234,16 +257,34 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
     minuterie.current = undefined;
     const proprietaire = uidActif.current;
     const adresse = courrielActif.current;
-    if (!proprietaire || !adresse || enVol.current || version.current === envoyee.current) return;
+    if (!proprietaire || !adresse || enVol.current || (version.current === envoyee.current && versionNotes.current === notesEnvoyees.current)) return;
     enVol.current = true;
-    const versionEnvoyee = version.current;
-    const a = courant.current;
     try {
       const services = await chargerServices();
-      await services.enregistrerAideMemoire(proprietaire, adresse, a);
-      if (uidActif.current !== proprietaire) return;
-      envoyee.current = Math.max(envoyee.current, versionEnvoyee);
-      setEnregistrement(version.current === envoyee.current ? "enregistre" : "enCours");
+      if (versionNotes.current !== notesEnvoyees.current) {
+        const v = versionNotes.current;
+        const envoi = notes.current;
+        try {
+          await services.enregistrerNotesAideMemoire(proprietaire, adresse, envoi);
+          if (uidActif.current !== proprietaire) return;
+          notesEnvoyees.current = v;
+          notesServeur.current = envoi;
+          heritees.current = {}; // déplacées : l'envoi de la feuille les retire
+        } catch (erreur) {
+          if (uidActif.current !== proprietaire) return;
+          if ((erreur as { code?: string })?.code !== "permission-denied") throw erreur;
+          // Le blocage vient de commencer : retour aux notes du serveur, le reste s'enregistre normalement.
+          notesEnvoyees.current = versionNotes.current;
+          recalculerNotes.current();
+        }
+      }
+      if (version.current !== envoyee.current) {
+        const versionEnvoyee = version.current;
+        await services.enregistrerAideMemoire(proprietaire, adresse, avecNotes(courant.current, heritees.current));
+        if (uidActif.current !== proprietaire) return;
+        envoyee.current = Math.max(envoyee.current, versionEnvoyee);
+      }
+      setEnregistrement(version.current === envoyee.current && versionNotes.current === notesEnvoyees.current ? "enregistre" : "enCours");
     } catch (erreur) {
       if (uidActif.current !== proprietaire) return;
       console.error("Aide-mémoire non enregistré :", erreur);
@@ -257,10 +298,92 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
       enVol.current = false;
     }
     // Modifications faites pendant l'envoi.
-    if (version.current !== envoyee.current) {
+    if (version.current !== envoyee.current || versionNotes.current !== notesEnvoyees.current) {
       minuterie.current = window.setTimeout(() => void envoyer(), DELAI_ENVOI);
     }
   }, []);
+
+  const planifierEnvoi = useCallback(() => {
+    setEnregistrement("enCours");
+    window.clearTimeout(minuterie.current);
+    minuterie.current = window.setTimeout(() => void envoyer(), DELAI_ENVOI);
+  }, [envoyer]);
+
+  /** Recalcule les notes affichées après une lecture (feuille, notes ou blocage), et déplace les notes héritées. */
+  const recalculerNotes = useRef(() => {});
+  recalculerNotes.current = () => {
+    if (!pretRef.current || notesServeur.current === undefined || blocage.current === undefined) return;
+    const actif = blocage.current?.actif === true;
+    // Notes modifiées ici et pas encore envoyées : gardées, sauf si le blocage a commencé.
+    if (actif) notesEnvoyees.current = versionNotes.current;
+    if (versionNotes.current === notesEnvoyees.current) {
+      notes.current = notesAffichees({
+        serveur: notesServeur.current,
+        heritees: heritees.current,
+        feuilleMajLe: feuilleMajLe.current,
+        bloqueDepuis: actif ? blocage.current!.depuis : null,
+      });
+      if (!actif && Object.keys(heritees.current).length > 0) {
+        versionNotes.current += 1;
+        version.current += 1;
+        planifierEnvoi();
+      }
+    }
+    courant.current = avecNotes(courant.current, notes.current);
+    setAideMemoire(courant.current);
+    etatNotesRef.current = actif ? "bloquees" : "modifiables";
+    setEtatNotes(etatNotesRef.current);
+  };
+
+  // Notes et blocage : lus seulement quand la page « Mon aide-mémoire » les demande.
+  useEffect(() => {
+    if (!notesDemandees || !disponible || !uid) return undefined;
+    let annule = false;
+    const arrets: (() => void)[] = [];
+    const erreur = (e: unknown) => {
+      if (annule) return;
+      console.error("Notes de l'aide-mémoire illisibles :", e);
+      etatNotesRef.current = "erreur";
+      setEtatNotes("erreur");
+      notes.current = { ...heritees.current, ...notes.current };
+      courant.current = avecNotes(courant.current, notes.current);
+      setAideMemoire(courant.current);
+    };
+    void chargerServices()
+      .then((services) => {
+        if (annule) return;
+        arrets.push(
+          services.ecouterBlocageNotes((b) => {
+            if (annule) return;
+            blocage.current = b;
+            recalculerNotes.current();
+          }, erreur),
+          services.ecouterNotesAideMemoire(
+            uid,
+            (n) => {
+              if (annule) return;
+              notesServeur.current = n === null ? null : normaliserNotes(n);
+              recalculerNotes.current();
+            },
+            erreur,
+          ),
+        );
+      })
+      .catch(erreur);
+    return () => {
+      annule = true;
+      arrets.forEach((a) => a());
+      notes.current = {};
+      notesServeur.current = undefined;
+      blocage.current = undefined;
+      etatNotesRef.current = "chargement";
+      setEtatNotes("chargement");
+    };
+  }, [notesDemandees, disponible, uid]);
+  // La feuille peut arriver après les notes.
+  useEffect(() => {
+    if (pret) recalculerNotes.current();
+  }, [pret]);
 
   // Lecture et suivi de la feuille de la personne connectée.
   useEffect(() => {
@@ -278,6 +401,9 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
     courrielActif.current = identifiant;
     version.current = 0;
     envoyee.current = 0;
+    versionNotes.current = 0;
+    notesEnvoyees.current = 0;
+    heritees.current = {};
     setPret(false);
     setErreurChargement(null);
     // Ancienne copie locale (avant Firestore) : retirée du navigateur.
@@ -298,18 +424,29 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
           if (annule) return;
           // Écho d'une écriture de cet onglet : déjà affichée.
           if (enAttente) return;
-          const distante = donnees ? normaliser(donnees) : aideMemoireVide();
+          const lue = donnees ? normaliser(donnees) : aideMemoireVide();
+          const distante = avecNotes(lue, notes.current);
+          const noterHeritees = () => {
+            heritees.current = notesDe(lue);
+            const majLe = (donnees as { majLe?: { toMillis?: () => number } } | null)?.majLe;
+            feuilleMajLe.current = majLe?.toMillis?.() ?? Date.now();
+          };
           if (premiere) {
             premiere = false;
+            noterHeritees();
             courant.current = distante;
             setAideMemoire(distante);
             setPret(true);
             return;
           }
           // Modification faite ailleurs (autre onglet ou appareil), seulement si rien n'attend d'être envoyé ici.
-          if (version.current === envoyee.current && distante.modifieLe > courant.current.modifieLe) {
+          if (version.current !== envoyee.current) return;
+          // Même sans autre changement : un autre onglet a pu déplacer les notes héritées.
+          noterHeritees();
+          if (distante.modifieLe > courant.current.modifieLe) {
             courant.current = distante;
             setAideMemoire(distante);
+            recalculerNotes.current();
           }
         },
         (erreur) => {
@@ -354,18 +491,24 @@ export function AideMemoireProvider({ children }: { children: ReactNode }) {
       // Sans feuille chargée (pas de session, chargement, erreur), aucune modification : rien ne serait enregistré.
       if (!uidActif.current || !pretRef.current) return;
       const suivant = appliquer(courant.current, f, garderVides);
-      courant.current = suivant;
-      setAideMemoire(suivant);
+      if (etatNotesRef.current === "modifiables") {
+        const apres = notesApres(notes.current, courant.current, suivant);
+        if (!memesNotes(apres, notes.current)) {
+          notes.current = apres;
+          versionNotes.current += 1;
+        }
+      }
+      // Bloquées ou pas lues : les notes ne changent pas (celle d'un bloc retiré revient s'il est épinglé de nouveau).
+      courant.current = avecNotes(suivant, notes.current);
+      setAideMemoire(courant.current);
       version.current += 1;
-      setEnregistrement("enCours");
-      window.clearTimeout(minuterie.current);
-      minuterie.current = window.setTimeout(() => void envoyer(), DELAI_ENVOI);
+      planifierEnvoi();
     },
-    [envoyer]
+    [planifierEnvoi]
   );
   const valeur = useMemo<ActionsAideMemoire>(() => {
-    return { disponible, pret, erreurChargement, enregistrement, ...creerActions(aideMemoire, modifier) };
-  }, [aideMemoire, disponible, pret, erreurChargement, enregistrement, modifier]);
+    return { disponible, pret, erreurChargement, enregistrement, etatNotes, demanderNotes, ...creerActions(aideMemoire, modifier) };
+  }, [aideMemoire, disponible, pret, erreurChargement, enregistrement, etatNotes, demanderNotes, modifier]);
 
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>;
 }

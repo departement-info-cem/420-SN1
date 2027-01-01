@@ -153,6 +153,7 @@ La page elle-même est `docs/04-aidememoire/000-mon-aide-memoire.mdx` (`<Feuille
 | Où | Contenu |
 | --- | --- |
 | Firestore `aideMemoires/{uid}` | la feuille : `{ courriel, version: 1, sections: [{ id, theme, elements: [{ ref, masques, note, demi }] }], modifieLe, majLe }` |
+| Firestore `notesAideMemoire/{uid}` | les notes personnelles : `{ identifiant, notes: { [ref]: texte }, majLe }` (voir `notes.ts`) |
 | `localStorage` `sn1-aide-memoire-replis` | identifiants des sections repliées (préférence d'affichage seulement) |
 
 - Le document est suivi en direct (`onSnapshot`) : une modification faite dans un autre onglet ou sur un autre
@@ -166,6 +167,13 @@ La page elle-même est `docs/04-aidememoire/000-mon-aide-memoire.mdx` (`<Feuille
 
 Limites appliquées par `normaliser` : 50 sections, 500 blocs par section, 300 masques par bloc,
 `NOTE_MAX` caractères par note. Un document Firestore est limité à 1 Mio.
+
+### Notes et période d'examen
+
+Les notes sont enregistrées à part de la feuille pour que `firestore.rules` puisse les bloquer pendant la période d'examen
+(`blocageNotes/etat`, voir [Evaluations](../Evaluations/README.md)) : elles restent visibles, et épingler, classer ou masquer
+reste permis. Elles ne sont lues que sur la page « Mon aide-mémoire ». Les notes d'avant cette séparation (dans la feuille)
+sont déplacées à la première ouverture de la page.
 
 ### Masquage
 

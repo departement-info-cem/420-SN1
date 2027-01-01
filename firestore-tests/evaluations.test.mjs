@@ -19,6 +19,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { assertFails, assertSucceeds, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import {
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -231,6 +232,66 @@ await cas("clôture qui change aussi l'évaluation", REFUSE, () => cloturer(prof
 await cas("l'enseignant·e de la séance la ferme (suppression)", PERMIS, () => deleteDoc(doc(db(profLanceur), "evalSession", profLanceur.identifiant)));
 await cas("un·e collègue ferme la séance", REFUSE, () => deleteDoc(doc(db(profAutre), "evalSession", profLanceur.identifiant)));
 await cas("un·e administrateur·rice ferme une séance oubliée", PERMIS, () => deleteDoc(doc(db(admin), "evalSession", profLanceur.identifiant)));
+
+// ── Blocage des notes de l'aide-mémoire ────────────────────────────────────────
+groupe("blocageNotes / notesAideMemoire", "mesure commune : activée au lancement d'un examen, levée par n'importe quel·le enseignant·e; les notes restent lisibles");
+const etatNotes = (p) => doc(db(p), "blocageNotes", "etat");
+const blocage = (p, changements = {}) => ({ actif: true, evaluation: "r04", titre: "Intra", depuis: serverTimestamp(), par: p.identifiant, groupes: ["1010"], leveLe: null, levePar: null, ...changements });
+const poserBlocage = (actif) =>
+  env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), "blocageNotes", "etat"), blocage(profLanceur, { actif, ...(actif ? {} : { leveLe: Timestamp.now(), levePar: profAutre.identifiant }) })));
+const notesA = (p = etudiantA, changements = {}) => setDoc(doc(db(p), "notesAideMemoire", etudiantA.uid), { identifiant: p.identifiant, notes: { "rencontre1/bloc": "Ma note" }, majLe: serverTimestamp(), ...changements });
+const lever = (p, changements = {}) => updateDoc(etatNotes(p), { actif: false, leveLe: serverTimestamp(), levePar: p.identifiant, ...changements });
+
+await cas("A écrit ses notes (jamais de blocage)", PERMIS, () => notesA());
+await cas("A écrit ses notes (blocage levé)", PERMIS, async () => (await poserBlocage(false), notesA()));
+await cas("A crée ses notes pendant le blocage", REFUSE, async () => (await poserBlocage(true), notesA()));
+await cas("A modifie ses notes pendant le blocage", REFUSE, async () => {
+  await assertSucceeds(notesA());
+  await poserBlocage(true);
+  return notesA(etudiantA, { notes: { "rencontre1/bloc": "Triche" } });
+});
+await cas("un·e étudiant·e d'un autre groupe et d'un·e autre enseignant·e est bloqué·e aussi", REFUSE, async () => {
+  await poserBlocage(true);
+  return setDoc(doc(db(etudiantC), "notesAideMemoire", etudiantC.uid), { identifiant: etudiantC.identifiant, notes: {}, majLe: serverTimestamp() });
+});
+await cas("A lit ses notes pendant le blocage", PERMIS, async () => {
+  await assertSucceeds(notesA());
+  await poserBlocage(true);
+  return getDoc(doc(db(etudiantA), "notesAideMemoire", etudiantA.uid));
+});
+await cas("A modifie sa feuille (épingler, classer) pendant le blocage", PERMIS, async () => {
+  await poserBlocage(true);
+  return setDoc(doc(db(etudiantA), "aideMemoires", etudiantA.uid), { identifiant: etudiantA.identifiant, version: 1, sections: [], modifieLe: 1, majLe: serverTimestamp() });
+});
+await cas("B lit les notes de A", REFUSE, async () => (await assertSucceeds(notesA()), getDoc(doc(db(etudiantB), "notesAideMemoire", etudiantA.uid))));
+await cas("B écrit dans les notes de A", REFUSE, () => notesA(etudiantB));
+await cas("notes avec un champ de plus", REFUSE, () => notesA(etudiantA, { autre: 1 }));
+await cas("notes qui ne sont pas un dictionnaire", REFUSE, () => notesA(etudiantA, { notes: "texte" }));
+await cas("un·e étudiant·e lit l'état du blocage", PERMIS, () => getDoc(etatNotes(etudiantA)));
+await cas("un visiteur non connecté lit l'état du blocage", REFUSE, () => getDoc(doc(env.unauthenticatedContext().firestore(), "blocageNotes", "etat")));
+await cas("un·e étudiant·e active le blocage", REFUSE, () => setDoc(etatNotes(etudiantA), blocage(etudiantA)));
+await cas("un·e étudiant·e lève le blocage", REFUSE, async () => (await poserBlocage(true), lever(etudiantA)));
+await cas("un·e étudiant·e supprime le blocage", REFUSE, async () => (await poserBlocage(true), deleteDoc(etatNotes(etudiantA))));
+await cas("examen lancé et notes bloquées dans un même lot", PERMIS, () => {
+  const vu = db(profLanceur);
+  const lot = writeBatch(vu);
+  lot.set(doc(vu, "evalSession", profLanceur.identifiant), { id: SESSION, evaluation: "r04", par: profLanceur.identifiant, groupes: ["1010"], hote: "10.0.12.5", statut: "active", lanceLe: serverTimestamp() });
+  lot.set(doc(vu, "evalCodes", profLanceur.identifiant), { code: CODE, session: SESSION });
+  lot.set(doc(vu, "blocageNotes", "etat"), blocage(profLanceur));
+  return lot.commit();
+}, { session: null });
+await cas("bloquer de nouveau après une levée", PERMIS, async () => (await poserBlocage(false), setDoc(etatNotes(profAutre), blocage(profAutre))));
+await cas("bloquer au nom d'un·e collègue", REFUSE, () => setDoc(etatNotes(profAutre), blocage(profLanceur)));
+await cas("examen d'un·e collègue pendant le blocage : groupe ajouté", PERMIS, async () => (await poserBlocage(true), updateDoc(etatNotes(profAutre), { groupes: arrayUnion("2020") })));
+await cas("retirer un groupe déjà noté", REFUSE, async () => (await poserBlocage(true), updateDoc(etatNotes(profAutre), { groupes: ["2020"] })));
+await cas("un·e collègue lève le blocage", PERMIS, async () => (await poserBlocage(true), lever(profAutre)));
+await cas("lever au nom d'un·e collègue", REFUSE, async () => (await poserBlocage(true), lever(profAutre, { levePar: profLanceur.identifiant })));
+await cas("après la levée, A modifie ses notes", PERMIS, async () => {
+  await poserBlocage(true);
+  await assertSucceeds(lever(profAutre));
+  return notesA();
+});
 
 // ── Rejoindre ──────────────────────────────────────────────────────────────────
 groupe("evalParticipants", "accepté seulement avec le code de la séance active");

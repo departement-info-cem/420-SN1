@@ -359,13 +359,14 @@ function EtatVide({ essai = false }: { essai?: boolean }) {
 
 export default function Feuille() {
   const am = useAideMemoire();
-  const { pret, aideMemoire, nombre, enregistrement, erreurChargement, essai } = am;
+  const { pret, aideMemoire, nombre, enregistrement, erreurChargement, etatNotes, demanderNotes, essai } = am;
   const compte = useCompte();
   const urlConnexion = useBaseUrl("/connexion");
   // Visite directe sans session connue : vérifier s'il y en a une (charge Firebase).
   // L'essai guidé (Essai/) n'utilise pas le compte.
   const enEssai = !!essai;
   useEffect(() => (enEssai ? undefined : compte.demarrer()), [enEssai, compte.demarrer]);
+  useEffect(() => demanderNotes(), [demanderNotes]);
   const { pathname, search } = useLocation();
   // Deux modes : « Consulter » (par défaut, lecture seule, tel qu'à l'examen) et « Organiser » (?mode=organiser).
   // Version hors-ligne (examen) : seul le mode « Consulter » est offert.
@@ -649,7 +650,7 @@ export default function Feuille() {
       </div>
     );
   }
-  if (!pret) {
+  if (!pret || etatNotes === "chargement") {
     return (
       <div className={styles.page}>
         <div className={styles.squelette} aria-label="Chargement de votre aide-mémoire" />
@@ -812,6 +813,19 @@ export default function Feuille() {
           </div>
         )}
       </header>
+
+      {etatNotes === "bloquees" && (
+        <div className={styles.avisNotes} role="status">
+          <strong>Notes de l'aide-mémoire bloquées pendant la période d'examen</strong>
+          Les notes que vous avez ajoutées à votre aide-mémoire restent visibles, mais vous ne pouvez pas les modifier. Vous pouvez encore épingler, classer
+          et masquer des blocs.
+        </div>
+      )}
+      {etatNotes === "erreur" && (
+        <div className={styles.avisNotes} role="alert">
+          Les notes de votre aide-mémoire n'ont pas pu être lues : elles ne sont pas modifiables pour l'instant. Rechargez la page pour réessayer.
+        </div>
+      )}
 
       {nombre > 0 && (
         <div ref={barre} className={styles.barre}>

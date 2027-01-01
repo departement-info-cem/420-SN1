@@ -6,6 +6,7 @@
 import { identiteDe, noterIdentite } from "../Identites/magasin";
 import { getApps } from "firebase/app";
 import {
+  arrayUnion,
   collection,
   doc,
   getDoc,
@@ -59,13 +60,27 @@ export function ecouterSessions(rappel: (s: Session[]) => void, erreur?: (e: unk
   );
 }
 
-/** Lance une séance : séance et code écrits dans un même lot (firestore.rules : getAfter). */
-export async function lancerSeance(par: string, evaluation: string, groupes: string[], hote: string): Promise<{ session: string; code: string }> {
+/**
+ * Lance une séance : séance et code écrits dans un même lot (firestore.rules : getAfter).
+ * notes : pour un examen, bloque aussi les notes de l'aide-mémoire (« bloquer »), ou note que ces groupes ont passé
+ * l'examen si elles le sont déjà (« ajouter ») : voir blocageNotes.ts. Tout réussit ou tout échoue ensemble.
+ */
+export async function lancerSeance(
+  par: string,
+  evaluation: string,
+  groupes: string[],
+  hote: string,
+  notes?: { action: "bloquer"; titre: string; groupes: string[] } | { action: "ajouter" },
+): Promise<{ session: string; code: string }> {
   const session = aleatoire(16, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789");
   const code = genererCode();
   const lot = writeBatch(db);
   lot.set(doc(db, "evalSession", par), { id: session, evaluation, par, groupes, hote, statut: "active", lanceLe: serverTimestamp() });
   lot.set(doc(db, "evalCodes", par), { code, session });
+  const etat = doc(db, "blocageNotes", "etat");
+  if (notes?.action === "bloquer") {
+    lot.set(etat, { actif: true, evaluation, titre: notes.titre.slice(0, 200), depuis: serverTimestamp(), par, groupes: notes.groupes, leveLe: null, levePar: null });
+  } else if (notes) lot.update(etat, { groupes: arrayUnion(...groupes) });
   await lot.commit();
   return { session, code };
 }

@@ -18,6 +18,7 @@ import {
   collection,
   count,
   doc,
+  type DocumentData,
   type DocumentSnapshot,
   getDoc,
   getDocFromServer,
@@ -51,6 +52,7 @@ import { ecouterDelta, type CopieExercices, type SourceExercices } from "../Exer
 import { normaliserEvenement, type Evenement, type EvenementLu } from "../Journal/journal";
 import { noterIdentite } from "../Identites/magasin";
 import { chiffrerIdentite, estIdentiteChiffree, partagerIdentite, type Destinataire, type Identite, type IdentiteChiffree } from "../Identites/chiffrement";
+import type { BlocageNotes } from "../Evaluations/blocageNotes";
 import type { Consentement, EtatNotion, ExerciceDoc, RemarqueEtat, StatutIag } from "../Exercices/types";
 import { normaliserBrouillon, type ActionRemarque, type Brouillon } from "../Validation/validation";
 import {
@@ -312,6 +314,60 @@ export function enregistrerAideMemoire(uid: string, identifiant: string, donnees
     modifieLe: Math.round(donnees.modifieLe),
     majLe: serverTimestamp(),
   });
+}
+
+/**
+ * Suit les notes de l'aide-mémoire (notesAideMemoire/{uid}); null si le document n'existe pas encore. L'écho local d'une
+ * écriture et une absence lue dans le cache seulement sont ignorés.
+ */
+export function ecouterNotesAideMemoire(uid: string, rappel: (notes: unknown | null) => void, erreur: (erreur: unknown) => void): () => void {
+  return onSnapshot(
+    doc(db, "notesAideMemoire", uid),
+    (snap) => {
+      const donnees = snap.data();
+      if (snap.metadata.hasPendingWrites || (!donnees && snap.metadata.fromCache)) return;
+      rappel(donnees ? donnees.notes : null);
+    },
+    erreur,
+  );
+}
+
+/** Refusé (permission-denied) pendant le blocage des notes. */
+export function enregistrerNotesAideMemoire(uid: string, identifiant: string, notes: Record<string, string>): Promise<void> {
+  return setDoc(doc(db, "notesAideMemoire", uid), { identifiant, notes, majLe: serverTimestamp() });
+}
+
+function versBlocageNotes(d: DocumentData): BlocageNotes {
+  // Écho local : l'heure du serveur n'est pas encore connue.
+  const ms = (v: unknown) => (v instanceof Timestamp ? v.toMillis() : Date.now());
+  return {
+    actif: d.actif === true,
+    evaluation: String(d.evaluation ?? ""),
+    titre: String(d.titre ?? ""),
+    depuis: ms(d.depuis),
+    par: String(d.par ?? ""),
+    groupes: Array.isArray(d.groupes) ? d.groupes.filter((g: unknown): g is string => typeof g === "string") : [],
+    leveLe: d.actif === true ? null : ms(d.leveLe),
+    levePar: typeof d.levePar === "string" ? d.levePar : null,
+  };
+}
+
+const refBlocageNotes = () => doc(db, "blocageNotes", "etat");
+
+/** Suit le blocage des notes de l'aide-mémoire (../Evaluations/blocageNotes.ts); null : jamais activé. */
+export function ecouterBlocageNotes(rappel: (b: BlocageNotes | null) => void, erreur: (erreur: unknown) => void): () => void {
+  return onSnapshot(refBlocageNotes(), (snap) => rappel(snap.exists() ? versBlocageNotes(snap.data()) : null), erreur);
+}
+
+/** État relu sur le serveur, juste avant de lancer un examen. */
+export async function lireBlocageNotes(): Promise<BlocageNotes | null> {
+  const snap = await getDocFromServer(refBlocageNotes());
+  return snap.exists() ? versBlocageNotes(snap.data()) : null;
+}
+
+/** Lève le blocage pour tous les groupes de tou·tes les enseignant·es. */
+export function leverBlocageNotes(par: string): Promise<void> {
+  return updateDoc(refBlocageNotes(), { actif: false, leveLe: serverTimestamp(), levePar: par });
 }
 
 // ── Progression : questionnaires d'auto-validation, traces interactives et tentatives d'exercices (src/components/Progression) ──

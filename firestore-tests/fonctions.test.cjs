@@ -178,10 +178,12 @@ const essais = {
       await db.doc("comptesTest/gh-1").set({ identifiant });
       await db.doc("comptesGithub/gh-1").set({ identifiant, uid: "uidTest" });
       await db.doc("progression/uidTest/exercices/r05_cible").set({ remis: true });
+      await db.doc("aideMemoires/uidTest").set({ identifiant });
+      await db.doc("notesAideMemoire/uidTest").set({ identifiant, notes: { a: "note" } });
       await db.doc("suiviGroupes/1110").set({ consentements: { uidTest: { iag: true }, autre: { iag: false } } }, { merge: true });
       await supprimerEtudiant.run({ data: { identifiant }, auth: { uid: "x", token: { identifiant: PROF } } });
       assert.deepEqual(comptesSupprimes, ["uidTest"]);
-      for (const chemin of [`autorisations/${identifiant}`, "comptesTest/gh-1", "comptesGithub/gh-1", "progression/uidTest/exercices/r05_cible"]) {
+      for (const chemin of [`autorisations/${identifiant}`, "comptesTest/gh-1", "comptesGithub/gh-1", "progression/uidTest/exercices/r05_cible", "aideMemoires/uidTest", "notesAideMemoire/uidTest"]) {
         assert.equal((await db.doc(chemin).get()).exists, false, chemin);
       }
       // Signalé aux autres enseignant·es du groupe, sans toucher au reste de l'index.

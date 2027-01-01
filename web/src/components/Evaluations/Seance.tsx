@@ -7,12 +7,15 @@ import Link from "@docusaurus/Link";
 import Chiffre from "../Identites/Chiffre";
 import { CHIFFRE } from "../Identites/numeros";
 import { identiteDe, useVersionIdentites } from "../Identites/magasin";
-import React, { useEffect, useMemo, useRef, useState, type JSX } from "react";
+import React, { useEffect, useMemo, useRef, useState, type JSX, type ReactNode } from "react";
 import clsx from "clsx";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { chiffrementDisponible } from "./chiffrement";
 import { estEnClasse } from "./contexte";
 import Entete from "./Entete";
+import { chargerServices } from "../Compte/CompteContext";
+import { concerneLesNotes, groupesAuBlocage, type BlocageNotes } from "./blocageNotes";
+import EncadreNotes, { ModaleLancerExamen } from "./EncadreNotes";
 import type { PropsOnglet } from "./PageEnseignant";
 import { adresseInconnue } from "./seances";
 import { INACTIVE_APRES } from "./suivi";
@@ -42,8 +45,9 @@ export default function OngletSeance(props: PropsOnglet & { hote: string }): JSX
     );
   }
   const session = sessions.find((s) => s.par === identifiant);
-  if (session) return <SeanceEnCours {...props} session={session} />;
-  return <Lancement {...props} autres={sessions} />;
+  const encadre = <EncadreNotes identifiant={identifiant} sessions={sessions} />;
+  if (session) return <SeanceEnCours {...props} session={session} encadre={encadre} />;
+  return <Lancement {...props} autres={sessions} encadre={encadre} />;
 }
 
 /** « groupe 1010 », « groupes 1010 et 1020 » ou « rattrapage ». */
@@ -55,7 +59,7 @@ const detailDe = (c: ContenuEvaluation) =>
     .filter(Boolean)
     .join(" · ");
 
-function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, autres }: PropsOnglet & { hote: string; autres: Session[] }): JSX.Element {
+function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, autres, encadre }: PropsOnglet & { hote: string; autres: Session[]; encadre: ReactNode }): JSX.Element {
   // Un seul groupe : déjà choisi. Sinon, un choix est demandé (jamais tous les groupes par oubli).
   const [groupesVises, setGroupesVises] = useState<string[]>(mesGroupes.length === 1 ? mesGroupes : []);
   const [rattrapage, setRattrapage] = useState(false);
@@ -81,7 +85,9 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, au
   }, [services, identifiant]);
 
   const choisie = liste?.find((x) => x.id === choix);
-  const lancer = async () => {
+  /** Premier examen de la période : confirmer, car les notes de l'aide-mémoire se bloquent pour tout le monde. */
+  const [aConfirmer, setAConfirmer] = useState(false);
+  const lancer = async (confirme = false) => {
     if (!choix || !visee) {
       setManque(true);
       return;
@@ -89,8 +95,21 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, au
     setEnCours(true);
     setErreur(null);
     try {
-      await services.lancerSeance(identifiant, choix, rattrapage ? [] : groupesVises, hote);
+      let notes: Parameters<typeof services.lancerSeance>[4];
+      if (choisie && concerneLesNotes(choisie.contenu, rattrapage)) {
+        // Relu au dernier moment : un·e collègue a pu lancer son examen entre-temps.
+        const blocage: BlocageNotes | null = await (await chargerServices()).lireBlocageNotes();
+        if (blocage?.actif) notes = { action: "ajouter" };
+        else if (confirme) notes = { action: "bloquer", titre: choisie.contenu.titre, groupes: groupesAuBlocage(blocage, choix, groupesVises, Date.now()) };
+        else {
+          setAConfirmer(true);
+          setEnCours(false);
+          return;
+        }
+      }
+      await services.lancerSeance(identifiant, choix, rattrapage ? [] : groupesVises, hote, notes);
     } catch (e) {
+      setAConfirmer(false);
       setErreur(services.estRefus(e) ? "Lancement refusé : tu as peut-être déjà une séance en cours, ou un groupe choisi n'est plus dans ta liste." : e instanceof Error ? e.message : String(e));
       setEnCours(false);
     }
@@ -126,6 +145,7 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, au
         )}
       </Entete>
       <div className={styles.pile}>
+        {encadre}
         {alertes.map((a, i) => (
           <p key={i} className={styles.bandeauAttention}>
             {a}
@@ -270,6 +290,15 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, au
           )}
         </div>
       </div>
+      {aConfirmer && choisie && (
+        <ModaleLancerExamen
+          titre={choisie.contenu.titre}
+          cible={libelleGroupes(groupesVises)}
+          enCours={enCours}
+          annuler={() => setAConfirmer(false)}
+          lancer={() => void lancer(true)}
+        />
+      )}
       {aFermer && (
         <div className={styles.fondModal} role="presentation">
           <div role="dialog" aria-modal="true" aria-labelledby="fermer-titre" className={clsx(styles.modal, styles.modalEtroit)}>
@@ -303,7 +332,7 @@ function Lancement({ services, identifiant, groupes: mesGroupes, admin, hote, au
 
 type Filtre = "toutes" | "en-cours" | "attente-code" | "soumis" | "exclues";
 
-function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { session: Session }): JSX.Element {
+function SeanceEnCours({ services, identifiant, session, encadre }: PropsOnglet & { session: Session; encadre: ReactNode }): JSX.Element {
   const [code, setCode] = useState<string | null>(null);
   // Site public ou rattrapage : une machine sans compte connecté n'est pas redirigée, l'adresse mène donc
   // directement à la page d'évaluation.
@@ -388,6 +417,7 @@ function SeanceEnCours({ services, identifiant, session }: PropsOnglet & { sessi
           </button>
         )}
       </Entete>
+      {encadre}
       {enCloture && (
         <div className={clsx(styles.bandeauSeance, styles.bandeauCloture)} role="status">
           <span className={styles.pointActif} aria-hidden />

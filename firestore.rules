@@ -28,6 +28,15 @@ rules_version = '2';
 //   { courriel, version: 1, sections: [{ id, theme, elements: [{ ref, masques, note, demi }] }], modifieLe: int,
 //     majLe: timestamp }
 //   Lu par l'étudiant et par les enseignants dont la liste « groupes » contient le groupe de l'étudiant.
+//   note : anciennes notes seulement, déplacées dans notesAideMemoire à l'ouverture de la page.
+// notesAideMemoire/{uid} : notes personnelles de l'aide-mémoire (web/src/components/AideMemoire/notes.ts)
+//   { identifiant, notes: { [ref du bloc]: string }, majLe: timestamp }. Mêmes lecteurs que la feuille.
+//   Modifiables seulement quand le blocage (blocageNotes/etat) n'est pas actif.
+// blocageNotes/etat : blocage des notes de l'aide-mémoire pendant la période d'examen, commun à tous les groupes
+//   (web/src/components/Evaluations/blocageNotes.ts)
+//   { actif: bool, evaluation, titre, depuis: timestamp, par: identifiant, groupes: [string] (examen lancé),
+//     leveLe: timestamp|null, levePar: identifiant|null }
+//   Lu par toute personne inscrite; actif dès le lancement du premier examen, levé par n'importe quel enseignant.
 // progression/{uid} : fiche de progression de l'étudiant, { courriel, majLe: timestamp }
 //   progression/{uid}/questionnaires/{id} : questionnaire d'auto-validation (web/src/components/ValidationConnaissances)
 //   progression/{uid}/traces/{id} : trace d'exécution interactive (web/src/components/TraceInteractive)
@@ -389,6 +398,58 @@ service cloud.firestore {
 
       // Droit à l'effacement : même une personne retirée de la liste peut supprimer sa feuille.
       allow delete: if connecte() && uid == request.auth.uid;
+    }
+
+    // Notes de l'aide-mémoire, à part de la feuille : pendant la période d'examen, elles restent lisibles mais aucune
+    // n'est ajoutée ni modifiée, même en contournant le site.
+    function notesOuvertes() {
+      let etat = /databases/$(database)/documents/blocageNotes/etat;
+      return !exists(etat) || get(etat).data.actif == false;
+    }
+
+    match /notesAideMemoire/{uid} {
+      allow get: if autorise() && uid == request.auth.uid;
+      allow get: if enseigneA(resource.data.identifiant);
+      allow create, update: if autorise() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['identifiant', 'notes', 'majLe'])
+        && request.resource.data.keys().hasAll(['identifiant', 'notes', 'majLe'])
+        && request.resource.data.identifiant == identifiant()
+        && request.resource.data.notes is map
+        && request.resource.data.notes.size() <= 1000
+        && request.resource.data.majLe == request.time
+        && notesOuvertes();
+      // Droit à l'effacement, même pendant le blocage.
+      allow delete: if connecte() && uid == request.auth.uid;
+    }
+
+    // Blocage des notes : une mesure commune. Seul un enseignant l'active (en lançant un examen) ou la lève.
+    match /blocageNotes/etat {
+      allow get: if autorise();
+
+      allow create, update: if enseignant()
+        && (resource == null || resource.data.actif == false)
+        && request.resource.data.keys().hasOnly(['actif', 'evaluation', 'titre', 'depuis', 'par', 'groupes', 'leveLe', 'levePar'])
+        && request.resource.data.keys().hasAll(['actif', 'evaluation', 'titre', 'depuis', 'par', 'groupes', 'leveLe', 'levePar'])
+        && request.resource.data.actif == true
+        && idValide(request.resource.data.evaluation)
+        && request.resource.data.titre is string && request.resource.data.titre.size() <= 200
+        && request.resource.data.depuis == request.time
+        && request.resource.data.par == identifiant()
+        && request.resource.data.groupes is list && request.resource.data.groupes.size() <= 100
+        && request.resource.data.leveLe == null && request.resource.data.levePar == null;
+
+      // Examen lancé pour d'autres groupes pendant le blocage.
+      allow update: if enseignant() && resource.data.actif == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupes'])
+        && request.resource.data.groupes is list && request.resource.data.groupes.size() <= 100
+        && request.resource.data.groupes.hasAll(resource.data.groupes);
+
+      // Levée, pour tout le monde.
+      allow update: if enseignant() && resource.data.actif == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['actif', 'leveLe', 'levePar'])
+        && request.resource.data.actif == false
+        && request.resource.data.leveLe == request.time
+        && request.resource.data.levePar == identifiant();
     }
 
     // Progression (questionnaires d'auto-validation, traces d'exécution interactives et tentatives d'exercices) :

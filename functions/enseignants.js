@@ -514,6 +514,7 @@ async function effacerEtudiant(identifiant) {
     await db.recursiveDelete(db.doc(`consentements/${uid}`));
     await db.doc(`profils/${uid}`).delete();
     await db.doc(`aideMemoires/${uid}`).delete();
+    await db.doc(`notesAideMemoire/${uid}`).delete();
     const index = await db.collection("suiviGroupes").get();
     for (const d of index.docs) {
       for (const champ of ["etudiants", "consentements"]) if (d.data()[champ]?.[uid]) await d.ref.update(new FieldPath(champ, uid), FieldValue.delete());
