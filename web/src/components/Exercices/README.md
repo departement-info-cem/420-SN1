@@ -31,6 +31,8 @@
 - Journal (`../Journal`) : `consultation-comparaison` (`{ rencontre, exercice }`) à chaque ouverture de la comparaison. La même fenêtre s'ouvre pour un exercice
   « en erreur » (`peutVoirErreurs`), sans la solution possible : `consultation-erreurs`.
 - `premierDepotLe` : date de la première remise, écrite une fois par le correcteur; sert à la page Journaux.
+- Résumé d'une rencontre (au-dessus du premier exercice) : progression, puis « À reprendre » (`aReprendre`, `calculs.ts`), un lien vers chaque exercice
+  en erreur ou à améliorer.
 
 ## Tests
 

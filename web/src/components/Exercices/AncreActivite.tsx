@@ -18,10 +18,11 @@ function devoiler(element: HTMLElement): void {
 
 /**
  * Ancre d'une activité (exercice ou questionnaire) placée dans les onglets d'une page de cours : un lien « #id » ouvre les
- * bons onglets, puis défile jusqu'à l'activité (page « Mes notions »).
+ * bons onglets, puis défile jusqu'à l'activité (page « Mes notions », exercices à reprendre d'une rencontre).
  */
 export default function AncreActivite({ id }: { id: string }): JSX.Element {
-  const { hash } = useLocation();
+  // key : un deuxième clic sur le même lien y ramène aussi.
+  const { hash, key } = useLocation();
   const ancre = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (hash.slice(1) !== id) return undefined;
@@ -32,6 +33,6 @@ export default function AncreActivite({ id }: { id: string }): JSX.Element {
       window.setTimeout(() => ancre.current?.scrollIntoView({ block: "start" }), 200);
     }, 350);
     return () => window.clearTimeout(ouvrir);
-  }, [hash, id]);
+  }, [hash, id, key]);
   return <span ref={ancre} id={id} className={styles.ancreActivite} />;
 }

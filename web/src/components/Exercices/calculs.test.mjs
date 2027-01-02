@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  aReprendre,
   compter,
   compterParRencontre,
   contradiction,
@@ -470,6 +471,19 @@ test("normaliserExercice : solution possible seulement pour « parfait » et « 
   assert.equal(normaliserExercice({ rencontre: 5, statut: "erreur", solutionPossible: "y = 2" }).solutionPossible, undefined);
   assert.equal(normaliserExercice({ rencontre: 5, execution: { etat: "ok" }, solutionPossible: "y = 2" }).solutionPossible, undefined);
   assert.equal(normaliserExercice({ rencontre: 5, statut: "parfait", solutionPossible: "y = 2" }).solutionPossible, "y = 2");
+});
+
+test("aReprendre : en erreur, puis à améliorer, dans l'ordre de la page; rien sans consentement", () => {
+  const exos = ["a", "b", "c", "d", "e"].map((id) => ({ id, titre: id, rencontre: 2, notions: [] }));
+  const etats = new Map([
+    ["a", doc("a-ameliorer")],
+    ["b", doc("parfait")],
+    ["c", doc("erreur", { iagEnAttente: true })],
+    ["d", doc("a-ameliorer")],
+  ]);
+  const lus = aReprendre(exos, etats).map((x) => [x.exo.id, x.statut, x.enCorrection]);
+  assert.deepEqual(lus, [["c", "erreur", true], ["a", "a-ameliorer", false], ["d", "a-ameliorer", false]]);
+  assert.deepEqual(aReprendre(exos, etats, false), []);
 });
 
 test("statutDe : non commencé, statut IAG, en correction, remis; consentement refusé", () => {

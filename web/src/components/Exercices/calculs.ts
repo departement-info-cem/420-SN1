@@ -89,6 +89,15 @@ export function compter(catalogue: readonly ExerciceCatalogue[], exercices: Exer
   return comptes;
 }
 
+/** Exercices à reprendre : ceux en erreur, puis ceux à améliorer, dans l'ordre de la page. Aucun sans consentement (statuts IAG). */
+export function aReprendre(catalogue: readonly ExerciceCatalogue[], exercices: Exercices, iagAutorise = true): { exo: ExerciceCatalogue; statut: Statut; enCorrection: boolean }[] {
+  return (["erreur", "a-ameliorer"] as const).flatMap((statut) =>
+    catalogue
+      .filter((exo) => statutDe(exercices.get(exo.id), iagAutorise) === statut)
+      .map((exo) => ({ exo, statut, enCorrection: nouvelleVersionEnCorrection(exercices.get(exo.id), iagAutorise) })),
+  );
+}
+
 /** Numéros de rencontre du catalogue, du plus petit au plus grand. */
 export function rencontresDe(catalogue: readonly ExerciceCatalogue[]): number[] {
   return [...new Set(catalogue.map((e) => e.rencontre))].sort((a, b) => a - b);

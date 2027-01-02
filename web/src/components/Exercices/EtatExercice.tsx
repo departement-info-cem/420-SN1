@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import clsx from "clsx";
+import Link from "@docusaurus/Link";
 import LienConsentement from "../Consentement/LienConsentement";
 import styles from "./Exercices.module.css";
 import { BarreProgression, LegendeStatuts, TitrePourcent } from "./BarreProgression";
 import Comparaison from "./Comparaison";
 import {
+  aReprendre,
   compter,
   dateLisible,
   estRevise,
@@ -64,7 +66,7 @@ export function useNotionsEnHaut(exerciceId: string): boolean {
 /**
  * Écran 2 — état d'un exercice de la page de rencontre (affiché au-dessus du bloc « Exercice - … ») :
  * statut, notions (si rétroaction IAG acceptée), remarque validée, lien vers la comparaison (écran 3).
- * Sur le premier exercice de la page, résumé de la rencontre avec sa barre de progression.
+ * Sur le premier exercice de la page, résumé de la rencontre avec sa barre de progression et les exercices à reprendre.
  * Rien n'est affiché pour une personne non connectée ou qui n'est pas étudiante.
  */
 export default function EtatExercice({ exerciceId }: { exerciceId: string }): JSX.Element | null {
@@ -92,6 +94,7 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
   const premier = deLaRencontre[0]?.id === exerciceId;
   const comptes = compter(deLaRencontre, exercices, iagAutorise);
   const enCours = nouvellesVersions(deLaRencontre, exercices, iagAutorise);
+  const reprises = premier ? aReprendre(deLaRencontre, exercices, iagAutorise) : [];
 
   return (
     <>
@@ -110,6 +113,22 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
           </div>
           <BarreProgression comptes={comptes} iag={iagAutorise} />
           <LegendeStatuts comptes={comptes} iag={iagAutorise} />
+          {reprises.length > 0 && (
+            <div className={styles.reprises}>
+              <strong id="exercices-a-reprendre">À reprendre</strong>
+              <ul aria-labelledby="exercices-a-reprendre">
+                {reprises.map(({ exo: e, statut: s, enCorrection }) => (
+                  <li key={e.id}>
+                    <span className={clsx(styles.badge, CLASSE_BADGE[s])}>
+                      <span aria-hidden="true">{SYMBOLE[s]}</span> {LIBELLES[s]}
+                    </span>
+                    <Link to={`#exercice-${e.id}`}>{e.titre}</Link>
+                    {enCorrection && <span>nouvelle version en correction</span>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
       <div className={clsx(styles.carte, styles.exercice)} aria-busy={chargement}>
