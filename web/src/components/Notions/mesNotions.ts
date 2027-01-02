@@ -22,6 +22,8 @@ export interface Resultat {
   source: "ia" | "enseignant" | "questionnaire";
   exo?: ExerciceCatalogue;
   question?: { rencontre: number; id: string };
+  /** Exercice à revoir : ce qui est à revoir précisément. Absent si c'est seulement le nom de la notion. */
+  precisions?: string[];
   /** Une remise plus récente attend sa correction : le résultat peut changer. */
   nouvelleVersion?: boolean;
 }
@@ -43,15 +45,18 @@ export interface MesNotions {
   sansResultatPossible: { id: string; nom: string }[];
 }
 
-function resultatsDe(cellule: Cellule): Resultat[] {
+function resultatsDe(cellule: Cellule, nom: string): Resultat[] {
   const exercices = cellule.exercices.flatMap((r): Resultat[] => {
     if (r.verdict !== "acquise" && r.verdict !== "a-revoir") return [];
+    const precisions = r.details.filter((n) => n.etat === "a-revoir").map((n) => n.label);
+    const utiles = precisions.length > 1 || precisions[0] !== nom;
     return [
       {
         cle: r.exo.id,
         reussi: r.verdict === "acquise",
         source: r.details.some((n) => n.revisee && n.etat === r.verdict) ? "enseignant" : "ia",
         exo: r.exo,
+        ...(precisions.length > 0 && utiles ? { precisions } : {}),
         ...(nouvelleVersionEnCorrection(r.doc) ? { nouvelleVersion: true } : {}),
       },
     ];
@@ -76,7 +81,7 @@ export function mesNotions(
   const toutes = iag ? [] : colonnesDe(notions, rencontres, catalogue, { exercices: true, questionnaires: true });
   const liste = colonnes.map((c): MaNotion => {
     const cellule = calculerCellule(moi, c, maitrises, sources);
-    return { id: c.id, nom: c.nom, cellule, resultats: resultatsDe(cellule) };
+    return { id: c.id, nom: c.nom, cellule, resultats: resultatsDe(cellule, c.nom) };
   });
   const de = (...etats: EtatCarte[]) => liste.filter((n) => etats.includes(n.cellule.etat));
   return {

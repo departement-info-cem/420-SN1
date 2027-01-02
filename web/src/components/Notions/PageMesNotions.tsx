@@ -72,6 +72,12 @@ function CarteARevoir({ notion, questions, ouverteAuDepart }: { notion: MaNotion
                 <>Question « {questions.get(r.cle)?.nom ?? r.question?.id} »</>
               )}{" "}
               : {!r.reussi ? "à revoir" : r.exo ? "réussi" : "réussie"}
+              {r.precisions && (
+                <>
+                  {" "}
+                  · <strong>{r.precisions.join(", ")}</strong>
+                </>
+              )}
               {r.nouvelleVersion && <span className={styles.discret}> · nouvelle version en correction</span>}
             </span>
             <span className={clsx(styles.source, r.source === "enseignant" && styles.sourceEnseignant)}>{SOURCES[r.source]}</span>

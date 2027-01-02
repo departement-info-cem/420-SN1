@@ -41,6 +41,20 @@ test("source de chaque résultat, à revoir d'abord, nouvelle version signalée"
   assert.deepEqual(y.resultats.map((r) => [r.cle, r.reussi]), [["r05_b", false], ["r05_a", true], ["5/qy", true]]);
 });
 
+test("exercice à revoir : seulement ses notions précises à revoir, sauf si elles répètent le nom de la notion", () => {
+  const cours = [{ id: "r05_c", rencontre: 5, titre: "C", notions: [n("modulo"), n("round"), n("random"), n("Boucles")] }];
+  const regroupees = {
+    5: [
+      { id: "calculs", nom: "Calculs", exercices: ["modulo", "round", "random"], questions: ["q1"] },
+      { id: "boucles", nom: "Boucles", exercices: ["Boucles"], questions: [] },
+    ],
+  };
+  const de = (verdicts) => Object.fromEntries(mesNotions(moi({ r05_c: doc(verdicts) }), regroupees, [5], cours, quiz({ q1: false }), true).aRevoir.map((x) => [x.id, x.resultats.map((r) => r.precisions)]));
+  assert.deepEqual(de({ modulo: "a-revoir", round: "acquise", Boucles: "a-revoir" }), { calculs: [["modulo"], undefined], boucles: [undefined] });
+  assert.deepEqual(de({ modulo: "a-revoir", round: "a-revoir", random: "non-demontree" }), { calculs: [["modulo", "round"], undefined] });
+  assert.deepEqual(de({ modulo: "acquise" }), { calculs: [undefined, undefined] });
+});
+
 test("sans consentement : aucun verdict d'exercice, et les notions sans question sont nommées", () => {
   const r = mesNotions(moi(docs, false), notions, [5], catalogue, quiz({ qx: false }), false);
   assert.deepEqual(r.aRevoir.map((x) => [x.id, x.cellule.etat, x.resultats.length]), [["x", "fragile", 1]]);
