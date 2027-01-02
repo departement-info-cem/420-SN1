@@ -8,8 +8,9 @@ Accueil de `/mon-espace` pour les étudiant·es, onglets de l'espace et menu de 
 | `AccueilEtudiant.tsx` | Page d'accueil : profil, à faire, dates, session, notions à revoir, rétroaction, aide-mémoire |
 | `AFaire.tsx` | « À faire avant jeudi » : questionnaire et traces de la prochaine rencontre, remises, révision avant un examen |
 | `MaSession.tsx` | Frise des rencontres et exercices restants |
-| `EnteteEtudiant.tsx` | Avatar, surnom, groupe et onglets : en haut de l'accueil, de « Mes notions » et des « Solutions guidées » (pas de « Mon aide-mémoire ») |
+| `EnteteEtudiant.tsx` | Avatar, surnom, groupe et onglets : en haut de l'accueil, de « Mes notions », des « Solutions guidées », de « Confidentialité » et de « Mon journal » (pas de « Mon aide-mémoire ») |
 | `OngletsEtudiant.tsx` | Onglets de l'en-tête |
+| `../Confidentialite` | Onglet « Confidentialité » : consentement IAG, journal et « Télécharger mes données » |
 | `liens.ts` | **Seule liste des outils** : noms, ordre et adresses des onglets et du menu de l'avatar (`Compte/MenuCompte.tsx`) |
 | `accueil.ts` | Calculs sans React ni Firebase, testés par `npm run test:espace` |
 

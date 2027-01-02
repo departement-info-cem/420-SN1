@@ -14,7 +14,7 @@ description: Renseignements personnels recueillis par le site du cours 420-SN1, 
 
 Cette politique explique quels renseignements personnels le site du cours 420-SN1 recueille, pourquoi, qui peut les voir et comment exercer vos droits. Elle s'applique à ce site seulement, pour le **Cégep Édouard-Montpetit**.
 
-*Dernière mise à jour : 31 décembre 2026*
+*Dernière mise à jour : 2 janvier 2027*
 
 ## En bref
 
@@ -34,14 +34,18 @@ Cette politique explique quels renseignements personnels le site du cours 420-SN
 | Questionnaires, traces, tentatives, brouillons et aide-mémoire | Garder votre travail et vous aider à progresser | Vous et les enseignants de votre groupe |
 | Exercices déposés : code, statut et remarques | Vous donner une rétroaction, si vous acceptez l'IA | Vous et les enseignants de votre groupe |
 | Journal du cours : solutions, réponses et rétroactions que vous ouvrez, avec la date, et vos prédictions réussies ou non si vous l'indiquez | Aider votre enseignant à mieux vous accompagner. Le journal ne compte pas dans votre note. | Vous et les enseignants de votre groupe |
-| Avis sur le cours : note, commentaire et page | Améliorer le cours. Vos avis ne sont pas anonymes. | Vous et les enseignants du cours |
+| Avis sur le cours : note, commentaire et page | Améliorer le cours. Vos avis ne sont pas anonymes, et un enseignant peut y ajouter une note interne. | Vous et les enseignants du cours |
 | Évaluations faites sur le site | Vous évaluer | Vous et l'enseignant responsable de la séance |
+
+Les administrateurs techniques du site peuvent aussi accéder à la base de données, seulement pour la maintenance. Votre nom et votre numéro d'étudiant y restent chiffrés.
 
 Vous pouvez lire votre [journal du cours](/mon-espace/journal) en tout temps. Le site n'y note ni les pages que vous visitez, ni le temps que vous y passez, ni vos heures de connexion.
 
 Dans la base de données, vous êtes représenté par un code plutôt que par votre nom. Vos copies d'évaluation sont chiffrées.
 
 Nous recueillons ces renseignements quand vous vous connectez, quand vous utilisez l'espace du cours et quand vous déposez du code dans votre dépôt GitHub. Votre enseignant fournit votre nom, votre numéro d'étudiant et votre groupe.
+
+**Si vous enseignez le cours**, le site garde votre nom, votre adresse du Cégep, vos groupes, votre surnom, votre avatar et vos préférences. Il note aussi certaines de vos actions, comme la modification d'un statut ou la suppression d'un étudiant, pour pouvoir retracer une erreur. Votre adresse sert aussi à identifier vos séances d'évaluation : elle peut alors être lue sans connexion.
 
 ## Ce qui est obligatoire et ce qui est facultatif
 
@@ -57,13 +61,14 @@ Si vous l'acceptez, une IA installée sur les serveurs du Cégep, ou sur ceux de
 - **Les remarques écrites** s'affichent seulement après avoir été relues par votre enseignant.
 - **Ces exercices ne comptent pas dans votre note.** Vous pouvez demander à votre enseignant d'expliquer ou de revoir un résultat.
 
-Vous pouvez changer d'avis en tout temps dans votre espace. Après un retrait, plus aucun code n'est analysé et les résultats déjà établis ne vous sont plus affichés. Ils sont détruits avec vos autres données, ou plus tôt si vous le demandez.
+Vous pouvez changer d'avis en tout temps dans votre espace. Après un retrait, plus aucun code n'est analysé. Le code, les statuts et les remarques déjà enregistrés sont effacés, et vos exercices s'affichent comme « Remis ».
 
 ## Où vont vos données
 
 | Service | Ce qu'il traite | Où |
 | --- | --- | --- |
 | Google Firebase, base de données, sauvegardes et fonctions | Les données de l'espace du cours | Montréal |
+| Google Cloud, file d'attente des remises | Le nom de votre dépôt, qui contient votre nom GitHub, et la liste des exercices déposés | Google peut la traiter hors du Québec |
 | Google Firebase Authentication | La connexion : compte GitHub, adresse courriel du compte, adresse IP et navigateur | **États-Unis** |
 | GitHub | Votre compte, vos dépôts et l'hébergement du site | **Entreprise américaine** : vos données peuvent être traitées hors du Québec |
 | Serveur de correction et IA | Le code de vos exercices | Serveurs du Cégep ou des enseignants du cours |
@@ -80,7 +85,11 @@ Vos données dans l'espace du cours sont détruites **un mois après la fin de l
 
 La base de données est copiée une fois par jour, pour pouvoir la rétablir après une panne ou une erreur. Ces copies de sauvegarde restent à Montréal et s'effacent après 7 jours. Une donnée supprimée peut donc y rester jusqu'à 7 jours; elle n'y sert à rien d'autre.
 
-Vos dépôts GitHub ne sont pas supprimés par le site. Des journaux techniques, qui ne contiennent ni votre nom ni le nom de vos dépôts, sont gardés séparément pour régler les pannes.
+Chaque remise passe par une file d'attente. Elle en est retirée dès qu'elle est traitée, ou après 7 jours au plus.
+
+Vos dépôts GitHub ne sont pas supprimés par le site.
+
+Des journaux techniques servent à régler les pannes. Ils peuvent contenir le code qui vous représente, le nom d'un exercice et son statut, mais ni votre nom ni le nom de vos dépôts. Ils sont gardés séparément et ne sont pas détruits avec vos autres données.
 
 ## Comment nous protégeons vos données
 
@@ -90,7 +99,9 @@ Vos dépôts GitHub ne sont pas supprimés par le site. Des journaux techniques,
 
 ## Vos droits
 
-Vous pouvez demander :
+Dans la page [Confidentialité](/mon-espace/confidentialite) de votre espace, vous pouvez télécharger une copie de la plupart de vos données, lire votre journal et changer votre choix sur l'IA.
+
+Vous pouvez aussi demander :
 
 - de consulter les renseignements que nous avons sur vous, et d'en recevoir une copie;
 - de faire corriger un renseignement inexact ou incomplet;

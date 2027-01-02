@@ -26,6 +26,7 @@ import {
   deleteField,
   getDocs,
   getDocsFromCache,
+  getDocsFromServer,
   getCountFromServer,
   getFirestore,
   initializeFirestore,
@@ -50,6 +51,7 @@ import { getFunctions, httpsCallable } from "firebase/functions";
 import { normaliserExercice } from "../Exercices/normaliser";
 import { ecouterDelta, type CopieExercices, type SourceExercices } from "../Exercices/ecouteDelta";
 import { normaliserEvenement, type Evenement, type EvenementLu } from "../Journal/journal";
+import type { DocumentsBruts } from "../Confidentialite/mesDonnees";
 import { noterIdentite } from "../Identites/magasin";
 import { chiffrerIdentite, estIdentiteChiffree, partagerIdentite, type Destinataire, type Identite, type IdentiteChiffree } from "../Identites/chiffrement";
 import type { BlocageNotes } from "../Evaluations/blocageNotes";
@@ -513,6 +515,38 @@ export function ecouterJournal(identifiant: string, rappel: (journal: Map<string
     rappel,
     erreur,
   );
+}
+
+/**
+ * Tout ce que la personne connectée peut lire sur elle-même (« Télécharger mes données », ../Confidentialite). Lu sur le
+ * serveur, jamais dans le cache : hors connexion, mieux vaut un échec qu'un fichier incomplet. Nouvelle collection qui
+ * contient des renseignements d'étudiant·es : l'ajouter ici (ou à NON_INCLUS) et dans effacerEtudiant (functions/enseignants.js).
+ */
+export async function lireMesDonnees(uid: string, identifiant: string): Promise<DocumentsBruts> {
+  const un = async (...chemin: [string, ...string[]]) => (await getDocFromServer(doc(db, ...chemin))).data() ?? null;
+  const liste = async (q: Query) => (await getDocsFromServer(q)).docs;
+  const parId = async (type: string) => Object.fromEntries((await liste(collection(db, "progression", uid, type))).map((d) => [d.id, d.data()]));
+  const miens = async (q: Query) => (await liste(q)).map((d) => d.data());
+  const [autorisation, profil, questionnaires, traces, tentatives, exercices, aideMemoire, notesAideMemoire, consentement, historiqueConsentement, journal, avis, evaluation] =
+    await Promise.all([
+      un("autorisations", identifiant),
+      un("profils", uid),
+      parId("questionnaires"),
+      parId("traces"),
+      parId("tentatives"),
+      parId("exercices"),
+      un("aideMemoires", uid),
+      un("notesAideMemoire", uid),
+      un("consentements", uid),
+      miens(collection(db, "consentements", uid, "historique")),
+      miens(query(collection(db, "journalisation"), where("identifiant", "==", identifiant))),
+      miens(query(collection(db, "retroactions"), where("uid", "==", uid))),
+      un("evalParticipants", uid),
+    ]);
+  return {
+    groupe: typeof autorisation?.groupe === "string" ? autorisation.groupe : null,
+    profil, questionnaires, traces, tentatives, exercices, aideMemoire, notesAideMemoire, consentement, historiqueConsentement, journal, avis, evaluation,
+  };
 }
 
 // ── Exercices de programmation (src/components/Exercices) ─────────────────────────
@@ -1173,7 +1207,7 @@ export async function lireConsentement(uid: string): Promise<Consentement | null
 }
 
 /** Version du texte du consentement (FenetreConsentement) : enregistrée avec chaque décision. */
-export const VERSION_CONSENTEMENT = 2;
+export const VERSION_CONSENTEMENT = 3;
 
 export async function enregistrerConsentement(uid: string, identifiant: string, retroactionIag: boolean): Promise<void> {
   // Décision et ligne d'historique (écran 12) dans le même lot : l'une ne va jamais sans l'autre.

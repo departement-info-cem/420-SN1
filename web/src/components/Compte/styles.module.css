@@ -244,6 +244,15 @@
   vertical-align: -3px;
 }
 
+/* Avis de collecte sous le bouton de connexion (loi 25). */
+.avisConnexion {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--ifm-color-emphasis-100);
+  font-size: 0.88rem;
+}
+
 .aide {
   margin-top: 0.75rem;
   font-size: 0.88rem;

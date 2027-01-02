@@ -5,7 +5,7 @@ import { useExercices } from "../Exercices/ExercicesContext";
 import styles from "../Exercices/Exercices.module.css";
 
 /** À mettre à jour à chaque modification du texte de consentement. */
-const MISE_A_JOUR = "28 décembre 2026";
+const MISE_A_JOUR = "2 janvier 2027";
 const PRINCIPES_IAG =
   "https://www.cegepmontpetit.ca/uploads/CEM_Le_Cegep/Reglements-et-politiques/Reussite-educative-et-pedagogique/CEM_IntegriteIntellectuelle_PrincipesBalises.pdf";
 
@@ -17,6 +17,7 @@ const PRINCIPES_IAG =
  * Avec consentement : statut (Parfait, À améliorer, En erreur), lignes et verdicts des notions déterminés par l'IAG
  * locale, remarques affichées après validation de l'enseignant, solution possible pour Parfait et À améliorer.
  * Sans consentement : aucun code n'est soumis à l'IAG ni conservé; l'exercice est seulement « Remis », sans vérification.
+ * Retirer un consentement donné efface les résultats (functions/enseignants.js, effacerResultatsIag) : confirmation demandée.
  * Le choix est conservé dans consentements/{uid}; « Retirer ma décision » l'efface (l'invitation réapparaît).
  * La case n'est jamais cochée d'avance : le consentement doit être un geste explicite.
  */
@@ -56,12 +57,19 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
   const [accepte, setAccepte] = useState(false);
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<{ texte: string; erreur: boolean } | null>(null);
+  // Décision qui efface des résultats, à confirmer : refuser après avoir accepté, ou retirer un accord.
+  const [aConfirmer, setAConfirmer] = useState<"refuser" | "retirer" | null>(null);
   const titre = useRef<HTMLHeadingElement>(null);
 
   // La case reflète le choix enregistré (décochée tant qu'aucun choix n'est fait).
   useEffect(() => {
     if (consentement !== undefined) setAccepte(consentement?.retroactionIag === true);
   }, [consentement]);
+
+  // Nouvelle étape : le lecteur d'écran annonce son titre.
+  useEffect(() => {
+    if (aConfirmer) titre.current?.focus();
+  }, [aConfirmer]);
 
   // Focus dans la fenêtre, page derrière immobile, Échap pour fermer; à la fermeture, le focus revient où il était.
   useEffect(() => {
@@ -92,6 +100,15 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
     }
   }
 
+  const enregistrer = () =>
+    agir(
+      () => decider(accepte),
+      accepte ? "Choix enregistré : vous acceptez la rétroaction par IAG." : "Choix enregistré : vous refusez la rétroaction par IAG.",
+    );
+  const retirer = () =>
+    agir(retirerDecision, "Décision retirée : aucun exercice ne sera soumis à l'IAG tant que vous n'aurez pas fait de nouveau choix.");
+  const aAccepte = consentement?.retroactionIag === true;
+
   const etat =
     consentement === undefined
       ? "Lecture de votre choix…"
@@ -100,6 +117,62 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
         : consentement.retroactionIag
           ? "Choix enregistré : vous acceptez la rétroaction par IAG."
           : "Choix enregistré : vous refusez la rétroaction par IAG.";
+
+  if (aConfirmer) {
+    return (
+      <div className={clsx(styles.carte, styles.fond)}>
+        <div className={clsx(styles.dialogue, styles.dialogueRetrait)} role="alertdialog" aria-modal="true" aria-labelledby="titre-retrait" aria-describedby="texte-retrait">
+          <h1 id="titre-retrait" ref={titre} tabIndex={-1} className={styles.titreConsentement}>
+            Retirer votre consentement?
+          </h1>
+          <div id="texte-retrait">
+            <p>L'IAG n'analysera plus vos exercices et ses résultats seront effacés.</p>
+            <p>Votre note ne change pas.</p>
+            <div className={styles.bilanRetrait}>
+              <section>
+                <h2>Effacé</h2>
+                <ul>
+                  <li>Le code enregistré sur le site</li>
+                  <li>Les statuts et les notions</li>
+                  <li>Les remarques de l'IAG</li>
+                </ul>
+              </section>
+              <section>
+                <h2>Conservé</h2>
+                <ul>
+                  <li>Vos exercices, affichés «&nbsp;Remis&nbsp;»</li>
+                  <li>Vos questionnaires et vos traces</li>
+                  <li>Vos dépôts GitHub</li>
+                </ul>
+              </section>
+            </div>
+          </div>
+          {message?.erreur && (
+            <p role="alert" className={clsx(styles.etatConsentement, styles.executionPlante)}>
+              {message.texte}
+            </p>
+          )}
+          <div className={styles.actionsRetrait}>
+            <button
+              type="button"
+              className="button button--secondary"
+              disabled={occupe}
+              onClick={() => {
+                setAConfirmer(null);
+                setAccepte(true);
+                setMessage(null);
+              }}
+            >
+              Garder mon consentement
+            </button>
+            <button type="button" className="button button--danger" disabled={occupe} onClick={() => void (aConfirmer === "refuser" ? enregistrer() : retirer())}>
+              {occupe ? "Retrait…" : "Retirer et effacer"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={clsx(styles.carte, styles.fond)} onClick={fermer}>
@@ -168,12 +241,13 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
             <strong>Vous pouvez changer d'avis en tout temps</strong> sur cette page.
               <ul>
                 <li>Si vous retirez votre consentement, plus
-                  aucun exercice n'est analysé et les statuts déjà établis ne vous sont plus affichés. Ils sont détruits avec vos autres données, ou
-                  plus tôt si vous le demandez.
+                  aucun exercice n'est analysé. Le code, les statuts et les remarques déjà enregistrés sont <strong>effacés</strong>, pour
+                  vous et pour votre enseignant. Vos exercices s'affichent alors comme « Remis ». Une copie de sauvegarde peut les garder
+                  jusqu'à 7 jours.
                 </li>
                 <li>
-                  Si vous redonnez votre consentement, vos prochaines remises seront analysées et les statuts encore
-                  disponibles redeviennent visibles.
+                  Si vous redonnez votre consentement, vos prochaines remises seront analysées. Les anciens résultats ne
+                  reviennent pas, mais votre enseignant peut relancer l'analyse de vos exercices déjà remis.
                 </li>
               </ul>
           </li>
@@ -200,8 +274,8 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
             par un service situé aux États-Unis (Firebase Authentication); votre code et vos statuts n'y sont pas envoyés.
           </li>
           <li>
-            <strong>Accès</strong> : seul l'enseignant de votre groupe y a accès. Un autre enseignant autorisé peut y accéder
-            temporairement, seulement pour la maintenance du système.
+            <strong>Accès</strong> : seuls les enseignants de votre groupe y ont accès dans le site. Les administrateurs techniques
+            du site peuvent aussi y accéder, seulement pour la maintenance du système.
           </li>
         </ul>
         <p>
@@ -228,12 +302,7 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
             type="button"
             className="button button--primary"
             disabled={occupe || consentement === undefined}
-            onClick={() =>
-              void agir(
-                () => decider(accepte),
-                accepte ? "Choix enregistré : vous acceptez la rétroaction par IAG." : "Choix enregistré : vous refusez la rétroaction par IAG.",
-              )
-            }
+            onClick={() => (aAccepte && !accepte ? setAConfirmer("refuser") : void enregistrer())}
           >
             Enregistrer mon choix
           </button>
@@ -245,9 +314,9 @@ function Fenetre({ fermer, terminer }: { fermer: () => void; terminer: (annonce:
               type="button"
               className="button button--link"
               disabled={occupe}
-              onClick={() => void agir(retirerDecision, "Décision retirée : aucun exercice ne sera soumis à l'IAG tant que vous n'aurez pas fait de nouveau choix.")}
+              onClick={() => (aAccepte ? setAConfirmer("retirer") : void retirer())}
             >
-              Retirer ma décision
+              {aAccepte ? "Retirer mon consentement" : "Retirer ma décision"}
             </button>
           )}
         </div>

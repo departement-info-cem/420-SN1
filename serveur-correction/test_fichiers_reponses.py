@@ -24,7 +24,7 @@ class ExerciceDuFichier(unittest.TestCase):
 class Traiter(unittest.TestCase):
     """Parcours complet d'un push, avec GitHub, Firestore, l'exécution et Qwen remplacés."""
 
-    def traiter(self, chemin: str, contenu: str, depart: str | None = None):
+    def traiter(self, chemin: str, contenu: str, depart: str | None = None, ecrit=(True,)):
         correcteur = c.Correcteur.__new__(c.Correcteur)
         correcteur.cfg, correcteur.db = mock.Mock(mode_execution="local", image=""), mock.Mock()
         correcteur.catalogue, correcteur.rencontres, correcteur.solutionnaire = CATALOGUE, {}, mock.Mock()
@@ -36,7 +36,7 @@ class Traiter(unittest.TestCase):
               mock.patch.object(c, "consentement_iag", return_value=True),  # a consenti à la rétroaction IAG
               mock.patch.object(c, "lire_fichier_github", return_value=contenu),
               mock.patch.object(c, "signaler_suivi"), mock.patch.object(c, "retirer_marque"),
-              mock.patch.object(c, "ecrire_resultat", return_value=True) as ecrire,
+              mock.patch.object(c, "ecrire_resultat", side_effect=ecrit) as ecrire,
               mock.patch.object(c.ev, "executer_programme", return_value=c.ev.ResultatExecution("ok", "", "")) as executer,
               mock.patch.object(c, "demander_qwen", return_value=None) as qwen):
             correcteur.traiter(message, "test")
@@ -63,6 +63,18 @@ class Traiter(unittest.TestCase):
         executer.assert_called_once()
         qwen.assert_called_once()
         ecrire.assert_called_once()
+
+    def test_consentement_retire_pendant_l_analyse(self):
+        ecrire = self.traiter("R05/r05_cible.py", "print(1)", ecrit=("retire", True))[0]
+        premier, second = ecrire.call_args_list
+        self.assertTrue(premier.args[8])  # consenti : relu dans la transaction
+        champs, brouillon = second.args[4:6]
+        self.assertTrue(champs["remis"])
+        for cle in ("statut", "execution", "codeEtudiant"):
+            self.assertIsNone(champs[cle])
+        self.assertEqual(champs["solutionPossible"], c.firestore.DELETE_FIELD)
+        self.assertEqual((champs["notions"], champs["lignes"], champs["remarqueEtat"]), ([], [], "aucune"))
+        self.assertIsNone(brouillon)
 
 
 if __name__ == "__main__":

@@ -62,8 +62,8 @@ export default function AccueilEtudiant(): JSX.Element {
         <section className={styles.bandeau} aria-label={NOM_IAG}>
           <p>
             {consentement === null
-              ? "Veux-tu que l'IA vérifie tes exercices et prépare des rétroactions, relues par ton enseignant·e?"
-              : "Tu n'as pas accepté que l'IA vérifie tes exercices : on affiche seulement s'ils sont remis."}{" "}
+              ? "Veux-tu que l'IAG analyse tes exercices? Tu verras tout de suite un statut et les lignes à revoir; les remarques sont d'abord relues par ton enseignant·e."
+              : "Tu n'as pas accepté que l'IAG analyse tes exercices : on affiche seulement s'ils sont remis."}{" "}
             C'est ton choix, et il n'a aucun effet sur ta note.
           </p>
           <LienConsentement>{consentement === null ? "Faire mon choix" : "Revoir mon choix"}</LienConsentement>

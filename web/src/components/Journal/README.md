@@ -17,7 +17,7 @@ Rien n'est noté pour les enseignant·es.
 - **Nouveau type** : `journal.ts`, `evenementValide` (`firestore.rules`, avec ses tests) et `src/pages/confidentialite.mdx`.
 - **`Journaux.tsx`** (`/mon-espace/journaux`, enseignant·es) : par personne, puis les contenus du groupe. Une personne compte une fois par
   solution. « À en parler » n'est pas une preuve : c'est une conversation à avoir.
-- **`MonJournal.tsx`** (`/mon-espace/journal`, dans le menu de l'avatar) : la personne voit son propre journal.
+- **`MonJournal.tsx`** (`/mon-espace/journal`, ouvert par la page « Confidentialité ») : la personne voit son propre journal.
 - **Avant ou après la remise** : la solution est liée à l'exercice du même titre (`solutionsParId`; un test signale celles sans exercice), puis comparée
   à `premierDepotLe` (`serveur-correction/correcteur.py`). Date inconnue : « non située », jamais « avant ».
 - **Lectures** : un journal par étudiant·e du groupe choisi; ensuite, seuls les nouveaux événements (`ecouterJournal`; index `identifiant` + `date`).

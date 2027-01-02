@@ -95,8 +95,9 @@ rules_version = '2';
 //   ÉCRIT PAR LE SERVEUR SEULEMENT (correcteur.py, après chaque exercice écrit). Le site lit ce seul document pour savoir
 //   quels étudiants ont changé, puis ne télécharge que leurs exercices modifiés. Lu par les enseignants du groupe.
 // consentements/{uid} : consentement à l'utilisation de l'IAG (web/src/components/Consentement)
-//   { courriel, version: 1 ou 2 (texte du consentement), retroactionIag: bool, decideLe: timestamp, majLe: timestamp }
+//   { courriel, version: 1, 2 ou 3 (texte du consentement), retroactionIag: bool, decideLe: timestamp, majLe: timestamp }
 //   Créé, modifié (retrait compris) et supprimé par l'étudiant; lu par les enseignants de son groupe.
+//   Refusé ou retiré : consentementSuivi (functions/enseignants.js) efface le code et les résultats de l'IAG.
 //   consentements/{uid}/historique/{auto} : une ligne par décision de l'étudiant (écran 12, lecture seule pour
 //     l'enseignant) : { decision: « accorde » | « refuse » | « retire », version: int (texte du consentement),
 //     le: timestamp, courriel }. Créée par l'étudiant seulement, jamais modifiée; supprimable par lui (loi 25).
@@ -532,7 +533,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['identifiant', 'version', 'retroactionIag', 'decideLe', 'majLe'])
         && request.resource.data.keys().hasAll(['identifiant', 'version', 'retroactionIag', 'decideLe', 'majLe'])
         && request.resource.data.identifiant == identifiant()
-        && request.resource.data.version in [1, 2]
+        && request.resource.data.version in [1, 2, 3]
         && request.resource.data.retroactionIag is bool
         && request.resource.data.decideLe == request.time
         && request.resource.data.majLe == request.time;

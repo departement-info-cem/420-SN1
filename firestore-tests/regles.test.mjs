@@ -810,8 +810,8 @@ groupe("Consentements : étudiant", "il crée, retire et supprime son propre con
 await cas("A lit son consentement", PERMIS, () => getDoc(consentementDe(db(etudiantA), etudiantA)));
 await cas("B lit son consentement pas encore créé", PERMIS, () => getDoc(consentementDe(db(etudiantB), etudiantB)));
 await cas("B enregistre son consentement", PERMIS, () => setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant)));
-await cas("B enregistre son consentement (texte version 2)", PERMIS, () =>
-  setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant, { version: 2 })));
+await cas("B enregistre son consentement (texte version 3)", PERMIS, () =>
+  setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant, { version: 3 })));
 await cas("B refuse (retroactionIag à false)", PERMIS, () =>
   setDoc(consentementDe(db(etudiantB), etudiantB), consentementValide(etudiantB.identifiant, { retroactionIag: false })));
 await cas("A retire son consentement", PERMIS, () =>
@@ -823,7 +823,7 @@ await casFormeConsentement("courriel d'un autre étudiant", (c) => ({ ...c, iden
 await casFormeConsentement("champ supplémentaire (ex. groupe)", (c) => ({ ...c, groupe: "1010" }));
 await casFormeConsentement("retroactionIag en texte", (c) => ({ ...c, retroactionIag: "oui" }));
 await casFormeConsentement("retroactionIag manquant", ({ retroactionIag, ...c }) => c);
-await casFormeConsentement("version 3 (texte inconnu)", (c) => ({ ...c, version: 3 }));
+await casFormeConsentement("version 4 (texte inconnu)", (c) => ({ ...c, version: 4 }));
 await casFormeConsentement("decideLe fourni par le client (doit être l'heure du serveur)", (c) => ({ ...c, decideLe: heureClient() }));
 await casFormeConsentement("majLe fourni par le client", (c) => ({ ...c, majLe: heureClient() }));
 

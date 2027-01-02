@@ -2,7 +2,7 @@
  * Outils de l'espace étudiant : une seule liste pour le menu de l'avatar (Compte/MenuCompte.tsx) et les onglets de l'espace
  * (OngletsEtudiant.tsx), afin que les noms et l'ordre restent les mêmes partout.
  */
-export type CleOutil = "accueil" | "notions" | "aide" | "solutions";
+export type CleOutil = "accueil" | "notions" | "aide" | "solutions" | "confidentialite";
 
 export interface Outil {
   cle: CleOutil;
@@ -24,6 +24,16 @@ export const OUTILS: Outil[] = [
 ];
 /** Ouvre le formulaire du profil (lu par Compte/CarteProfil.tsx). */
 export const LIEN_PROFIL = "/mon-espace?profil=modifier";
-/** Ce que le site note sur la personne connectée (../Journal/MonJournal.tsx); pas un onglet : ouverte par le menu de l'avatar et les avis « journal du cours ». */
+/**
+ * Consentement IAG, journal et copie de ses données (../Confidentialite) : dernier onglet, et dans le menu de l'avatar avec le profil
+ * plutôt que dans OUTILS, car on s'en sert rarement.
+ */
+export const CONFIDENTIALITE: Outil = {
+  cle: "confidentialite",
+  nom: "Confidentialité",
+  vers: "/mon-espace/confidentialite",
+  icone: "M12 3l8 3v6c0 4.500-3.200 7.500-8 9c-4.800-1.500-8-4.500-8-9V6zM9 12l2 2 4-4",
+};
+/** Ce que le site note sur la personne connectée (../Journal/MonJournal.tsx) : ouverte par « Confidentialité » et les avis « journal du cours ». */
 export const LIEN_JOURNAL = "/mon-espace/journal";
 export const NOM_IAG = "Consentement IAG";

@@ -5,6 +5,7 @@ import useBaseUrl from "@docusaurus/useBaseUrl";
 import { Redirect } from "@docusaurus/router";
 import { useCompte } from "../Compte/CompteContext";
 import EnteteEtudiant from "../EspaceEtudiant/EnteteEtudiant";
+import { CONFIDENTIALITE } from "../EspaceEtudiant/liens";
 import { useExercices } from "../Exercices/ExercicesContext";
 import ex from "../Exercices/Exercices.module.css";
 import { solutionsGuidees } from "../SolutionsGuidees/donnees";
@@ -43,7 +44,10 @@ function PageEtudiant({ identifiant }: { identifiant: string }): JSX.Element {
 
   return (
     <div className={clsx(ex.carte, ex.pageSuivi)}>
-      <EnteteEtudiant />
+      <EnteteEtudiant actif="confidentialite" />
+      <p>
+        <Link to={CONFIDENTIALITE.vers}>← Confidentialité</Link>
+      </p>
       <h1>Mon journal</h1>
       <p>
         Voici ce que le site note quand tu ouvres une solution, une rétroaction ou une réponse. Tes enseignant·es le voient aussi, avec l'ordre entre tes ouvertures et tes remises, pour mieux t'aider.

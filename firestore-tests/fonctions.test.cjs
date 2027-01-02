@@ -220,6 +220,40 @@ const essais = {
     await connecter();
     assert.ok((await fiche.get()).data().ajouteLe.isEqual(premiere.ajouteLe));
   },
+  "consentement retiré : code, statuts, remarques et brouillons effacés; l'exercice reste « Remis »": async () => {
+    const signaler = () => consentementSuivi.run({ params: { uid: "eleve1" }, data: { before: { data: () => ({ identifiant: ELEVE, retroactionIag: true }) }, after: { data: () => undefined } } });
+    const fiche = db.doc("progression/eleve1");
+    await ref.set({
+      rencontre: 5, remis: true, commitSha: SHA, chemin: "R05/r05_cible.py", premierDepotLe: new Date(0), statut: "parfait", statutLe: new Date(0), execution: { etat: "ok" },
+      notions: [{ id: "while", etat: "acquise" }], lignes: [{ ligne: 1, type: "erreur", source: "iag" }], codeEtudiant: "x", solutionPossible: "y", remarque: "Bravo",
+      remarqueEtat: "validee", iagEnAttente: false, correctionEnseignant: { commitSha: SHA, statut: "parfait", notions: {} },
+    });
+    const dejaRemis = fiche.collection("exercices").doc("r05_autre");
+    await dejaRemis.set({ rencontre: 5, remis: true, commitSha: SHA, notions: [], lignes: [], remarqueEtat: "aucune", iagEnAttente: false });
+    await fiche.collection("revisions").add({ exercice: "r05_cible", valeur: "Bravo", par: PROF });
+    await fiche.collection("questionnaires").doc("r05").set({ donnees: "{}" });
+    await db.doc("progression/autre/exercices/r05_cible").set({ statut: "parfait", codeEtudiant: "z" });
+
+    await signaler(); // consentement toujours donné : événement en retard, rien n'est effacé
+    assert.equal((await lire()).codeEtudiant, "x");
+
+    await db.doc("consentements/eleve1").delete();
+    await signaler();
+    const { majLe, premierDepotLe, ...reste } = await lire();
+    assert.ok(majLe && premierDepotLe);
+    assert.deepEqual(reste, { rencontre: 5, remis: true, commitSha: SHA, chemin: "R05/r05_cible.py", notions: [], lignes: [], remarqueEtat: "aucune", iagEnAttente: false });
+    assert.equal((await refBrouillon.get()).exists, false);
+    assert.equal((await fiche.collection("revisions").get()).size, 0);
+    // Rien d'autre ne change : exercice déjà « Remis », questionnaires, autres étudiant·es.
+    assert.equal((await dejaRemis.get()).data().majLe, undefined);
+    assert.ok((await fiche.collection("questionnaires").doc("r05").get()).exists);
+    assert.equal((await db.doc("progression/autre/exercices/r05_cible").get()).data().codeEtudiant, "z");
+    const index = (await db.doc("suiviGroupes/1110").get()).data();
+    assert.ok(index.etudiants.eleve1.majLe); // le suivi des enseignant·es voit le changement
+    assert.equal(index.etudiants.eleve1.depotChiffre, "v1.depot");
+    await signaler(); // événement en double
+    assert.ok((await lire()).majLe.isEqual(majLe));
+  },
   "consentement : chaque décision est recopiée dans l'index du groupe, sans rien changer d'autre": async () => {
     const instantane = (d) => ({ data: () => d });
     const signaler = (avant, apres) => consentementSuivi.run({ params: { uid: "eleve1" }, data: { before: instantane(avant), after: instantane(apres) } });

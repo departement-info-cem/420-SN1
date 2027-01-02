@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import Link from "@docusaurus/Link";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import { Redirect } from "@docusaurus/router";
 import { chargerServices, useCompte } from "./CompteContext";
@@ -129,6 +130,12 @@ export default function Connexion(): JSX.Element {
           </svg>
           {enCours ? "Connexion…" : "Se connecter avec GitHub"}
         </button>
+
+        {/* Loi sur l'accès, art. 65 : l'information est donnée au moment de la collecte. À tenir à jour avec src/pages/confidentialite.mdx. */}
+        <div className={styles.avisConnexion}>
+          Le site lit ton compte GitHub et ses adresses courriel pour vérifier ton inscription. La connexion passe par les États-Unis.{" "}
+          <Link to="/confidentialite">Politique de confidentialité</Link>
+        </div>
 
         <details className={styles.aide}>
           <summary>

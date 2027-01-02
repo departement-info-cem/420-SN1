@@ -159,6 +159,19 @@
 .annonce:empty { display: none; }
 .annonceVisible { opacity: 1; transform: translate(-50%, 0); }
 .actionsConsentement { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--ex-bord); }
+/* Étape « Retirer votre consentement? » : remplace le texte du consentement dans la fenêtre. */
+.dialogueRetrait { width: min(720px, 94vw); padding: 2rem 2.25rem; line-height: 1.6; }
+.dialogueRetrait p { margin: 0.35rem 0 0; }
+.bilanRetrait { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1rem; margin-top: 1.5rem; }
+.bilanRetrait section { padding: 1rem 1.25rem 1.1rem; border: 1px solid var(--ex-bord); border-top: 4px solid var(--ex-parfait); border-radius: 10px; }
+.bilanRetrait section:first-child { border-top-color: var(--ex-erreur); }
+.bilanRetrait h2 { margin: 0 0 0.5rem; font-size: 1rem; }
+.bilanRetrait ul { margin: 0; padding: 0; list-style: none; font-size: 0.9375rem; }
+.bilanRetrait li { display: flex; gap: 0.6rem; }
+.bilanRetrait li + li { margin-top: 0.3rem; }
+.bilanRetrait li::before { content: "✓" / ""; flex: none; color: var(--ex-parfait); font-weight: 700; }
+.bilanRetrait section:first-child li::before { content: "✕" / ""; color: var(--ex-erreur); }
+.actionsRetrait { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem; }
 .consentement { max-width: 760px; }
 .invite { margin: 0 0 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--ifm-color-primary); border-radius: 10px; background: var(--ifm-color-emphasis-100); }
 .invite p { margin: 0 0 0.6rem; }

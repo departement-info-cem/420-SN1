@@ -1,0 +1,11 @@
+/* Couleurs et cartes communes dans ../Exercices/Exercices.module.css (.carte) et ../EspaceEtudiant/Accueil.module.css (.bloc). */
+.titre { margin: 0 0 0.35rem; font-size: 1.75rem; line-height: 1.25; }
+.titre + .intro { margin-bottom: 1.5rem; }
+.ligne { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem 1.5rem; }
+.ligne > div { flex: 1 1 20rem; }
+.ligne h2 { margin-bottom: 0.3rem; }
+.ligne .bouton { flex: none; }
+.etat:empty { display: none; }
+.contenu summary { cursor: pointer; color: var(--ifm-link-color); }
+.contenu h3 { margin-top: 0.9rem; }
+.contenu ul { margin: 0.3rem 0 0; }

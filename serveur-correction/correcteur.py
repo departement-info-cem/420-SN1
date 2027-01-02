@@ -338,9 +338,9 @@ def signaler_suivi(db: firestore.Client, groupe: str, uid: str, depot_chiffre: s
         journal.warning("Index du suivi (groupe %s) non mis à jour : %s", groupe, erreur)
 
 
-def consentement_iag(db: firestore.Client, uid: str) -> bool:
-    """Relu juste avant d'appeler Qwen : un retrait du consentement s'applique aussitôt."""
-    snap = db.document(f"consentements/{uid}").get()
+def consentement_iag(db: firestore.Client, uid: str, transaction: firestore.Transaction | None = None) -> bool:
+    """Relu juste avant d'appeler Qwen, puis en écrivant le résultat : un retrait du consentement s'applique aussitôt."""
+    snap = db.document(f"consentements/{uid}").get(transaction=transaction)
     return snap.exists and (snap.to_dict() or {}).get("retroactionIag") is True
 
 
@@ -390,12 +390,15 @@ def premier_depot(ancien: dict, commit_le: datetime | None) -> datetime | None:
 
 
 def ecrire_resultat(db: firestore.Client, uid: str, identifiant: str, exercice_id: str, champs: dict,
-                    brouillon: dict | None, commit_le: datetime | None, relance: bool = False) -> bool | str:
+                    brouillon: dict | None, commit_le: datetime | None, relance: bool = False,
+                    consenti: bool = False) -> bool | str:
     """
     Écrit le résultat si le commit est plus récent que celui déjà corrigé. Retourne True s'il est écrit, False s'il est
     ignoré, « marque » s'il est ignoré mais que la marque « reçu » de ce push a été retirée (l'index du suivi change).
     Exception : un commit déjà corrigé dont la rétroaction IAG était en attente (Qwen injoignable, iagEnAttente) est
     complété quand elle arrive enfin (brouillon fourni).
+    consenti : le résultat vient de l'IAG. « retire », sans rien écrire, si le consentement a été retiré pendant l'analyse :
+    sinon le code et le statut reviendraient après leur effacement (functions/enseignants.js, effacerResultatsIag).
     """
     fiche = db.document(f"progression/{uid}")
     ref = db.document(f"progression/{uid}/exercices/{exercice_id}")
@@ -405,6 +408,8 @@ def ecrire_resultat(db: firestore.Client, uid: str, identifiant: str, exercice_i
     def ecrire(transaction: firestore.Transaction) -> bool | str:
         snap_fiche = fiche.get(transaction=transaction)
         snap = ref.get(transaction=transaction)
+        if consenti and not consentement_iag(db, uid, transaction):
+            return "retire"
         ancien = snap.to_dict() or {}
         def ignorer() -> bool | str:
             # Rien à écrire, mais la marque « reçu » de ce push (message en double, commit plus ancien) ne doit pas rester.
@@ -674,7 +679,12 @@ class Correcteur:
                 champs.update(solution)
                 brouillon = ev.champs_brouillon(sha, retro) if retro else None
                 champs["chemin"] = chemin  # chemin du fichier dans le dépôt : utile pour une relance
-                ecrit = ecrire_resultat(self.db, e["uid"], e["identifiant"], exercice_id, champs, brouillon, commit_le, relance)
+                ecrit = ecrire_resultat(self.db, e["uid"], e["identifiant"], exercice_id, champs, brouillon, commit_le, relance, consenti)
+                if ecrit == "retire":  # consentement retiré pendant l'analyse : seulement « Remis », comme sans consentement
+                    retro, en_attente, consenti = None, False, False
+                    champs = {**ev.champs_exercice(exercice["rencontre"], None, code, sha, None), "iagEnAttente": False,
+                              **self.champ_solution(exercice_id, "remis"), "chemin": chemin}
+                    ecrit = ecrire_resultat(self.db, e["uid"], e["identifiant"], exercice_id, champs, None, commit_le, relance)
                 nouveau = nouveau or (ecrit is True and not en_attente)
                 if ecrit:  # True ou « marque » : le document a changé
                     signaler_suivi(self.db, e["groupe"], e["uid"], depot_chiffre)

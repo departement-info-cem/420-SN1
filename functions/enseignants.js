@@ -575,8 +575,10 @@ const supprimerEtudiant = onCall(OPTIONS, async (request) => {
  * À chaque décision d'un étudiant (accord, refus, retrait), la recopie dans l'index de son groupe, que ses enseignant·es
  * écoutent déjà : suiviGroupes/{groupe}.consentements.{uid} = { iag: bool | null } (null : décision retirée).
  * La décision est relue dans la transaction : les événements peuvent arriver en double ou dans le désordre.
+ * Sans consentement, les résultats de l'IAG sont ensuite effacés (effacerResultatsIag). `retry` : un échec passager ne doit pas
+ * laisser des données que l'étudiant·e croit effacées.
  */
-const consentementSuivi = onDocumentWritten({ document: "consentements/{uid}", region: OPTIONS.region }, async (event) => {
+const consentementSuivi = onDocumentWritten({ document: "consentements/{uid}", region: OPTIONS.region, retry: true }, async (event) => {
   const { uid } = event.params;
   const identifiant = (event.data.after.data() ?? event.data.before.data())?.identifiant;
   if (typeof identifiant !== "string" || !identifiant) return;
@@ -588,7 +590,49 @@ const consentementSuivi = onDocumentWritten({ document: "consentements/{uid}", r
     const iag = consentement.data()?.retroactionIag;
     t.set(db.doc(`suiviGroupes/${groupe}`), { consentements: { [uid]: { iag: typeof iag === "boolean" ? iag : null } } }, { merge: true });
   });
+  await effacerResultatsIag(uid, identifiant);
 });
+
+/** Exercice tel que le correcteur l'écrit sans consentement (serveur-correction/evaluation.py, champs_exercice) : « Remis », rien d'autre. */
+const CHAMPS_IAG = ["statut", "statutLe", "execution", "codeEtudiant", "solutionPossible", "remarque", "correctionEnseignant", "tests"];
+
+/**
+ * Consentement retiré ou refusé (loi 25) : efface le code, les statuts, les notions, les remarques, les brouillons et la trace
+ * des décisions des enseignant·es. L'exercice reste « Remis », avec sa version et ses dates : une relance de la correction
+ * reste possible si l'étudiant·e accepte de nouveau. Le consentement est relu dans la transaction : redonné entre-temps, rien n'est effacé.
+ */
+async function effacerResultatsIag(uid, identifiant) {
+  const { db, FieldValue } = charger();
+  const exercicesEffaces = await db.runTransaction(async (t) => {
+    const [consentement, autorisation] = await t.getAll(db.doc(`consentements/${uid}`), db.doc(`autorisations/${identifiant}`));
+    if (consentement.data()?.retroactionIag === true) return 0;
+    const [exercices, brouillons, revisions] = await Promise.all(
+      ["exercices", "brouillons", "revisions"].map((c) => t.get(db.collection(`progression/${uid}/${c}`))),
+    );
+    let n = 0;
+    for (const d of exercices.docs) {
+      const x = d.data();
+      const champs = CHAMPS_IAG.filter((c) => c in x);
+      const aEffacer = champs.length || x.notions?.length || x.lignes?.length || x.iagEnAttente === true || (x.remarqueEtat ?? "aucune") !== "aucune";
+      if (!aEffacer) continue;
+      t.update(d.ref, {
+        ...Object.fromEntries(champs.map((c) => [c, FieldValue.delete()])),
+        remis: true,
+        notions: [],
+        lignes: [],
+        remarqueEtat: "aucune",
+        iagEnAttente: false,
+        majLe: FieldValue.serverTimestamp(),
+      });
+      n += 1;
+    }
+    for (const d of [...brouillons.docs, ...revisions.docs]) t.delete(d.ref);
+    const { role, groupe } = autorisation.data() ?? {};
+    if (n && role === "etudiant" && groupe) signalerSuivi(t, db, FieldValue, groupe, uid);
+    return n;
+  });
+  if (exercicesEffaces) logger.info("Résultats de l'IAG effacés (consentement retiré)", { exercices: exercicesEffaces });
+}
 
 // ── Créer un compte de test (écrans 10 et 11) ────────────────────────────────
 

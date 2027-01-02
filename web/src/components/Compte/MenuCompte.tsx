@@ -5,9 +5,8 @@ import { useBaseUrlUtils } from "@docusaurus/useBaseUrl";
 import { useLocation } from "@docusaurus/router";
 import Compteur from "../EspaceEtudiant/Compteur";
 import { CLE, MENU } from "../EspaceEnseignant/liens";
-import { LIEN_JOURNAL, LIEN_PROFIL, NOM_IAG, OUTILS } from "../EspaceEtudiant/liens";
+import { CONFIDENTIALITE, LIEN_PROFIL, OUTILS } from "../EspaceEtudiant/liens";
 import { useAClasser } from "../EspaceEtudiant/useAClasser";
-import { useExercices } from "../Exercices/ExercicesContext";
 import { useCompte } from "./CompteContext";
 import Avatar from "./Avatar";
 import styles from "./MenuCompte.module.css";
@@ -21,8 +20,6 @@ const Icone = ({ trace }: { trace: string }): JSX.Element => (
   </svg>
 );
 const PROFIL = "M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7";
-const REGLAGE = "M4 7h10M18 7h2M4 17h2M10 17h10M16 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4M8 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4";
-const JOURNAL = "M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M11.500 8H16M11.500 12H16";
 const SORTIE = "M10 4H5v16h5M14 8l4 4-4 4M18 12H9";
 
 /**
@@ -31,7 +28,6 @@ const SORTIE = "M10 4H5v16h5M14 8l4 4-4 4M18 12H9";
  */
 export default function MenuCompte({ nom, mobile = false, className, onNaviguer }: { nom: string; mobile?: boolean; className?: string; onNaviguer?: () => void }): JSX.Element {
   const { uid, role, groupe, groupes, profil, deconnecter } = useCompte();
-  const { ouvrirConsentement } = useExercices();
   const { pathname, search } = useLocation();
   const { withBaseUrl } = useBaseUrlUtils();
   const [ouvert, setOuvert] = useState(false);
@@ -107,8 +103,7 @@ export default function MenuCompte({ nom, mobile = false, className, onNaviguer 
       </ul>
       <ul>
         {lien("profil", "Modifier mon profil", LIEN_PROFIL, PROFIL)}
-        {!enseignant && lien("journal", "Mon journal", LIEN_JOURNAL, JOURNAL)}
-        {enseignant ? lien(CLE.cle, CLE.nom, CLE.vers, CLE.icone) : action(NOM_IAG, REGLAGE, ouvrirConsentement)}
+        {[enseignant ? CLE : CONFIDENTIALITE].map((o) => lien(o.cle, o.nom, o.vers, o.icone))}
         {action("Me déconnecter", SORTIE, () => void deconnecter())}
       </ul>
     </div>
