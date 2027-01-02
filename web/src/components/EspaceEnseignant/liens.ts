@@ -28,7 +28,7 @@ export interface SectionEnseignant {
   cle: string;
   titre: string;
   outils: OutilEnseignant[];
-  /** Fermée tant que l'enseignant·e ne l'a pas ouverte. */
+  /** Rarement utilisée : fermée après chaque connexion, tant que l'enseignant·e ne l'a pas ouverte. */
   fermee?: boolean;
   /** Administrateurs seulement. */
   admin?: boolean;
@@ -63,6 +63,7 @@ export const SECTIONS: SectionEnseignant[] = [
   {
     cle: "contenu",
     titre: "Contenu du cours",
+    fermee: true,
     outils: [
       outil("traces", "Traces", "/mon-espace/traces", "M4 5h16v14H4zM4 10h16M9 5v14M12.500 14.500h4"),
       outil("autoevaluations", "Auto-évaluations", "/mon-espace/auto-evaluations", "M4 5l1.500 1.500L8 4M4 12l1.500 1.500L8 11M4 19l1.500 1.500L8 18M11.500 6H20M11.500 13H20M11.500 20H20"),
@@ -98,6 +99,22 @@ export function outilActif(cle: CleOutilEnseignant, search: string): OutilEnseig
  */
 export const sectionOuverte = (s: SectionEnseignant, choix: Record<string, boolean>, courant?: OutilEnseignant, fermeeSur?: string): boolean =>
   courant && s.outils.includes(courant) ? fermeeSur !== courant.vers : (choix[s.cle] ?? !s.fermee);
+
+/** Sections ouvertes ou fermées par l'enseignant·e, gardées dans ce navigateur. */
+export const MEMOIRE_MENU = "sn1-menu-enseignant";
+
+/** Nouvelle connexion : les sections rarement utilisées redeviennent fermées; les autres gardent le dernier choix. */
+export const choixApresConnexion = (choix: Record<string, boolean>): Record<string, boolean> =>
+  Object.fromEntries(Object.entries(choix).filter(([cle]) => !SECTIONS.some((s) => s.cle === cle && s.fermee)));
+
+export function refermerSectionsRares(): void {
+  try {
+    const brut = window.localStorage.getItem(MEMOIRE_MENU);
+    if (brut) window.localStorage.setItem(MEMOIRE_MENU, JSON.stringify(choixApresConnexion(JSON.parse(brut) ?? {})));
+  } catch {
+    // Stockage refusé ou illisible : le menu s'ouvre avec ses réglages de départ.
+  }
+}
 
 /** Menu de l'avatar : les outils de tous les jours; les autres sont dans le menu latéral. */
 export const MENU: OutilEnseignant[] = [{ ...ACCUEIL, nom: "Mon espace" }, VALIDATION, SUIVI, NOTIONS, EVALUATIONS];

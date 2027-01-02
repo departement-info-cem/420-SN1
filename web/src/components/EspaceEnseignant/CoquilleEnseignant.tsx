@@ -6,17 +6,15 @@ import { useCompte } from "../Compte/CompteContext";
 import Compteur from "../EspaceEtudiant/Compteur";
 import EtatCle from "../Identites/EtatCle";
 import { useEchus } from "./echus";
-import { ACCUEIL, CLE, SECTIONS, outilActif, sectionOuverte, type CleOutilEnseignant, type OutilEnseignant, type SectionEnseignant } from "./liens";
+import { ACCUEIL, CLE, MEMOIRE_MENU, SECTIONS, outilActif, sectionOuverte, type CleOutilEnseignant, type OutilEnseignant, type SectionEnseignant } from "./liens";
 import styles from "./Coquille.module.css";
 
 /** Écrans qui ne montrent rien de chiffré : pas de bouton de la clé. */
 const SANS_CLE: CleOutilEnseignant[] = ["regles", "administration", "autoevaluations", "traces", "gestion-notions", "solutions"];
 
-/** Sections ouvertes ou fermées par l'enseignant·e, gardées dans ce navigateur. */
-const MEMOIRE = "sn1-menu-enseignant";
 function lireChoix(): Record<string, boolean> {
   try {
-    return JSON.parse(localStorage.getItem(MEMOIRE) ?? "{}") ?? {};
+    return JSON.parse(localStorage.getItem(MEMOIRE_MENU) ?? "{}") ?? {};
   } catch {
     return {};
   }
@@ -112,7 +110,7 @@ function Menu({ actif, admin, reduit, basculerReduit }: { actif: CleOutilEnseign
   };
   useEffect(() => {
     try {
-      localStorage.setItem(MEMOIRE, JSON.stringify(choix));
+      localStorage.setItem(MEMOIRE_MENU, JSON.stringify(choix));
     } catch {
       // Stockage refusé : les choix valent pour cette page seulement.
     }

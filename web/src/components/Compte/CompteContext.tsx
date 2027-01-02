@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { ReactNode } from "react";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { CLE_SESSION, type Autorisation, type Profil, type Role } from "./config";
+import { refermerSectionsRares } from "../EspaceEnseignant/liens";
 import { codeDe, declarerSession, signalerErreur } from "../Erreurs/signalerErreur";
 
 type Services = typeof import("./services");
@@ -73,6 +74,8 @@ export function CompteProvider({ children }: { children: ReactNode }): JSX.Eleme
           setEtat({ statut: "anonyme" });
           return;
         }
+        // Nouvelle connexion, et non une page ouverte pendant la session.
+        if (!window.localStorage.getItem(CLE_SESSION)) refermerSectionsRares();
         window.localStorage.setItem(CLE_SESSION, "1");
         const identifiant = await services.lireCourrielSession(utilisateur).catch(() => null);
         if (!identifiant) {
