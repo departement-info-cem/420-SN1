@@ -3,7 +3,7 @@
  *
  * Un questionnaire contient des questions ; chaque question évalue UNE notion
  * précise et possède plusieurs variantes (code différent, même notion évaluée).
- * À chaque tentative, une variante est tirée au hasard pour chaque question.
+ * La première fois, la première variante de chaque question est posée ; ensuite, une variante est tirée au hasard.
  */
 
 export interface Variante {

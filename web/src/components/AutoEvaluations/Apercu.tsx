@@ -70,7 +70,7 @@ export default function Apercu({ questionnaire, rencontre, depart, onFermer }: {
           <div>
             <h1 className={styles.titreEval}>{questionnaire.titre}</h1>
             {questionnaire.consignes && <QuestionText texte={questionnaire.consignes} />}
-            <p className={styles.discret}>L'étudiant·e voit une question à la fois, avec {versions.length ? "une version tirée" : "des variantes tirées"} au hasard à chaque tentative.</p>
+            <p className={styles.discret}>L'étudiant·e voit une question à la fois, avec {versions.length ? "la première version" : "la première variante de chaque question"} la première fois, puis un tirage au hasard à chaque tentative.</p>
           </div>
           {actives.map((origine, i) => {
             // Un lien « ?onglet=… » vaut pour la page de la rencontre, pas pour l'éditeur.

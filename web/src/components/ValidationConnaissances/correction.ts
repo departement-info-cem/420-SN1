@@ -167,13 +167,14 @@ export function totalQuestions(questions: QuestionValidation[], minimum = 1): nu
   return questions.reduce((n, q) => n + nombreParTentative(q, minimum), 0);
 }
 
-/** Version commune aux questions `parVersion` : la moins vue, en évitant celle de la tentative précédente. */
-function tirerVersion(questions: QuestionValidation[], vues: Record<string, number[]>, derniere: Tentative | null): number {
+/** Version commune aux questions `parVersion` : la moins vue, en évitant celle de la tentative précédente (`premiere` : la première). */
+function tirerVersion(questions: QuestionValidation[], vues: Record<string, number[]>, derniere: Tentative | null, premiere: boolean): number {
   const liees = questions.filter((q) => q.parVersion);
   if (!liees.length) return 0;
   const compte = liees[0].variantes.map((_, v) => liees.reduce((n, q) => n + (vues[q.id]?.[v] ?? 0), 0));
   const precedente = derniere?.items.find((item) => liees.some((q) => q.id === item.questionId))?.variante;
   const toutes = compte.map((_, v) => v).filter((v) => liees.every((q) => q.variantes[v] && !q.variantes[v].retiree));
+  if (premiere) return toutes[0];
   const fraiches = toutes.filter((v) => v !== precedente);
   const reserve = fraiches.length ? fraiches : toutes;
   const min = Math.min(...reserve.map((v) => compte[v]));
@@ -184,6 +185,8 @@ function tirerVersion(questions: QuestionValidation[], vues: Record<string, numb
 /**
  * Tire, pour chaque question, `nombre` variantes différentes en privilégiant les moins vues
  * (on finit ainsi par toutes les voir) et en évitant celles de la tentative précédente.
+ * Avec `premiere` (aucun questionnaire corrigé jusqu'ici), rien n'est tiré au hasard : ce sont les premières variantes
+ * de chaque question, dans l'ordre de l'éditeur, sans celles retirées.
  * Les variantes multiples d'une même question sont réparties dans le questionnaire :
  * la k-ième copie de la question n° i est placée vers la position i + k × (nb questions / nombre).
  * Les défis sont toujours placés à la fin.
@@ -192,7 +195,7 @@ export function nouvelleTentative(
   questions: QuestionValidation[],
   vues: Record<string, number[]>,
   derniere: Tentative | null,
-  options: { partielle: boolean; cible?: boolean },
+  options: { partielle: boolean; cible?: boolean; premiere?: boolean },
 ): { tentative: Tentative; vues: Record<string, number[]> } {
   const nouvellesVues = { ...vues };
   const places: { cle: number; item: ItemTentative }[] = [];
@@ -200,7 +203,8 @@ export function nouvelleTentative(
   const notions = questions.filter((q) => !q.defi);
   const defis = questions.filter((q) => q.defi);
 
-  const version = tirerVersion(questions, vues, derniere);
+  const premiere = options.premiere === true;
+  const version = tirerVersion(questions, vues, derniere, premiere);
 
   [...notions, ...defis].forEach((question) => {
     const nombre = nombreParTentative(question, minimum);
@@ -213,14 +217,14 @@ export function nouvelleTentative(
     );
     const toutes = compte.map((_, v) => v).filter((v) => !question.variantes[v].retiree);
     const fraiches = toutes.filter((v) => !precedentes.has(v));
-    let reserve = fraiches.length >= nombre ? fraiches : toutes;
+    let reserve = !premiere && fraiches.length >= nombre ? fraiches : toutes;
 
     if (question.parVersion) reserve = [version];
 
     for (let k = 0; k < nombre; k++) {
       const min = Math.min(...reserve.map((v) => compte[v]));
       const candidates = reserve.filter((v) => compte[v] === min);
-      const variante = candidates[Math.floor(Math.random() * candidates.length)];
+      const variante = premiere ? reserve[0] : candidates[Math.floor(Math.random() * candidates.length)];
       reserve = reserve.filter((v) => v !== variante);
       compte[variante]++;
       places.push({ cle: rang + k * espacement, item: { questionId: question.id, variante } });

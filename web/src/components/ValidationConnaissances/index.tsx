@@ -36,7 +36,8 @@ const SECONDES_PAR_QUESTION = 40;
 /**
  * Questionnaire d'auto-validation des connaissances.
  *
- * - Une variante différente de chaque question est tirée à chaque tentative.
+ * - Tant qu'aucun questionnaire n'a été corrigé, la première variante de chaque question est posée ; ensuite, une variante
+ *   différente est tirée à chaque tentative.
  * - Aucune réponse n'est révélée avant la correction ; ensuite : résultat,
  *   explication de chaque bonne réponse, justification de la question et lien vers la matière.
  * - La tentative en cours, l'historique et les notions maîtrisées sont enregistrés dans le compte de l'étudiant
@@ -109,6 +110,8 @@ function Questions({ questionnaire }: { questionnaire: Questionnaire }): JSX.Ele
       const { tentative, vues } = nouvelleTentative(uniques, s.vues, s.tentative, {
         partielle: mode !== "complet",
         cible: mode === "cible",
+        // Un essai abandonné n'est pas dans l'historique : le suivant est encore le premier.
+        premiere: s.historique.length === 0,
       });
       return { ...s, tentative, vues };
     });

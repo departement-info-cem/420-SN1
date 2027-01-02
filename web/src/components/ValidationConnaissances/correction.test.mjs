@@ -79,6 +79,26 @@ test("questions retirées : ni posées ni numérotées", () => {
   assert.throws(() => questionnaireDepuis(JSON.stringify(questionnaire), "r05"));
 });
 
+test("premier questionnaire : premières variantes non retirées, puis tirage habituel", () => {
+  const variantes = [v("a", { retiree: true }), v("b"), v("c"), v("d"), v("e")];
+  const q = (id, extra) => ({ id, notion: id, variantes, ...extra });
+  const questions = [q("q1"), q("q2", { nombre: 2 }), q("q3", { defi: true })];
+  const liees = [q("q4", { parVersion: true }), q("q5", { parVersion: true })];
+  const choix = (r, id) => r.tentative.items.filter((x) => x.questionId === id).map((x) => x.variante);
+  for (let i = 0; i < 30; i++) {
+    // Même après un premier essai abandonné (variantes déjà comptées comme vues).
+    for (const vues of [{}, { q1: [0, 1, 0, 0, 0], q2: [0, 1, 1, 0, 0], q4: [0, 1, 0, 0, 0] }]) {
+      const r = nouvelleTentative(questions, vues, null, { partielle: false, premiere: true });
+      assert.deepEqual([choix(r, "q1"), choix(r, "q2"), choix(r, "q3")], [[1], [1, 2], [1]]);
+      const suite = nouvelleTentative(questions, r.vues, r.tentative, { partielle: false, premiere: false });
+      assert.ok(choix(suite, "q1")[0] > 1);
+      assert.deepEqual(choix(suite, "q2").sort(), [3, 4]);
+      const versions = nouvelleTentative(liees, vues, null, { partielle: false, premiere: true });
+      assert.deepEqual(versions.tentative.items.map((x) => x.variante), [1, 1]);
+    }
+  }
+});
+
 test("version retirée : jamais tirée", () => {
   const variantes = [v("a"), v("b", { retiree: true }), v("c")];
   const questions = ["q1", "q2"].map((id) => ({ id, notion: id, parVersion: true, variantes }));

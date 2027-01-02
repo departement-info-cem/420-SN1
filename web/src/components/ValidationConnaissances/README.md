@@ -113,6 +113,10 @@ questionnaire complet.
 
 ### Tirage des variantes
 
+**Premier questionnaire** : tant que l'étudiant·e n'a corrigé aucune tentative (un essai abandonné ne compte pas),
+rien n'est tiré au hasard. Chaque question pose sa **première variante** non retirée (les `nombre` premières si `nombre`
+dépasse 1, la première version pour un questionnaire à versions). Le tirage ci-dessous s'applique ensuite.
+
 Chaque question du fichier possède plusieurs **variantes** : même notion évaluée, code différent.
 À chaque tentative, pour chaque question :
 
