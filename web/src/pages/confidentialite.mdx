@@ -4,7 +4,8 @@ description: Renseignements personnels recueillis par le site du cours 420-SN1, 
 ---
 
 {/*
-  Loi sur l'accès (loi 25), articles 63.4 et 65. À faire approuver par le Cégep avant la publication.
+  Loi sur l'accès (loi 25), articles 63.4 et 65. Règlement A-2.1, r. 4.1 : consulter le comité du Cégep, publier un avis
+  15 jours avant un changement, garder l'avis et la version précédente dans la page.
   À tenir à jour en même temps que : firestore.rules (accès), functions/enseignants.js (destruction), la sauvegarde
   planifiée dans Google Cloud (quotidienne, 7 jours) et
   src/components/Consentement/FenetreConsentement.tsx (IA). Changer aussi la date de mise à jour ci-dessous.
@@ -14,7 +15,7 @@ description: Renseignements personnels recueillis par le site du cours 420-SN1, 
 
 Cette politique explique quels renseignements personnels le site du cours 420-SN1 recueille, pourquoi, qui peut les voir et comment exercer vos droits. Elle s'applique à ce site seulement, pour le **Cégep Édouard-Montpetit**.
 
-*Dernière mise à jour : 2 janvier 2027*
+*En vigueur depuis le 2 janvier 2027. Dernière mise à jour : 2 janvier 2027.*
 
 ## En bref
 
@@ -32,7 +33,7 @@ Cette politique explique quels renseignements personnels le site du cours 420-SN
 | Compte GitHub et adresses courriel de ce compte | Vérifier votre inscription et relier vos dépôts | Les enseignants de votre groupe voient votre nom GitHub. Vos adresses servent à la connexion. |
 | Surnom et avatar | Personnaliser votre espace | Vous et les enseignants du cours |
 | Questionnaires, traces, tentatives, brouillons et aide-mémoire | Garder votre travail et vous aider à progresser | Vous et les enseignants de votre groupe |
-| Exercices déposés : code, statut et remarques | Vous donner une rétroaction, si vous acceptez l'IA | Vous et les enseignants de votre groupe |
+| Exercices déposés : code, statut, notions et remarques | Vous donner une rétroaction et suivre les notions à revoir, si vous acceptez l'IA | Vous et les enseignants de votre groupe |
 | Journal du cours : solutions, réponses et rétroactions que vous ouvrez, avec la date, et vos prédictions réussies ou non si vous l'indiquez | Aider votre enseignant à mieux vous accompagner. Le journal ne compte pas dans votre note. | Vous et les enseignants de votre groupe |
 | Avis sur le cours : note, commentaire et page | Améliorer le cours. Vos avis ne sont pas anonymes, et un enseignant peut y ajouter une note interne. | Vous et les enseignants du cours |
 | Évaluations faites sur le site | Vous évaluer | Vous et l'enseignant responsable de la séance |
@@ -41,7 +42,7 @@ Les administrateurs techniques du site peuvent aussi accéder à la base de donn
 
 Vous pouvez lire votre [journal du cours](/mon-espace/journal) en tout temps. Le site n'y note ni les pages que vous visitez, ni le temps que vous y passez, ni vos heures de connexion.
 
-Dans la base de données, vous êtes représenté par un code plutôt que par votre nom. Vos copies d'évaluation sont chiffrées.
+Dans la base de données, un identifiant remplace votre nom. Vos copies d'évaluation sont chiffrées.
 
 Nous recueillons ces renseignements quand vous vous connectez, quand vous utilisez l'espace du cours et quand vous déposez du code dans votre dépôt GitHub. Votre enseignant fournit votre nom, votre numéro d'étudiant et votre groupe.
 
@@ -61,7 +62,7 @@ Si vous l'acceptez, une IA installée sur les serveurs du Cégep, ou sur ceux de
 - **Les remarques écrites** s'affichent seulement après avoir été relues par votre enseignant.
 - **Ces exercices ne comptent pas dans votre note.** Vous pouvez demander à votre enseignant d'expliquer ou de revoir un résultat.
 
-Vous pouvez changer d'avis en tout temps dans votre espace. Après un retrait, plus aucun code n'est analysé. Le code, les statuts et les remarques déjà enregistrés sont effacés, et vos exercices s'affichent comme « Remis ».
+Vous pouvez changer d'avis en tout temps dans votre espace. Après un retrait, plus aucun code n'est analysé. Le code, les statuts, les notions et les remarques déjà enregistrés sont effacés, et vos exercices s'affichent comme « Remis ».
 
 ## Où vont vos données
 
@@ -89,7 +90,7 @@ Chaque remise passe par des files d'attente. Elle en est retirée dès qu'elle e
 
 Vos dépôts GitHub ne sont pas supprimés par le site.
 
-Des journaux techniques servent à régler les pannes. Ils peuvent contenir le code qui vous représente, le nom d'un exercice et son statut, mais ni votre nom ni le nom de vos dépôts. Ils sont gardés séparément et ne sont pas détruits avec vos autres données.
+Les fonctions du site, hébergées chez Google, tiennent un journal technique pour régler les pannes. Il peut contenir l'identifiant qui remplace votre nom, le nom d'un exercice et son statut, mais ni votre nom, ni vos programmes, ni le nom de vos dépôts. Il est gardé 30 jours. Les serveurs de correction ne tiennent aucun journal.
 
 ## Comment nous protégeons vos données
 
@@ -111,9 +112,12 @@ Vous pouvez aussi demander :
 ## Nous joindre
 
 - **Question sur le site ou sur vos données :** votre enseignant.
-- **Demande officielle ou plainte :** Mélanie Chaussé, secrétaire générale et responsable de l'accès aux documents et de la protection des renseignements personnels du Cégep Édouard-Montpetit, à [melanie.chausse@cegepmontpetit.ca](mailto:melanie.chausse@cegepmontpetit.ca), au 945, chemin de Chambly, Longueuil (Québec) J4H 3M6, ou au 450 679-2631, poste 3477.
+- **Demande officielle :** Mélanie Chaussé, secrétaire générale et responsable de l'accès aux documents et de la protection des renseignements personnels du Cégep Édouard-Montpetit, à [melanie.chausse@cegepmontpetit.ca](mailto:melanie.chausse@cegepmontpetit.ca), au 945, chemin de Chambly, Longueuil (Québec) J4H 3M6, ou au 450 679-2631, poste 3477.
+- **Plainte :** vous pouvez utiliser le processus de traitement des plaintes prévu dans les règles de gouvernance du Cégep. Le formulaire est dans sa page [Protection des renseignements personnels](https://www.cegepmontpetit.ca/cegep/a-propos-cegep/politiques-reglements/protection-renseignements-personnels).
 - **Si la réponse ne vous satisfait pas :** la [Commission d'accès à l'information du Québec](https://www.cai.gouv.qc.ca).
 
 ## Changements
 
-Si cette politique change, la date au haut de la page est mise à jour. Un changement important est annoncé dans le cours.
+Un avis est publié dans cette page au moins 15 jours avant un changement. Si le délai doit être plus court, l'avis explique pourquoi. Un changement important est aussi annoncé dans le cours.
+
+L'avis et la version précédente restent ensuite disponibles dans cette page.
