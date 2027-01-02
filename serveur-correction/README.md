@@ -9,7 +9,8 @@ Programme Python qui tourne sur chacun des 3 serveurs. Il écoute l'abonnement P
 3. si `consentements/{uid}.retroactionIag == true` : demande à Qwen (IA locale) le **statut** (`parfait`,
    `a-ameliorer`, `erreur`), les lignes à revoir, les verdicts des notions et une remarque. Règle mécanique : un
    programme qui plante ou dépasse le délai est toujours `erreur`. Sans consentement, **rien n'est exécuté ni envoyé à
-   Qwen**, et le code n'est pas conservé : l'exercice est seulement « Remis », sans vérification;
+   Qwen**, et le code n'est pas conservé : l'exercice est seulement « Remis », sans vérification.
+   Un **fichier de réponses `.md`** (ex. `r01_expressions.md`) est toujours « Remis » ainsi, même avec consentement;
 4. écrit `progression/{uid}/exercices/{id}` (statut, `execution`, `retroactionLe`, `majLe`, `lignes`, …) et, avec Qwen,
    `progression/{uid}/brouillons/{id}` (texte en attente de validation par l'enseignant);
 5. met à jour l'index du suivi des enseignants `suiviGroupes/{groupe}` (`etudiants.{uid}` : date et dépôt GitHub). Le
@@ -37,6 +38,7 @@ pendant un traitement, Pub/Sub relivre le message à un autre. Un commit déjà 
 | `test_agent.py` | Tests de `agent.py` : `python -m unittest test_agent` |
 | `presence.py` | État du correcteur (local) et signes de vie de l'agent (Firestore), pour la page **Administration → Serveurs de correction** du site |
 | `test_presence.py` | Tests de `presence.py` : `python -m unittest test_presence` |
+| `test_fichiers_reponses.py` | Tests des fichiers de réponses `.md` : `python -m unittest test_fichiers_reponses` |
 | `test_evaluation.py` | Tests de `evaluation.py` : `python -m unittest test_evaluation` |
 | `catalogue.json` | Exercices et sujets des rencontres, **généré** (pas dans le dépôt). **Régénéré à chaque démarrage du correcteur** à partir des pages du cours (`CATALOGUE_AUTO=oui`, Node requis, correcteur placé dans une copie du dépôt `420-SN1`); sinon le fichier existant sert. À la main : `node serveur-correction/exporter-catalogue.cjs` depuis `420-SN1` |
 | `420-SN1-prof/exercices/code_solution/regles-correction.md` | Règles de correction communes aux enseignants (générales, par rencontre, par exercice), **relues avant chaque correction** et transmises à Qwen avec les notions vues jusqu'à la rencontre de l'exercice |

@@ -9,6 +9,9 @@
  * Le message est publié pour tout le monde (sans consentement, l'exercice est « Remis », sans vérification). C'est le
  * serveur de correction qui relit consentements/{uid} juste avant d'envoyer du code à Qwen.
  *
+ * Fichiers de réponses rNN_….md (ex. r01_expressions.md) : publiés aussi, mais le correcteur les marque seulement
+ * « Remis » (ni exécution, ni IAG). Ils ne reçoivent donc pas la marque « reçu » ci-dessous. Les autres .md (README) sont ignorés.
+ *
  * Marque « reçu » (« En correction » dès le push) : après la publication, pour chaque étudiant inscrit qui a consenti à
  * la rétroaction IAG, chaque fichier rNN_….py du push reçoit dans progression/{uid}/exercices/{id} :
  *   { rencontre, recuSha, recuLe, recuCommitLe, majLe } (fusion : un statut déjà là est gardé)
@@ -63,15 +66,20 @@ function signatureValide(corps, entete, secret) {
   return recue.length === attendue.length && crypto.timingSafeEqual(recue, attendue);
 }
 
+/** Fichier d'un exercice : tout .py, ou un fichier de réponses « r01_expressions.md » (pas les README). */
+function estFichierExercice(chemin) {
+  return chemin.endsWith(".py") || /^r\d{2}_[a-z0-9_]{1,76}\.md$/i.test(chemin.split("/").pop());
+}
+
 /**
- * Fichiers .py ajoutés ou modifiés par le push (tous commits confondus, dans l'ordre), sans ceux supprimés ensuite.
+ * Fichiers d'exercices ajoutés ou modifiés par le push (tous commits confondus, dans l'ordre), sans ceux supprimés ensuite.
  * Exporté pour les tests.
  */
-function fichiersPython(commits) {
+function fichiersExercices(commits) {
   const fichiers = new Set();
   for (const c of commits ?? []) {
     for (const f of [...(c.added ?? []), ...(c.modified ?? [])]) {
-      if (typeof f === "string" && f.endsWith(".py")) fichiers.add(f);
+      if (typeof f === "string" && estFichierExercice(f)) fichiers.add(f);
     }
     for (const f of c.removed ?? []) fichiers.delete(f);
   }
@@ -122,7 +130,7 @@ async function etudiantsDuDepot(depot, idInstallation) {
   return etudiants;
 }
 
-/** « R02/r02_vitesse_impact.py » → { id: "r02_vitesse_impact", rencontre: 2 }; null pour un autre fichier. Exporté pour les tests. */
+/** « R02/r02_vitesse_impact.py » → { id: "r02_vitesse_impact", rencontre: 2 }; null pour un autre fichier (.md compris). Exporté pour les tests. */
 function exerciceDuFichier(chemin) {
   const nom = String(chemin).split("/").pop().toLowerCase();
   const m = /^r(\d{2})_[a-z0-9_]{1,76}\.py$/.exec(nom);
@@ -211,7 +219,7 @@ const relaisGithub = onRequest(
     if (p.deleted || p.sender?.type === "Bot" || p.ref !== `refs/heads/${depot?.default_branch}`) {
       return void res.status(204).send();
     }
-    const fichiers = fichiersPython(p.commits);
+    const fichiers = fichiersExercices(p.commits);
     if (fichiers.length === 0) return void res.status(204).send();
 
     try {
@@ -243,4 +251,4 @@ const relaisGithub = onRequest(
   },
 );
 
-module.exports = { relaisGithub, fichiersPython, signatureValide, exerciceDuFichier, publier };
+module.exports = { relaisGithub, fichiersExercices, signatureValide, exerciceDuFichier, publier };

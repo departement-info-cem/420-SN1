@@ -87,9 +87,9 @@ function fauxGithubApp(installees, { appEnPanne = false } = {}) {
 }
 
 /** Envoie un push au relais, signé comme GitHub; retourne le code HTTP. */
-async function pousser({ org, id, installation, secret = "secret-webhook" }) {
+async function pousser({ org, id, installation, secret = "secret-webhook", fichiers = ["R05/r05_cible.py"] }) {
   const corps = {
-    ref: "refs/heads/main", after: SHA, commits: [{ modified: ["R05/r05_cible.py"] }], head_commit: { timestamp: "2026-12-30T10:00:00Z" },
+    ref: "refs/heads/main", after: SHA, commits: [{ modified: fichiers }], head_commit: { timestamp: "2026-12-30T10:00:00Z" },
     repository: { id, full_name: `${org}/devoir-eleve`, default_branch: "main", owner: { login: org } },
     sender: { type: "User" }, ...(installation ? { installation: { id: installation } } : {}),
   };
@@ -145,6 +145,15 @@ const essais = {
     } finally {
       ORGANISATIONS.pop();
     }
+  },
+  "relais : fichier de réponses .md publié, sans marque « En correction »; README ignoré": async () => {
+    fauxGithubApp({});
+    await db.doc(`comptesGithub/${pseudonymeGithub(42)}`).set({ uid: "eleve1", identifiant: ELEVE });
+    const envoi = { org: "kevinleduc-cem", id: 107, installation: 1 };
+    assert.equal(await pousser({ ...envoi, fichiers: ["README.md", "R01/r01_expressions.md"] }), 202);
+    assert.deepEqual(publies.map((m) => m.fichiers), [["R01/r01_expressions.md"]]);
+    assert.equal((await db.doc("progression/eleve1/exercices/r01_expressions").get()).exists, false);
+    assert.equal(await pousser({ ...envoi, fichiers: ["README.md"] }), 204);
   },
   "relais : organisation inconnue ignorée sans rien publier; mauvaise signature refusée": async () => {
     const appels = fauxGithubApp({ intrus: 9 });

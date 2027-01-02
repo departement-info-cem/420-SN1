@@ -9,12 +9,13 @@ Lancement :  par l'agent de la machine (agent.py), quand un·e administrateur·t
              python correcteur.py --une-fois  (traite les messages en attente puis s'arrête, pour tester)
 Configuration : correcteur.env dans le même dossier, voir correcteur.env.exemple.
 
-Pour chaque message (publié par functions/relais-github.js) et chaque fichier .py qui correspond à un exercice :
+Pour chaque message (publié par functions/relais-github.js) et chaque fichier qui correspond à un exercice :
   1. code récupéré sur GitHub, au commit exact du push (fichier vide ou identique au gabarit : non commencé, ignoré);
   2. consentements/{uid}.retroactionIag == true → exécution unique dans un conteneur isolé (s'exécute, plante, délai,
      saisie), puis Qwen : STATUT (parfait / a-ameliorer / erreur, encadré : un programme qui plante est toujours
      « erreur »), lignes, verdicts des notions, remarque;
   3. sans consentement : « Remis », SANS VÉRIFICATION : ni exécution, ni IAG, ni code conservé;
+     Fichier de réponses .md (ex. r01_expressions.md) : toujours « Remis » de cette façon, même avec consentement;
   4. écriture (transaction) de progression/{uid}/exercices/{id} et, avec Qwen, de progression/{uid}/brouillons/{id};
   5. index du suivi des enseignants suiviGroupes/{groupe} (qui a changé, et quand) : le site ne retélécharge que ça;
   6. marque « reçu » du relais (« En correction » dès le push) retirée : au résultat, ou si le fichier est ignoré.
@@ -502,6 +503,23 @@ def generer_catalogue(cfg: Config) -> None:
         journal.warning("Régénération du catalogue en échec : %s", (r.stderr or r.stdout).strip()[:300])
 
 
+def est_fichier_reponses(fichier: str) -> bool:
+    """Réponses écrites en Markdown (r01_expressions.md) : rien à exécuter ni à corriger, l'exercice est « Remis »."""
+    return fichier.lower().endswith(".md")
+
+
+def exercice_du_fichier(catalogue: dict[str, dict], fichier: str) -> tuple[str, dict | None]:
+    """
+    Identifiant et exercice du catalogue (None s'il n'y en a pas). Un .md compte seulement si l'énoncé demande ce fichier :
+    des notes « r05_cible.md » ne remplacent pas le résultat de r05_cible.py.
+    """
+    exercice_id = os.path.splitext(fichier)[0].lower()
+    exercice = catalogue.get(exercice_id)
+    if exercice and est_fichier_reponses(fichier) and f"`{exercice_id}.md`" not in exercice.get("enonce", "").lower():
+        exercice = None
+    return exercice_id, exercice
+
+
 class Correcteur:
     presence: Presence | None = None  # état local (principal); None dans les outils et les tests
 
@@ -590,8 +608,7 @@ class Correcteur:
         qwen_en_panne: Temporaire | None = None
         for chemin in donnees.get("fichiers", []):
             fichier = os.path.basename(chemin)
-            exercice_id = fichier[:-3].lower()
-            exercice = self.catalogue.get(exercice_id)
+            exercice_id, exercice = exercice_du_fichier(self.catalogue, fichier)
             if not exercice:
                 journal.info("%s : %s ne correspond à aucun exercice du catalogue", livraison, os.path.basename(chemin))
                 self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
@@ -614,11 +631,13 @@ class Correcteur:
                 self.presence.commence(exercice_id)
             # Avec consentement : exécution (preuve pour Qwen), puis statut par Qwen; une seule fois par fichier, même
             # pour une équipe. Sans consentement : « remis », sans aucune vérification (ni exécution, ni IAG).
+            # Fichier de réponses .md : traité comme sans consentement, pour tout le monde.
+            reponses = est_fichier_reponses(fichier)
             execution: ev.ResultatExecution | None = None
             iag_calcule, iag, panne_ici = False, None, False
             nouveau = False
             for e in etudiants:
-                retro, en_attente, consenti = None, False, consentement_iag(self.db, e["uid"])
+                retro, en_attente, consenti = None, False, not reponses and consentement_iag(self.db, e["uid"])
                 if consenti:
                     if execution is None:
                         try:
@@ -661,7 +680,8 @@ class Correcteur:
                     signaler_suivi(self.db, e["groupe"], e["uid"], depot_chiffre)
                 etat = (f"statut {retro['statut']} (IAG)" if retro else
                         "en correction (Qwen injoignable)" if en_attente else
-                        "remis (réponse de Qwen inutilisable)" if consenti else "remis, sans vérification (pas de consentement)")
+                        "remis (réponse de Qwen inutilisable)" if consenti else
+                        "remis, sans vérification (fichier de réponses .md)" if reponses else "remis, sans vérification (pas de consentement)")
                 journal.info("  %s : %s, %s", e["identifiant"], "écrit" if ecrit is True else "ignoré (commit déjà corrigé ou plus ancien)", etat)
 
             if nouveau and self.presence:
