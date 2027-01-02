@@ -6,7 +6,8 @@
 ## Données
 
 - Catalogue : généré au build par `plugins/exercices` à partir des blocs « Exercice - … » des pages du cours
-  (identifiant = nom du fichier de l'exercice sans extension, notions = note « Notions visées »).
+  (identifiant = nom du fichier de l'exercice sans extension, notions = note « Notions visées »). La note est masquée dans la page
+  quand l'état de l'exercice montre déjà les notions (`useNotionsEnHaut`) : elle reste pour les autres visiteurs.
 - État : `progression/{uid}/exercices/{id}`, **écrit par le serveur seulement** (voir l'en-tête de `firestore.rules`).
   `remarque` et `justification` n'y sont qu'une fois validées par un enseignant (`remarqueEtat: "validee"`); `normaliser.ts` l'impose aussi à la lecture.
 - Modification par un·e enseignant·e (écran 26, `PanneauEvaluation.tsx`; mêmes choix, `ChoixEvaluation.tsx`, dans la page de validation) : fonction `modifierEvaluation` (`functions/enseignants.js`), champ

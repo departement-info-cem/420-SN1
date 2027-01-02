@@ -55,6 +55,12 @@ const CLASSE_NOTION: Record<EtatAffiche, string> = {
 };
 const SYMBOLE_NOTION: Record<EtatAffiche, string> = { acquise: "✓", "a-revoir": "↻", "non-demontree": "–", "a-venir": "·" };
 
+/** Vrai si l'état affiché au-dessus de l'exercice montre déjà ses notions (rétroaction IAG acceptée). */
+export function useNotionsEnHaut(exerciceId: string): boolean {
+  const { actif, erreur, catalogue, iag } = useExercices();
+  return actif && !erreur && iag && (catalogue.find((e) => e.id === exerciceId)?.notions.length ?? 0) > 0;
+}
+
 /**
  * Écran 2 — état d'un exercice de la page de rencontre (affiché au-dessus du bloc « Exercice - … ») :
  * statut, notions (si rétroaction IAG acceptée), remarque validée, lien vers la comparaison (écran 3).
@@ -63,6 +69,7 @@ const SYMBOLE_NOTION: Record<EtatAffiche, string> = { acquise: "✓", "a-revoir"
  */
 export default function EtatExercice({ exerciceId }: { exerciceId: string }): JSX.Element | null {
   const { actif, chargement, erreur, catalogue, exercices, iag, consentement } = useExercices();
+  const notionsEnHaut = useNotionsEnHaut(exerciceId);
   const [comparaison, setComparaison] = useState(false);
 
   const exo = catalogue.find((e) => e.id === exerciceId);
@@ -132,7 +139,7 @@ export default function EtatExercice({ exerciceId }: { exerciceId: string }): JS
           )}
         </div>
 
-        {iag && exo.notions.length > 0 && (
+        {notionsEnHaut && (
           <ul className={styles.notions} aria-label="Notions visées">
             {notions.map((n) => (
               <li key={n.id} className={clsx(styles.notion, CLASSE_NOTION[n.etat])}>

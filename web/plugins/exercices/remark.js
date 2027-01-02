@@ -4,15 +4,26 @@
 // - `avant` (beforeDefaultRemarkPlugins) repère les directives d'exercice sur l'arbre original et leur
 //   associe, dans l'ordre de la page, les identifiants calculés par extraireExercices (même source que le catalogue).
 // - `apres` (remarkPlugins) passe l'identifiant en prop (exerciceId), lue par src/theme/Admonition.
+//   La note « Notions visées » du bloc le reçoit aussi (notionsDe) : elle est masquée quand l'état montre déjà les notions.
 //   Le plugin d'admonitions remplace `node.data` : l'identifiant est gardé dans une propriété à part.
 
-const { extraireExercices, formeOriginale, OUVERTURE } = require("./extraire");
+const { extraireExercices, formeOriginale, NOTE_NOTIONS, OUVERTURE } = require("./extraire");
 
 const CLE = "__exerciceId";
+const CLE_NOTIONS = "__notionsDe";
 
 function numeroRencontre(chemin) {
   const m = /[\\/]\d+-rencontre(\d+)\.mdx?$/.exec(chemin ?? "");
   return m ? Number(m[1]) : null;
+}
+
+/** Premier descendant qui répond au test, dans l'ordre de la page. */
+function trouver(noeud, test) {
+  for (const enfant of noeud.children ?? []) {
+    const trouve = test(enfant) ? enfant : trouver(enfant, test);
+    if (trouve) return trouve;
+  }
+  return null;
 }
 
 function avant() {
@@ -35,6 +46,8 @@ function avant() {
     if (directives.length !== exercices.length) return;
     directives.forEach((noeud, i) => {
       noeud[CLE] = exercices[i].id;
+      const note = trouver(noeud, (n) => n.type === "containerDirective" && n.position && NOTE_NOTIONS.test(lignes[n.position.start.line - 1] ?? ""));
+      if (note) note[CLE_NOTIONS] = exercices[i].id;
     });
   };
 }
@@ -42,9 +55,10 @@ function avant() {
 function apres() {
   return (arbre) => {
     (function visiter(noeud) {
-      if (noeud[CLE]) {
+      for (const [cle, prop] of [[CLE, "exerciceId"], [CLE_NOTIONS, "notionsDe"]]) {
+        if (!noeud[cle]) continue;
         noeud.data = noeud.data ?? {};
-        noeud.data.hProperties = { ...(noeud.data.hProperties ?? {}), exerciceId: noeud[CLE] };
+        noeud.data.hProperties = { ...(noeud.data.hProperties ?? {}), [prop]: noeud[cle] };
       }
       (noeud.children ?? []).forEach(visiter);
     })(arbre);

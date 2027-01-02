@@ -69,6 +69,8 @@ function extraireNotions(texte) {
   return notions;
 }
 
+/** Note « Notions visées » d'un exercice. */
+const NOTE_NOTIONS = /^\s*:::note\s+Notions visées\s*$/i;
 const OUVERTURE = /^\s*(:{3,})(?:info|tip|note)\s+Exercice\s*[-–—]\s*(.+?)\s*$/i;
 
 /**
@@ -105,7 +107,7 @@ function extraireExercices(source, rencontre) {
     idsPris.add(id);
 
     let notions = [];
-    const debutNote = bloc.findIndex((l) => /^\s*:::note\s+Notions visées\s*$/i.test(l));
+    const debutNote = bloc.findIndex((l) => NOTE_NOTIONS.test(l));
     if (debutNote >= 0) {
       const texte = [];
       for (let j = debutNote + 1; j < bloc.length && !/^\s*:::\s*$/.test(bloc[j]); j += 1) texte.push(bloc[j]);
@@ -117,4 +119,4 @@ function extraireExercices(source, rencontre) {
   return exercices;
 }
 
-module.exports = { extraireExercices, extraireNotions, formeOriginale, OUVERTURE, slug, nettoyer };
+module.exports = { extraireExercices, extraireNotions, formeOriginale, NOTE_NOTIONS, OUVERTURE, slug, nettoyer };

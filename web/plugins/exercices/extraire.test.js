@@ -91,3 +91,34 @@ test("forme transformée par Docusaurus (:::info[Titre]) reconnue comme la forme
   const transformee = page.replace(/^(\s*:{3,}\w[\w-]*) +(.*)$/gm, "$1[$2]");
   assert.deepEqual(extraireExercices(transformee, 1), extraireExercices(page, 1));
 });
+
+test("remark : l'exercice et sa note « Notions visées » reçoivent l'identifiant", async () => {
+  const { avant, apres } = require("./remark");
+  const [{ unified }, { default: parse }, { default: directive }] = await Promise.all([import("unified"), import("remark-parse"), import("remark-directive")]);
+  const source = [
+    "::::info[Exercice - Un]",
+    "Fichier `r02_un.py`.",
+    "",
+    ":::note[Autre note]",
+    "Texte.",
+    ":::",
+    "",
+    ":::note[Notions visées]",
+    "`round()`",
+    ":::",
+    "::::",
+    "",
+    ":::note[Notions visées]",
+    "Hors d'un exercice.",
+    ":::",
+  ].join("\n");
+  const arbre = unified().use(parse).use(directive).parse(source);
+  avant()(arbre, { path: "docs/02-rencontre2.mdx", value: source });
+  apres()(arbre);
+  const props = [];
+  (function visiter(n) {
+    if (n.type === "containerDirective") props.push(n.data?.hProperties ?? null);
+    (n.children ?? []).forEach(visiter);
+  })(arbre);
+  assert.deepEqual(props, [{ exerciceId: "r02_un" }, null, { notionsDe: "r02_un" }, null]);
+});

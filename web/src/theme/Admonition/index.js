@@ -2,7 +2,7 @@ import React from 'react';
 import Admonition from '@theme-original/Admonition';
 import BlocEpinglable from '@site/src/components/AideMemoire/BoutonEpingler';
 import AncreActivite from '@site/src/components/Exercices/AncreActivite';
-import EtatExercice from '@site/src/components/Exercices/EtatExercice';
+import EtatExercice, { useNotionsEnHaut } from '@site/src/components/Exercices/EtatExercice';
 
 function AdmonitionTypee(props) {
   // Types "no title"
@@ -25,7 +25,14 @@ function AdmonitionTypee(props) {
   return <Admonition {...props} />;
 }
 
-export default function AdmonitionWrapper({amId, exerciceId, ...props}) {
+/** Note « Notions visées » d'un exercice : masquée quand ses notions sont déjà affichées au-dessus du bloc. */
+function NoteNotions({notionsDe, ...props}) {
+  return useNotionsEnHaut(notionsDe) ? null : <AdmonitionWrapper {...props} />;
+}
+
+export default function AdmonitionWrapper({amId, exerciceId, notionsDe, ...props}) {
+  // notionsDe : note « Notions visées » de cet exercice (ajouté par plugins/exercices/remark.js)
+  if (notionsDe) return <NoteNotions notionsDe={notionsDe} amId={amId} exerciceId={exerciceId} {...props} />;
   // amId : bloc épinglable dans l'aide-mémoire (ajouté par plugins/aide-memoire/remark.js)
   // exerciceId : bloc « Exercice - … » (ajouté par plugins/exercices/remark.js) : état de l'exercice au-dessus du bloc
   const contenu = !amId ? (
