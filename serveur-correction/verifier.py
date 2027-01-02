@@ -1,7 +1,7 @@
 """
 Vérifie la configuration d'un serveur de correction SANS traiter de message :
     python verifier.py            (--sans-ia : sans contrôler Qwen, qui est arrêté pendant une mise à jour)
-Contrôle : correcteur.env, clé du compte de service, Firestore, abonnement Pub/Sub, accès à GitHub, Qwen, Docker.
+Contrôle : correcteur.env, clé du compte de service, fonction du site, files d'attente, solutionnaire, Qwen, Docker.
 """
 import os
 import shutil
@@ -28,29 +28,25 @@ def principal() -> int:
     cfg = c.Config()
 
     try:
-        from google.cloud import firestore
-        db = firestore.Client(project=cfg.projet)
-        list(db.collection("autorisations").limit(1).stream())
-        ligne(True, "Firestore (lecture)", cfg.projet)
-    except Exception as e:  # noqa: BLE001
-        tout &= ligne(False, "Firestore (lecture)", str(e).splitlines()[0][:200])
+        c.Liaison().appeler("verifier")
+        ligne(True, "site (fonction serveurCorrection)")
+    except (c.SiteInjoignable, c.DemandeRefusee) as e:
+        tout &= ligne(False, "site (fonction serveurCorrection)", str(e))
 
     try:
+        from google.api_core import exceptions as gexc
         from google.cloud import pubsub_v1
         from google.iam.v1 import iam_policy_pb2
         abonne = pubsub_v1.SubscriberClient()
-        chemin = abonne.subscription_path(cfg.projet, cfg.abonnement)
+        chemin = abonne.subscription_path(cfg.projet, c.ABONNEMENT)
         voulu = ["pubsub.subscriptions.consume"]
-        reponse = abonne.test_iam_permissions(request=iam_policy_pb2.TestIamPermissionsRequest(resource=chemin, permissions=voulu))
-        tout &= ligne(list(reponse.permissions) == voulu, "Pub/Sub (droit de consommer)", chemin)
+        try:
+            reponse = abonne.test_iam_permissions(request=iam_policy_pb2.TestIamPermissionsRequest(resource=chemin, permissions=voulu))
+            tout &= ligne(list(reponse.permissions) == voulu, "file des corrections (rôle Pub/Sub Subscriber)", chemin)
+        except gexc.NotFound:
+            ligne(True, "file des corrections", "pas encore créée : elle le sera à la première remise avec consentement")
     except Exception as e:  # noqa: BLE001
-        tout &= ligne(False, "Pub/Sub", str(e).splitlines()[0][:200])
-
-    try:
-        organisations = cfg.github_app.organisations()
-        tout &= ligne(bool(organisations), "application GitHub installée dans", ", ".join(organisations) or "aucune organisation")
-    except c.ErreurApp as e:
-        tout &= ligne(False, "application GitHub", str(e))
+        tout &= ligne(False, "file des corrections", str(e).splitlines()[0][:200])
 
     if not cfg.github_token_solutions:
         tout &= ligne(False, "solutionnaire", "secret CORRECTEUR_GITHUB_TOKEN_SOLUTIONS absent ou inaccessible")

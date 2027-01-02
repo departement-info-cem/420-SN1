@@ -1,44 +1,50 @@
-# Serveur de correction (Pub/Sub → exécution → Qwen → Firestore)
+# Serveur de correction (file d'attente → exécution → Qwen → site)
 
-Programme Python qui tourne sur chacun des 3 serveurs. Il écoute l'abonnement Pub/Sub `github-push-correction`
-(alimenté par la fonction `relaisGithub`, voir `../functions/relais-github.js`), puis pour chaque exercice modifié :
+Programme Python qui tourne sur chacun des 3 serveurs. Il n'a accès **ni à la base de données, ni aux dépôts des étudiants** :
+il reçoit un exercice à la fois dans une file d'attente et renvoie son résultat à une fonction du site.
 
-1. récupère le code sur GitHub au commit exact du push;
-2. avec consentement seulement, exécute une fois le programme dans un conteneur Docker isolé → `execution`
-   (s'exécute, plante, délai, attend une saisie), transmis à Qwen comme preuve;
-3. si `consentements/{uid}.retroactionIag == true` : demande à Qwen (IA locale) le **statut** (`parfait`,
-   `a-ameliorer`, `erreur`), les lignes à revoir, les verdicts des notions et une remarque. Règle mécanique : un
-   programme qui plante ou dépasse le délai est toujours `erreur`. Sans consentement, **rien n'est exécuté ni envoyé à
-   Qwen**, et le code n'est pas conservé : l'exercice est seulement « Remis », sans vérification.
-   Un **fichier de réponses `.md`** (ex. `r01_expressions.md`) est toujours « Remis » ainsi, même avec consentement;
-4. écrit `progression/{uid}/exercices/{id}` (statut, `execution`, `retroactionLe`, `majLe`, `lignes`, …) et, avec Qwen,
-   `progression/{uid}/brouillons/{id}` (texte en attente de validation par l'enseignant);
-5. met à jour l'index du suivi des enseignants `suiviGroupes/{groupe}` (`etudiants.{uid}` : date et dépôt GitHub). Le
-   site lit ce seul petit document pour savoir qui a changé, puis ne télécharge que les exercices modifiés
-   (`majLe` > dernière date vue) : sans changement, rien n'est retéléchargé. Tout autre programme qui modifie un
-   exercice (ex. la validation d'une rétroaction) doit aussi mettre à jour `majLe` et cet index.
+```
+push GitHub → relaisGithub → file « push-recus » → preparerCorrection → file « corrections » → correcteur.py
+                                                        │ sans consentement, .md                     │
+                                                        └──────────────► Firestore ◄── serveurCorrection
+```
 
-Pour les statuts `parfait` et `a-ameliorer` seulement, la **solution possible** est copiée dans `solutionPossible`
-depuis le dépôt privé `departement-info-cem/420-SN1-prof` (`exercices/code_solution`, fichier du même nom que celui de
-l'étudiant, quel que soit le dossier de rencontre). Pour `erreur`, elle est retirée : l'étudiant ne la voit pas.
-Les fichiers vides ou identiques au gabarit Classroom (non commencés) sont ignorés.
+1. `relaisGithub` (`../functions/relais-github.js`) reçoit le push. Le nom du dépôt est chiffré dans la file.
+2. `preparerCorrection` (`../functions/preparer-correction.js`) lit le code au commit exact. Un fichier vide ou identique au
+   gabarit Classroom est ignoré. Sans consentement (`consentements/{uid}.retroactionIag`), ou pour un **fichier de réponses
+   `.md`**, l'exercice est « Remis », sans vérification : le code n'est ni conservé, ni envoyé. Avec consentement, l'exercice
+   passe « En correction » et `{ numero, fichier, code }` part dans la file « corrections ».
+3. `correcteur.py` fait relire le consentement (`commencer`), exécute une fois le programme dans un conteneur Docker isolé, puis
+   demande à Qwen (IA locale) le **statut** (`parfait`, `a-ameliorer`, `erreur`), les lignes à revoir, les verdicts des
+   notions et une remarque. Règle mécanique : un programme qui plante ou dépasse le délai est toujours `erreur`.
+4. `serveurCorrection` (`../functions/serveurs.js`) vérifie le résultat et le range (`../functions/resultats.js`) :
+   `progression/{uid}/exercices/{id}`, `progression/{uid}/brouillons/{id}` (texte en attente de validation par l'enseignant) et
+   l'index du suivi `suiviGroupes/{groupe}`. Le site lit ce seul petit document pour savoir qui a changé, puis ne
+   télécharge que les exercices modifiés (`majLe` > dernière date vue). Tout autre programme qui modifie un exercice doit
+   aussi mettre à jour `majLe` et cet index.
 
-Les 3 serveurs partagent **le même abonnement** : chaque message est traité par un seul serveur. Si un serveur tombe
-pendant un traitement, Pub/Sub relivre le message à un autre. Un commit déjà corrigé ou plus ancien est ignoré.
+`numero` dit à qui appartient l'exercice, mais il est chiffré et signé : le serveur ne peut ni le lire ni en fabriquer un. Il
+ne sert qu'une fois, et seulement pour le code envoyé. Une remise plus récente remplace celle qui attend.
+
+Pour les statuts `parfait` et `a-ameliorer` seulement, le correcteur joint la **solution possible**, prise dans le dépôt privé
+`departement-info-cem/420-SN1-prof` (`exercices/code_solution`, fichier du même nom que celui de l'étudiant, quel que soit
+le dossier de rencontre). Pour `erreur`, l'étudiant ne la voit pas.
+
+Les 3 serveurs partagent **la même file** : chaque message est traité par un seul serveur. Si un serveur tombe pendant un
+traitement, Pub/Sub redonne le message à un autre.
 
 | Fichier | Rôle |
 |---|---|
-| `correcteur.py` | Programme principal (Pub/Sub, GitHub, Qwen, Firestore) |
-| `github_app.py` | Accès aux dépôts des étudiants par l'application GitHub (un jeton d'une heure par organisation) |
-| `test_github_app.py` | Tests de `github_app.py` : `python -m unittest test_github_app` |
+| `correcteur.py` | Programme principal (file d'attente, exécution, Qwen) |
+| `liaison.py` | Seul lien avec le site : résultats, état de la machine et consignes, par la fonction `serveurCorrection` |
 | `evaluation.py` | Exécution, message à Qwen, validation et encadrement de son statut (sans dépendance) |
 | `agent.py` | Agent de la machine, toujours en marche : active, désactive et met à jour le serveur à la demande du site |
 | `lancer-agent.sh` | Garde l'agent en marche; revient au commit précédent si une mise à jour l'empêche de démarrer |
 | `machines/` | Scripts propres à une machine : `dgx/` (tmux et Basalt) et `modele/` (à adapter) |
 | `test_agent.py` | Tests de `agent.py` : `python -m unittest test_agent` |
-| `presence.py` | État du correcteur (local) et signes de vie de l'agent (Firestore), pour la page **Administration → Serveurs de correction** du site |
+| `presence.py` | État du correcteur (local) et signes de vie de l'agent, pour la page **Administration → Serveurs de correction** du site |
 | `test_presence.py` | Tests de `presence.py` : `python -m unittest test_presence` |
-| `test_fichiers_reponses.py` | Tests des fichiers de réponses `.md` : `python -m unittest test_fichiers_reponses` |
+| `test_traiter.py` | Tests de `correcteur.py` et de `liaison.py` : `python -m unittest test_traiter` |
 | `test_evaluation.py` | Tests de `evaluation.py` : `python -m unittest test_evaluation` |
 | `catalogue.json` | Exercices et sujets des rencontres, **généré** (pas dans le dépôt). **Régénéré à chaque démarrage du correcteur** à partir des pages du cours (`CATALOGUE_AUTO=oui`, Node requis, correcteur placé dans une copie du dépôt `420-SN1`); sinon le fichier existant sert. À la main : `node serveur-correction/exporter-catalogue.cjs` depuis `420-SN1` |
 | `420-SN1-prof/exercices/code_solution/regles-correction.md` | Règles de correction communes aux enseignants (générales, par rencontre, par exercice), **relues avant chaque correction** et transmises à Qwen avec les notions vues jusqu'à la rencontre de l'exercice |
@@ -46,28 +52,37 @@ pendant un traitement, Pub/Sub relivre le message à un autre. Un commit déjà 
 
 ## Une seule fois (Google Cloud)
 
-1. **Abonnement** : console Google Cloud → Pub/Sub → sujet `github-push` → *Create subscription*
-   - ID : `github-push-correction`, type **Pull**
-   - *Acknowledgement deadline* : 600 s; *Message retention* : 7 jours
-   - *Retry policy* : *Retry after exponential backoff delay* (10 s à 600 s)
-2. **Compte de service** : IAM → Service accounts → créer `correcteur-sn1`, puis :
-   - sur l'abonnement `github-push-correction` : rôle **Pub/Sub Subscriber**;
-   - sur le projet : rôle **Cloud Datastore User** (lecture/écriture Firestore);
-   - sur les secrets `GITHUB_APP_CLE` et `CORRECTEUR_GITHUB_TOKEN_SOLUTIONS` : rôle
-     **Secret Manager Secret Accessor** (et sur aucun autre secret);
+1. **Compte de service** : IAM → Service accounts → créer `correcteur-sn1`, puis :
+   - sur le projet : rôle **Pub/Sub Subscriber** (lire les files d'attente);
+   - sur le secret `CORRECTEUR_GITHUB_TOKEN_SOLUTIONS` : rôle **Secret Manager Secret Accessor** (et sur aucun autre);
    - *Keys* → *Add key* → JSON. Copier la clé sur chaque serveur (jamais dans un dépôt).
-3. **Accès à GitHub**, rangés dans **Secret Manager** (projet `cem-sn1`), jamais sur les serveurs :
+   - **Jamais** `Cloud Datastore User`, ni d'accès à `GITHUB_APP_CLE` : le serveur n'en a pas besoin.
+2. **Fonctions** : `firebase deploy --only functions --project cem-sn1`. Le déploiement donne à `correcteur-sn1`, et à lui seul, le
+   droit d'appeler `serveurCorrection`. Les files et leurs abonnements se créent tout seuls (`../functions/file.js`).
+3. **Accès à GitHub**, rangés dans **Secret Manager**, jamais sur les serveurs :
    - `GITHUB_APP_CLE` : clé privée de l'application GitHub [SN1 autocorrecteur](https://github.com/apps/sn1-autocorrecteur)
-     (fichier `.pem` tel quel). Chaque enseignant installe l'application dans son organisation (*All repositories*,
-     Contents et Metadata en lecture seule) et le correcteur obtient un jeton d'une heure par organisation
-     (`github_app.py`). Partagée avec le relais (`../functions/github-app.js`). Enregistrer la clé :
+     (fichier `.pem` tel quel), lue par les **fonctions** seulement. Chaque enseignant installe l'application dans son
+     organisation (*All repositories*, Contents et Metadata en lecture seule). Enregistrer la clé :
      `firebase functions:secrets:set GITHUB_APP_CLE --data-file CHEMIN.pem --project cem-sn1`, puis supprimer le fichier.
      Une nouvelle organisation s'ajoute dans `../functions/organisations.js`; rien à changer au correcteur.
    - `CORRECTEUR_GITHUB_TOKEN_SOLUTIONS` : fine-grained token, `departement-info-cem`, dépôt `420-SN1-prof` seulement,
-     **Contents : Read-only**.
-   - Remplacer un jeton (un seul endroit pour les 3 serveurs), depuis `420-SN1` :
+     **Contents : Read-only**. Le remplacer (un seul endroit pour les 3 serveurs), depuis `420-SN1` :
      `firebase functions:secrets:set CORRECTEUR_GITHUB_TOKEN_SOLUTIONS --project cem-sn1`, détruire l'ancienne version
      quand Firebase le propose, puis redémarrer le correcteur sur chaque serveur.
+
+### Passer de l'ancienne version (accès direct à la base) à celle-ci
+
+Dans cet ordre, sinon des remises attendent ou se perdent :
+
+1. Désactiver les relances et vérifier que rien n'est « En correction » : les anciens serveurs vident l'ancienne file.
+2. Ajouter le rôle **Pub/Sub Subscriber** sur le **projet** à `correcteur-sn1` (il l'avait sur un seul abonnement).
+3. Déployer les fonctions. Dès ce moment, les nouvelles remises attendent les serveurs à jour (7 jours au plus).
+4. Site → Serveurs de correction → **Installer la nouvelle version**, pour chaque machine. Si la fonction ne répond pas, la
+   vérification échoue et la machine garde son ancienne version.
+5. Quand **toutes** les machines sont à jour et qu'une remise d'essai est corrigée : retirer à `correcteur-sn1` le rôle **Cloud
+   Datastore User** et l'accès au secret `GITHUB_APP_CLE`, puis supprimer l'abonnement `github-push-correction` et le
+   sujet `github-push`. C'est cette étape qui protège la base : avant, l'ancienne clé l'ouvre encore.
+6. Remplacer la clé du compte de service sur chaque machine, si une copie a pu traîner.
 
 ## Sur chaque serveur (Linux)
 
@@ -145,7 +160,7 @@ est arrêté. Pour dépanner sans le site, arrêter d'abord l'agent, puis lancer
 
 Site → Administration → **Serveurs de correction** (administrateurs seulement).
 
-- **Activer** : l'IA, puis le correcteur. Il s'abonne à Pub/Sub seulement quand l'IA répond (3 minutes au plus).
+- **Activer** : l'IA, puis le correcteur. Il prend des corrections seulement quand l'IA répond (3 minutes au plus).
 - **Désactiver** : la correction en cours se termine (6 minutes au plus; sinon Pub/Sub la redonne plus tard), puis le
   correcteur et l'IA s'arrêtent.
 - **Installer la nouvelle version** : ressources libérées, `git pull`, dépendances, `verifier.py --sans-ia`, relance de l'agent, puis le
@@ -155,12 +170,15 @@ Site → Administration → **Serveurs de correction** (administrateurs seulemen
   (ou si GitHub n'a pas répondu) : l'agent fait un `git fetch` aux 30 minutes, et chaque minute quand la page est ouverte.
   Seuls comptent les changements à `serveur-correction/` (sauf README et tests), aux pages du cours et à l'extraction des
   exercices (`CHEMINS_VERSION`, `agent.py`).
+- **Chemin** : une consigne ou l'ouverture de la page réveille les agents par une file d'attente (`reveil-{machine}`). Ils
+  envoient leur état à `serveurCorrection`, qui répond avec leurs consignes. File de réveil en panne : un envoi par minute.
 - **En direct** : tant que la page est visible, elle renouvelle `serveursDemande/verification` toutes les 45 secondes; les
-  serveurs publient alors chaque changement. Page fermée, le direct s'arrête après 90 secondes.
+  serveurs publient alors chaque changement. Page fermée, ou 10 minutes sans souris ni clavier : le direct s'arrête après
+  90 secondes.
 - **Écritures** : personne ne regarde → une aux 30 minutes par serveur (48 par jour). Page ouverte → environ 80 par heure
   pour la page et pour chaque serveur, plus les changements.
 - **Données** : `serveursCorrection/{machine}` (état) et `serveursConsigne` (demandes), voir `../firestore.rules`. Aucun nom
-  d'étudiant ni de dépôt. Rien de ce qui vient de Firestore n'est exécuté.
+  d'étudiant ni de dépôt. Rien de ce qui vient du site n'est exécuté.
 - **Deux machines du même nom** (ou Windows et WSL) : donner un `NOM_SERVEUR` à chacune dans `correcteur.env`.
 
 ## Alerte par courriel
@@ -180,6 +198,8 @@ Tests : `npm run test:alerte` dans `firestore-tests/`.
 
 1. Ajouter l'exercice à la page du cours : le catalogue est régénéré au redémarrage du correcteur (site →
    Serveurs de correction → **Installer la nouvelle version**, pour chaque machine). Aucun fichier de tests à écrire.
+   Un fichier de réponses `.md`, ou un nom qui ne commence pas par `rNN_`, demande aussi un déploiement des fonctions :
+   `firebase deploy --only functions:preparerCorrection --project cem-sn1`.
 2. Au besoin, ajouter des règles pour l'exercice dans `regles-correction.md` du dépôt `420-SN1-prof`, et sa solution
    dans `code_solution` : aucune copie ni redémarrage, ils sont relus par le correcteur.
 
@@ -198,6 +218,9 @@ Les lignes de Qwen (`source: "iag"`) ne sont ajoutées qu'avec consentement. Les
 
 ## Sécurité
 
+- Une clé de serveur volée permet de lire les exercices en attente (code sans nom), d'en renvoyer de faux résultats et de changer
+  l'état affiché des serveurs. Elle n'ouvre ni la base, ni les dépôts des étudiants. Elle donne aussi accès au solutionnaire
+  (lecture). La révoquer : IAM → Service accounts → `correcteur-sn1` → *Keys*.
 - Le code des étudiants ne s'exécute **que** dans un conteneur jetable : pas de réseau, 256 Mo, ½ processeur,
   64 processus, système de fichiers en lecture seule, utilisateur sans privilège, délai imposé.
 - `MODE_EXECUTION=local` exécute le code **sans isolation** : réservé au développement sur ton poste.

@@ -1,7 +1,6 @@
 """Tests de agent.py (sans Google, IA ni script réel) : python -m unittest test_agent"""
 import os
 import subprocess
-import sys
 import tempfile
 import threading
 import unittest
@@ -10,14 +9,6 @@ from unittest import mock
 
 import agent as a
 import presence as p
-
-
-class Document:
-    def __init__(self, **champs):
-        self.exists, self._champs = True, champs
-
-    def get(self, cle):
-        return self._champs.get(cle)
 
 
 class FausseMachine:
@@ -84,13 +75,18 @@ class CasAgent(unittest.TestCase):
         self.addCleanup(self.machine.planter)
         self.agent = self.nouvel_agent()
         self.temps = p.maintenant()
+        self.consigne = None
 
     def nouvel_agent(self):
         return a.Agent(mock.Mock(), self.machine, "http://x")
 
     def vouloir(self, actif):
         self.temps += timedelta(seconds=1)
-        self.agent._consigne_recue([Document(actif=actif, le=self.temps)])
+        self.consigne = {"actif": actif, "le": self.temps.isoformat()}
+        self.recevoir()
+
+    def recevoir(self, maj=None):
+        self.agent._consignes_recues({"consigne": self.consigne, "maj": maj and maj.isoformat()})
 
     def tour(self):
         self.machine.appels.clear()
@@ -100,8 +96,8 @@ class CasAgent(unittest.TestCase):
 
 class Activation(CasAgent):
     def test_au_lancement_rien_n_est_active(self):
-        self.assertEqual(self.tour(), ([], "desactive"))  # Firestore n'a pas répondu
-        self.agent._consigne_recue([])  # aucune consigne
+        self.assertEqual(self.tour(), ([], "desactive"))  # le site n'a pas répondu
+        self.recevoir()  # aucune consigne
         self.assertEqual(self.tour(), ([], "desactive"))
 
     def test_activer_puis_desactiver(self):
@@ -171,7 +167,7 @@ class Activation(CasAgent):
 
 class MiseAJour(CasAgent):
     def demander(self, age=0):
-        self.agent._maj_recue([Document(le=p.maintenant() - timedelta(seconds=age))])
+        self.recevoir(maj=p.maintenant() - timedelta(seconds=age))
 
     def test_libere_tout_puis_relance_et_reprend(self):
         self.vouloir(True)
@@ -183,8 +179,7 @@ class MiseAJour(CasAgent):
             self.assertEqual(f.read(), "ancien")
         maj = self.agent._maj
         self.agent = self.nouvel_agent()  # relancé par lancer-agent.sh
-        self.agent._maj_recue([Document(le=maj)])  # même demande relue
-        self.vouloir(True)
+        self.recevoir(maj)  # même demande relue
         self.assertEqual(self.tour(), (["activer"], "actif"))
         self.assertTrue(self.agent._derniere_maj["ok"])
 
@@ -330,11 +325,13 @@ class Depot(CasAgent):
 class Boucle(CasAgent):
     def test_codes_de_sortie(self):
         with mock.patch.object(p, "ia_repond", return_value=False):
+            self.agent.liaison.etat.return_value = {"consigne": None, "maj": None, "demande": None}
             arret = threading.Event()
             threading.Timer(0.3, arret.set).start()
             self.assertEqual(self.agent.rouler(arret), 0)
             self.agent = self.nouvel_agent()
-            self.agent._maj_recue([Document(le=p.maintenant())])
+            maj = p.maintenant().isoformat()
+            self.agent.liaison.etat.side_effect = lambda *_: {"consigne": None, "maj": maj, "demande": None}
             self.assertEqual(self.agent.rouler(threading.Event()), a.RELANCE)
 
 

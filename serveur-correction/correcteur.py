@@ -1,27 +1,22 @@
 """
-Serveur de correction du cours 420-SN1 : écoute le sujet Pub/Sub « github-push » (abonnement partagé par les serveurs,
-chaque message est traité par UN seul d'entre eux), exécute les exercices modifiés, demande le statut et une rétroaction
-à Qwen (IA locale, aucune donnée ne sort des serveurs du Cégep ou des enseignants) si l'étudiant y a consenti, puis écrit
-le résultat dans Firestore.
+Serveur de correction du cours 420-SN1 : lit la file « corrections » (partagée par les serveurs, chaque message est traité
+par UN seul d'entre eux), exécute l'exercice, demande le statut et une rétroaction à Qwen (IA locale, aucune donnée ne sort
+des serveurs du Cégep ou des enseignants), puis envoie le résultat au site.
 
 Lancement :  par l'agent de la machine (agent.py), quand un·e administrateur·trice l'active sur le site
              python correcteur.py            (à la main, seulement si l'agent est arrêté : sinon il suit le site)
              python correcteur.py --une-fois  (traite les messages en attente puis s'arrête, pour tester)
 Configuration : correcteur.env dans le même dossier, voir correcteur.env.exemple.
 
-Pour chaque message (publié par functions/relais-github.js) et chaque fichier qui correspond à un exercice :
-  1. code récupéré sur GitHub, au commit exact du push (fichier vide ou identique au gabarit : non commencé, ignoré);
-  2. consentements/{uid}.retroactionIag == true → exécution unique dans un conteneur isolé (s'exécute, plante, délai,
-     saisie), puis Qwen : STATUT (parfait / a-ameliorer / erreur, encadré : un programme qui plante est toujours
-     « erreur »), lignes, verdicts des notions, remarque;
-  3. sans consentement : « Remis », SANS VÉRIFICATION : ni exécution, ni IAG, ni code conservé;
-     Fichier de réponses .md (ex. r01_expressions.md) : toujours « Remis » de cette façon, même avec consentement;
-  4. écriture (transaction) de progression/{uid}/exercices/{id} et, avec Qwen, de progression/{uid}/brouillons/{id};
-  5. index du suivi des enseignants suiviGroupes/{groupe} (qui a changé, et quand) : le site ne retélécharge que ça;
-  6. marque « reçu » du relais (« En correction » dès le push) retirée : au résultat, ou si le fichier est ignoré.
-Un message avec relance: true (functions/enseignants.js, écrans 15 et 16) corrige de nouveau un commit déjà corrigé.
-Un commit plus ancien que celui déjà corrigé est ignoré (Pub/Sub peut livrer dans le désordre ou en double).
-L'état du correcteur est noté dans etat/ (presence.py); l'agent le publie : page « Serveurs de correction » du site.
+Message : { numero, fichier, code }, seulement pour un étudiant qui a consenti à l'IAG. Le serveur n'a accès ni à la base, ni
+aux dépôts des étudiants : il ne sait pas de qui vient le code. « numero » est à rendre tel quel avec le résultat.
+Le tri (consentement, fichier de départ, fichier de réponses .md) est déjà fait par functions/preparer-correction.js.
+  1. liaison.commencer : le consentement est relu; rien n'est analysé s'il a été retiré, ou si la remise a été remplacée;
+  2. exécution unique dans un conteneur isolé (s'exécute, plante, délai, saisie);
+  3. Qwen : STATUT (parfait / a-ameliorer / erreur, encadré : un programme qui plante est toujours « erreur »), lignes,
+     verdicts des notions, remarque;
+  4. liaison.resultat : functions/resultats.js range le tout.
+Qwen ou le site en panne : le message est relivré plus tard (7 jours au plus), et l'exercice reste « En correction ».
 """
 from __future__ import annotations
 
@@ -35,14 +30,13 @@ import sys
 import threading
 import time
 import urllib.parse
-from datetime import datetime
 
 import requests
 from google.api_core import exceptions as gexc
-from google.cloud import firestore, pubsub_v1
+from google.cloud import pubsub_v1
 
 import evaluation as ev
-from github_app import ErreurApp, GithubApp
+from liaison import DemandeRefusee, Liaison, SiteInjoignable
 from presence import DEMANDE_ARRET, Presence, decrire_erreur, ia_repond, lire_env
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -76,18 +70,8 @@ def secret(projet: str, variable: str, nom_secret: str) -> str:
 class Config:
     def __init__(self) -> None:
         self.projet = os.environ.get("PROJET", "cem-sn1")
-        self.abonnement = os.environ.get("ABONNEMENT", "github-push-correction")
-        # Accès à GitHub : dans Secret Manager (un seul endroit pour les 3 serveurs); une variable de correcteur.env,
-        # si elle existe, a priorité (développement).
-        # Dépôts des étudiants : application GitHub, installée dans chaque organisation.
-        cle_app = secret(self.projet, "GITHUB_APP_CLE", "GITHUB_APP_CLE")
-        if not cle_app:
-            raise SystemExit("Clé de l'application GitHub introuvable (secret GITHUB_APP_CLE)")
-        try:
-            self.github_app = GithubApp(cle_app)
-        except ValueError:
-            raise SystemExit("GITHUB_APP_CLE illisible : enregistrer le fichier .pem de GitHub tel quel") from None
-        # Solutionnaire (dépôt privé des enseignants, autre organisation : un fine-grained token par organisation).
+        # Solutionnaire (dépôt privé des enseignants) : fine-grained token, dans Secret Manager (un seul endroit pour tous les
+        # serveurs); une variable de correcteur.env, si elle existe, a priorité (développement).
         # Sans jeton, les exercices sont corrigés quand même, sans solution possible.
         self.github_token_solutions = secret(
             self.projet, "GITHUB_TOKEN_SOLUTIONS", os.environ.get("SECRET_GITHUB_TOKEN_SOLUTIONS", "CORRECTEUR_GITHUB_TOKEN_SOLUTIONS"))
@@ -109,26 +93,10 @@ class Config:
 # ── Erreurs ──────────────────────────────────────────────────────────────────────────
 
 class Temporaire(Exception):
-    """Panne passagère (GitHub, Qwen, Firestore, Docker) : le message sera relivré plus tard."""
+    """Panne passagère (GitHub, Qwen, Docker) : le message sera relivré plus tard."""
 
 
 # ── GitHub ───────────────────────────────────────────────────────────────────────────
-
-def jeton_app(cfg: Config, depot: str) -> str | None:
-    """Jeton de l'application GitHub pour ce dépôt; None si elle n'y est pas installée."""
-    try:
-        return cfg.github_app.jeton(depot)
-    except ErreurApp as e:
-        raise Temporaire(str(e)) from e
-
-
-def jeton_depot(cfg: Config, depot: str) -> str:
-    """Jeton pour lire le dépôt d'un étudiant; le message est reporté si l'application n'y a pas accès."""
-    jeton = jeton_app(cfg, depot)
-    if not jeton:
-        raise Temporaire("application GitHub absente de l'organisation, ou sans accès à ce dépôt")
-    return jeton
-
 
 def appel_github(cfg: Config, url: str, jeton: str) -> dict:
     try:
@@ -139,21 +107,18 @@ def appel_github(cfg: Config, url: str, jeton: str) -> dict:
             "X-GitHub-Api-Version": "2022-11-28",
         }, timeout=15)
     except requests.RequestException as e:
-        # Jamais l'adresse dans l'erreur : elle peut contenir le nom du dépôt d'un·e étudiant·e, et l'erreur ne doit jamais l'afficher.
         raise Temporaire(f"GitHub injoignable : {type(e).__name__}") from e
     if not r.ok:
         raise Temporaire(f"GitHub {r.status_code} (lecture d'un dépôt)")
     return r.json()
 
 
-def lire_fichier_github(cfg: Config, depot: str, chemin: str, sha: str | None, jeton: str | None = None) -> str | None:
-    """Contenu du fichier au commit donné (branche par défaut si sha est None); None s'il n'existe pas."""
-    jeton = jeton or jeton_depot(cfg, depot)
+def lire_fichier_github(cfg: Config, depot: str, chemin: str, jeton: str) -> str | None:
+    """Contenu du fichier (branche par défaut); None s'il n'existe pas."""
     url = f"https://api.github.com/repos/{depot}/contents/{urllib.parse.quote(chemin)}"
     try:
         r = requests.get(
             url,
-            params={"ref": sha} if sha else None,
             headers={
                 "Accept": "application/vnd.github.raw",
                 "Authorization": f"Bearer {jeton}",
@@ -163,12 +128,11 @@ def lire_fichier_github(cfg: Config, depot: str, chemin: str, sha: str | None, j
             timeout=15,
         )
     except requests.RequestException as e:
-        # Le texte de l'erreur contient l'adresse, donc le nom du dépôt : seule sa sorte est gardée.
         raise Temporaire(f"GitHub injoignable : {type(e).__name__}") from e
     if r.status_code == 404:
         return None
     if r.status_code in (401, 403):
-        raise Temporaire(f"GitHub refuse l'accès ({r.status_code}) : vérifier l'application GitHub ou le jeton (Contents en lecture)")
+        raise Temporaire(f"GitHub refuse l'accès ({r.status_code}) : vérifier le jeton (Contents en lecture)")
     if not r.ok:
         raise Temporaire(f"GitHub {r.status_code} pour {os.path.basename(chemin)}")
     r.encoding = "utf-8"
@@ -216,7 +180,7 @@ class Solutionnaire:
         if not self.cfg.github_token_solutions:
             return None
         try:
-            texte = lire_fichier_github(self.cfg, self.cfg.depot_solutions, self.cfg.fichier_regles, None,
+            texte = lire_fichier_github(self.cfg, self.cfg.depot_solutions, self.cfg.fichier_regles,
                                         self.cfg.github_token_solutions)
         except Temporaire:  # dernière version connue
             return self._regles
@@ -238,7 +202,7 @@ class Solutionnaire:
         en_cache = self._contenus.get(chemin)
         if en_cache and maintenant - en_cache[0] <= self.DUREE:
             return en_cache[1]
-        contenu = lire_fichier_github(self.cfg, self.cfg.depot_solutions, chemin, None, self.cfg.github_token_solutions)
+        contenu = lire_fichier_github(self.cfg, self.cfg.depot_solutions, chemin, self.cfg.github_token_solutions)
         self._contenus[chemin] = (maintenant, contenu)
         return contenu
 
@@ -292,183 +256,6 @@ def demander_qwen(cfg: Config, exercice: dict, code: str, execution: ev.Resultat
     return None
 
 
-# ── Firestore ────────────────────────────────────────────────────────────────────────
-
-def date_commit(valeur: str | None) -> datetime | None:
-    if not valeur:
-        return None
-    try:
-        return datetime.fromisoformat(valeur.replace("Z", "+00:00"))
-    except ValueError:
-        return None
-
-
-def groupe_etudiant(db: firestore.Client, identifiant: str) -> str | None:
-    """Groupe de l'étudiant inscrit (autorisations/{courriel}); None s'il n'est pas (ou plus) inscrit comme étudiant."""
-    snap = db.document(f"autorisations/{identifiant}").get()
-    donnees = (snap.to_dict() or {}) if snap.exists else {}
-    groupe = donnees.get("groupe")
-    return groupe if donnees.get("role") == "etudiant" and isinstance(groupe, str) and groupe else None
-
-
-def signaler_suivi(db: firestore.Client, groupe: str, uid: str, depot_chiffre: str | None) -> None:
-    """
-    Index du suivi des enseignants (écrans 8 et 9) : suiviGroupes/{groupe}.etudiants.{uid} = date du dernier changement
-    et dépôt GitHub (chiffré par les fonctions : jamais écrit en clair ici). Le site lit ce SEUL petit document pour savoir quels étudiants ont changé, puis ne télécharge que
-    leurs exercices modifiés (requête majLe > dernière date vue) : sans changement, rien n'est retéléchargé.
-    Écrit APRÈS l'exercice (sa date est donc toujours ≥ celle de l'exercice) et hors transaction : beaucoup de remises
-    simultanées d'un même groupe ne se bloquent pas entre elles. Un échec ne bloque pas la correction
-    (l'enseignant le rattrape avec « Tout recharger »).
-    """
-    try:
-        db.document(f"suiviGroupes/{groupe}").set(
-            {"etudiants": {uid: {"majLe": firestore.SERVER_TIMESTAMP, **({"depotChiffre": depot_chiffre} if depot_chiffre else {})}},
-             "majLe": firestore.SERVER_TIMESTAMP},
-            merge=True,
-        )
-    except gexc.GoogleAPICallError:
-        pass  # le résultat est déjà écrit
-
-
-def consentement_iag(db: firestore.Client, uid: str, transaction: firestore.Transaction | None = None) -> bool:
-    """Relu juste avant d'appeler Qwen, puis en écrivant le résultat : un retrait du consentement s'applique aussitôt."""
-    snap = db.document(f"consentements/{uid}").get(transaction=transaction)
-    return snap.exists and (snap.to_dict() or {}).get("retroactionIag") is True
-
-
-def marque_de(sha: str) -> tuple[str, str]:
-    """Marques « reçu » qui visent ce commit : celle du relais (push) et celle d'une relance (functions/enseignants.js)."""
-    return sha, f"relance:{sha}"
-
-
-def marque_plus_recente(ancien: dict, sha: str, commit_le: datetime | None) -> bool:
-    """La marque « reçu » vient-elle d'un push plus récent que ce commit? (Alors on la garde : il reste à corriger.)"""
-    if ancien.get("recuSha") in marque_de(sha):
-        return False
-    marque_le = ancien.get("recuCommitLe")
-    return bool(marque_le and commit_le and marque_le > commit_le)
-
-
-def retirer_marque(db: firestore.Client, uid: str, exercice_id: str, sha: str, groupe: str | None, depot_chiffre: str | None) -> None:
-    """
-    Fichier du push ignoré (fichier de départ, hors catalogue, absent) : la marque « reçu » de CE push est retirée, pour
-    que rien ne reste « En correction ». Le document n'est pas supprimé : majLe change, le suivi des enseignants (delta)
-    voit donc le retrait; un document sans statut ni marque est affiché « Non commencé ».
-    """
-    ref = db.document(f"progression/{uid}/exercices/{exercice_id}")
-
-    @firestore.transactional
-    def retirer(transaction: firestore.Transaction) -> bool:
-        snap = ref.get(transaction=transaction)
-        if not snap.exists or (snap.to_dict() or {}).get("recuSha") not in marque_de(sha):
-            return False
-        transaction.update(ref, {"recuSha": firestore.DELETE_FIELD, "recuLe": firestore.DELETE_FIELD,
-                                 "recuCommitLe": firestore.DELETE_FIELD, "majLe": firestore.SERVER_TIMESTAMP})
-        return True
-
-    try:
-        if retirer(db.transaction()) and groupe:
-            signaler_suivi(db, groupe, uid, depot_chiffre)
-    except gexc.GoogleAPICallError:
-        pass
-
-
-def premier_depot(ancien: dict, commit_le: datetime | None) -> datetime | None:
-    """
-    Date de la première remise, gardée pour toujours : la page Consultations y compare l'ouverture des solutions.
-    Exercice déjà remis avant l'ajout de ce champ : la plus ancienne date encore connue.
-    """
-    return ancien.get("premierDepotLe") or ancien.get("commitLe") or commit_le
-
-
-def ecrire_resultat(db: firestore.Client, uid: str, identifiant: str, exercice_id: str, champs: dict,
-                    brouillon: dict | None, commit_le: datetime | None, relance: bool = False,
-                    consenti: bool = False) -> bool | str:
-    """
-    Écrit le résultat si le commit est plus récent que celui déjà corrigé. Retourne True s'il est écrit, False s'il est
-    ignoré, « marque » s'il est ignoré mais que la marque « reçu » de ce push a été retirée (l'index du suivi change).
-    Exception : un commit déjà corrigé dont la rétroaction IAG était en attente (Qwen injoignable, iagEnAttente) est
-    complété quand elle arrive enfin (brouillon fourni).
-    consenti : le résultat vient de l'IAG. « retire », sans rien écrire, si le consentement a été retiré pendant l'analyse :
-    sinon le code et le statut reviendraient après leur effacement (functions/enseignants.js, effacerResultatsIag).
-    """
-    fiche = db.document(f"progression/{uid}")
-    ref = db.document(f"progression/{uid}/exercices/{exercice_id}")
-    ref_brouillon = db.document(f"progression/{uid}/brouillons/{exercice_id}")
-
-    @firestore.transactional
-    def ecrire(transaction: firestore.Transaction) -> bool | str:
-        snap_fiche = fiche.get(transaction=transaction)
-        snap = ref.get(transaction=transaction)
-        if consenti and not consentement_iag(db, uid, transaction):
-            return "retire"
-        ancien = snap.to_dict() or {}
-        def ignorer() -> bool | str:
-            # Rien à écrire, mais la marque « reçu » de ce push (message en double, commit plus ancien) ne doit pas rester.
-            if ancien.get("recuSha") in marque_de(champs["commitSha"]):
-                transaction.update(ref, {"recuSha": firestore.DELETE_FIELD, "recuLe": firestore.DELETE_FIELD,
-                                         "recuCommitLe": firestore.DELETE_FIELD, "majLe": firestore.SERVER_TIMESTAMP})
-                return "marque"
-            return False
-
-        # relance : un·e enseignant·e redemande la correction du même commit (règles modifiées) : on ne l'ignore pas.
-        if not relance and ancien.get("commitSha") == champs["commitSha"] and not (ancien.get("iagEnAttente") and brouillon):
-            return ignorer()  # déjà corrigé (message en double), sauf rétroaction IAG enfin disponible
-        ancien_le = ancien.get("commitLe")
-        if ancien_le and commit_le and commit_le < ancien_le:
-            return ignorer()  # commit plus ancien que celui déjà corrigé
-
-        # La fiche (courriel) permet aux enseignants du groupe de lire les exercices (firestore.rules, enseigneA).
-        if not snap_fiche.exists:
-            transaction.set(fiche, {"identifiant": identifiant, "majLe": firestore.SERVER_TIMESTAMP})
-
-        donnees = {
-            **champs,
-            "commitLe": commit_le,
-            "premierDepotLe": premier_depot(ancien, commit_le) or firestore.SERVER_TIMESTAMP,
-            "retroactionLe": firestore.SERVER_TIMESTAMP,
-            # Date de toute écriture du document : le suivi des enseignants ne télécharge que majLe > dernière date vue.
-            "majLe": firestore.SERVER_TIMESTAMP,
-            # Une remarque validée portait sur un ancien commit : elle n'est plus affichée.
-            "remarque": firestore.DELETE_FIELD,
-            "tests": firestore.DELETE_FIELD,  # ancien format (statut par les tests de sortie)
-        }
-        # Sans consentement : ni exécution ni code conservé (None dans champs = champ retiré).
-        for cle in ("execution", "codeEtudiant"):
-            if cle in champs and champs[cle] is None:
-                donnees[cle] = firestore.DELETE_FIELD
-        # statut : absent de champs = inchangé (rétroaction IAG en attente); None = retiré (« Remis », sans IAG).
-        if "statut" in champs:
-            if champs["statut"] is None:
-                donnees["statut"] = firestore.DELETE_FIELD
-                donnees["statutLe"] = firestore.DELETE_FIELD
-            elif ancien.get("statut") != champs["statut"] or "statutLe" not in ancien:
-                donnees["statutLe"] = firestore.SERVER_TIMESTAMP
-        # Marque « reçu » du relais (functions/relais-github.js) : retirée, sauf si elle vient d'un push plus récent.
-        if "recuSha" in ancien and not marque_plus_recente(ancien, champs["commitSha"], commit_le):
-            for cle in ("recuSha", "recuLe", "recuCommitLe"):
-                donnees[cle] = firestore.DELETE_FIELD
-        # Décision d'un·e enseignant·e : une relance de la même version la garde, et la solution possible suit SON statut;
-        # une nouvelle version (ou un consentement retiré) l'efface.
-        if "correctionEnseignant" in ancien:
-            decision = ev.correction_a_garder(ancien, champs)
-            if decision is None:
-                donnees["correctionEnseignant"] = firestore.DELETE_FIELD
-            elif decision.get("statut") == "erreur":
-                donnees["solutionPossible"] = firestore.DELETE_FIELD
-            elif decision.get("statut") and donnees.get("solutionPossible") is firestore.DELETE_FIELD:
-                del donnees["solutionPossible"]  # l'IAG dit « erreur », l'enseignant·e non : la solution déjà copiée reste
-        transaction.set(ref, donnees, merge=True)  # merge : garde solutionPossible
-
-        if brouillon:
-            transaction.set(ref_brouillon, {**brouillon, "creeLe": firestore.SERVER_TIMESTAMP})
-        else:
-            transaction.delete(ref_brouillon)  # un ancien brouillon ne correspond plus au code
-        return True
-
-    return ecrire(db.transaction())
-
-
 # ── Traitement d'un message ──────────────────────────────────────────────────────────
 
 def generer_catalogue(cfg: Config) -> None:
@@ -490,29 +277,12 @@ def generer_catalogue(cfg: Config) -> None:
         pass
 
 
-def est_fichier_reponses(fichier: str) -> bool:
-    """Réponses écrites en Markdown (r01_expressions.md) : rien à exécuter ni à corriger, l'exercice est « Remis »."""
-    return fichier.lower().endswith(".md")
-
-
-def exercice_du_fichier(catalogue: dict[str, dict], fichier: str) -> tuple[str, dict | None]:
-    """
-    Identifiant et exercice du catalogue (None s'il n'y en a pas). Un .md compte seulement si l'énoncé demande ce fichier :
-    des notes « r05_cible.md » ne remplacent pas le résultat de r05_cible.py.
-    """
-    exercice_id = os.path.splitext(fichier)[0].lower()
-    exercice = catalogue.get(exercice_id)
-    if exercice and est_fichier_reponses(fichier) and f"`{exercice_id}.md`" not in exercice.get("enonce", "").lower():
-        exercice = None
-    return exercice_id, exercice
-
-
 class Correcteur:
     presence: Presence | None = None  # état local (principal); None dans les outils et les tests
 
     def __init__(self, cfg: Config) -> None:
         self.cfg = cfg
-        self.db = firestore.Client(project=cfg.projet)
+        self.liaison = Liaison()
         generer_catalogue(cfg)
         if not os.path.isfile(cfg.catalogue):
             raise SystemExit(f"{cfg.catalogue} introuvable : lancer node serveur-correction/exporter-catalogue.cjs depuis 420-SN1")
@@ -523,149 +293,48 @@ class Correcteur:
         self.rencontres: dict[str, dict] = contenu.get("rencontres", {})
         self.solutionnaire = Solutionnaire(cfg)
 
-    def champ_solution(self, exercice_id: str, statut: str) -> dict:
+    def champ_solution(self, exercice_id: str, statut: str | None) -> dict:
         """
-        solutionPossible, seulement pour « parfait » et « à améliorer » : un exercice en erreur ne montre pas la solution
-        (et une solution déjà copiée est retirée). Sans accès au solutionnaire (panne, jeton), le champ n'est pas touché.
+        Solution possible, seulement pour « parfait » et « à améliorer »; None : il n'y en a pas. Sans accès au solutionnaire
+        (panne, jeton), le champ est absent : le site garde la solution déjà copiée.
         """
         if statut not in ("parfait", "a-ameliorer"):
-            return {"solutionPossible": firestore.DELETE_FIELD}
+            return {"solution": None}
         if not self.cfg.github_token_solutions:
             return {}
         try:
             solution = self.solutionnaire.solution(exercice_id)
         except Temporaire:
             return {}
-        if not solution or not ev.normaliser_code(solution):
-            return {"solutionPossible": firestore.DELETE_FIELD}
-        return {"solutionPossible": solution[:ev.MAX_CODE]}
-
-    _gabarits: dict[str, str | None] = {}
-    _fichiers_depart: dict[tuple[str, str], str | None] = {}
-
-    def fichier_depart(self, depot: str, chemin: str) -> str | None:
-        """
-        Version du fichier dans le gabarit du devoir (dépôt « template » de GitHub Classroom), ou None s'il n'y en a pas.
-        Mis en cache : le gabarit ne change pas pendant que le correcteur tourne.
-        """
-        if depot not in self._gabarits:
-            gabarit = appel_github(self.cfg, f"https://api.github.com/repos/{depot}", jeton_depot(self.cfg, depot)).get("template_repository")
-            self._gabarits[depot] = gabarit["full_name"] if gabarit else None
-        gabarit = self._gabarits[depot]
-        if not gabarit:
-            return None
-        cle = (gabarit, chemin)
-        if cle not in self._fichiers_depart:
-            # Gabarit dans une autre organisation, sans l'application : le jeton du dépôt lit au moins un gabarit public.
-            jeton = jeton_app(self.cfg, gabarit) or jeton_depot(self.cfg, depot)
-            self._fichiers_depart[cle] = lire_fichier_github(self.cfg, gabarit, chemin, None, jeton)
-        return self._fichiers_depart[cle]
-
-    def retirer_marques(self, etudiants: list[dict], exercice_id: str, sha: str, depot_chiffre: str | None) -> None:
-        for e in etudiants:
-            retirer_marque(self.db, e["uid"], exercice_id, sha, e.get("groupe"), depot_chiffre)
+        return {"solution": solution if solution and ev.normaliser_code(solution) else None}
 
     def traiter(self, donnees: dict) -> None:
-        depot, sha = donnees["depot"], donnees["sha"]
-        depot_chiffre = donnees.get("depotChiffre")  # seule forme enregistrée dans Firestore (suiviGroupes)
-        commit_le = date_commit(donnees.get("commitLe"))
-        # Relance demandée par un·e enseignant·e (functions/enseignants.js) : le même commit est corrigé de nouveau.
-        relance = donnees.get("relance") is True
-        regles: dict | None = None
-        regles_lues = False
-
-        etudiants = []
-        for e in donnees.get("etudiants", []):
-            if not e.get("uid") or not e.get("identifiant"):
-                pass
-            elif not (groupe := groupe_etudiant(self.db, e["identifiant"])):
-                pass
-            else:
-                etudiants.append({**e, "groupe": groupe})
-        if not etudiants:
+        numero, fichier, code = donnees["numero"], donnees["fichier"], donnees["code"]
+        exercice_id = os.path.splitext(fichier)[0].lower()
+        exercice = self.catalogue.get(exercice_id)
+        if not exercice:
+            self.liaison.resultat(numero, horsCatalogue=True)
             return
+        if not self.liaison.commencer(numero):
+            return
+        if self.presence:
+            self.presence.commence(exercice_id)
+        try:
+            execution = ev.executer_programme(code, fichier, self.cfg.mode_execution, self.cfg.image)
+        except (RuntimeError, OSError) as e:
+            raise Temporaire(str(e)) from e
+        iag = demander_qwen(
+            self.cfg, exercice, code, execution,
+            ev.regles_applicables(self.solutionnaire.regles(), exercice["rencontre"], exercice_id),
+            ev.notions_vues(self.rencontres, exercice["rencontre"]),
+        )
+        self.liaison.resultat(numero, code=code, **ev.resultat(execution, iag),
+                              **self.champ_solution(exercice_id, iag["statut"] if iag else None))
+        if self.presence:
+            self.presence.corrige(exercice_id)
 
-        qwen_en_panne: Temporaire | None = None
-        for chemin in donnees.get("fichiers", []):
-            fichier = os.path.basename(chemin)
-            exercice_id, exercice = exercice_du_fichier(self.catalogue, fichier)
-            if not exercice:
-                self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
-                continue
-            code = lire_fichier_github(self.cfg, depot, chemin, sha)
-            if code is None:
-                self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
-                continue
-            # Non commencé : fichier vide, ou identique au fichier de départ du gabarit. GitHub Classroom crée le dépôt
-            # par un commit au nom de l'étudiant qui contient TOUS les fichiers de départ : sans ce filtre, chaque
-            # exercice serait corrigé (et souvent « erreur ») avant même que l'étudiant l'ait ouvert.
-            depart = self.fichier_depart(depot, chemin)
-            if ev.normaliser_code(code) == "" or (depart is not None and ev.normaliser_code(code) == ev.normaliser_code(depart)):
-                self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
-                continue
 
-            if self.presence:
-                self.presence.commence(exercice_id)
-            # Avec consentement : exécution (preuve pour Qwen), puis statut par Qwen; une seule fois par fichier, même
-            # pour une équipe. Sans consentement : « remis », sans aucune vérification (ni exécution, ni IAG).
-            # Fichier de réponses .md : traité comme sans consentement, pour tout le monde.
-            reponses = est_fichier_reponses(fichier)
-            execution: ev.ResultatExecution | None = None
-            iag_calcule, iag, panne_ici = False, None, False
-            nouveau = False
-            for e in etudiants:
-                retro, en_attente, consenti = None, False, not reponses and consentement_iag(self.db, e["uid"])
-                if consenti:
-                    if execution is None:
-                        try:
-                            execution = ev.executer_programme(code, fichier, self.cfg.mode_execution, self.cfg.image)
-                        except (RuntimeError, OSError) as erreur:
-                            raise Temporaire(str(erreur)) from erreur
-                    if not iag_calcule:
-                        try:
-                            if not regles_lues:  # relues avant chaque correction (une fois par push)
-                                regles, regles_lues = self.solutionnaire.regles(), True
-                            iag = demander_qwen(
-                                self.cfg, exercice, code, execution,
-                                ev.regles_applicables(regles, exercice["rencontre"], exercice_id),
-                                ev.notions_vues(self.rencontres, exercice["rencontre"]),
-                            )
-                        except Temporaire as panne:
-                            # L'exécution est écrite tout de suite (« En correction »); le statut et la rétroaction
-                            # seront ajoutés quand le message sera relivré (Qwen revenu), grâce à iagEnAttente.
-                            qwen_en_panne = qwen_en_panne or panne
-                            iag, panne_ici = None, True
-                        iag_calcule = True
-                    retro = iag
-                    en_attente = panne_ici
-
-                champs = {**ev.champs_exercice(exercice["rencontre"], execution if consenti else None, code, sha, retro),
-                          "iagEnAttente": en_attente}
-                if en_attente:
-                    champs.pop("statut")  # statut précédent conservé jusqu'à la nouvelle rétroaction
-                    solution = {}
-                else:
-                    # « Remis » (sans consentement, ou réponse de Qwen inutilisable) : jamais de solution.
-                    solution = self.champ_solution(exercice_id, retro["statut"] if retro else "remis")
-                champs.update(solution)
-                brouillon = ev.champs_brouillon(sha, retro) if retro else None
-                champs["chemin"] = chemin  # chemin du fichier dans le dépôt : utile pour une relance
-                ecrit = ecrire_resultat(self.db, e["uid"], e["identifiant"], exercice_id, champs, brouillon, commit_le, relance, consenti)
-                if ecrit == "retire":  # consentement retiré pendant l'analyse : seulement « Remis », comme sans consentement
-                    retro, en_attente, consenti = None, False, False
-                    champs = {**ev.champs_exercice(exercice["rencontre"], None, code, sha, None), "iagEnAttente": False,
-                              **self.champ_solution(exercice_id, "remis"), "chemin": chemin}
-                    ecrit = ecrire_resultat(self.db, e["uid"], e["identifiant"], exercice_id, champs, None, commit_le, relance)
-                nouveau = nouveau or (ecrit is True and not en_attente)
-                if ecrit:  # True ou « marque » : le document a changé
-                    signaler_suivi(self.db, e["groupe"], e["uid"], depot_chiffre)
-
-            if nouveau and self.presence:
-                self.presence.corrige(exercice_id)
-
-        if qwen_en_panne:
-            # L'exécution est écrite; le message est relivré plus tard pour ajouter le statut et la rétroaction IAG.
-            raise Temporaire(f"rétroaction IAG reportée : {qwen_en_panne}")
+ABONNEMENT = "corrections-serveurs"  # créé et partagé par functions/file.js; le garder synchronisé
 
 
 # ── Boucle Pub/Sub ───────────────────────────────────────────────────────────────────
@@ -726,7 +395,7 @@ def corriger(presence: Presence, arret: threading.Event, une_fois: bool) -> None
         return
 
     abonne = pubsub_v1.SubscriberClient()
-    chemin = abonne.subscription_path(cfg.projet, cfg.abonnement)
+    chemin = abonne.subscription_path(cfg.projet, ABONNEMENT)
     derniere_activite = [time.monotonic()]
     en_cours = [0]
     verrou = threading.Lock()
@@ -751,7 +420,10 @@ def corriger(presence: Presence, arret: threading.Event, une_fois: bool) -> None
         try:
             correcteur.traiter(donnees)
             message.ack()
-        except Temporaire as e:
+        except DemandeRefusee as e:  # jamais relivré : ce serait refusé encore
+            presence.erreur(e)
+            message.ack()
+        except (Temporaire, SiteInjoignable) as e:
             presence.erreur(e)
             message.nack()  # relivré plus tard, à ce serveur ou à un autre
         except Exception as e:  # noqa: BLE001
@@ -771,7 +443,7 @@ def corriger(presence: Presence, arret: threading.Event, une_fois: bool) -> None
                     try:
                         futur.result()  # relance l'erreur (abonnement absent, droits retirés…)
                     except gexc.NotFound:
-                        raise SystemExit(f"Abonnement introuvable : {chemin} (le créer sur le sujet github-push)")
+                        raise SystemExit(f"Abonnement introuvable : {chemin} (créé par le site à la première remise avec consentement)")
                     except gexc.PermissionDenied as e:
                         raise SystemExit(f"Accès refusé à {chemin} (rôle Pub/Sub Subscriber manquant) : {e}")
                 with verrou:

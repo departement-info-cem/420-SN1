@@ -1,33 +1,21 @@
 /**
- * Essai de modifierEvaluation, de traiterRemarque, de supprimerEtudiant et de creerCompteTest (functions/enseignants.js), et du
- * relais GitHub (functions/relais-github.js), contre l'émulateur Firestore : npm run test:fonctions.
- * Aucun projet réel n'est touché; GitHub et Pub/Sub sont simulés.
+ * Essai de modifierEvaluation, de traiterRemarque, de supprimerEtudiant et de creerCompteTest (functions/enseignants.js), contre
+ * l'émulateur Firestore : npm run test:fonctions. Le parcours d'une remise : correction.test.cjs.
+ * Aucun projet réel n'est touché; GitHub est simulé.
  */
 const assert = require("node:assert/strict");
 if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error("Émulateur requis : npm run test:fonctions");
 process.env.GCLOUD_PROJECT = "demo-sn1";
 process.env.GITHUB_TOKEN_REGLES = "jeton-de-test";
-process.env.GITHUB_WEBHOOK_SECRET = "secret-webhook";
 process.env.SECRET_PSEUDONYMES = "x".repeat(64);
-const { createHmac, createVerify, generateKeyPairSync } = require("node:crypto");
+const { createVerify, generateKeyPairSync } = require("node:crypto");
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 process.env.GITHUB_APP_CLE = privateKey.export({ type: "pkcs1", format: "pem" }); // format du fichier .pem de GitHub
 
-// Faux Pub/Sub : garde les messages publiés (relais-github.js le charge au premier appel).
-const publies = [];
-require("../functions/node_modules/@google-cloud/pubsub");
-require.cache[require.resolve("../functions/node_modules/@google-cloud/pubsub")].exports = {
-  PubSub: class {
-    topic = () => ({ publishMessage: async (m) => (publies.push(JSON.parse(m.data)), "1") });
-  },
-};
-
 const { modifierEvaluation, traiterRemarque, supprimerEtudiant, creerCompteTest, consentementSuivi } = require("../functions/enseignants.js");
 const { avantConnexion } = require("../functions/index.js");
-const { relaisGithub } = require("../functions/relais-github.js");
 const { pseudonymeGithub } = require("../functions/pseudonyme.js");
 const { CLIENT_ID, viderCache } = require("../functions/github-app.js");
-const { ORGANISATIONS } = require("../functions/organisations.js");
 const { getApps, initializeApp } = require("../functions/node_modules/firebase-admin/lib/app");
 const { getFirestore } = require("../functions/node_modules/firebase-admin/lib/firestore");
 // Comme en production : firebase-functions crée une app nommée (vérification du jeton), et il n'y a pas d'app par défaut.
@@ -57,7 +45,7 @@ globalThis.fetch = async (url) => {
 const fetchSolution = globalThis.fetch;
 
 /** Faux GitHub pour l'application : installée dans les organisations de « installees » (nom → id). */
-function fauxGithubApp(installees, { appEnPanne = false } = {}) {
+function fauxGithubApp(installees) {
   viderCache();
   const appels = [];
   const json = (status, corps) => ({ ok: status < 400, status, json: async () => corps });
@@ -66,7 +54,6 @@ function fauxGithubApp(installees, { appEnPanne = false } = {}) {
     const jeton = headers.Authorization.replace("Bearer ", "");
     appels.push(`${method} ${chemin} ${jeton.includes(".") ? "app" : jeton}`);
     if (chemin.endsWith("/installation") || chemin.startsWith("/app/")) {
-      if (appEnPanne) return json(500);
       const [entete, corps, signature] = jeton.split(".");
       assert.ok(createVerify("RSA-SHA256").update(`${entete}.${corps}`).verify(publicKey, signature, "base64url"));
       assert.equal(JSON.parse(Buffer.from(corps, "base64url")).iss, CLIENT_ID);
@@ -79,29 +66,10 @@ function fauxGithubApp(installees, { appEnPanne = false } = {}) {
       assert.deepEqual(JSON.parse(body), { permissions: { metadata: "read" } });
       return json(201, { token: `jeton-${chemin.split("/")[3]}`, expires_at: new Date(Date.now() + 3600_000).toISOString() });
     }
-    if (chemin.includes("/collaborators")) return json(200, [{ id: 42, login: "eleve", type: "User" }]);
     if (chemin.startsWith("/users/")) return json(200, { id: 77, login: "testeur" });
     throw new Error(`appel imprévu : ${chemin}`);
   };
   return appels;
-}
-
-/** Envoie un push au relais, signé comme GitHub; retourne le code HTTP. */
-async function pousser({ org, id, installation, secret = "secret-webhook", fichiers = ["R05/r05_cible.py"] }) {
-  const corps = {
-    ref: "refs/heads/main", after: SHA, commits: [{ modified: fichiers }], head_commit: { timestamp: "2026-12-30T10:00:00Z" },
-    repository: { id, full_name: `${org}/devoir-eleve`, default_branch: "main", owner: { login: org } },
-    sender: { type: "User" }, ...(installation ? { installation: { id: installation } } : {}),
-  };
-  const rawBody = Buffer.from(JSON.stringify(corps));
-  const entetes = {
-    "x-hub-signature-256": `sha256=${createHmac("sha256", secret).update(rawBody).digest("hex")}`,
-    "x-github-event": "push", "x-github-delivery": "livraison-1",
-  };
-  return new Promise((ok, non) => {
-    const res = { code: 200, status(c) { this.code = c; return this; }, send() { ok(this.code); }, on() {}, setHeader() {}, getHeader() {} };
-    Promise.resolve(relaisGithub({ method: "POST", body: corps, rawBody, headers: entetes, get: (n) => entetes[n.toLowerCase()] }, res)).catch(non);
-  });
 }
 
 const PROF = "prof.a@cegepmontpetit.ca";
@@ -119,7 +87,6 @@ const refuse = (promesse, code) => assert.rejects(promesse, (e) => e.code === co
 async function preparer() {
   githubEnPanne = false;
   globalThis.fetch = fetchSolution;
-  publies.length = 0;
   await db.recursiveDelete(db.doc("progression/eleve1"));
   await db.doc(`autorisations/${PROF}`).set({ role: "enseignant", groupes: ["1110"] });
   await db.doc("autorisations/prof.b@cegepmontpetit.ca").set({ role: "enseignant", groupes: ["1120"] });
@@ -132,42 +99,6 @@ async function preparer() {
 }
 
 const essais = {
-  "relais : deux organisations acceptées, chacune avec son propre jeton; l'étudiant est reconnu": async () => {
-    ORGANISATIONS.push("Org-Collegue");
-    try {
-      const appels = fauxGithubApp({});
-      await db.doc(`comptesGithub/${pseudonymeGithub(42)}`).set({ uid: "eleve1", identifiant: ELEVE });
-      assert.equal(await pousser({ org: "kevinleduc-cem", id: 101, installation: 1 }), 202);
-      assert.equal(await pousser({ org: "org-collegue", id: 102, installation: 2 }), 202); // casse différente
-      assert.deepEqual(appels.filter((a) => a.includes("collaborators")).map((a) => a.split(" ").pop()), ["jeton-1", "jeton-2"]);
-      assert.deepEqual(publies.map((m) => [m.depot, m.etudiants[0].uid]), [["kevinleduc-cem/devoir-eleve", "eleve1"], ["org-collegue/devoir-eleve", "eleve1"]]);
-      assert.equal((await lire()).recuSha, SHA);
-    } finally {
-      ORGANISATIONS.pop();
-    }
-  },
-  "relais : fichier de réponses .md publié, sans marque « En correction »; README ignoré": async () => {
-    fauxGithubApp({});
-    await db.doc(`comptesGithub/${pseudonymeGithub(42)}`).set({ uid: "eleve1", identifiant: ELEVE });
-    const envoi = { org: "kevinleduc-cem", id: 107, installation: 1 };
-    assert.equal(await pousser({ ...envoi, fichiers: ["README.md", "R01/r01_expressions.md"] }), 202);
-    assert.deepEqual(publies.map((m) => m.fichiers), [["R01/r01_expressions.md"]]);
-    assert.equal((await db.doc("progression/eleve1/exercices/r01_expressions").get()).exists, false);
-    assert.equal(await pousser({ ...envoi, fichiers: ["README.md"] }), 204);
-  },
-  "relais : organisation inconnue ignorée sans rien publier; mauvaise signature refusée": async () => {
-    const appels = fauxGithubApp({ intrus: 9 });
-    assert.equal(await pousser({ org: "intrus", id: 103, installation: 9 }), 204);
-    assert.equal(await pousser({ org: "kevinleduc-cem", id: 104, installation: 1, secret: "autre" }), 401);
-    assert.deepEqual([appels, publies], [[], []]);
-  },
-  "relais : application en panne ou non installée : 500 (la livraison peut être renvoyée), rien n'est publié": async () => {
-    fauxGithubApp({ "kevinleduc-cem": 1 }, { appEnPanne: true });
-    assert.equal(await pousser({ org: "kevinleduc-cem", id: 105, installation: 1 }), 500);
-    fauxGithubApp({});
-    assert.equal(await pousser({ org: "kevinleduc-cem", id: 106 }), 500);
-    assert.deepEqual(publies, []);
-  },
   "compte de test : le login est cherché avec l'application; refus clair si elle n'est installée nulle part": async () => {
     const identite = { v: 1, iv: "a", d: "b", cles: { x: "y" } };
     const creer = () => creerCompteTest.run({ data: { login: "testeur", groupe: "1110", identite }, auth: { uid: "x", token: { identifiant: PROF } } });

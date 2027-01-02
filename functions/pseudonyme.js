@@ -57,4 +57,24 @@ function dechiffrerDepot(valeur, secret = SECRET_PSEUDONYMES.value()) {
   }
 }
 
-module.exports = { SECRET_PSEUDONYMES, EST_PSEUDONYME, pseudonyme, pseudonymeGithub, pseudonymeDepot, hacheLogin, chiffrerDepot, dechiffrerDepot };
+/** Objet chiffré et signé (AES-GCM) : celui qui le transporte ne peut ni le lire, ni le changer, ni en fabriquer un. */
+function sceller(objet, secret = SECRET_PSEUDONYMES.value()) {
+  const iv = randomBytes(12);
+  const chiffre = createCipheriv("aes-256-gcm", hmac("cle-correction", "v1", secret), iv);
+  return Buffer.concat([iv, chiffre.update(JSON.stringify(objet), "utf8"), chiffre.final(), chiffre.getAuthTag()]).toString("base64url");
+}
+
+/** null si la valeur n'a pas été scellée ici. */
+function desceller(valeur, secret = SECRET_PSEUDONYMES.value()) {
+  const cle = hmac("cle-correction", "v1", secret);
+  try {
+    const octets = Buffer.from(valeur, "base64url");
+    const dechiffre = createDecipheriv("aes-256-gcm", cle, octets.subarray(0, 12), { authTagLength: 16 });
+    dechiffre.setAuthTag(octets.subarray(-16));
+    return JSON.parse(Buffer.concat([dechiffre.update(octets.subarray(12, -16)), dechiffre.final()]).toString("utf8"));
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { sceller, desceller, SECRET_PSEUDONYMES, EST_PSEUDONYME, pseudonyme, pseudonymeGithub, pseudonymeDepot, hacheLogin, chiffrerDepot, dechiffrerDepot };

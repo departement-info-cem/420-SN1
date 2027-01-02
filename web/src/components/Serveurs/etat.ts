@@ -43,10 +43,12 @@ export type Consignes = ReadonlyMap<string, boolean>;
 type Silence = "arrete" | "muet" | "verification";
 export type EtatServeur = Exclude<EtatAgent, "actif"> | "corrige" | "attente" | "sans-ia" | Silence;
 
-/** Temps laissé aux serveurs pour répondre à une demande. */
-export const DELAI_REPONSE = 15_000;
+/** Temps laissé aux serveurs pour répondre à une demande (deux fonctions à démarrer, au besoin). */
+export const DELAI_REPONSE = 25_000;
 /** La page ouverte renouvelle sa demande; le direct des serveurs dure 90 s après chacune (DIRECT de presence.py). */
 export const RENOUVELLEMENT = 45_000;
+/** Sans souris ni clavier pendant ce temps, la page cesse de renouveler : une page oubliée à l'écran ne consomme presque rien. */
+export const PAUSE = 10 * 60_000;
 /** Pendant un renouvellement, un état aussi récent reste affiché au lieu de « Vérification… ». */
 const RECENT = 100_000;
 /** Deux signes de vie manqués (un aux 30 minutes, INTERVALLE de presence.py) et une marge. */

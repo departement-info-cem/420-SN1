@@ -198,44 +198,24 @@ class Regles(unittest.TestCase):
         self.assertIsNone(ev.notions_vues({}, 4))
 
 
-class Documents(unittest.TestCase):
-    def test_sans_consentement_remis_sans_verification(self):
-        champs = ev.champs_exercice(2, None, PLANTE, "abc", None)
-        self.assertTrue(champs["remis"])
-        # None = retiré par l'appelant : ni statut, ni exécution, ni code conservé.
-        self.assertIsNone(champs["statut"])
-        self.assertIsNone(champs["execution"])
-        self.assertIsNone(champs["codeEtudiant"])
-        self.assertEqual(champs["remarqueEtat"], "aucune")
-        self.assertEqual(champs["notions"], [])
-        self.assertEqual(champs["lignes"], [])
+class Resultat(unittest.TestCase):
+    def test_reponse_de_qwen_inutilisable_sans_statut(self):
+        r = ev.resultat(executer(PLANTE), None)
+        self.assertEqual((r["statut"], r["notions"], r["brouillon"]), (None, [], None))
+        self.assertEqual(r["execution"], {"etat": "erreur", "ligne": 2})
+        self.assertEqual(r["lignes"], [{"ligne": 2, "type": "erreur", "source": "execution"}])
 
-    def test_avec_consentement_ligne_de_l_exception(self):
-        champs = ev.champs_exercice(2, executer(PLANTE), PLANTE, "abc", None)
-        self.assertEqual(champs["execution"], {"etat": "erreur", "ligne": 2})
-        self.assertEqual(champs["lignes"], [{"ligne": 2, "type": "erreur", "source": "execution"}])
-        self.assertEqual(champs["codeEtudiant"], PLANTE)
-
-    def test_avec_consentement_statut_iag_et_texte_seulement_dans_le_brouillon(self):
+    def test_textes_de_l_iag_seulement_dans_le_brouillon(self):
         iag = {"statut": "a-ameliorer",
                "lignes": [{"ligne": 3, "type": "amelioration", "explication": "Le poids est écrit en dur."}],
                "notions": [{"id": "variables", "etat": "a-revoir", "justification": "…"}],
                "remarque": "Utilise la variable."}
-        champs = ev.champs_exercice(2, executer(BON), BON, "abc", iag)
-        self.assertEqual(champs["statut"], "a-ameliorer")
-        self.assertEqual(champs["execution"], {"etat": "ok"})
-        self.assertEqual(champs["remarqueEtat"], "en-attente")
-        self.assertEqual(champs["lignes"], [{"ligne": 3, "type": "amelioration", "source": "iag"}])
-        self.assertEqual(champs["notions"], [{"id": "variables", "etat": "a-revoir"}])
-        self.assertNotIn("explication", json.dumps(champs))
-        self.assertEqual(ev.champs_brouillon("abc", iag)["remarque"], "Utilise la variable.")
-
-    def test_correction_de_l_enseignant_gardee_seulement_pour_la_meme_version_et_avec_consentement(self):
-        ancien = {"correctionEnseignant": {"commitSha": "abc", "statut": "parfait", "notions": {}}}
-        self.assertEqual(ev.correction_a_garder(ancien, {"commitSha": "abc", "codeEtudiant": BON})["statut"], "parfait")
-        self.assertIsNone(ev.correction_a_garder(ancien, {"commitSha": "def", "codeEtudiant": BON}))
-        self.assertIsNone(ev.correction_a_garder(ancien, {"commitSha": "abc", "codeEtudiant": None}))
-        self.assertIsNone(ev.correction_a_garder({}, {"commitSha": "abc", "codeEtudiant": BON}))
+        r = ev.resultat(executer(BON), iag)
+        self.assertEqual((r["statut"], r["execution"]), ("a-ameliorer", {"etat": "ok"}))
+        self.assertEqual(r["lignes"], [{"ligne": 3, "type": "amelioration", "source": "iag"}])
+        self.assertEqual(r["notions"], [{"id": "variables", "etat": "a-revoir"}])
+        self.assertEqual(r.pop("brouillon")["remarque"], "Utilise la variable.")
+        self.assertNotIn("explication", json.dumps(r))
 
 
 if __name__ == "__main__":

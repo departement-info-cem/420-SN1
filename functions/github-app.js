@@ -3,21 +3,23 @@
  * chaque enseignant·e dans son organisation. Aucun jeton fixe : l'application signe une preuve d'identité avec sa clé
  * privée, et GitHub remet un jeton d'une heure, valable pour une seule organisation.
  *
- * Droits de l'application : Contents et Metadata, en lecture seule. Ici, le jeton demandé est limité à Metadata : seul
- * le correcteur (serveur-correction/github_app.py) lit le code.
+ * Droits de l'application : Contents et Metadata, en lecture seule. Seul jetonContenu permet de lire le code
+ * (depots.js); les autres jetons sont limités à Metadata. Les serveurs de correction n'ont aucun accès aux dépôts.
  *
- * Secret (partagé avec le correcteur) :
+ * Secret :
  *   GITHUB_APP_CLE : clé privée de l'application (fichier .pem de GitHub, tel quel)
  */
 const { createSign } = require("node:crypto");
 const { defineSecret } = require("firebase-functions/params");
 
 const GITHUB_APP_CLE = defineSecret("GITHUB_APP_CLE");
-const CLIENT_ID = "Iv23lixUuSOeQBoPE6ZV"; // identifiant public; garder synchronisé avec serveur-correction/github_app.py
+const CLIENT_ID = "Iv23lixUuSOeQBoPE6ZV"; // identifiant public
 const API = "https://api.github.com";
 const MARGE = 5 * 60_000; // un jeton est remplacé 5 minutes avant son expiration
 
-const jetons = new Map(); // id de l'installation → { jeton, expire }
+const METADONNEES = { metadata: "read" };
+const CONTENU = { metadata: "read", contents: "read" };
+const jetons = new Map(); // id de l'installation et droits → { jeton, expire }
 const installations = new Map(); // propriétaire (minuscules) → id de l'installation
 
 const base64url = (objet) => Buffer.from(JSON.stringify(objet)).toString("base64url");
@@ -56,31 +58,32 @@ async function installationDe(proprietaire, chemin) {
 }
 
 /** Jeton d'une heure pour cette installation, ou null si elle n'existe plus (application désinstallée). */
-async function jetonInstallation(id) {
-  const enCache = jetons.get(id);
+async function jetonInstallation(id, droits) {
+  const cle = `${id} ${Object.keys(droits)}`;
+  const enCache = jetons.get(cle);
   if (enCache && enCache.expire - MARGE > Date.now()) return enCache.jeton;
   const reponse = await appeler(`/app/installations/${encodeURIComponent(id)}/access_tokens`, {
     method: "POST",
-    body: JSON.stringify({ permissions: { metadata: "read" } }),
+    body: JSON.stringify({ permissions: droits }),
   });
   if (reponse.status === 404) {
-    jetons.delete(id);
-    for (const [cle, valeur] of installations) if (valeur === id) installations.delete(cle);
+    jetons.delete(cle);
+    for (const [nom, valeur] of installations) if (valeur === id) installations.delete(nom);
     return null;
   }
   if (!reponse.ok) throw new Error(`GitHub App (jeton) : HTTP ${reponse.status}`);
   const { token, expires_at: expire } = await reponse.json();
-  jetons.set(id, { jeton: token, expire: Date.parse(expire) });
+  jetons.set(cle, { jeton: token, expire: Date.parse(expire) });
   return token;
 }
 
 /** Id connu (il vient du webhook) ou cherché; une deuxième recherche si l'installation en cache a été remplacée. */
-async function jetonPour(proprietaire, chemin, idConnu) {
-  if (idConnu) return jetonInstallation(idConnu);
+async function jetonPour(proprietaire, chemin, idConnu, droits = METADONNEES) {
+  if (idConnu) return jetonInstallation(idConnu, droits);
   for (let essai = 0; essai < 2; essai++) {
     const id = await installationDe(proprietaire, chemin);
     if (id === null) return null;
-    const jeton = await jetonInstallation(id);
+    const jeton = await jetonInstallation(id, droits);
     if (jeton) return jeton;
   }
   return null;
@@ -88,10 +91,12 @@ async function jetonPour(proprietaire, chemin, idConnu) {
 
 /** Jeton pour lire les métadonnées de ce dépôt (« organisation/nom »), ou null si l'application n'y est pas installée. */
 const jetonDepot = (depot, idInstallation) => jetonPour(depot.split("/")[0], `/repos/${depot}`, idInstallation);
+/** Jeton pour lire le code de ce dépôt, ou null si l'application n'y est pas installée. */
+const jetonContenu = (depot, idInstallation) => jetonPour(depot.split("/")[0], `/repos/${depot}`, idInstallation, CONTENU);
 /** Jeton pour cette organisation, ou null si l'application n'y est pas installée. */
 const jetonOrganisation = (org) => jetonPour(org, `/orgs/${org}`);
 
 /** Pour les tests. */
 const viderCache = () => (jetons.clear(), installations.clear());
 
-module.exports = { GITHUB_APP_CLE, CLIENT_ID, preuve, jetonDepot, jetonOrganisation, viderCache };
+module.exports = { GITHUB_APP_CLE, CLIENT_ID, preuve, jetonDepot, jetonContenu, jetonOrganisation, viderCache };

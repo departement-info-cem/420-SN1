@@ -8,6 +8,7 @@
     {
       "source": "functions",
       "codebase": "default",
+      "predeploy": ["node serveur-correction/exporter-catalogue.cjs --fonctions"],
       "ignore": ["node_modules", ".git", "*.local", "firebase-debug.log"]
     }
   ]

@@ -9,9 +9,10 @@
  *   l'historique est celui de Git. Conflit (un·e collègue a enregistré entre-temps) : refus, rien n'est écrasé.
  *
  * relancerCorrection (écrans 15 et 16) : refait la correction d'exercices déjà remis (ex. après une modification des
- *   règles). Seulement pour les étudiant·es des groupes de l'enseignant·e. Un message par étudiant·e et par commit est
- *   publié dans le sujet Pub/Sub « github-push » avec relance: true (le correcteur corrige alors de nouveau le même
- *   commit), et une marque « reçu » (recuSha = "relance:<sha>") affiche « En correction » tout de suite.
+ *   règles). Seulement pour les étudiant·es des groupes de l'enseignant·e. Une marque « reçu » (recuSha = "relance:<sha>")
+ *   affiche « En correction » tout de suite, puis un message par étudiant·e et par commit part dans la file « push-recus » avec
+ *   relance: true (preparer-correction.js corrige alors de nouveau le même commit). Un exercice dont une version plus
+ *   récente attend déjà sa correction est laissé de côté.
  *   simuler: true donne seulement le nombre de corrections qui seraient relancées.
  *
  * modifierEvaluation (écrans 9 et 26) : statut ou verdict d'une notion corrigé par l'enseignant·e. La valeur automatique
@@ -45,7 +46,8 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const { defineSecret } = require("firebase-functions/params");
 const logger = require("firebase-functions/logger");
-const { publier } = require("./relais-github.js");
+const { RECUS, publier } = require("./file.js");
+const { remiseEnAttente } = require("./resultats.js");
 const { SECRET_PSEUDONYMES, pseudonyme, pseudonymeGithub, hacheLogin, chiffrerDepot, dechiffrerDepot } = require("./pseudonyme.js");
 const { chiffrerPour, destinatairesDuGroupe } = require("./enveloppe.js");
 const { GITHUB_APP_CLE, jetonOrganisation } = require("./github-app.js");
@@ -237,7 +239,7 @@ const relancerCorrection = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] },
     let requete = db.collection(`progression/${c.uid}/exercices`);
     if (demande.exercice) requete = requete.where(FieldPath.documentId(), "==", demande.exercice);
     else if (demande.rencontre) requete = requete.where("rencontre", "==", demande.rencontre);
-    const docs = (await requete.get()).docs.filter((d) => typeof d.data().commitSha === "string");
+    const docs = (await requete.get()).docs.filter((d) => typeof d.data().commitSha === "string" && !remiseEnAttente(d.data()));
     // Un message par commit : chaque exercice est corrigé dans la version déjà corrigée (son commitSha).
     const parCommit = new Map();
     for (const d of docs) {
@@ -259,20 +261,7 @@ const relancerCorrection = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] },
   for (const p of plan) {
     for (const lot of p.lots) {
       const commitLe = lot.commitLe?.toDate ? lot.commitLe.toDate().toISOString() : null;
-      await publier(
-        {
-          depot: p.depot,
-          depotChiffre: chiffrerDepot(p.depot),
-          sha: lot.sha,
-          commitLe,
-          etudiants: [{ githubId: null, login: null, uid: p.uid, identifiant: p.identifiant }],
-          fichiers: lot.docs.map((d) => d.chemin),
-          relance: true,
-          demandePar: prof.identifiant,
-        },
-        { delivery_id: `relance-${Date.now()}-${p.uid}-${lot.sha.slice(0, 7)}`, depot: p.depot },
-      );
-      // « En correction » tout de suite (le correcteur retire la marque en écrivant le résultat).
+      // « En correction » tout de suite et AVANT l'envoi : preparer-correction.js retire la marque s'il n'y a rien à corriger.
       const marque = db.batch();
       for (const d of lot.docs) {
         marque.set(
@@ -282,6 +271,14 @@ const relancerCorrection = onCall({ ...OPTIONS, secrets: [SECRET_PSEUDONYMES] },
         );
       }
       await marque.commit();
+      await publier(RECUS, {
+        depotChiffre: chiffrerDepot(p.depot),
+        sha: lot.sha,
+        commitLe,
+        etudiants: [{ uid: p.uid, identifiant: p.identifiant }],
+        fichiers: lot.docs.map((d) => d.chemin),
+        relance: true,
+      });
     }
     await db.doc(`suiviGroupes/${p.groupe}`).set(
       { etudiants: { [p.uid]: { majLe: FieldValue.serverTimestamp(), depotChiffre: chiffrerDepot(p.depot) } }, majLe: FieldValue.serverTimestamp() },
@@ -300,7 +297,7 @@ const MAX_NOTIONS = 30;
 const MAX_CODE = 20_000; // garder synchronisé avec evaluation.py (MAX_CODE)
 const DOSSIER_SOLUTIONS = "exercices/code_solution/";
 
-/** La solution possible n'est montrée que pour ces statuts (même règle que correcteur.py, champ_solution). */
+/** La solution possible n'est montrée que pour ces statuts (même règle que resultats.js, champsIag). */
 const montreSolution = (statut) => statut === "parfait" || statut === "a-ameliorer";
 
 /** Un changement à la fois : { statut } ou { notion: { id, etat } }; null : revenir à la valeur automatique. */
@@ -593,7 +590,7 @@ const consentementSuivi = onDocumentWritten({ document: "consentements/{uid}", r
   await effacerResultatsIag(uid, identifiant);
 });
 
-/** Exercice tel que le correcteur l'écrit sans consentement (serveur-correction/evaluation.py, champs_exercice) : « Remis », rien d'autre. */
+/** Exercice sans consentement (resultats.js, champsRemis) : « Remis », rien d'autre. */
 const CHAMPS_IAG = ["statut", "statutLe", "execution", "codeEtudiant", "solutionPossible", "remarque", "correctionEnseignant", "tests"];
 
 /**

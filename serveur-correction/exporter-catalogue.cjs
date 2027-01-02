@@ -3,6 +3,8 @@
  * Exporte le catalogue des exercices (pages du cours) pour le serveur de correction :
  *
  *   node serveur-correction/exporter-catalogue.cjs [sortie]     (défaut : catalogue.json, à côté de ce script)
+ *   node serveur-correction/exporter-catalogue.cjs --fonctions  (functions/catalogue.json : numéro de rencontre et réponses .md
+ *                                                                seulement; lancé par firebase deploy, voir firebase.json)
  *
  * Mêmes identifiants que le site (web/plugins/exercices/extraire.js), avec en plus l'énoncé (texte Markdown du bloc
  * « Exercice - … », sans la note « Notions visées ») et les sujets de chaque rencontre, que le correcteur transmet à Qwen.
@@ -15,7 +17,8 @@ const path = require("path");
 
 const racine = path.join(__dirname, "..");
 const { extraireExercices, formeOriginale, OUVERTURE } = require(path.join(racine, "web/plugins/exercices/extraire.js"));
-const sortie = path.resolve(process.argv[2] ?? path.join(__dirname, "catalogue.json"));
+const pourFonctions = process.argv[2] === "--fonctions";
+const sortie = pourFonctions ? path.join(racine, "functions/catalogue.json") : path.resolve(process.argv[2] ?? path.join(__dirname, "catalogue.json"));
 
 /** Énoncés des blocs « Exercice - … » de la page, dans l'ordre (même découpage que extraireExercices). */
 function enonces(source) {
@@ -87,5 +90,10 @@ for (const nom of fs.readdirSync(dossier).sort()) {
 }
 
 fs.mkdirSync(path.dirname(sortie), { recursive: true });
-fs.writeFileSync(sortie, JSON.stringify({ genereLe: new Date().toISOString(), rencontres, exercices }, null, 2) + "\n");
+/** L'énoncé demande-t-il un fichier de réponses (r01_expressions.md) au lieu d'un programme? */
+const reponsesMd = (id, e) => e.enonce.toLowerCase().includes(`\`${id}.md\``);
+const contenu = pourFonctions
+  ? Object.fromEntries(Object.entries(exercices).map(([id, e]) => [id, { rencontre: e.rencontre, ...(reponsesMd(id, e) ? { md: true } : {}) }]))
+  : { genereLe: new Date().toISOString(), rencontres, exercices };
+fs.writeFileSync(sortie, JSON.stringify(contenu, null, 2) + "\n");
 console.log(`${Object.keys(exercices).length} exercices et ${Object.keys(rencontres).length} rencontres exportés dans ${path.relative(process.cwd(), sortie)}`);

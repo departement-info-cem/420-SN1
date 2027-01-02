@@ -3,14 +3,15 @@
 
   - Presence (dans correcteur.py) : note l'état du correcteur dans un fichier local, etat/correcteur.json. Un fichier
     verrouillé tant qu'il tourne, libéré par le système même après un plantage, dit à l'agent s'il vit.
-  - SignesDeVie (dans agent.py) : publie l'état de la machine dans son seul document, serveursCorrection/{machine} :
+  - SignesDeVie (dans agent.py) : envoie l'état de la machine au site (liaison.py), qui répond avec ses consignes :
       au démarrage et à l'arrêt normal;
-      EN DIRECT, à chaque changement, pendant qu'un·e administrateur·trice regarde la page. La page renouvelle
-      serveursDemande/verification (écouté ici) tant qu'elle est visible; ensuite, le direct s'arrête seul;
-      sinon toutes les 30 minutes.
+      à chaque réveil (consigne donnée sur le site, page ouverte);
+      EN DIRECT, à chaque changement, pendant 90 secondes après une demande de la page (renouvelée tant qu'elle est
+      visible et que quelqu'un s'en sert);
+      sinon toutes les 30 minutes, ou chaque minute si la file de réveil ne répond pas.
 
 Aucune donnée d'étudiant : ni nom, ni dépôt (les messages d'erreur sont remplacés par une phrase, voir decrire_erreur).
-Une panne de Firestore n'arrête jamais les corrections. NOM_SERVEUR, dans correcteur.env, remplace au besoin le nom de
+Une panne du site n'arrête jamais les corrections. NOM_SERVEUR, dans correcteur.env, remplace au besoin le nom de
 la machine.
 """
 from __future__ import annotations
@@ -27,17 +28,16 @@ import traceback
 from datetime import datetime, timezone
 
 import requests
-from google.cloud import firestore
+
+from liaison import Liaison, date
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 
-COLLECTION = "serveursCorrection"
-DEMANDE = "serveursDemande/verification"
 INTERVALLE = 30 * 60  # secondes entre deux signes de vie; le site compte dessus (web/src/components/Serveurs/etat.ts)
 DIRECT = 90  # secondes de direct après une demande; la page la renouvelle plus souvent (RENOUVELLEMENT, etat.ts)
 SONDE = 5  # en direct : secondes entre deux contrôles de l'IA (écrit seulement si la réponse change)
-ESPACEMENT = 1  # secondes entre deux contrôles, donc entre deux écritures, en direct (limite de Firestore par document)
-REPRISE = 60  # nouvel essai après une écriture ratée, et contrôle de l'écoute des demandes (sans lecture ni écriture)
+ESPACEMENT = 1  # secondes entre deux contrôles, donc entre deux écritures, en direct (limite de la base par document)
+REPRISE = 60  # nouvel essai après un envoi raté, et entre deux états quand la file de réveil ne répond pas
 DOSSIER_ETAT = os.path.join(ICI, "etat")  # verrous et état local (pas dans le dépôt)
 DEMANDE_ARRET = os.path.join(DOSSIER_ETAT, "arret-demande")  # Windows : tient lieu de Ctrl+C (machines/windows)
 
@@ -151,6 +151,8 @@ def decrire_erreur(e: BaseException) -> str:
     texte = str(e)
     if "Qwen" in texte:
         return "L'IA ne répond pas. La correction sera reprise automatiquement."
+    if texte.startswith("Site injoignable"):
+        return f"{texte}. La correction sera reprise automatiquement."
     if texte.startswith("GitHub"):
         code = re.match(r"GitHub (\d{3})", texte)
         return f"GitHub {f'a répondu {code[1]}' if code else 'ne répond pas'}. La correction sera reprise automatiquement."
@@ -222,20 +224,19 @@ class Presence:
 
 
 class SignesDeVie:
-    """Un document d'état dans Firestore. Les sous-classes donnent ses champs (_etat)."""
+    """État de la machine, envoyé au site. Les sous-classes donnent ses champs (_etat) et reçoivent les consignes."""
 
-    def __init__(self, db: firestore.Client, chemin: str, qwen_url: str) -> None:
-        self.db = db
+    def __init__(self, liaison: Liaison, machine: str, qwen_url: str) -> None:
+        self.liaison = liaison
+        self.nom = machine
         self.qwen_url = qwen_url
-        self.ref = db.document(chemin)
-        self._demande: str | None = None
         self._ia: bool | None = None
-        self._envoye: object = None  # dernier état écrit : en direct, on n'écrit que s'il change
+        self._envoye: object = None  # dernier état envoyé : en direct, on n'envoie que s'il change
         self._direct_jusqua = 0.0
-        self._demandee = threading.Event()  # la page demande un état complet
+        self._demandee = threading.Event()  # réveil : le site a une consigne, ou la page demande un état complet
         self._reveil = threading.Event()
         self._fin = threading.Event()
-        self._ecoutes: list = []
+        self._ecoute = None
         self._fil = threading.Thread(target=self._boucle, name="presence", daemon=True)
 
     # ── À définir ──
@@ -243,9 +244,8 @@ class SignesDeVie:
     def _etat(self) -> dict:
         raise NotImplementedError
 
-    def _abonnements(self) -> list:
-        """(chemin du document, fonction appelée avec ses instantanés)"""
-        return [(DEMANDE, self._demande_recue)]
+    def _consignes_recues(self, reponse: dict) -> None:
+        """Consignes du site : { consigne: {actif, le} | null, maj: date | null }"""
 
     # ── Cycle de vie ──
 
@@ -266,8 +266,6 @@ class SignesDeVie:
     # ── Fil de fond ──
 
     def _boucle(self) -> None:
-        self._ecouter()
-        self._reveil.wait(5)  # la dernière demande arrive tout de suite : un seul document écrit au démarrage
         prochain = sonde = 0.0
         while not self._fin.is_set():
             self._reveil.clear()
@@ -277,12 +275,15 @@ class SignesDeVie:
                 self._sonder()
                 sonde = time.monotonic() + SONDE
             if demandee or echeance or (self.en_direct() and (self._etat(), self._ia) != self._envoye):
-                periodique = echeance and not demandee and prochain > 0
-                prochain = time.monotonic() + (INTERVALLE if self._signaler() else REPRISE)
-                if periodique:
-                    self._ecouter()  # une connexion coupée en silence ne se voit pas : réabonnement à chaque signe de vie
-            elif not self._ecoutes or not all(e.is_active for e in self._ecoutes):
-                self._ecouter()
+                # Le site crée l'abonnement de la machine au besoin : l'écoute commence après le premier envoi. Une
+                # connexion coupée en silence ne se voit pas : elle est refaite à chaque signe de vie périodique.
+                reecouter = echeance or not self._a_l_ecoute()
+                envoye = self._signaler(abonner=reecouter)
+                if envoye and reecouter:
+                    self._ecouter()
+                prochain = time.monotonic() + (INTERVALLE if envoye and self._a_l_ecoute() else REPRISE)
+            elif not self._a_l_ecoute():
+                prochain = min(prochain, time.monotonic() + REPRISE)
             if self.en_direct():
                 self._fin.wait(ESPACEMENT)
             else:
@@ -291,42 +292,39 @@ class SignesDeVie:
     def _sonder(self) -> None:
         self._ia = ia_repond(self.qwen_url, bool(self._etat().get("enCours")))
 
+    def _a_l_ecoute(self) -> bool:
+        return self._ecoute is not None and not self._ecoute.done()
+
     def _ecouter(self) -> None:
         self._cesser_ecoute()
         try:
-            for chemin, rappel in self._abonnements():
-                self._ecoutes.append(self.db.document(chemin).on_snapshot(rappel))
+            self._ecoute = self.liaison.ecouter_reveils(self.nom, self._reveille)
         except Exception:  # noqa: BLE001
-            self._cesser_ecoute()
+            pass  # chaque minute, l'état envoyé rapporte quand même les consignes
 
     def _cesser_ecoute(self) -> None:
-        ecoutes, self._ecoutes = self._ecoutes, []
-        for ecoute in ecoutes:
+        ecoute, self._ecoute = self._ecoute, None
+        if ecoute:
             try:
-                ecoute.unsubscribe()
+                ecoute.cancel()
             except Exception:  # noqa: BLE001
                 pass
 
-    def _demande_recue(self, documents: list, *_: object) -> None:
-        document = next((d for d in documents if d.exists), None)
-        demande = document.get("id") if document else None
-        if not isinstance(demande, str) or demande == self._demande:
-            return
-        self._demande = demande
-        le = document.get("le")
-        age = (maintenant() - le).total_seconds() if isinstance(le, datetime) else 0
-        if age < DIRECT:  # au démarrage, la dernière demande peut dater de plusieurs jours
-            self._direct_jusqua = time.monotonic() + DIRECT
+    def _reveille(self) -> None:
         self._demandee.set()
         self._reveil.set()
 
-    def _signaler(self, arret: bool = False) -> bool:
-        """Écrit l'état (document entier); False si Firestore ne répond pas."""
+    def _signaler(self, arret: bool = False, abonner: bool = False) -> bool:
+        """Envoie l'état et applique les consignes reçues; False si le site ne répond pas."""
         etat = self._etat()
         try:
-            self.ref.set({**etat, "arret": arret, "demande": self._demande, "ia": None if arret else self._ia,
-                          "vuLe": firestore.SERVER_TIMESTAMP}, timeout=10)
-            self._envoye = (etat, self._ia)
-            return True
+            reponse = self.liaison.etat(self.nom, {**etat, "arret": arret, "ia": None if arret else self._ia}, abonner)
         except Exception:  # noqa: BLE001
             return False
+        self._envoye = (etat, self._ia)
+        le = date((reponse.get("demande") or {}).get("le"))
+        reste = DIRECT - (maintenant() - le).total_seconds() if le else 0  # la dernière demande peut dater de plusieurs jours
+        self._direct_jusqua = time.monotonic() + min(reste, DIRECT) if reste > 0 else 0.0
+        if not arret:
+            self._consignes_recues(reponse)
+        return True

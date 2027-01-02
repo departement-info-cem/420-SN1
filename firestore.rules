@@ -59,12 +59,12 @@ rules_version = '2';
 //     premierDepotLe?: timestamp (commit de la première remise traitée, jamais changé ensuite),
 //     majLe: timestamp (toute écriture : le suivi des enseignants ne télécharge que les exercices modifiés depuis),
 //     recuSha?, recuLe?, recuCommitLe? : marque « reçu » écrite par le relais GitHub dès le push (étudiant consentant) :
-//       affichée « En correction » jusqu'à ce que le correcteur la retire (functions/relais-github.js),
+//       affichée « En correction » jusqu'au résultat (functions/resultats.js),
 //     iagEnAttente: bool (consentement donné, Qwen injoignable : statut et rétroaction à venir, « en correction »),
 //     correctionEnseignant?: { commitSha, le: timestamp, statut?, notions: { [id]: etat } } : décision d'un·e enseignant·e
 //       (functions/enseignants.js, modifierEvaluation); remplace la valeur automatique tant que commitSha est le même,
 //     lignes: [{ ligne: int, type: « erreur » | « amelioration », source: « execution » | « iag » }] (sans texte) }
-//   Écrit par serveur-correction/correcteur.py. Sans consentement : remis, sans vérification (ni exécution ni code);
+//   Écrit par functions/resultats.js. Sans consentement : remis, sans vérification (ni exécution ni code);
 //   l'exécution, le statut, les notions et les lignes
 //   « iag » seulement si l'étudiant a consenti à la rétroaction IAG (IA locale). solutionPossible : copiée du
 //   solutionnaire (departement-info-cem/420-SN1-prof) pour « parfait » et « a-ameliorer » seulement, retirée sinon.
@@ -92,7 +92,7 @@ rules_version = '2';
 //     null si retirée, absente si rien n'a été décidé depuis l'ajout de ce champ.
 //   retraitLe : dernier étudiant supprimé du groupe; le site relit alors la liste (suiviDonnees.ts).
 //   depotChiffre : nom du dépôt chiffré par le serveur (fonction nomsDepots pour le relire).
-//   ÉCRIT PAR LE SERVEUR SEULEMENT (correcteur.py, après chaque exercice écrit). Le site lit ce seul document pour savoir
+//   ÉCRIT PAR LE SERVEUR SEULEMENT (functions/resultats.js, après chaque exercice écrit). Le site lit ce seul document pour savoir
 //   quels étudiants ont changé, puis ne télécharge que leurs exercices modifiés. Lu par les enseignants du groupe.
 // consentements/{uid} : consentement à l'utilisation de l'IAG (web/src/components/Consentement)
 //   { courriel, version: 1, 2 ou 3 (texte du consentement), retroactionIag: bool, decideLe: timestamp, majLe: timestamp }

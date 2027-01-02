@@ -15,42 +15,33 @@ import presence as p
 AUTRE = "import sys, presence as p; p.DOSSIER_ETAT = sys.argv[1]; c = p.Presence(); print(1, flush=True); sys.stdin.read()"
 
 
-class Document:
-    def __init__(self, existe=True, **champs):
-        self.exists, self._champs = existe, champs
-
-    def get(self, cle):
-        return self._champs.get(cle)
-
-
-class FausseBase:
-    """Garde les écritures; « demander » joue le rôle de la page du site."""
+class FauxSite:
+    """Garde les états reçus; « demander » joue le rôle de la page du site."""
     def __init__(self):
-        self.ecrits, self.rappel, self.en_panne = [], None, False
+        self.recus, self.reveil, self.en_panne, self.sourd = [], None, False, False
+        self.demande = None
 
-    def document(self, chemin):
-        base = self
+    def etat(self, machine, etat, abonner):
+        if self.en_panne:
+            raise RuntimeError("Site injoignable")
+        self.recus.append((machine, etat, abonner))
+        return {"consigne": None, "maj": None, "demande": self.demande}
 
-        class Ref:
-            def set(self, champs, timeout):
-                if base.en_panne:
-                    raise RuntimeError("Firestore injoignable")
-                base.ecrits.append((chemin, champs))
+    def ecouter_reveils(self, machine, rappel):
+        if self.sourd:
+            raise RuntimeError("file absente")
+        self.reveil = rappel
+        return mock.Mock(done=lambda: False)
 
-            def on_snapshot(self, rappel):
-                base.rappel = rappel
-                rappel([Document(existe=False)], None, None)
-                return mock.Mock(is_active=True)
-        return Ref()
-
-    def demander(self, identifiant):
-        self.rappel([Document(id=identifiant)], None, None)
+    def demander(self, age=0):
+        self.demande = {"id": "d", "le": (p.maintenant() - timedelta(seconds=age)).isoformat()}
+        self.reveil()
 
     def attendre(self, n, secondes=8):
         fin = time.monotonic() + secondes
-        while len(self.ecrits) < n and time.monotonic() < fin:
+        while len(self.recus) < n and time.monotonic() < fin:
             time.sleep(0.02)
-        return len(self.ecrits)
+        return len(self.recus)
 
 
 class Dossier(unittest.TestCase):
@@ -121,6 +112,7 @@ class Textes(unittest.TestCase):
                 p.ecrire_json(p.os.path.join(dossier, "x.json"), {"a": {1, 2}})
         except TypeError as e:
             self.assertRegex(p.decrire_erreur(e), r"^Erreur TypeError \(presence\.py, ligne \d+\)\.$")
+        self.assertEqual(p.decrire_erreur(RuntimeError("Site injoignable (500)")), "Site injoignable (500). La correction sera reprise automatiquement.")
         self.assertIn("L'IA", p.decrire_erreur(RuntimeError("rétroaction IAG reportée : Qwen injoignable")))
 
     def test_ia_lente_pendant_une_correction(self):
@@ -144,53 +136,67 @@ class SignesDeVie(unittest.TestCase):
             m = mock.patch.object(p, nom, valeur)
             m.start()
             self.addCleanup(m.stop)
-        self.base = FausseBase()
-        self.signes = Essai(self.base, "serveursCorrection/M", "http://x")
+        self.site = FauxSite()
+        self.signes = Essai(self.site, "M", "http://x")
 
     def test_du_demarrage_a_l_arret(self):
         self.signes.demarrer()
-        self.assertEqual(self.base.attendre(1), 1)
+        self.assertEqual(self.site.attendre(1), 1)
+        self.assertTrue(self.site.recus[0][2])  # premier envoi : le site crée l'abonnement
         self.signes.exercices = ["r05_cible"]
         time.sleep(0.3)
-        self.assertEqual(len(self.base.ecrits), 1)  # personne ne regarde : une correction n'écrit rien
+        self.assertEqual(len(self.site.recus), 1)  # personne ne regarde : une correction n'envoie rien
         self.signes.arreter()
-        chemin, champs = self.base.ecrits[-1]
-        self.assertEqual((len(self.base.ecrits), chemin, champs["arret"], champs["ia"]), (2, "serveursCorrection/M", True, None))
+        machine, etat, _ = self.site.recus[-1]
+        self.assertEqual((len(self.site.recus), machine, etat["arret"], etat["ia"]), (2, "M", True, None))
 
     def test_en_direct_pendant_que_la_page_est_ouverte(self):
         self.signes.demarrer()
-        self.assertEqual(self.base.attendre(1), 1)
-        self.base.demander("demande-1")
-        self.assertEqual(self.base.attendre(2), 2)
-        self.base.demander("demande-1")  # même demande relue : une seule réponse
-        self.assertEqual(self.base.ecrits[-1][1]["demande"], "demande-1")
+        self.assertEqual(self.site.attendre(1), 1)
+        time.sleep(0.1)
+        self.site.demander()
+        self.assertEqual(self.site.attendre(2), 2)
         self.signes.exercices = ["r05_cible"]
-        self.assertEqual(self.base.attendre(3, 1), 3)
-        self.assertEqual(self.base.ecrits[-1][1]["enCours"], ["r05_cible"])
+        self.assertEqual(self.site.attendre(3, 1), 3)
+        self.assertEqual(self.site.recus[-1][1]["enCours"], ["r05_cible"])
         p.ia_repond.return_value = False
-        self.assertEqual(self.base.attendre(4, 1), 4)
+        self.assertEqual(self.site.attendre(4, 1), 4)
         time.sleep(0.4)
-        self.assertEqual((len(self.base.ecrits), self.base.ecrits[-1][1]["ia"]), (4, False))  # rien n'a changé depuis
-        self.signes._direct_jusqua = 0  # page fermée : la demande n'est plus renouvelée
+        self.assertEqual((len(self.site.recus), self.site.recus[-1][1]["ia"]), (4, False))  # rien n'a changé depuis
+        self.signes._direct_jusqua = 0  # page fermée ou en pause : la demande n'est plus renouvelée
         time.sleep(0.2)
         self.signes.exercices = []
         time.sleep(0.3)
-        self.assertEqual(len(self.base.ecrits), 4)
+        self.assertEqual(len(self.site.recus), 4)
         self.signes.arreter()
 
     def test_vieille_demande_relue_au_demarrage(self):
-        self.signes._demande_recue([Document(id="d", le=p.maintenant() - timedelta(days=2))])
+        self.signes._signaler()
         self.assertFalse(self.signes.en_direct())
-        self.signes._demande_recue([Document(id="e", le=p.maintenant())])
-        self.assertTrue(self.signes.en_direct())
+        for age, direct in ((2 * 86400, False), (1, True), (p.DIRECT + 1, False)):
+            self.site.demande = {"id": "d", "le": (p.maintenant() - timedelta(seconds=age)).isoformat()}
+            self.signes._signaler()
+            self.assertEqual(self.signes.en_direct(), direct, age)
 
-    def test_firestore_en_panne_puis_revenu(self):
-        self.base.en_panne = True
+    def test_site_en_panne_puis_revenu(self):
+        self.site.en_panne = True
         with mock.patch.object(p, "REPRISE", 0.2):
             self.signes.demarrer()
-            time.sleep(5.5)
-            self.base.en_panne = False
-            self.assertEqual(self.base.attendre(1), 1)
+            time.sleep(0.5)
+            self.site.en_panne = False
+            self.assertEqual(self.site.attendre(1), 1)
+            self.signes.arreter()
+
+    def test_sans_file_de_reveil_les_consignes_sont_redemandees(self):
+        self.site.sourd = True
+        with mock.patch.object(p, "REPRISE", 0.2):
+            self.signes.demarrer()
+            self.assertEqual(self.site.attendre(3, 2), 3)
+            self.site.sourd = False  # la file revient : plus d'appels inutiles
+            time.sleep(0.5)
+            n = len(self.site.recus)
+            time.sleep(0.6)
+            self.assertEqual(len(self.site.recus), n)
             self.signes.arreter()
 
 

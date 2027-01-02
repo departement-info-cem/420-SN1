@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node lancer.mjs",
     "test:fonctions": "node lancer.mjs fonctions.test.cjs",
+    "test:correction": "node ../serveur-correction/exporter-catalogue.cjs --fonctions && node lancer.mjs correction.test.cjs",
     "test:alerte": "node lancer.mjs alerte-serveurs.test.cjs"
   },
   "devDependencies": {

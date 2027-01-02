@@ -6,7 +6,7 @@ Logique de correction sans dépendance externe (testée par test_evaluation.py) 
 - statut (parfait / a-ameliorer / erreur) déterminé par Qwen, seulement avec le consentement de l'étudiant, encadré par
   une règle mécanique : un programme qui plante ou dépasse le délai est toujours « erreur »;
 - message envoyé à Qwen et validation de sa réponse;
-- contenu des documents Firestore à écrire.
+- résultat à envoyer au site.
 
 Décision de l'enseignant : la sortie seule ne suffit pas à juger un exercice (on peut obtenir le bon affichage d'une
 mauvaise façon). Il n'y a donc plus de tests de sortie (.json) : c'est Qwen qui juge, avec l'exécution comme preuve.
@@ -428,7 +428,7 @@ def valider_reponse_qwen(brut: dict, nb_lignes: int, notions_visees: list[str],
     return {"statut": statut, "lignes": lignes, "notions": notions, "remarque": remarque.strip()[:MAX_REMARQUE]}
 
 
-# ── Documents Firestore ──────────────────────────────────────────────────────────────
+# ── Résultat envoyé au site ──────────────────────────────────────────────────────────────
 
 def lignes_document(execution: ResultatExecution | None, iag: dict | None) -> list[dict]:
     """Numéros de ligne affichables sans validation (aucun texte) : trace de l'exécution et lignes de l'IAG."""
@@ -440,40 +440,16 @@ def lignes_document(execution: ResultatExecution | None, iag: dict | None) -> li
     return lignes
 
 
-def champs_exercice(rencontre: int, execution: ResultatExecution | None, code: str, sha: str, iag: dict | None) -> dict:
+def resultat(execution: ResultatExecution, iag: dict | None) -> dict:
     """
-    Champs de progression/{uid}/exercices/{id} (sans les dates, ajoutées par l'appelant). Une valeur None veut dire
-    « retirer le champ » (l'appelant la remplace par DELETE_FIELD).
-    - Sans consentement (execution None, iag None) : seulement « remis », sans vérification : ni exécution, ni statut,
-      ni code conservé (rien n'est vérifié, rien n'est gardé au-delà du nécessaire).
-    - Avec consentement : exécution (preuve transmise à Qwen), statut et verdicts de Qwen, code (écran de comparaison).
-    Jamais de texte non validé : les explications, justifications et la remarque vont dans le brouillon.
+    Résultat envoyé au site, qui le range (functions/serveurs.js, lireResultat; functions/resultats.js). iag None : Qwen a
+    répondu de façon inutilisable, l'exercice est « Remis », sans statut. Les textes de l'IAG (explications, justifications,
+    remarque) sont à part, dans le brouillon : rien n'est montré avant la validation par l'enseignant.
     """
     return {
-        "rencontre": rencontre,
-        "remis": True,
         "statut": iag["statut"] if iag else None,
-        "execution": ({"etat": execution.etat, **({"ligne": execution.ligne_erreur} if execution.ligne_erreur else {})}
-                      if execution else None),
-        "commitSha": sha,
+        "execution": {"etat": execution.etat, **({"ligne": execution.ligne_erreur} if execution.ligne_erreur else {})},
         "lignes": lignes_document(execution, iag),
         "notions": [{"id": n["id"], "etat": n["etat"]} for n in iag["notions"]] if iag else [],
-        "remarqueEtat": "en-attente" if iag else "aucune",
-        "codeEtudiant": code[:MAX_CODE] if execution else None,
+        "brouillon": {"remarque": iag["remarque"], "lignes": iag["lignes"], "notions": iag["notions"]} if iag else None,
     }
-
-
-def correction_a_garder(ancien: dict, champs: dict) -> dict | None:
-    """
-    Décision d'un·e enseignant·e (correctionEnseignant, écrite par functions/enseignants.js) encore valable pour ce
-    résultat : même version du code (relance de la correction) et consentement toujours donné (code conservé). Sinon None.
-    """
-    c = ancien.get("correctionEnseignant")
-    if not isinstance(c, dict) or c.get("commitSha") != champs["commitSha"] or champs.get("codeEtudiant") is None:
-        return None
-    return c
-
-
-def champs_brouillon(sha: str, iag: dict) -> dict:
-    """progression/{uid}/brouillons/{id} : texte de Qwen en attente de validation par l'enseignant."""
-    return {"commitSha": sha, "remarque": iag["remarque"], "lignes": iag["lignes"], "notions": iag["notions"]}

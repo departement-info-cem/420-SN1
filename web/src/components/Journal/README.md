@@ -19,7 +19,7 @@ Rien n'est noté pour les enseignant·es.
   solution. « À en parler » n'est pas une preuve : c'est une conversation à avoir.
 - **`MonJournal.tsx`** (`/mon-espace/journal`, ouvert par la page « Confidentialité ») : la personne voit son propre journal.
 - **Avant ou après la remise** : la solution est liée à l'exercice du même titre (`solutionsParId`; un test signale celles sans exercice), puis comparée
-  à `premierDepotLe` (`serveur-correction/correcteur.py`). Date inconnue : « non située », jamais « avant ».
+  à `premierDepotLe` (`functions/resultats.js`). Date inconnue : « non située », jamais « avant ».
 - **Lectures** : un journal par étudiant·e du groupe choisi; ensuite, seuls les nouveaux événements (`ecouterJournal`; index `identifiant` + `date`).
 
 Tests : `npm run test:exercices`.

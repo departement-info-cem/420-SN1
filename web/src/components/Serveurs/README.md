@@ -10,10 +10,12 @@
 | `services.ts` | Accès Firestore |
 | `etat.ts` | Calculs sans React ni Firebase, testés par `npm run test:espace` |
 
-L'agent de chaque machine écrit son état dans `serveursCorrection/{machine}` (`serveur-correction/agent.py`).
+L'agent de chaque machine (`serveur-correction/agent.py`) envoie son état à la fonction `serveurCorrection`, qui l'écrit dans
+`serveursCorrection/{machine}`. Il n'a pas accès à la base.
 
-- **Consignes** : la page écrit l'état VOULU dans `serveursConsigne`; l'agent l'applique et publie l'état réel.
+- **Consignes** : la page écrit l'état VOULU dans `serveursConsigne`; une fonction réveille l'agent, qui l'applique et publie l'état réel.
 - **En direct** : la page visible renouvelle `serveursDemande/verification` toutes les 45 secondes (`RENOUVELLEMENT`); les
-  serveurs publient chaque changement pendant 90 secondes (`DIRECT`). Sans réponse après 15 secondes : « Ne répond pas ».
+  serveurs publient chaque changement pendant 90 secondes (`DIRECT`). Sans réponse après 25 secondes : « Ne répond pas ».
+- **Pause** : après 10 minutes sans souris ni clavier (`PAUSE`), la page ne renouvelle plus rien; le premier geste la relance.
 - **Page fermée** : un signe de vie toutes les 30 minutes. L'accueil avertit après 65 minutes de silence (`SILENCE`).
 - **Version** : commit du code chargé, et sa date.

@@ -84,15 +84,26 @@ export default function Serveurs(): JSX.Element {
   return <VueServeurs {...useServeurs()} />;
 }
 
-export function VueServeurs({ serveurs, direct, erreur, activer, mettreAJour, retirer, reessayer }: EtatServeurs): JSX.Element {
+export function VueServeurs({ serveurs, direct, pause, erreur, activer, mettreAJour, retirer, reessayer }: EtatServeurs): JSX.Element {
   return (
     <div className={ex.carte}>
       <div className={commun.entete}>
         <h1>Serveurs de correction</h1>
         <span className={clsx(styles.direct, direct && styles.directActif)} role="status">
-          {direct ? "En direct" : "Connexion…"}
+          {direct ? "En direct" : pause ? "En pause" : "Connexion…"}
         </span>
       </div>
+      {pause && (
+        <p className={styles.pause}>
+          <span>
+            <strong>Mise à jour en pause.</strong> La page n'a pas servi depuis 10 minutes : l'état affiché peut avoir changé.
+          </span>
+          {/* Le clic est un geste : il suffit à reprendre (useServeurs.ts). */}
+          <button type="button" className="button button--sm button--primary">
+            Reprendre
+          </button>
+        </p>
+      )}
       {erreur && (
         <p role="alert">
           {erreur}{" "}

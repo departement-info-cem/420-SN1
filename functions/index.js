@@ -175,8 +175,14 @@ exports.avantConnexion = beforeUserSignedIn(OPTIONS, async (event) => {
   return { sessionClaims: { identifiant, role: autorisation.role } };
 });
 
-// Webhook « push » de l'organisation GitHub du cours → Pub/Sub (voir relais-github.js).
+// Correction : webhook « push » de GitHub → file → code préparé → serveurs de correction (voir file.js).
 exports.relaisGithub = require("./relais-github.js").relaisGithub;
+exports.preparerCorrection = require("./preparer-correction.js").preparerCorrection;
+// Seul accès des serveurs de correction au site : résultats, état de la machine et consignes (voir serveurs.js).
+const serveurs = require("./serveurs.js");
+exports.serveurCorrection = serveurs.serveurCorrection;
+exports.reveillerConsigne = serveurs.reveillerConsigne;
+exports.reveillerDemande = serveurs.reveillerDemande;
 
 // Outils des enseignant·es (écrans 14, 15 et 16) : règles de correction et relance de la correction (voir enseignants.js).
 const enseignants = require("./enseignants.js");

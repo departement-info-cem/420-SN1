@@ -23,7 +23,7 @@ const logger = require("firebase-functions/logger");
 
 const ALERTE_COURRIEL = defineSecret("ALERTE_COURRIEL");
 const PAGE = "https://info.cegepmontpetit.ca/420-SN1/mon-espace/administration?onglet=serveurs";
-const DELAIS = { reponse: 20_000, lecture: 2_000, confirmation: 180_000 };
+const DELAIS = { reponse: 30_000, lecture: 2_000, confirmation: 180_000 };
 const ETATS = {
   desactive: "désactivé",
   demarrage: "en démarrage",

@@ -68,7 +68,7 @@ Vous pouvez changer d'avis en tout temps dans votre espace. Après un retrait, p
 | Service | Ce qu'il traite | Où |
 | --- | --- | --- |
 | Google Firebase, base de données, sauvegardes et fonctions | Les données de l'espace du cours | Montréal |
-| Google Cloud, file d'attente des remises | Le nom de votre dépôt, qui contient votre nom GitHub, et la liste des exercices déposés | Google peut la traiter hors du Québec |
+| Google Cloud, files d'attente des remises | La liste des exercices déposés et le nom de votre dépôt, chiffré. Si vous acceptez l'IA : le code de l'exercice, sans votre nom ni celui de votre dépôt | Le code est conservé à Montréal; Google peut traiter la liste des exercices hors du Québec |
 | Google Firebase Authentication | La connexion : compte GitHub, adresse courriel du compte, adresse IP et navigateur | **États-Unis** |
 | GitHub | Votre compte, vos dépôts et l'hébergement du site | **Entreprise américaine** : vos données peuvent être traitées hors du Québec |
 | Serveur de correction et IA | Le code de vos exercices | Serveurs du Cégep ou des enseignants du cours |
@@ -85,7 +85,7 @@ Vos données dans l'espace du cours sont détruites **un mois après la fin de l
 
 La base de données est copiée une fois par jour, pour pouvoir la rétablir après une panne ou une erreur. Ces copies de sauvegarde restent à Montréal et s'effacent après 7 jours. Une donnée supprimée peut donc y rester jusqu'à 7 jours; elle n'y sert à rien d'autre.
 
-Chaque remise passe par une file d'attente. Elle en est retirée dès qu'elle est traitée, ou après 7 jours au plus.
+Chaque remise passe par des files d'attente. Elle en est retirée dès qu'elle est traitée, ou après 7 jours au plus. Votre code n'y est placé que si vous avez accepté l'analyse par l'IA. Si vous retirez votre consentement entre-temps, il n'est pas analysé.
 
 Vos dépôts GitHub ne sont pas supprimés par le site.
 

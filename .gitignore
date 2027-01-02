@@ -15,6 +15,7 @@ serveur-correction/cle-*.json
 serveur-correction/*-credentials*.json
 # - régénérable : catalogue (serveur-correction/exporter-catalogue.cjs), environnement Python, caches
 serveur-correction/catalogue.json
+functions/catalogue.json
 serveur-correction/__pycache__/
 serveur-correction/.venv/
 serveur-correction/*.pyc

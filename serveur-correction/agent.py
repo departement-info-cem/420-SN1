@@ -1,11 +1,10 @@
 """
 Agent d'une machine de correction : relie la page « Serveurs de correction » du site aux scripts de la machine.
 
-Il roule en permanence (lancer-agent.sh), sans modèle d'IA ni abonnement Pub/Sub. Il écoute l'état VOULU, écrit par un·e
-administrateur·trice, et rend la machine conforme :
-  serveursConsigne/{machine}       { actif, le, par } : la machine doit-elle corriger?
-  serveursConsigne/{machine}__maj  { le, par } : mise à jour demandée
-et publie l'état RÉEL dans serveursCorrection/{machine} (en direct quand la page est ouverte, voir presence.py).
+Il roule en permanence (lancer-agent.sh), sans modèle d'IA ni correction. Il envoie l'état RÉEL de la machine au site
+(presence.py), qui répond avec l'état VOULU, écrit par un·e administrateur·trice, et il rend la machine conforme :
+  consigne { actif, le } : la machine doit-elle corriger?
+  maj      date          : mise à jour demandée
 
 SCRIPT_ACTIVER    démarre l'IA, puis correcteur.py
 SCRIPT_DESACTIVER arrête correcteur.py, puis l'IA
@@ -14,7 +13,7 @@ Un script renvoie 0 si tout va bien; sinon, la dernière ligne de sa sortie d'er
 Mise à jour : tout libérer, git, dépendances, vérification, puis relance de l'agent (code 75) par lancer-agent.sh. En cas
 d'échec, retour au commit précédent. Ensuite, la machine reprend son état voulu.
 
-Sécurité : rien de ce qui vient de Firestore n'est exécuté ni passé aux scripts, qui viennent de correcteur.env.
+Sécurité : rien de ce qui vient du site n'est exécuté ni passé aux scripts, qui viennent de correcteur.env.
 """
 from __future__ import annotations
 
@@ -27,14 +26,12 @@ import threading
 import time
 from datetime import datetime
 
-from google.cloud import firestore
-
 import presence as p
+from liaison import Liaison, date
 
 
-CONSIGNES = "serveursConsigne"
 RELANCE = 75  # code de sortie : lancer-agent.sh relance l'agent avec le nouveau code
-SURVEILLANCE = 5  # secondes entre deux contrôles du correcteur (local : aucune lecture Firestore)
+SURVEILLANCE = 5  # secondes entre deux contrôles du correcteur (local : aucun appel au site)
 DELAI_ACTIVER = 300  # le script lui-même (l'IA charge ensuite, voir DELAI_PRET)
 DELAI_PRET = 240  # ATTENTE_IA de correcteur.py, et une marge
 DELAI_DESACTIVER = 480  # FIN_CORRECTIONS de correcteur.py, l'arrêt de l'IA, et une marge
@@ -151,9 +148,8 @@ class Machine:
 # ── Agent ────────────────────────────────────────────────────────────────────────────
 
 class Agent(p.SignesDeVie):
-    def __init__(self, db: firestore.Client, machine: Machine, qwen_url: str) -> None:
-        self.nom = p.nom_machine()
-        super().__init__(db, f"{p.COLLECTION}/{self.nom}", qwen_url)
+    def __init__(self, liaison: Liaison, machine: Machine, qwen_url: str) -> None:
+        super().__init__(liaison, p.nom_machine(), qwen_url)
         self.machine = machine
         self._fixes = {"machine": self.nom, **p.version_code()}
         self.etat = "desactive"  # demarrage, actif, arret, mise-a-jour, erreur
@@ -174,23 +170,13 @@ class Agent(p.SignesDeVie):
             os.remove(RETOUR)
             self._noter_maj(False, "La nouvelle version n'a pas démarré : retour à la version précédente.")
 
-    # ── Firestore ──
+    # ── Échanges avec le site ──
 
-    def _abonnements(self) -> list:
-        consigne = f"{CONSIGNES}/{self.nom}"
-        return [*super()._abonnements(), (consigne, self._consigne_recue), (f"{consigne}__maj", self._maj_recue)]
-
-    def _consigne_recue(self, documents: list, *_: object) -> None:
-        d = next((d for d in documents if d.exists), None)
-        self._consigne = (d is not None and d.get("actif") is True, d.get("le") if d else None)
+    def _consignes_recues(self, reponse: dict) -> None:
+        c = reponse.get("consigne") or {}
+        self._consigne = (c.get("actif") is True, date(c.get("le")))
+        self._maj = date(reponse.get("maj"))
         self._travail.set()
-
-    def _maj_recue(self, documents: list, *_: object) -> None:
-        d = next((d for d in documents if d.exists), None)
-        le = d.get("le") if d else None
-        if isinstance(le, datetime):
-            self._maj = le
-            self._travail.set()
 
     def _etat(self) -> dict:
         c = p.lire_correcteur()
@@ -333,7 +319,7 @@ class Agent(p.SignesDeVie):
             if self.relancer:
                 return
         if self._consigne is None:
-            return  # Firestore n'a pas encore répondu : ne rien démarrer ni arrêter
+            return  # le site n'a pas encore répondu : ne rien démarrer ni arrêter
         voulu, le = self._consigne
         if self._echec and self._echec[1] == le:
             return
@@ -394,9 +380,8 @@ def principal() -> int:
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: arret.set())
     machine = Machine(os.environ.get("SCRIPT_ACTIVER", ""), os.environ.get("SCRIPT_DESACTIVER", ""), environnement)
-    db = firestore.Client(project=os.environ.get("PROJET", "cem-sn1"))
     qwen = os.environ.get("QWEN_URL", "http://127.0.0.1:8080/v1").rstrip("/")
-    return Agent(db, machine, qwen).rouler(arret)
+    return Agent(Liaison(), machine, qwen).rouler(arret)
 
 
 if __name__ == "__main__":
