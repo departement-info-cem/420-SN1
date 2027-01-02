@@ -59,6 +59,16 @@ test("extraireNotions : virgules entre parenthèses, doublons, slug", () => {
   assert.equal(slug("Opérateurs arithmétiques"), "operateurs-arithmetiques");
 });
 
+test("extraireNotions : symboles du code gardés dans le nom, sans changer l'identifiant", () => {
+  const n = extraireNotions("chargement CSV `read_csv()`, opérateurs arithmétiques (`*`, `**`), **gras** et _italique_, [lien `a_b`](/x)");
+  assert.deepEqual(n, [
+    { id: "chargement-csv-readcsv", label: "chargement CSV read_csv()" },
+    { id: "operateurs-arithmetiques", label: "opérateurs arithmétiques (*, **)" },
+    { id: "gras-et-italique", label: "gras et italique" },
+    { id: "lien-ab", label: "lien a_b" },
+  ]);
+});
+
 test("pages réelles du cours : identifiants uniques, notions présentes", () => {
   const dossier = path.join(__dirname, "..", "..", "docs", "01-cours");
   if (!fs.existsSync(dossier)) return;

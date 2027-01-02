@@ -17,6 +17,17 @@ function nettoyer(texte) {
     .trim();
 }
 
+/** Nom affiché d'une notion : sans mise en forme, mais le code en ligne garde ses « * » et « _ » (`read_csv()`, `**`). */
+function nomNotion(texte) {
+  return texte
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .split(/(`[^`]*`)/)
+    .map((m) => (/^`.*`$/.test(m) ? m.slice(1, -1) : m.replace(/[`*_]/g, "").replace(/&nbsp;/g, " ")))
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Identifiant stable d'une notion : minuscules, sans accents, tirets. */
 function slug(texte) {
   return nettoyer(texte)
@@ -49,7 +60,7 @@ function extraireNotions(texte) {
   const vues = new Set();
   const notions = [];
   for (const morceau of separer(texte)) {
-    const label = nettoyer(morceau).replace(/\.$/, "");
+    const label = nomNotion(morceau).replace(/\.$/, "");
     const id = slug(label);
     if (!label || !id || vues.has(id)) continue;
     vues.add(id);
