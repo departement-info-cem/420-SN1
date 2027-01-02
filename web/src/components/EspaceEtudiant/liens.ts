@@ -24,6 +24,6 @@ export const OUTILS: Outil[] = [
 ];
 /** Ouvre le formulaire du profil (lu par Compte/CarteProfil.tsx). */
 export const LIEN_PROFIL = "/mon-espace?profil=modifier";
-/** Ce que le site note sur la personne connectée (../Journal/MonJournal.tsx); pas un onglet : ouverte par les avis « journal du cours ». */
+/** Ce que le site note sur la personne connectée (../Journal/MonJournal.tsx); pas un onglet : ouverte par le menu de l'avatar et les avis « journal du cours ». */
 export const LIEN_JOURNAL = "/mon-espace/journal";
 export const NOM_IAG = "Consentement IAG";
