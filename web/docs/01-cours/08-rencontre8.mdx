@@ -246,7 +246,7 @@ import DocumentationInterdite from '@site/docs/_components/DocumentationInterdit
 
         2. Ajoutez une cinquième liste indiquant la **catégorie** de chaque évaluation :
             ```python
-            categories = ["non_supervisee", "non_supervisee", "non_supervisee", "supervisee", "supervisee", "supervisee"]
+            categories = ["non_supervisee", "supervisee", "supervisee"]
             ```
 
         3. **Créez une fonction** `calculer_moyenne_categorie(notes, sur, ponderations, categories, categorie_cible)` qui :
@@ -268,53 +268,44 @@ import DocumentationInterdite from '@site/docs/_components/DocumentationInterdit
 
         Validez votre programme avec les **3 cas** ci-dessous.
 
-        ✅ **Cas 1 : double sanction non déclenchée** (`notes = [8, 9, 9, 90, 95, 9]`)
+        ✅ **Cas 1 : double sanction non déclenchée** (`notes = [8, 90, 9]`)
         ```
         Étudiant : Nicola Tesla
 
-        TP1        (15%) :  8 / 10
-        TP2        (10%) :  9 / 10
-        TP3        (15%) :  9 / 10
-        Examen 1   (20%) : 90 / 100
-        Examen 2   (30%) : 95 / 100
+        TP         (40%) :  8 / 10
+        Examens    (50%) : 90 / 100
         Contrôles  (10%) :  9 / 10
 
-        Note finale (avant double sanction)  : 90.00 / 100
-        Moyenne évaluations supervisées      : 92.50 / 100
-        Moyenne évaluations non supervisées  : 86.25 / 100
+        Note finale (avant double sanction)  : 86.00 / 100
+        Moyenne évaluations supervisées      : 90.00 / 100
+        Moyenne évaluations non supervisées  : 80.00 / 100
 
         ✅ Double sanction non déclenchée.
-        Note finale : 90.00 / 100
+        Note finale : 86.00 / 100
         ```
 
-        ✅ **Cas 2 : double sanction déclenchée par les supervisées** (`notes = [9, 9, 9, 40, 45, 4]`)
+        ✅ **Cas 2 : double sanction déclenchée par les supervisées** (`notes = [9, 48, 3]`)
         ```
         Étudiant : Nicola Tesla
 
-        TP1        (15%) :  9 / 10
-        TP2        (10%) :  9 / 10
-        TP3        (15%) :  9 / 10
-        Examen 1   (20%) : 40 / 100
-        Examen 2   (30%) : 45 / 100
-        Contrôles  (10%) :  4 / 10
+        TP         (40%) :  9 / 10
+        Examens    (50%) : 48 / 100
+        Contrôles  (10%) :  3 / 10
 
-        Note finale (avant double sanction)  : 61.50 / 100
-        Moyenne évaluations supervisées      : 42.50 / 100
+        Note finale (avant double sanction)  : 63.00 / 100
+        Moyenne évaluations supervisées      : 45.00 / 100
         Moyenne évaluations non supervisées  : 90.00 / 100
 
         ⚠️ Double sanction déclenchée.
-        Note finale : 42.50 / 100
+        Note finale : 45.00 / 100
         ```
 
-        ✅ **Cas 3 : double sanction déclenchée par les non supervisées** (`notes = [2, 2, 2, 90, 90, 9]`)
+        ✅ **Cas 3 : double sanction déclenchée par les non supervisées** (`notes = [2, 90, 9]`)
         ```
         Étudiant : Nicola Tesla
 
-        TP1        (15%) :  2 / 10
-        TP2        (10%) :  2 / 10
-        TP3        (15%) :  2 / 10
-        Examen 1   (20%) : 90 / 100
-        Examen 2   (30%) : 90 / 100
+        TP         (40%) :  2 / 10
+        Examens    (50%) : 90 / 100
         Contrôles  (10%) :  9 / 10
 
         Note finale (avant double sanction)  : 62.00 / 100

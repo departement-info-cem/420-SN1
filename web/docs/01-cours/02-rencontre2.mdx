@@ -2388,10 +2388,10 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                 1. **Déclarez une variable** pour le nom de l'étudiant et **quatre listes parallèles** :
                     ```python
                     nom_etudiant = "Nicola Tesla"
-                    evaluations  = ["TP1",  "TP2",  "TP3",  "Examen 1", "Examen 2", "Contrôles"]
-                    notes        = [8,      9,      9,      90,         95,         9          ]
-                    sur          = [10,     10,     10,     100,        100,        10         ]
-                    ponderations = [0.15,   0.10,   0.15,   0.20,       0.30,       0.10       ]
+                    evaluations  = ["TP",  "Examens", "Contrôles"]
+                    notes        = [8,     90,        9          ]
+                    sur          = [10,    100,       10         ]
+                    ponderations = [0.40,  0.50,      0.10       ]
                     ```
 
                 ::::note 💡 Comment lire des listes parallèles
@@ -2399,14 +2399,11 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
 
                 | index `i` | `evaluations[i]` | `notes[i]` | `sur[i]` | `ponderations[i]` |
                 |-----------|------------------|------------|----------|-------------------|
-                | `0`       | "TP1"            | 8          | 10       | 0.15              |
-                | `1`       | "TP2"            | 9          | 10       | 0.10              |
-                | `2`       | "TP3"            | 9          | 10       | 0.15              |
-                | `3`       | "Examen 1"       | 90         | 100      | 0.20              |
-                | `4`       | "Examen 2"       | 95         | 100      | 0.30              |
-                | `5`       | "Contrôles"      | 9          | 10       | 0.10              |
+                | `0`       | "TP"             | 8          | 10       | 0.40              |
+                | `1`       | "Examens"        | 90         | 100      | 0.50              |
+                | `2`       | "Contrôles"      | 9          | 10       | 0.10              |
 
-                👉 Pour « tout savoir sur le TP1 », on lit la même position dans les quatre listes.
+                👉 Pour « tout savoir sur les TP », on lit la même position dans les quatre listes.
 
                 :::warning Garder les listes synchronisées
                 Si vous ajoutez une évaluation, ajoutez-la dans **les quatre listes**, à la même position. Un décalage fausse tout le calcul.
@@ -2422,15 +2419,15 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                 \text{note\_finale} = \sum \left( \frac{\text{note}}{\text{sur}} \times 100 \times \text{pondération} \right)
                 $$
 
-                Décortiquons la formule sur le **TP1** (note de 8 sur 10, qui vaut 15 % de la session) :
+                Décortiquons la formule sur les **TP** (note de 8 sur 10, qui vaut 40 % de la session) :
 
                 | Étape | Calcul | Résultat | Ce que ça veut dire |
                 |-------|--------|----------|---------------------|
-                | 1. Fraction réussie | `8 / 10` | `0.8` | l'étudiant a réussi 80 % du TP |
+                | 1. Fraction réussie | `8 / 10` | `0.8` | l'étudiant a réussi 80 % des TP |
                 | 2. Note sur 100 | `0.8 * 100` | `80` | sa note ramenée sur 100 |
-                | 3. Pondérée | `80 * 0.15` | `12.0` | ce que le TP **rapporte** à la session |
+                | 3. Pondérée | `80 * 0.40` | `32.0` | ce que les TP **rapportent** à la session |
 
-                Le TP1 contribue donc pour **12 points**. \
+                Les TP contribuent donc pour **32 points**. \
                 On refait ces trois mêmes étapes pour chaque évaluation, \
                 puis on **additionne** toutes les contributions dans une variable de cumul (par exemple `note_finale`, qui démarre à `0`).
                 ::::
@@ -2443,14 +2440,11 @@ import { S, N, K, F, B, C } from '@site/docs/_components/PyCode.mdx';
                 ```
                 Étudiant : Nicola Tesla
 
-                TP1         (15%) : 8/10
-                TP2         (10%) : 9/10
-                TP3         (15%) : 9/10
-                Examen 1    (20%) : 90/100
-                Examen 2    (30%) : 95/100
+                TP          (40%) : 8/10
+                Examens     (50%) : 90/100
                 Contrôles   (10%) : 9/10
 
-                Note obtenue pour ce cours : 90.00/100
+                Note obtenue pour ce cours : 86.00/100
                 Attention, l'application de la double sanction n'a pas été réalisée!
                 ```
 
