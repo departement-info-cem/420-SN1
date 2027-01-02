@@ -10,7 +10,7 @@ import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import { signalerErreur } from "../Erreurs/signalerErreur";
 import ex from "../Exercices/Exercices.module.css";
 import { estCompteTest } from "../Exercices/groupe";
-import { useExclureTests } from "../Exercices/SuiviGroupe";
+import { useExclureTests } from "../MesGroupes/useExclureTests";
 import { useSuivi } from "../Exercices/useSuivi";
 import { formaterDateLongue } from "../MonGroupe";
 import { dateDuJour } from "../NavigationRapide/navigationRapide";

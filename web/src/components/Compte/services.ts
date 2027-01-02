@@ -277,6 +277,18 @@ export async function enregistrerProfil(uid: string, profil: Profil): Promise<vo
   ecrireCacheJournalier(`profil-${uid}`, profil);
 }
 
+// ── Préférences des enseignant·es (src/components/MesGroupes/useExclureTests.ts) ──
+
+/** null : rien d'enregistré. */
+export async function lireExclureTests(uid: string): Promise<boolean | null> {
+  const valeur = (await getDoc(doc(db, "preferences", uid))).data()?.exclureTests;
+  return typeof valeur === "boolean" ? valeur : null;
+}
+
+export async function enregistrerExclureTests(uid: string, exclureTests: boolean): Promise<void> {
+  await setDoc(doc(db, "preferences", uid), { exclureTests, majLe: serverTimestamp() });
+}
+
 // ── Aide-mémoire personnalisé (src/components/AideMemoire) ────────────────────
 
 /**

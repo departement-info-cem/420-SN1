@@ -7,7 +7,7 @@ import { useCompte } from "../Compte/CompteContext";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import ex from "../Exercices/Exercices.module.css";
 import { comparerNom, correspond, estCompteTest, iagEtudiant, libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
-import { useExclureTests } from "../Exercices/SuiviGroupe";
+import { useExclureTests } from "../MesGroupes/useExclureTests";
 import type { ExerciceCatalogue } from "../Exercices/types";
 import { usePanneau } from "../Exercices/usePanneau";
 import { useSuivi } from "../Exercices/useSuivi";

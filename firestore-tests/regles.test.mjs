@@ -1264,6 +1264,23 @@ await cas("A lit le profil de B", REFUSE, () => getDoc(doc(db(etudiantA), "profi
   await cas("un étudiant lit le profil d'un enseignant", REFUSE, () => getDoc(doc(db(etudiantA), "profils", profGroupe1010.uid)));
 }
 
+// ── preferences ──────────────────────────────────────────────────────────────
+
+groupe("Préférences", "réglages d'affichage d'un·e enseignant·e");
+{
+  const ref = (c, uid = c.uid) => doc(db(c), "preferences", uid);
+  const contenu = (plus = {}) => ({ exclureTests: false, majLe: serverTimestamp(), ...plus });
+  await cas("un enseignant enregistre ses préférences", PERMIS, () => setDoc(ref(profGroupe1010), contenu()));
+  await cas("un enseignant modifie ses préférences", PERMIS, () => setDoc(ref(profGroupe1010), contenu({ exclureTests: true })));
+  await cas("un enseignant relit ses préférences", PERMIS, () => getDoc(ref(profGroupe1010)));
+  await cas("un enseignant lit celles d'un collègue", REFUSE, () => getDoc(ref(profGroupe2020, profGroupe1010.uid)));
+  await cas("un enseignant écrit celles d'un collègue", REFUSE, () => setDoc(ref(profGroupe2020, profGroupe1010.uid), contenu()));
+  await cas("un étudiant enregistre des préférences", REFUSE, () => setDoc(ref(etudiantA), contenu()));
+  await cas("préférence qui n'est pas un oui ou un non", REFUSE, () => setDoc(ref(profGroupe1010), contenu({ exclureTests: "non" })));
+  await cas("préférences avec un champ de plus", REFUSE, () => setDoc(ref(profGroupe1010), contenu({ note: "x" })));
+  await cas("préférences datées par le client", REFUSE, () => setDoc(ref(profGroupe1010), contenu({ majLe: heureClient() })));
+}
+
 console.log(`\n${reussis} réussis, ${echecs.length} échoués`);
 if (echecs.length) console.log(`Échecs :\n${echecs.map((n) => `  - ${n}`).join("\n")}`);
 await env.cleanup();

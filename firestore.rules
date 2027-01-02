@@ -24,6 +24,8 @@ rules_version = '2';
 //   par la fonction supprimerGroupe, déclenchée par un administrateur, un mois après la fin de la session.
 // profils/{uid} : profil ludique géré par la personne elle-même (étudiant ou enseignant)
 //   { courriel, surnom, avatar: data URL | null, majLe: timestamp }
+// preferences/{uid} : réglages d'affichage d'un·e enseignant·e, repris sur tous ses appareils
+//   (web/src/components/MesGroupes/useExclureTests.ts) { exclureTests: bool, majLe: timestamp }
 // aideMemoires/{uid} : aide-mémoire personnalisé (web/src/components/AideMemoire)
 //   { courriel, version: 1, sections: [{ id, theme, elements: [{ ref, masques, note, demi }] }], modifieLe: int,
 //     majLe: timestamp }
@@ -372,6 +374,16 @@ service cloud.firestore {
 
       // Droit à l'effacement (l'étudiant) et fin de session (l'enseignant).
       allow delete: if (connecte() && uid == request.auth.uid) || enseignant();
+    }
+
+    // Réglages d'affichage : chaque enseignant·e lit et écrit seulement les siens.
+    match /preferences/{uid} {
+      allow get, delete: if enseignant() && uid == request.auth.uid;
+      allow create, update: if enseignant() && uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['exclureTests', 'majLe'])
+        && request.resource.data.keys().hasAll(['exclureTests', 'majLe'])
+        && request.resource.data.exclureTests is bool
+        && request.resource.data.majLe == request.time;
     }
 
     // Aide-mémoire personnalisé :

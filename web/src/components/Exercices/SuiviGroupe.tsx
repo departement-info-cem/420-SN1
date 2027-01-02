@@ -45,31 +45,11 @@ import NomEtudiant, { NomOuChiffre } from "../MesGroupes/NomEtudiant";
 import { OptionsTests } from "../MesGroupes/Options";
 import { EnTeteTri, useOrdre, type Ordre } from "../MesGroupes/tri";
 import { useChoix } from "../MesGroupes/useChoix";
+import { useExclureTests } from "../MesGroupes/useExclureTests";
 import { useRecherche } from "../MesGroupes/useRecherche";
 import { TITRES } from "../Notions/rencontres";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import type { ExerciceCatalogue, ExerciceDoc, Statut } from "./types";
-
-/** Préférence de ce poste : comptes de test exclus des pourcentages du suivi (par défaut : oui). */
-const CLE_EXCLURE_TESTS = "sn1-suivi-exclure-tests";
-export function useExclureTests(): [boolean, (v: boolean) => void] {
-  const [valeur, setValeur] = useState(() => {
-    try {
-      return window.localStorage.getItem(CLE_EXCLURE_TESTS) !== "non";
-    } catch {
-      return true;
-    }
-  });
-  const changer = (v: boolean) => {
-    setValeur(v);
-    try {
-      window.localStorage.setItem(CLE_EXCLURE_TESTS, v ? "oui" : "non");
-    } catch {
-      /* préférence non gardée : sans conséquence */
-    }
-  };
-  return [valeur, changer];
-}
 
 const CLASSE_BADGE: Record<Statut, string> = {
   parfait: styles.badgeParfait,

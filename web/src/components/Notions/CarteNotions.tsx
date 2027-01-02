@@ -15,7 +15,7 @@ import { useRecherche } from "../MesGroupes/useRecherche";
 import BandeauSynchro from "../Erreurs/BandeauSynchro";
 import Comparaison from "../Exercices/Comparaison";
 import PanneauEvaluation from "../Exercices/PanneauEvaluation";
-import { useExclureTests } from "../Exercices/SuiviGroupe";
+import { useExclureTests } from "../MesGroupes/useExclureTests";
 import { comptesVides, lectureNotions, type Comptes } from "../Exercices/calculs";
 import { correspond, estCompteTest, iagEtudiant, libelleSuivi, type EtudiantSuivi } from "../Exercices/groupe";
 import type { ExerciceCatalogue } from "../Exercices/types";
