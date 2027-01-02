@@ -44,7 +44,7 @@ def principal() -> int:
             reponse = abonne.test_iam_permissions(request=iam_policy_pb2.TestIamPermissionsRequest(resource=chemin, permissions=voulu))
             tout &= ligne(list(reponse.permissions) == voulu, "file des corrections (rôle Pub/Sub Subscriber)", chemin)
         except gexc.NotFound:
-            ligne(True, "file des corrections", "pas encore créée : elle le sera à la première remise avec consentement")
+            ligne(True, "file des corrections", "pas encore créée : elle le sera quand l'agent se connectera")
     except Exception as e:  # noqa: BLE001
         tout &= ligne(False, "file des corrections", str(e).splitlines()[0][:200])
 

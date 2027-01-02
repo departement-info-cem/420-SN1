@@ -18,7 +18,7 @@ const { onRequest } = require("firebase-functions/v2/https");
 const { onDocumentWritten } = require("firebase-functions/v2/firestore");
 const logger = require("firebase-functions/logger");
 const { SECRET_PSEUDONYMES, desceller } = require("./pseudonyme.js");
-const { REVEIL, publier, abonnerMachine } = require("./file.js");
+const { REVEIL, publier, abonnerMachine, assurerCorrections } = require("./file.js");
 const { empreinte } = require("./preparer-correction.js");
 const r = require("./resultats.js");
 
@@ -101,7 +101,8 @@ async function etat(d) {
   exiger(typeof d.machine === "string" && MACHINE.test(d.machine), "nom de machine invalide");
   const document = lireEtat(d.machine, d.etat);
   const { db, FieldValue } = r.charger();
-  if (d.abonner === true) await abonnerMachine(d.machine);
+  // L'agent se connecte avant de démarrer le correcteur : la file des corrections est donc prête pour lui.
+  if (d.abonner === true) await Promise.all([abonnerMachine(d.machine), assurerCorrections()]);
   const [consigne, maj, demande] = (
     await db.getAll(db.doc(`serveursConsigne/${d.machine}`), db.doc(`serveursConsigne/${d.machine}__maj`), db.doc("serveursDemande/verification"))
   ).map((s) => s.data());

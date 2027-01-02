@@ -165,6 +165,12 @@ async function preparerBase() {
 }
 
 const essais = {
+  // En premier : l'abonnement n'est vérifié qu'une fois par instance.
+  "premier serveur, avant toute remise : la file des corrections est créée, le correcteur peut démarrer": async () => {
+    assert.ok(!sujets.has("corrections"));
+    assert.equal((await serveur("etat", { machine: "Labo-1", etat: { etat: "desactive" }, abonner: true })).code, 200);
+    assert.ok(sujets.has("corrections") && abonnements.has("corrections-serveurs") && abonnements.has("reveil-Labo-1"));
+  },
   "avec consentement : « En correction », puis statut, code, brouillon et suivi": async () => {
     const m = await remettre();
     assert.ok(abonnements.has("corrections-serveurs")); // créé avant la première publication : rien n'est perdu

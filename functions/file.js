@@ -39,7 +39,10 @@ async function abonner(nomSujet, nom, options) {
   }
 }
 
-/** Sans abonnement, un message publié est perdu : il est vérifié une fois par instance, avant la première publication. */
+/**
+ * Sans abonnement, un message publié est perdu et le correcteur refuse de démarrer : il est vérifié une fois par instance,
+ * avant la première publication et quand un serveur se connecte.
+ */
 let abonnementPret = null;
 function assurerCorrections() {
   abonnementPret ??= abonner(CORRECTIONS, ABONNEMENT_CORRECTIONS, {
@@ -70,4 +73,4 @@ async function publier(nomSujet, message) {
   }
 }
 
-module.exports = { RECUS, CORRECTIONS, REVEIL, publier, abonnerMachine };
+module.exports = { RECUS, CORRECTIONS, REVEIL, publier, abonnerMachine, assurerCorrections };

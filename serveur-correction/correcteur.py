@@ -443,7 +443,7 @@ def corriger(presence: Presence, arret: threading.Event, une_fois: bool) -> None
                     try:
                         futur.result()  # relance l'erreur (abonnement absent, droits retirés…)
                     except gexc.NotFound:
-                        raise SystemExit(f"Abonnement introuvable : {chemin} (créé par le site à la première remise avec consentement)")
+                        raise SystemExit(f"Abonnement introuvable : {chemin} (créé par le site quand l'agent se connecte)")
                     except gexc.PermissionDenied as e:
                         raise SystemExit(f"Accès refusé à {chemin} (rôle Pub/Sub Subscriber manquant) : {e}")
                 with verrou:
