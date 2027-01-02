@@ -61,9 +61,8 @@ def en_marche(nom: str) -> int | None:
 
 
 def lancer(nom: str, args: list[str], dossier: str) -> subprocess.Popen:
-    with open(os.path.join(CODE, f"{nom}.log"), "ab") as sortie:
-        processus = subprocess.Popen(args, cwd=dossier, stdin=subprocess.DEVNULL, stdout=sortie,
-                                     stderr=subprocess.STDOUT, creationflags=CACHE)
+    processus = subprocess.Popen(args, cwd=dossier, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, creationflags=CACHE)
     p.ecrire_json(_fiche(nom), {"pid": processus.pid, "ne": _naissance(processus.pid)})
     return processus
 

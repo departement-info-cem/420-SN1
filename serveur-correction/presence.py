@@ -17,20 +17,19 @@ from __future__ import annotations
 
 import hashlib
 import json
-import logging
 import os
 import re
 import socket
 import subprocess
 import threading
 import time
+import traceback
 from datetime import datetime, timezone
 
 import requests
 from google.cloud import firestore
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-journal = logging.getLogger("correcteur")
 
 COLLECTION = "serveursCorrection"
 DEMANDE = "serveursDemande/verification"
@@ -155,7 +154,9 @@ def decrire_erreur(e: BaseException) -> str:
     if texte.startswith("GitHub"):
         code = re.match(r"GitHub (\d{3})", texte)
         return f"GitHub {f'a répondu {code[1]}' if code else 'ne répond pas'}. La correction sera reprise automatiquement."
-    return f"Erreur {type(e).__name__} : le détail est dans le journal du serveur."
+    # Le correcteur ne tient aucun journal : l'endroit du code est la seule piste pour dépanner.
+    endroits = [f for f in traceback.extract_tb(e.__traceback__) if os.path.dirname(os.path.abspath(f.filename)) == ICI]
+    return f"Erreur {type(e).__name__}{f' ({os.path.basename(endroits[-1].filename)}, ligne {endroits[-1].lineno})' if endroits else ''}."
 
 
 def ia_repond(url: str, occupee: bool) -> bool:
@@ -194,8 +195,8 @@ class Presence:
             self._champs.update(champs)
             try:
                 noter_correcteur({**self._champs, "enCours": sorted(set(list(self._en_cours.values())))})
-            except OSError as e:
-                journal.warning("État local non écrit : %s", e)
+            except OSError:
+                pass
 
     def pret(self) -> None:
         self._noter(etat="pret")
@@ -295,9 +296,8 @@ class SignesDeVie:
         try:
             for chemin, rappel in self._abonnements():
                 self._ecoutes.append(self.db.document(chemin).on_snapshot(rappel))
-        except Exception as e:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
             self._cesser_ecoute()
-            journal.warning("Demandes du site non écoutées (%s) : nouvel essai plus tard", e)
 
     def _cesser_ecoute(self) -> None:
         ecoutes, self._ecoutes = self._ecoutes, []
@@ -328,6 +328,5 @@ class SignesDeVie:
                           "vuLe": firestore.SERVER_TIMESTAMP}, timeout=10)
             self._envoye = (etat, self._ia)
             return True
-        except Exception as e:  # noqa: BLE001
-            journal.warning("Signe de vie non envoyé : %s", e)
+        except Exception:  # noqa: BLE001
             return False

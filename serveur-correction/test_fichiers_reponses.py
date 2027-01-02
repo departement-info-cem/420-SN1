@@ -39,7 +39,7 @@ class Traiter(unittest.TestCase):
               mock.patch.object(c, "ecrire_resultat", side_effect=ecrit) as ecrire,
               mock.patch.object(c.ev, "executer_programme", return_value=c.ev.ResultatExecution("ok", "", "")) as executer,
               mock.patch.object(c, "demander_qwen", return_value=None) as qwen):
-            correcteur.traiter(message, "test")
+            correcteur.traiter(message)
         return ecrire, executer, qwen
 
     def test_md_remis_sans_execution_ni_iag_malgre_le_consentement(self):

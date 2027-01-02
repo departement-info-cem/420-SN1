@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import logging
 import os
 import shutil
 import signal
@@ -44,10 +43,9 @@ from google.cloud import firestore, pubsub_v1
 
 import evaluation as ev
 from github_app import ErreurApp, GithubApp
-from presence import DEMANDE_ARRET, Presence, ia_repond, lire_env
+from presence import DEMANDE_ARRET, Presence, decrire_erreur, ia_repond, lire_env
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-journal = logging.getLogger("correcteur")
 
 
 # ── Configuration ────────────────────────────────────────────────────────────────────
@@ -141,7 +139,7 @@ def appel_github(cfg: Config, url: str, jeton: str) -> dict:
             "X-GitHub-Api-Version": "2022-11-28",
         }, timeout=15)
     except requests.RequestException as e:
-        # Jamais l'adresse dans l'erreur : elle peut contenir le nom du dépôt d'un·e étudiant·e, et l'erreur va au journal.
+        # Jamais l'adresse dans l'erreur : elle peut contenir le nom du dépôt d'un·e étudiant·e, et l'erreur ne doit jamais l'afficher.
         raise Temporaire(f"GitHub injoignable : {type(e).__name__}") from e
     if not r.ok:
         raise Temporaire(f"GitHub {r.status_code} (lecture d'un dépôt)")
@@ -206,10 +204,7 @@ class Solutionnaire:
             chemin = element.get("path", "")
             if element.get("type") == "blob" and chemin.startswith(prefixe) and chemin.endswith(".py"):
                 index[os.path.basename(chemin).lower()] = chemin
-        if arbre.get("truncated"):
-            journal.warning("Arborescence du solutionnaire tronquée par GitHub : certaines solutions peuvent manquer")
         self._index, self._index_le = index, time.monotonic()
-        journal.info("Solutionnaire : %d solutions dans %s/%s", len(index), depot, self.cfg.dossier_solutions)
 
     _regles: dict | None = None
 
@@ -223,11 +218,9 @@ class Solutionnaire:
         try:
             texte = lire_fichier_github(self.cfg, self.cfg.depot_solutions, self.cfg.fichier_regles, None,
                                         self.cfg.github_token_solutions)
-        except Temporaire as e:
-            journal.warning("Règles de correction illisibles (%s) : dernière version connue utilisée", e)
+        except Temporaire:  # dernière version connue
             return self._regles
         if texte is None:
-            journal.warning("Règles de correction absentes : %s/%s", self.cfg.depot_solutions, self.cfg.fichier_regles)
             self._regles = None
             return None
         self._regles = ev.analyser_regles(texte)
@@ -266,7 +259,6 @@ def modele_qwen(cfg: Config) -> str:
             _modele_qwen = r.json()["data"][0]["id"]
         except Exception as e:  # noqa: BLE001
             raise Temporaire(f"Qwen injoignable ({cfg.qwen_url}/models) : {e}") from e
-        journal.info("Modèle Qwen : %s", _modele_qwen)
     return _modele_qwen
 
 
@@ -295,8 +287,8 @@ def demander_qwen(cfg: Config, exercice: dict, code: str, execution: ev.Resultat
             raise Temporaire(f"Qwen injoignable : {e}") from e
         try:
             return ev.valider_reponse_qwen(ev.extraire_json(texte), ev.nombre_lignes(code), notions, execution)
-        except (ValueError, KeyError, TypeError) as e:
-            journal.warning("Réponse de Qwen inutilisable (essai %d) : %s", essai, e)
+        except (ValueError, KeyError, TypeError):
+            pass  # réponse inutilisable : nouvel essai
     return None
 
 
@@ -325,7 +317,7 @@ def signaler_suivi(db: firestore.Client, groupe: str, uid: str, depot_chiffre: s
     et dépôt GitHub (chiffré par les fonctions : jamais écrit en clair ici). Le site lit ce SEUL petit document pour savoir quels étudiants ont changé, puis ne télécharge que
     leurs exercices modifiés (requête majLe > dernière date vue) : sans changement, rien n'est retéléchargé.
     Écrit APRÈS l'exercice (sa date est donc toujours ≥ celle de l'exercice) et hors transaction : beaucoup de remises
-    simultanées d'un même groupe ne se bloquent pas entre elles. Un échec est journalisé sans bloquer la correction
+    simultanées d'un même groupe ne se bloquent pas entre elles. Un échec ne bloque pas la correction
     (l'enseignant le rattrape avec « Tout recharger »).
     """
     try:
@@ -334,8 +326,8 @@ def signaler_suivi(db: firestore.Client, groupe: str, uid: str, depot_chiffre: s
              "majLe": firestore.SERVER_TIMESTAMP},
             merge=True,
         )
-    except gexc.GoogleAPICallError as erreur:
-        journal.warning("Index du suivi (groupe %s) non mis à jour : %s", groupe, erreur)
+    except gexc.GoogleAPICallError:
+        pass  # le résultat est déjà écrit
 
 
 def consentement_iag(db: firestore.Client, uid: str, transaction: firestore.Transaction | None = None) -> bool:
@@ -377,8 +369,8 @@ def retirer_marque(db: firestore.Client, uid: str, exercice_id: str, sha: str, g
     try:
         if retirer(db.transaction()) and groupe:
             signaler_suivi(db, groupe, uid, depot_chiffre)
-    except gexc.GoogleAPICallError as erreur:
-        journal.warning("Marque « reçu » de %s non retirée pour %s : %s", exercice_id, uid, erreur)
+    except gexc.GoogleAPICallError:
+        pass
 
 
 def premier_depot(ancien: dict, commit_le: datetime | None) -> datetime | None:
@@ -491,21 +483,11 @@ def generer_catalogue(cfg: Config) -> None:
     pages = os.path.join(racine, "web", "docs", "01-cours")
     node = shutil.which("node")
     if not os.path.isfile(script) or not os.path.isdir(pages) or not node:
-        raison = ("exporter-catalogue.cjs absent" if not os.path.isfile(script)
-                  else "pas dans une copie du dépôt 420-SN1 (web/docs/01-cours introuvable)" if not os.path.isdir(pages)
-                  else "Node introuvable")
-        journal.info("Catalogue non régénéré (%s) : catalogue.json existant utilisé", raison)
         return
     try:
-        r = subprocess.run([node, script, cfg.catalogue], cwd=racine, capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", timeout=60)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        journal.warning("Régénération du catalogue impossible (%s) : catalogue.json existant utilisé", e)
-        return
-    if r.returncode == 0:
-        journal.info("Catalogue régénéré : %s", r.stdout.strip())
-    else:
-        journal.warning("Régénération du catalogue en échec : %s", (r.stderr or r.stdout).strip()[:300])
+        subprocess.run([node, script, cfg.catalogue], cwd=racine, capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
 
 
 def est_fichier_reponses(fichier: str) -> bool:
@@ -539,12 +521,7 @@ class Correcteur:
         self.catalogue: dict[str, dict] = contenu["exercices"]
         # Sujets de chaque rencontre (onglets des pages du cours) : les « notions vues » transmises à Qwen.
         self.rencontres: dict[str, dict] = contenu.get("rencontres", {})
-        if not self.rencontres:
-            journal.warning("catalogue.json sans « rencontres » : relancer node serveur-correction/exporter-catalogue.cjs")
-        journal.info("Catalogue : %d exercices, %d rencontres", len(self.catalogue), len(self.rencontres))
         self.solutionnaire = Solutionnaire(cfg)
-        if not cfg.github_token_solutions:
-            journal.warning("GITHUB_TOKEN_SOLUTIONS absent : les exercices seront corrigés sans solution possible")
 
     def champ_solution(self, exercice_id: str, statut: str) -> dict:
         """
@@ -557,8 +534,7 @@ class Correcteur:
             return {}
         try:
             solution = self.solutionnaire.solution(exercice_id)
-        except Temporaire as e:
-            journal.warning("Solutionnaire inaccessible (%s) : solution possible non mise à jour", e)
+        except Temporaire:
             return {}
         if not solution or not ev.normaliser_code(solution):
             return {"solutionPossible": firestore.DELETE_FIELD}
@@ -589,8 +565,7 @@ class Correcteur:
         for e in etudiants:
             retirer_marque(self.db, e["uid"], exercice_id, sha, e.get("groupe"), depot_chiffre)
 
-    def traiter(self, donnees: dict, livraison: str) -> None:
-        # Journal : jamais le nom du dépôt ni le nom GitHub. « livraison » permet de retrouver le push dans GitHub.
+    def traiter(self, donnees: dict) -> None:
         depot, sha = donnees["depot"], donnees["sha"]
         depot_chiffre = donnees.get("depotChiffre")  # seule forme enregistrée dans Firestore (suiviGroupes)
         commit_le = date_commit(donnees.get("commitLe"))
@@ -602,9 +577,9 @@ class Correcteur:
         etudiants = []
         for e in donnees.get("etudiants", []):
             if not e.get("uid") or not e.get("identifiant"):
-                journal.warning("%s : un·e étudiant·e ne s'est jamais connecté·e au site, ignoré·e", livraison)
+                pass
             elif not (groupe := groupe_etudiant(self.db, e["identifiant"])):
-                journal.warning("%s : %s n'est pas (ou plus) inscrit comme étudiant, ignoré", livraison, e["identifiant"])
+                pass
             else:
                 etudiants.append({**e, "groupe": groupe})
         if not etudiants:
@@ -615,12 +590,10 @@ class Correcteur:
             fichier = os.path.basename(chemin)
             exercice_id, exercice = exercice_du_fichier(self.catalogue, fichier)
             if not exercice:
-                journal.info("%s : %s ne correspond à aucun exercice du catalogue", livraison, os.path.basename(chemin))
                 self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
                 continue
             code = lire_fichier_github(self.cfg, depot, chemin, sha)
             if code is None:
-                journal.info("%s : %s absent au commit %s", livraison, os.path.basename(chemin), sha[:7])
                 self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
                 continue
             # Non commencé : fichier vide, ou identique au fichier de départ du gabarit. GitHub Classroom crée le dépôt
@@ -628,7 +601,6 @@ class Correcteur:
             # exercice serait corrigé (et souvent « erreur ») avant même que l'étudiant l'ait ouvert.
             depart = self.fichier_depart(depot, chemin)
             if ev.normaliser_code(code) == "" or (depart is not None and ev.normaliser_code(code) == ev.normaliser_code(depart)):
-                journal.info("%s %s : non commencé (fichier vide ou identique au fichier de départ), ignoré", livraison, exercice_id)
                 self.retirer_marques(etudiants, exercice_id, sha, depot_chiffre)
                 continue
 
@@ -649,7 +621,6 @@ class Correcteur:
                             execution = ev.executer_programme(code, fichier, self.cfg.mode_execution, self.cfg.image)
                         except (RuntimeError, OSError) as erreur:
                             raise Temporaire(str(erreur)) from erreur
-                        journal.info("%s %s : exécution %s", livraison, exercice_id, execution.etat)
                     if not iag_calcule:
                         try:
                             if not regles_lues:  # relues avant chaque correction (une fois par push)
@@ -688,11 +659,6 @@ class Correcteur:
                 nouveau = nouveau or (ecrit is True and not en_attente)
                 if ecrit:  # True ou « marque » : le document a changé
                     signaler_suivi(self.db, e["groupe"], e["uid"], depot_chiffre)
-                etat = (f"statut {retro['statut']} (IAG)" if retro else
-                        "en correction (Qwen injoignable)" if en_attente else
-                        "remis (réponse de Qwen inutilisable)" if consenti else
-                        "remis, sans vérification (fichier de réponses .md)" if reponses else "remis, sans vérification (pas de consentement)")
-                journal.info("  %s : %s, %s", e["identifiant"], "écrit" if ecrit is True else "ignoré (commit déjà corrigé ou plus ancien)", etat)
 
             if nouveau and self.presence:
                 self.presence.corrige(exercice_id)
@@ -733,7 +699,6 @@ def principal() -> None:
     args = parser.parse_args()
 
     lire_env(os.path.join(ICI, "correcteur.env"))
-    logging.basicConfig(level=os.environ.get("JOURNAL", "INFO"), format="%(asctime)s %(levelname)s %(message)s")
     arret = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: arret.set())
@@ -749,14 +714,12 @@ def principal() -> None:
         presence.echec(str(e))
         raise
     except Exception as e:  # noqa: BLE001
-        presence.echec(f"Erreur {type(e).__name__} : le détail est dans le journal du serveur.")
+        presence.echec(decrire_erreur(e))
         raise
 
 
 def corriger(presence: Presence, arret: threading.Event, une_fois: bool) -> None:
     cfg = Config()
-    if cfg.mode_execution == "local":
-        journal.warning("MODE_EXECUTION=local : le code des étudiants s'exécute SANS isolation (développement seulement)")
     correcteur = Correcteur(cfg)
     correcteur.presence = presence
     if not attendre_ia(cfg.qwen_url, arret):
@@ -780,29 +743,24 @@ def corriger(presence: Presence, arret: threading.Event, une_fois: bool) -> None
                 derniere_activite[0] = time.monotonic()
 
     def traiter_message(message: pubsub_v1.subscriber.message.Message) -> None:
-        livraison = message.attributes.get("delivery_id", message.message_id)
         try:
             donnees = json.loads(message.data.decode("utf-8"))
         except ValueError:
-            journal.error("Message %s illisible, abandonné", livraison)
             message.ack()
             return
         try:
-            correcteur.traiter(donnees, livraison)
+            correcteur.traiter(donnees)
             message.ack()
         except Temporaire as e:
-            journal.warning("Livraison %s reportée : %s", livraison, e)
             presence.erreur(e)
             message.nack()  # relivré plus tard, à ce serveur ou à un autre
         except Exception as e:  # noqa: BLE001
-            journal.exception("Livraison %s : erreur inattendue, reportée", livraison)
             presence.erreur(e)
             message.nack()
 
     controle = pubsub_v1.types.FlowControl(max_messages=cfg.paralleles)
     # À l'arrêt, la correction en cours se termine; les messages reçus mais pas commencés retournent dans la file.
     futur = abonne.subscribe(chemin, callback=recevoir, flow_control=controle, await_callbacks_on_shutdown=True)
-    journal.info("En écoute sur %s (%d message(s) à la fois)", chemin, cfg.paralleles)
 
     presence.pret()
 
@@ -830,7 +788,6 @@ def corriger(presence: Presence, arret: threading.Event, une_fois: bool) -> None
                 futur.result(timeout=FIN_CORRECTIONS)
             except Exception:  # noqa: BLE001
                 pass
-    journal.info("Arrêt.")
 
 
 if __name__ == "__main__":

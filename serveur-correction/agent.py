@@ -18,11 +18,11 @@ Sécurité : rien de ce qui vient de Firestore n'est exécuté ni passé aux scr
 """
 from __future__ import annotations
 
-import logging
 import os
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from datetime import datetime
@@ -31,7 +31,6 @@ from google.cloud import firestore
 
 import presence as p
 
-journal = logging.getLogger("correcteur")
 
 CONSIGNES = "serveursConsigne"
 RELANCE = 75  # code de sortie : lancer-agent.sh relance l'agent avec le nouveau code
@@ -81,10 +80,8 @@ class Machine:
         script = self._scripts[nom]
         if not script or not os.path.isfile(os.path.expanduser(script)):
             raise Echec(f"Script « {nom} » introuvable : vérifier SCRIPT_{nom.upper()} dans correcteur.env.")
-        # Sortie dans un fichier : un programme laissé en marche par le script garderait un tube ouvert.
-        chemin = os.path.join(p.DOSSIER_ETAT, f"{nom}.log")
-        os.makedirs(p.DOSSIER_ETAT, exist_ok=True)
-        with open(chemin, "w", encoding="utf-8") as sortie:
+        # Sortie dans un fichier temporaire, supprimé aussitôt : un programme laissé en marche par le script garderait un tube ouvert.
+        with tempfile.TemporaryFile() as sortie:
             try:
                 r = subprocess.run(commande(script), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                    stderr=sortie, env=self._env, timeout=delai)
@@ -92,9 +89,10 @@ class Machine:
                 raise Echec(f"Le script « {nom} » n'a pas fini après {delai // 60} minutes.") from None
             except OSError as e:
                 raise Echec(f"Le script « {nom} » n'a pas pu être lancé ({type(e).__name__}).") from None
-        if r.returncode:
-            with open(chemin, encoding="utf-8", errors="replace") as f:
-                lignes = [ligne.strip() for ligne in f if ligne.strip()]
+            if not r.returncode:
+                return
+            sortie.seek(0)
+            lignes = [ligne.strip() for ligne in sortie.read().decode("utf-8", "replace").splitlines() if ligne.strip()]
             raise Echec((lignes[-1] if lignes else f"Le script « {nom} » a échoué (code {r.returncode}).")[:300])
 
     def activer(self) -> None:
@@ -108,11 +106,9 @@ class Machine:
         try:
             r = subprocess.run(args, cwd=p.ICI, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                encoding="utf-8", errors="replace", env=env, timeout=delai)
-        except (OSError, subprocess.TimeoutExpired) as e:
-            journal.error("%s : %s", probleme, e)
+        except (OSError, subprocess.TimeoutExpired):
             raise Echec(probleme) from None
         if r.returncode:
-            journal.error("%s\n%s\n%s", probleme, r.stdout[-2000:], r.stderr[-2000:])
             raise Echec(probleme)
         return r.stdout.strip()
 
@@ -207,7 +203,6 @@ class Agent(p.SignesDeVie):
     def _passer(self, etat: str, message: str | None = None) -> None:
         if (etat, message) != (self.etat, self.message):
             self.etat, self.message = etat, message
-            journal.info("État : %s%s", etat, f" ({message})" if message else "")
 
     # ── Activer et désactiver ──
 
@@ -260,7 +255,7 @@ class Agent(p.SignesDeVie):
                 raise Echec(local.get("message") or "Le correcteur s'est arrêté au démarrage.")
             attente = time.monotonic() - debut
             if (vu and not vivant and attente > 3) or attente > (DELAI_PRET if vivant else 90):
-                raise Echec("Le correcteur s'est arrêté au démarrage : voir son journal sur le serveur." if not vivant
+                raise Echec("Le correcteur s'est arrêté au démarrage : lancer verifier.py sur le serveur." if not vivant
                             else "Le correcteur n'est pas prêt après 4 minutes.")
             if not self._consigne[0]:
                 return False
@@ -269,7 +264,6 @@ class Agent(p.SignesDeVie):
 
     def _abandonner(self, le: datetime | None, message: str) -> None:
         """Libère ce qui a pu démarrer, puis montre l'erreur jusqu'à la prochaine consigne."""
-        journal.error("%s", message)
         self._echec = ("activer", le)
         try:
             self._liberer()
@@ -294,7 +288,6 @@ class Agent(p.SignesDeVie):
         self._maj_traitee = le.isoformat()  # noté avant de commencer : jamais deux fois la même demande
         self._memoriser()
         if (p.maintenant() - le).total_seconds() > MAJ_PERIMEE:
-            journal.info("Demande de mise à jour du %s périmée : ignorée", le)
             return False
         return True
 
@@ -316,9 +309,7 @@ class Agent(p.SignesDeVie):
                 f.write(ancien)
             self._noter_maj(True, None)
             self.relancer = True
-            journal.info("Mise à jour terminée : relance de l'agent")
         except Echec as e:
-            journal.error("Mise à jour : %s", e)
             self._noter_maj(False, str(e))
             self._passer(*avant)
 
@@ -363,14 +354,12 @@ class Agent(p.SignesDeVie):
         if self.etat == "actif" and not vivant:
             self._plantages = [t for t in self._plantages if time.monotonic() - t < 3600] + [time.monotonic()]
             if len(self._plantages) > MAX_PLANTAGES:
-                self._abandonner(le, f"Le correcteur s'est arrêté {len(self._plantages)} fois en une heure : voir son journal sur le serveur.")
+                self._abandonner(le, f"Le correcteur s'est arrêté {len(self._plantages)} fois en une heure : lancer verifier.py sur le serveur.")
                 return
-            journal.warning("Correcteur arrêté sans consigne : relance")
         self.activer()
 
     def rouler(self, arret: threading.Event) -> int:
         self.demarrer()
-        journal.info("Agent de %s (version %s)", self.nom, self._fixes["version"])
         if os.path.exists(A_L_ESSAI):  # le nouveau code démarre : plus de retour en arrière
             os.remove(A_L_ESSAI)
 
@@ -386,7 +375,7 @@ class Agent(p.SignesDeVie):
                 if not self.relancer and not self._fin.is_set():
                     self.verifier_version()
             except Exception:  # noqa: BLE001
-                journal.exception("Erreur inattendue de l'agent : nouvel essai")
+                pass  # nouvel essai au prochain tour
             if not self.relancer:
                 self._travail.wait(SURVEILLANCE)
         self.arreter(annoncer=not self.relancer)  # relance : le site garde « Mise à jour » au lieu d'annoncer un arrêt
@@ -396,7 +385,6 @@ class Agent(p.SignesDeVie):
 def principal() -> int:
     environnement = dict(os.environ)
     p.lire_env(os.path.join(p.ICI, "correcteur.env"))
-    logging.basicConfig(level=os.environ.get("JOURNAL", "INFO"), format="%(asctime)s %(levelname)s %(message)s")
     try:
         verrou = p._ouvrir_verrou(os.path.join(p.DOSSIER_ETAT, "agent.verrou"))  # noqa: F841 (gardé ouvert)
     except OSError:

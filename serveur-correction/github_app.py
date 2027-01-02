@@ -19,7 +19,7 @@ MARGE = 300  # un jeton est remplacé 5 minutes avant son expiration
 
 
 class ErreurApp(Exception):
-    """GitHub injoignable ou réponse inattendue. Jamais le nom du dépôt dans le message : il va au journal."""
+    """GitHub injoignable ou réponse inattendue. Jamais le nom du dépôt dans le message."""
 
 
 class GithubApp:

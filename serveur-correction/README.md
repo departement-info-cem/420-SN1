@@ -117,7 +117,8 @@ Au démarrage de la machine (`crontab -e`) :
 
 L'agent ne prend aucune correction et n'occupe pas la carte graphique. Au premier lancement, le serveur est désactivé;
 ensuite, il **reprend son dernier état**. Après un redémarrage de la machine, un serveur activé relance donc l'IA.
-Journal : `agent.log`. L'arrêter (Ctrl+C) n'arrête ni l'IA ni le correcteur : désactiver d'abord le serveur sur le site.
+Ni l'agent ni le correcteur ne tiennent de journal : une erreur s'affiche sur le site, et `verifier.py` aide à en
+trouver la cause. L'arrêter (Ctrl+C) n'arrête ni l'IA ni le correcteur : désactiver d'abord le serveur sur le site.
 
 ### Windows (Basalt et Docker Desktop)
 
@@ -132,7 +133,7 @@ qui démarre l'agent (`lancer-agent.py`). Garder deux dossiers : la mise à jour
 du dépôt ont été modifiés.
 
 - **Activer** démarre Docker Desktop au besoin, Basalt (modèle officiel, mêmes réglages que `demarrer-basalt.ps1`) et le
-  correcteur, sans fenêtre. Journaux : `basalt.log`, `correcteur.log`. Basalt déjà ouvert à la main : activation refusée.
+  correcteur, sans fenêtre et sans journal. Basalt déjà ouvert à la main : activation refusée.
 - **Désactiver** arrête le correcteur et Basalt. Docker Desktop reste ouvert.
 - Basalt ailleurs que dans `C:\GitHub\basalt` : ajouter `BASALT_DOSSIER` à `correcteur.env`.
 - Un ordinateur en veille ne corrige pas.

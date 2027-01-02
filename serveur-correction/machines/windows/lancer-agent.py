@@ -14,17 +14,11 @@ ETAT = os.path.join(CODE, "etat")
 PRECEDENT = os.path.join(ETAT, "commit-precedent")
 
 
-def ecrire(ligne: str) -> None:
-    with open(os.path.join(CODE, "agent.log"), "a", encoding="utf-8") as f:
-        f.write(ligne)
-    print(ligne, end="", flush=True)
-
-
 def revenir(code: int) -> None:
     """Le nouvel agent s'est arrêté avant d'avoir démarré. Aucun fichier suivi n'était modifié avant la mise à jour."""
     with open(PRECEDENT, encoding="utf-8") as f:
         commit = f.read().strip()
-    ecrire(f"Le nouvel agent n'a pas démarré (code {code}) : retour au commit {commit}\n")
+    print(f"Le nouvel agent n'a pas démarré (code {code}) : retour au commit {commit}", flush=True)
     if (subprocess.call(["git", "reset", "--hard", commit], cwd=CODE) == 0
             and subprocess.call([sys.executable, "-m", "pip", "install", "-q", "-r", "requirements.txt"], cwd=CODE) == 0):
         open(os.path.join(ETAT, "retour-en-arriere"), "w").close()
@@ -39,11 +33,7 @@ def principal() -> int:
     signal.signal(signal.SIGINT, lambda *_: None)
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
     while True:
-        agent = subprocess.Popen([sys.executable, "agent.py"], cwd=CODE, env=env, stdin=subprocess.DEVNULL,
-                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
-        for ligne in agent.stdout:
-            ecrire(ligne)
-        code = agent.wait()
+        code = subprocess.call([sys.executable, "agent.py"], cwd=CODE, env=env, stdin=subprocess.DEVNULL)
         if code == 0:
             return 0
         if code != 75 and os.path.exists(PRECEDENT) and os.path.getsize(PRECEDENT):

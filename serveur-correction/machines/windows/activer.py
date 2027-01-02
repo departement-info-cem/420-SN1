@@ -44,7 +44,7 @@ def basalt() -> None:
                       os.path.dirname(os.path.dirname(moteurs[-1])))
     # Le modèle charge ensuite : le correcteur l'attend.
     if w.attendre(lambda: moteur.poll() is not None, 5):
-        w.erreur("Basalt s'est arrêté tout de suite : voir basalt.log sur l'ordinateur.")
+        w.erreur("Basalt s'est arrêté tout de suite : le lancer à la main sur l'ordinateur pour voir pourquoi.")
 
 
 def correcteur() -> None:
@@ -55,7 +55,7 @@ def correcteur() -> None:
     processus = w.lancer("correcteur", [sys.executable, "correcteur.py"], w.CODE)
     w.attendre(lambda: w.p.correcteur_vivant() or processus.poll() is not None, 60)
     if processus.poll() is not None:
-        w.erreur("Le correcteur s'est arrêté tout de suite : voir correcteur.log sur l'ordinateur.")
+        w.erreur("Le correcteur s'est arrêté tout de suite : lancer verifier.py sur l'ordinateur pour voir pourquoi.")
 
 
 docker()

@@ -115,6 +115,12 @@ class Textes(unittest.TestCase):
                   ValueError("exercices-jdupont")):
             self.assertNotIn("jdupont", p.decrire_erreur(e))
         self.assertIn("404", p.decrire_erreur(RuntimeError("GitHub 404 pour x")))
+        self.assertEqual(p.decrire_erreur(ValueError("jdupont")), "Erreur ValueError.")
+        try:
+            with tempfile.TemporaryDirectory() as dossier:
+                p.ecrire_json(p.os.path.join(dossier, "x.json"), {"a": {1, 2}})
+        except TypeError as e:
+            self.assertRegex(p.decrire_erreur(e), r"^Erreur TypeError \(presence\.py, ligne \d+\)\.$")
         self.assertIn("L'IA", p.decrire_erreur(RuntimeError("rétroaction IAG reportée : Qwen injoignable")))
 
     def test_ia_lente_pendant_une_correction(self):
@@ -180,7 +186,7 @@ class SignesDeVie(unittest.TestCase):
 
     def test_firestore_en_panne_puis_revenu(self):
         self.base.en_panne = True
-        with mock.patch.object(p, "REPRISE", 0.2), self.assertLogs("correcteur", "WARNING"):
+        with mock.patch.object(p, "REPRISE", 0.2):
             self.signes.demarrer()
             time.sleep(5.5)
             self.base.en_panne = False

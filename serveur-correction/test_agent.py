@@ -282,7 +282,7 @@ class Depot(CasAgent):
         ancien = self.publier("pass")
         self.git(p.DOSSIER_ETAT, "clone", "-q", self.source, copie)
         m = a.Machine("", "")
-        with mock.patch.object(p, "ICI", copie), mock.patch.object(m, "_dependances"), self.assertLogs("correcteur"):
+        with mock.patch.object(p, "ICI", copie), mock.patch.object(m, "_dependances"):
             m.controler_depot()
             bon = self.publier("import sys; assert sys.argv[1] == '--sans-ia'")
             m.telecharger()

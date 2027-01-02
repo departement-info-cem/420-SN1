@@ -17,5 +17,5 @@ fi
 
 # 2. Le correcteur
 tmux has-session -t "=correcteur" 2>/dev/null && exit 0
-tmux new-session -d -s correcteur "cd '$CODE' && exec .venv/bin/python correcteur.py >> correcteur.log 2>&1" \
+tmux new-session -d -s correcteur "cd '$CODE' && exec .venv/bin/python correcteur.py > /dev/null 2>&1" \
   || { echo "Le correcteur n'a pas pu être lancé." >&2; exit 1; }

@@ -12,13 +12,13 @@ principal() {
   # Ctrl+C va aussi à l'agent, qui s'arrête proprement (code 0).
   trap ':' INT TERM
   while true; do
-    "$python" agent.py 2>&1 | tee -ia agent.log
-    code=${PIPESTATUS[0]}
+    "$python" agent.py
+    code=$?
     [ "$code" -eq 0 ] && exit 0
     if [ "$code" -ne 75 ] && [ -s etat/commit-precedent ]; then
       # Le nouvel agent s'est arrêté avant d'avoir démarré. Aucun fichier suivi n'était modifié avant la mise à jour.
       commit=$(cat etat/commit-precedent)
-      echo "Le nouvel agent n'a pas démarré (code $code) : retour au commit $commit" | tee -ia agent.log
+      echo "Le nouvel agent n'a pas démarré (code $code) : retour au commit $commit"
       if git reset --hard "$commit" && "$python" -m pip install -q -r requirements.txt; then
         touch etat/retour-en-arriere
       fi
